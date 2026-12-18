@@ -2384,18 +2384,27 @@ globalThis.KVD=KVD
 // Kevin: spela tillsammans över nätet med en rumskod. En spelare skapar ett rum och får en kod, de andra skriver in
 // koden. Kopplingen går direkt mellan webbläsarna (WebRTC) via den gratis kopplingstjänsten PeerJS, som laddas från
 // nätet först när man skapar eller går med i ett rum (resten av spelet fungerar fortfarande utan internet).
-// Den som skapar rummet är värd: alla skickar sin bil till värden, och värden skickar ut allas bilar till alla.
+// Den som skapar rummet är värd: alla skickar sin bil till värden, och värden skickar direkt vidare till alla andra.
 // Man ser de andras bilar (rätt modell, färg och skylt, föraren bakom ratten, dörren som öppnas), deras gubbe när de
 // kliver ur, och namnet ovanför. Bilarna krockar med varandra. Allt som kommer från andra kontrolleras innan det används.
+// För att det ska kännas som realtid: 30 uppdateringar i sekunden, värden skickar vidare varje bil direkt, kanalen
+// väntar inte på borttappade paket, och alla har en gemensam klocka (synkas mot värden) så att varje bil kan räknas
+// fram till där den är just nu (fart och svängning), och små fel rättas mjukt i stället för att bilen hoppar.
 // Felsökning: lägg #lokal sist i adressen – då kopplas flikar i samma webbläsare ihop utan nätet.
 const KVM=(()=>{
  const PK=KVD.parts
  const PEER_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
- const MAX=8,RATE=1/15,LOCAL=/lokal/i.test(location.hash)
+ const MAX=8,RATE=1/30,LOCAL=/lokal/i.test(location.hash)
  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
  // riktig slump: spelet gör Math.random förutsägbar (samma värld varje gång), då skulle alla få samma rumskod
  const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
  let net=null,sendT=0,lastHit=0,busy=false
+ // gemensam klocka i millisekunder: väggklocka + rättning mot värdens klocka (värden har rättning 0)
+ let lastClean=null,clockFix=0,bestRtt=1e9,pingT=0
+ const clock=()=>performance.timeOrigin+performance.now()+clockFix
+ function pong(t0,h){const now=performance.timeOrigin+performance.now(),rtt=now-t0;if(rtt<0||rtt>5000)return
+  bestRtt=Math.min(bestRtt*1.02+1,9999)   // gamla bästa mätningen åldras så att klockan följer med
+  if(rtt<=bestRtt){bestRtt=rtt;clockFix=h+rtt/2-now}}
  const others=new Map()   // id -> {name,s,at,r(bil),w(gubbe),tag}
  const num=(v,lo,hi,d=0)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d
  const cleanName=n=>String(n??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16)||'Spelare'
@@ -2408,7 +2417,7 @@ const KVM=(()=>{
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
    g:!P.foot&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot?1:0,tp:Math.round(P.spec?.[3]||175),
-   f:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null}
+   f:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null,ts:Math.round(clock())}
  }
  // allt från andra spelare tvättas: bara siffror inom rimliga gränser, färg som #rrggbb, skylt med tillåtna tecken
  function clean(s){
@@ -2417,7 +2426,7 @@ const KVM=(()=>{
   return {x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2,1),m:Math.round(n('m',0,5)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),
-   px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-120,120),vz:n('vz',-120,120),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,400,175),
+   px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-120,120),vz:n('vz',-120,120),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,400,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null}
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
@@ -2477,22 +2486,37 @@ const KVM=(()=>{
   if(!o){if(others.size>=MAX)return;o={name:cleanName(name),fresh:true,ph:0};others.set(id,o);notify(o.name+' är med och kör');roster()}
   const nn=cleanName(name)
   if(nn!==o.name){o.name=nn;if(o.tag){scene.remove(o.tag);o.tag=null}roster()}
-  o.s=s;o.at=performance.now()
+  const old=o.s
+  if(old&&s.ts&&old.ts&&s.ts<=old.ts)return   // ett äldre paket som kom fram sent
+  if(old&&s.ts>old.ts){let da=s.a-old.a;da=Math.atan2(Math.sin(da),Math.cos(da));const yr=num(da/((s.ts-old.ts)/1000),-6,6);o.yr=(o.yr||0)+(yr-(o.yr||0))*.5}
+  o.s=s;o.at=performance.now();o.newS=true;lastClean=s
  }
  // ---------- varje bildruta: skicka mitt läge, flytta de andra mjukt, krockar
- const tq=new T.Quaternion()
+ const tq=new T.Quaternion(),yq=new T.Quaternion(),upY=new T.Vector3(0,1,0)
+ // hur gammalt senaste läget är i sekunder, med den gemensamma klockan (inklusive nätets fördröjning)
+ function ageOf(o,now){const s=o.s;if(s.ts)return num((clock()-s.ts)/1000,0,.5);return Math.min(.3,(now-o.at)/1000)}
  function frame(P,dt,menu){
   if(!net)return
   dt=Math.min(dt,.1);const now=performance.now()
-  sendT-=dt;if(sendT<=0){sendT=RATE;try{net.state(myState())}catch(e){}}
+  sendT-=dt;if(sendT<=0){sendT=Math.max(RATE*.5,sendT+RATE);try{net.state(myState())}catch(e){}}
+  pingT-=dt;if(pingT<=0&&net.ping){pingT=bestRtt>5000?.25:2;try{net.ping()}catch(e){}}
   for(const [id,o] of others){
    if(now-o.at>8000){remove(id);continue}   // ingen kontakt på länge
    const s=o.s;if(!s)continue
    if(!o.r){o.r=buildCar();o.w=PK.person(scene);o.w.g.scale.setScalar(.9);o.w.g.visible=false}
    if(!o.tag)o.tag=tag(o.name)
-   const age=Math.min(.3,(now-o.at)/1000),k=o.fresh?1:1-Math.exp(-dt*14),g=o.r.g
-   g.position.x+=(s.x+s.vx*age-g.position.x)*k;g.position.y+=(s.y-g.position.y)*k;g.position.z+=(s.z+s.vz*age-g.position.z)*k
-   tq.set(s.qx,s.qy,s.qz,s.qw).normalize();if(o.fresh)g.quaternion.copy(tq);else g.quaternion.slerp(tq,k)
+   const age=ageOf(o,now),k=o.fresh?1:1-Math.exp(-dt*14),g=o.r.g
+   // där bilen borde vara just nu: senaste läget + fart × hur gammalt det är
+   const tx=s.x+s.vx*age,ty=s.y,tz=s.z+s.vz*age
+   if(o.newS){   // nytt paket: behåll bilen där den syns och rätta skillnaden mjukt
+    o.newS=false
+    if(o.fresh||!o.err){o.err=[0,0,0]}
+    else{o.err=[g.position.x-tx,g.position.y-ty,g.position.z-tz];if(Math.hypot(o.err[0],o.err[2])>8)o.err=[0,0,0]}
+   }
+   const e=o.err||[0,0,0],fade=Math.exp(-dt*9);e[0]*=fade;e[1]*=fade;e[2]*=fade
+   g.position.set(tx+e[0],ty+e[1],tz+e[2])
+   tq.set(s.qx,s.qy,s.qz,s.qw).normalize();yq.setFromAxisAngle(upY,-(o.yr||0)*Math.min(age,.25));tq.premultiply(yq)
+   if(o.fresh)g.quaternion.copy(tq);else g.quaternion.slerp(tq,1-Math.exp(-dt*18))
    g.scale.set(s.sx,s.sy,s.sz)
    look(o.r,s)
    const fwd=s.vx*Math.cos(s.a)+s.vz*Math.sin(s.a)
@@ -2631,7 +2655,7 @@ const KVM=(()=>{
   const c=Math.cos(P.a),s=Math.sin(P.a)
   for(const o of others.values()){
    const q=o.s;if(!q||!o.r)continue
-   const age=Math.min(.3,(now-o.at)/1000),qx=q.px+q.vx*age,qz=q.pz+q.vz*age
+   const age=ageOf(o,now),qx=q.px+q.vx*age,qz=q.pz+q.vz*age
    if((qx-P.x)**2+(qz-P.z)**2>49)continue
    const qc=Math.cos(q.a),qs=Math.sin(q.a);let best=null
    for(const i of [-1.2,0,1.2])for(const j of [-1.2,0,1.2]){
@@ -2655,19 +2679,17 @@ const KVM=(()=>{
  }
  const newCode=()=>Array.from({length:5},()=>ABC[rnd(ABC.length)]).join('')
  const pid=code=>'kvicksund-drift-'+code.toLowerCase()
- function listFor(state){
-  const l=[{id:net.me,n:myName,s:state}]
-  for(const [id,o] of others)if(o.s)l.push({id,n:o.name,s:o.s})
-  return l
- }
  function makeHost(code,tries=0){
   const peer=new Peer(pid(code)),conns=new Map()
   peer.on('open',id=>{
    net={host:true,code,me:id,peer,conns,
-    state(s){const msg={t:'w',l:listFor(s)};for(const c of conns.values())if(c.open)c.send(msg)},
+    state(s){const msg={t:'f',id,n:myName,s};for(const c of conns.values())if(c.open)c.send(msg)
+     if(clock()-rosterAt>1000){rosterAt=clock();const r={t:'w',l:roster4()};for(const c of conns.values())if(c.open)c.send(r)}},
     close(){for(const c of conns.values())try{c.close()}catch(e){};peer.destroy()}}
    busy=false;status('');notify('Rum '+code+' skapat – ge koden till dina kompisar');ui()
   })
+  let rosterAt=0
+  const roster4=()=>[{id:net.me,n:myName},...[...others].map(([k,o])=>({id:k,n:o.name}))]
   peer.on('connection',conn=>{
    conn.on('open',()=>{
     if(conns.size>=MAX-1){conn.send({t:'full'});setTimeout(()=>conn.close(),400);return}
@@ -2675,7 +2697,13 @@ const KVM=(()=>{
    })
    conn.on('data',d=>{
     if(!d||typeof d!=='object'||!conns.has(conn.peer))return
-    if(d.t==='hi'||d.t==='s')upd(conn.peer,d.n,d.s)
+    if(d.t==='hi'||d.t==='s'){
+     upd(conn.peer,d.n,d.s)
+     // skicka vidare direkt till de andra (inte vänta på värdens nästa uppdatering)
+     const o=others.get(conn.peer);if(!o||o.s!==lastClean)return
+     const f={t:'f',id:conn.peer,n:o.name,s:d.s};for(const [k,c] of conns)if(k!==conn.peer&&c.open)c.send(f)
+    }
+    if(d.t==='p'&&typeof d.k==='number')conn.send({t:'q',k:d.k,h:clock()})
    })
    conn.on('close',()=>{conns.delete(conn.peer);const o=others.get(conn.peer);if(o)notify(o.name+' lämnade rummet');remove(conn.peer)})
   })
@@ -2689,12 +2717,13 @@ const KVM=(()=>{
   const peer=new Peer()
   let ok=false
   peer.on('open',me=>{
-   const conn=peer.connect(pid(code),{serialization:'json',reliable:true})
+   const conn=peer.connect(pid(code),{serialization:'json',reliable:false})   // oordnad: ett borttappat paket stoppar inte nästa
    const t=setTimeout(()=>{if(!ok){status('Fick ingen kontakt med rum '+code+'. Kolla koden och att värden är kvar.');busy=false;peer.destroy();ui()}},15000)
    conn.on('open',()=>{
     ok=true;clearTimeout(t)
     net={host:false,code,me,peer,conn,
      state(s){if(conn.open)conn.send({t:'s',n:myName,s})},
+     ping(){if(conn.open)conn.send({t:'p',k:performance.timeOrigin+performance.now()})},
      close(){try{conn.close()}catch(e){};peer.destroy()}}
     conn.send({t:'hi',n:myName,s:myState()})
     busy=false;status('');notify('Du är med i rum '+code);ui()
@@ -2702,10 +2731,13 @@ const KVM=(()=>{
    conn.on('data',d=>{
     if(!d||typeof d!=='object')return
     if(d.t==='full'){status('Rummet är fullt (max '+MAX+' spelare)');leave(true);return}
+    if(d.t==='q'&&typeof d.k==='number'&&typeof d.h==='number'){pong(d.k,d.h);return}
+    if(d.t==='f'&&typeof d.id==='string'&&d.id.length<80){upd(d.id,d.n,d.s);return}
     if(d.t!=='w'||!Array.isArray(d.l))return
+    // namnlistan (varje sekund): den som inte finns med har lämnat
     const seen=new Set()
-    for(const p of d.l.slice(0,MAX)){if(p&&typeof p.id==='string'&&p.id.length<80){seen.add(p.id);upd(p.id,p.n,p.s)}}
-    for(const id of [...others.keys()])if(!seen.has(id)){const o=others.get(id);notify(o.name+' lämnade rummet');remove(id)}
+    for(const p of d.l.slice(0,MAX+1))if(p&&typeof p.id==='string'&&p.id.length<80)seen.add(p.id)
+    for(const id of [...others.keys()])if(!seen.has(id)&&performance.now()-others.get(id).at>1500){const o=others.get(id);notify(o.name+' lämnade rummet');remove(id)}
    })
    conn.on('close',()=>{if(net&&net.conn===conn){notify('Rummet stängdes av värden');leave(true)}})
   })
@@ -2810,7 +2842,7 @@ const KVM=(()=>{
  btn.onclick=open
  const opts=Q('options');if(opts)opts.insertBefore(btn,opts.firstChild)
  return {frame,open,leave,get room(){return net?.code||null},get players(){return others.size+1},
-  get debug(){return {net,others}}}   // för felsökning i konsolen
+  get debug(){return {net,others,clockFix,bestRtt}}}   // för felsökning i konsolen
 })()
 globalThis.KVM=KVM
 const animate=life(T,scene,D,cube,ball,heightAt)
