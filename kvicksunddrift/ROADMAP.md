@@ -50,12 +50,16 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.29 (William): moppen syns där den ställts. "Laga först" i Omgång 2 är klar, husen är inte påbörjade.
-- **Nästa steg:** Omgång 2, grabbarnas hus i detalj. Börja med Markus hus och fortsätt med Tims hus.
+- **Senaste version:** 0.30 (William): Markus hus är klart, byggt efter Williams bilder från Street View och satellit.
+- **Nästa steg:** Omgång 2, Tims hus på Rasholmsvägen 28 (extra pimpat, brevlådan tydligt vid vägen). Sedan Anderssons, Kevins, Willes och Williams hus.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
 
 **Var husen finns i koden**
 - Husen står i `FRIENDS` i `platser.js`: namn, adress, koordinater och brevlådan.
+- Markus hus byggs i `markus(D)` i `platser.js`. Gör de andra husen på samma sätt:
+  - ett eget koordinatsystem från vägen in mot huset;
+  - ta bort det gamla standardhuset och det som hör till det (`gone`);
+  - bygg med `roof()` (valmat tak eller gavel), `win()` (fönster), `quad()` (sned platta) och vanliga lådor i `site()`.
 - Omräkning från Google Maps-koordinater:
   - x = (lon − 16.319913) · 56620
   - z = −(lat − 59.450002) · 111320
@@ -109,6 +113,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.27 | Kevin | Kameran stannar där man tittar när bilen står still och glider tillbaka bakom bilen först när man börjar köra (`camGo` i `game.js`) |
 | 0.28 | William | Ett enda rum för alla som man kommer in i automatiskt, inga rumskoder, värden byts automatiskt |
 | 0.29 | William | Moppen (och golfbilen och traktorn) syns för alla där den ställts; tar någon annan den står man vid sin egen bil igen |
+| 0.30 | William | Markus hus i detalj efter Street View och satellit: huset, garaget, förrådet, uppfarten, häcken och hörnet. Nya byggverktyg `roof()`, `win()` och `quad()` i `platser.js` |
 
 ## Omgångar
 
@@ -162,7 +167,7 @@ Det här kom från testet med åtta spelare.
   - Man behöver aldrig skriva en rumskod eller trycka "gå med".
   - Första gången frågar spelet efter ditt namn.
 
-### Omgång 2 – 0.29: grabbarnas hus och gator (viktigast nu)
+### Omgång 2 – från 0.29: grabbarnas hus och gator (viktigast nu)
 
 **Laga först**
 - [x] **Moppen syns inte där den ställts.** *(förslag från William)* Lagad i 0.29.
@@ -183,7 +188,10 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - Var står bilarna?
 
 **Husen, i den här ordningen:**
-- [ ] **Markus hus**, Paradisvägen 18. William: "väldigt viktigt".
+- [x] **Markus hus**, Paradisvägen 18. William: "väldigt viktigt". Klart i 0.30:
+  - ljusgult enplanshus med mörkt valmat tak, frontgavel med halvmånefönster, glasparti med markis, täckt veranda med vita stolpar;
+  - stenlagd uppfart med stenmur och rabatt, gult dubbelgarage med vit port, förrådet med "18", svart brevlåda, soptunnor, flaggstång, bil på uppfarten;
+  - hög klippt häck runt tomten, gräsmattan på hörnet mot Paradisvägen med stora runda träd och en släpvagn under presenning.
 - [ ] **Tims hus**, Rasholmsvägen 28.
   - Ska vara extra "pimpat", extra fixat.
   - Brevlådan ska stå tydligt vid vägen. Förut fanns ingen brevlåda där.
@@ -201,7 +209,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Man ska kunna gå in i Olles lägenhet.
 - [ ] Olles mamma står utanför lägenheten som en NPC. Hon ger uppdrag, se Omgång 8.
 
-### Omgång 3 – 0.30: köra överallt där man ska kunna köra
+### Omgång 3: köra överallt där man ska kunna köra
 **Piren**
 - [ ] Piren, alltså betongblocket, ska vara hård, så att man kan köra ut på den med bilen.
 
@@ -241,7 +249,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Alltid senaste versionen: versionsnummer på filerna, så att ingen behöver trycka Ctrl+F5 för att få det nya. *(förslag från Kevin, inte bestämt)*
 - [ ] Prestandaläge för svaga datorer och mobil. *(förslag från Kevin, inte bestämt)*
 
-### Omgång 4 – 0.31: alla fordon blir saker i världen
+### Omgång 4: alla fordon blir saker i världen
 **Fordon som saker**
 - [ ] Alla fordon är egna saker i världen. Man hoppar ur ett och tar ett annat.
 - [ ] Bilen hör inte ihop med en viss spelare. Man kan ta någon annans bil i multiplayer, och sedan ändra den bilen.
@@ -265,7 +273,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Live-pluppar för de andra spelarna i rummet, så att man ser var de befinner sig. *(förslag från William)*
   - Plupparna syns både på minikartan nere i vänstra hörnet och på stora kartan (M).
 
-### Omgång 5 – 0.32: mer trafik
+### Omgång 5: mer trafik
 - [ ] NPC-bilarna har hitboxar mot varandra.
 - [ ] Mer trafik: tätare, och fler sorters fordon. Nu finns det bara de vanliga NPC-bilarna. Det kan komma:
   - en fyrhjuling;
@@ -283,7 +291,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
   - De stannar och ligger kvar utanför bron.
   - Gör det inte krångligare än så.
 
-### Omgång 6 – 0.33: människor
+### Omgång 6: människor
 **Folk i stan**
 - [ ] NPC-människor som går och springer runt i stan. Det ska vara många, och de ska ha namn.
 
@@ -297,20 +305,20 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Kör man på någon finns en liten animation: personen trillar omkull eller flyger iväg. Den har en hitbox.
   - Inget grovt eller otäckt.
 
-### Omgång 7 – 0.34: gå in och göra saker
+### Omgång 7: gå in och göra saker
 - [ ] ICA mer detaljerat, och man kan gå in i ICA.
 - [ ] Papa Jun: man kan sätta sig och ta en öl.
 - [ ] Odd Jennys: man kan köpa en glass.
 - [ ] Gymmet: man kan gå och gymma.
 - [ ] Pottskär: 11 grillplatser där man kan grilla, till exempel marshmallows.
 
-### Omgång 8 – 0.35: uppdrag
+### Omgång 8: uppdrag
 - [ ] Uppdrag (missions) med olika berättelser och scenarion.
 - [ ] Isak behöver skjuts till Olle: hämta Isak och lämna honom hos Olle.
 - [ ] Råna ICA.
 - [ ] Uppdrag från Olles mamma utanför Olles lägenhet.
 
-### Omgång 9 – 0.36: poäng, race och lägen
+### Omgång 9: poäng, race och lägen
 **Poängtavla**
 - [ ] Poängen syns på sidan av skärmen, i multiplayer och gärna även när man spelar ensam.
   - Den visar högsta poäng och rekord för alla i samma rum, så att man ser vem i rummet som har högst.

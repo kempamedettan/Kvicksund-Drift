@@ -15,6 +15,8 @@ function pip(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const
 
 // Det som ritas: lådor, klot, cylindrar, glas, skyltar, mark, träd och lampor.
 const BOX=[],BALL=[],CYL=[],CONE=[],SPOTS={},GLASS=[],SIGNS=[],GROUND=[],TREES=[],LIGHTS=[]
+// Sneda ytor (valmade tak och gavlar): [färg, trianglarnas hörn x,y,z efter varandra]
+const POLY=[]
 // Golv som man kan gå på (hus, altaner, bryggor) och dörrar.
 const pads=[],cells=new Map(),doors=[],inside=[],labels=[]
 
@@ -88,7 +90,26 @@ function site(x,z,a,y0,D){
  // Ett golv som räknas som inomhus (då byter kameran till förstaperson).
  const room=(f,r,w,d)=>{const [u,v]=P(f,r);inside.push({x:u,z:v,c:cos(a),s:sin(a),w:w/2,d:d/2})}
  const light=(f,r,h,col=0xffd9a8,i=1)=>{const [u,v]=P(f,r);LIGHTS.push([u,y0+h,v,col,i])}
- return {P,b,s,cyl,glass,solid,pad,wall,door,room,light,sign,ground,x,z,a,y0}
+ // Tak med åsen längs L (vriden yaw från f), takfoten på höjden h. i0 och i1: hur långt in åsen börjar i varje ände
+ // (0 = rak gavel i färgen end, större = valmat tak).
+ function roof(f,r,h,L,W,rise,i0,i1,col,end=col,yaw=0){
+  const Q=(df,dr,y)=>{const [u,v]=P(f+df*cos(yaw)-dr*sin(yaw),r+df*sin(yaw)+dr*cos(yaw));return [u,y0+y,v]}
+  const e0=Q(-L/2,-W/2,h),e1=Q(L/2,-W/2,h),e2=Q(L/2,W/2,h),e3=Q(-L/2,W/2,h),k0=Q(-L/2+i0,0,h+rise),k1=Q(L/2-i1,0,h+rise)
+  POLY.push([col,[...e0,...e1,...k1,...e0,...k1,...k0,...e2,...e3,...k0,...e2,...k0,...k1]])
+  POLY.push([i0>0?col:end,[...e3,...e0,...k0]]);POLY.push([i1>0?col:end,[...e1,...e2,...k1]])
+ }
+ // Sned platta (fyra hörn [f,r,h]), till exempel en markis
+ const quad=(q,col)=>{const p=q.map(([f,r,h])=>{const [u,v]=P(f,r);return [u,y0+h,v]});POLY.push([col,[...p[0],...p[1],...p[2],...p[0],...p[2],...p[3]]])}
+ // Fönster: glas, vita karmar och spröjs. perpF: väggen står vinkelrätt mot f (fönstret går längs r). k: utsidans riktning.
+ function win(perpF,N,T,h0,h1,w,k,bars=0,col=0x4f6b7a){
+  const B=(n,t,h,dn,dh,dt,c)=>perpF?b(n,t,h,dn,dh,dt,c):b(t,n,h,dt,dh,dn,c),o=N+k*.07,m=(h0+h1)/2
+  B(N+k*.03,T,m,.05,h1-h0,w,col)
+  for(const q of [h0,h1])B(o,T,q,.06,.08,w+.14,0xffffff)
+  for(const q of [T-w/2,T+w/2])B(o,q,m,.06,h1-h0,.08,0xffffff)
+  if(w>1)B(o,T,m,.05,h1-h0,.05,0xffffff)
+  for(let j=1;j<=bars;j++)B(o,T,h0+(h1-h0)*j/(bars+1),.05,.05,w,0xffffff)
+ }
+ return {P,b,s,cyl,glass,solid,pad,wall,door,room,light,sign,ground,roof,win,quad,x,z,a,y0}
 }
 // Lägsta och högsta marken under en rektangel (provas varje halvmeter, så att backen aldrig sticker upp genom golvet).
 function span(D,x,z,a,w,d){
@@ -700,6 +721,7 @@ function friends(D){
   let x=gx??(lon-16.319913)*56620,z=gz??-(lat-59.450002)*111320
   // närmaste bostadshus inom 70 m
   let h=null,hd=70
+  if(tag==='MARKUS'){markus(D);continue}   // Markus hus är byggt i detalj, med egen brevlåda
   for(const o of D.houses){if(o.gone||o[2]*o[3]>600)continue;const d=hypot(o[0]-x,o[1]-z);if(d<hd){hd=d;h=o}}
   if(h){x=h[0];z=h[1]}
   // brevlåda vid närmaste väg, med namnet på
@@ -714,6 +736,134 @@ function friends(D){
   }else FRIEND_STARTS.push([name,x,z,0])
   labels.push([name,x,z])
  }
+}
+
+// ---------------------------------------------------------------- Markus hus
+// Paradisvägen 18, byggt efter Street View och satellitbilden. Ljusgult enplanshus med mörkt tegeltak (valmat),
+// frontgavel med halvmånefönster och ett stort glasparti med markis, täckt veranda med vita stolpar på norra gaveln,
+// uteplats med matbord. Stenlagd uppfart till höger om huset fram till ett gult dubbelgarage med vit port,
+// ett litet gult förråd med "18" vid vägen, svart brevlåda vid uppfarten, soptunnor, flaggstång, hög klippt häck
+// runt tomten och gräsmattan på hörnet mot Paradisvägen med stora runda träd och en släpvagn under presenning.
+// f går från Halvhättevägen in mot huset, r längs vägen (minus mot Paradisvägen, plus mot uppfarten).
+const MK=[-1015.3,-1576.1,.6458]
+function markus(D){
+ const [x,z,a]=MK,YEL=0xecdca2,RF=0x3b3e43,HEDGE=0x4b7533,HEDGE2=0x588a3b,WHITE2=0xf4f3ee
+ // det som fanns på tomten förut: standardhuset, uppfarten rakt mot framsidan, ett staket och en altan
+ for(const h of D.houses)if(abs(h[0]+1015.3)<.2&&abs(h[1]+1576.13)<.2)h.gone=true
+ // grannhuset söderut står lite längre bort, så att häcken mellan tomterna får plats
+ for(const h of D.houses)if(abs(h[0]+1025.06)<.2&&abs(h[1]+1558.61)<.2){h[0]-=sin(a)*2.2;h[1]+=cos(a)*2.2}
+ for(const e of D.entries)if(abs(e[0][0]+1022.48)<.2&&abs(e[0][1]+1580.95)<.2)e.gone=true
+ for(let i=D.fences.length-1;i>=0;i--){const [u,v]=D.fences[i][0];if(abs(u+1038.44)<.2&&abs(v+1571.36)<.2)D.fences.splice(i,1)}
+ for(let i=D.patios.length-1;i>=0;i--){const [u,v]=D.patios[i];if(abs(u+1005.55)<.2&&abs(v+1569.58)<.2)D.patios.splice(i,1)}
+ const L=site(x,z,a,0,D),{b:lb,s:ls,cyl:lc,solid:lsolid}=L,g=(f,r)=>L.ground(f,r)
+ const flat=(f,r,w,d,y,c)=>area(rectP(...pt(x,z,a,f,r),a,w,d),y,c)
+ // ---- huset
+ {
+  const [lo,hi]=span(D,x,z,a,20,22),y0=hi+.15,deep=y0-lo+.4,H=site(x,z,a,y0,D),{b,solid,roof,win}=H,W=2.7
+  // grund och väggar: huvudhuset, frontgaveln och flygeln bakåt
+  for(const [f,r,df,dr] of [[-4,-3.3,9.3,18.7],[-9,-2,.9,7.3],[4.6,-6,8.1,7.1]])b(f,r,-deep/2,df,deep,dr,PLINTH)
+  for(const [f,r,df,dr] of [[-4,-1.75,9.2,15.5],[-9,-2,.8,7.2],[4.6,-6,8,7]]){b(f,r,W/2,df,W,dr,YEL);solid(f,r,df,dr)}
+  for(const [f,r] of [[-8.6,-9.5],[-8.6,6],[.6,6],[-9.4,-5.6],[-9.4,1.6],[8.6,-9.5],[8.6,-2.5],[.6,-9.5]])b(f,r,W/2,.17,W,.17,WHITE2)
+  // taken: valmat huvudtak (åsen längs r), frontgaveln och flygeln bakåt med valm mot trädgården
+  roof(-4,-3.3,W,19.6,10.2,2.7,5.1,5.1,RF,RF,PI/2)
+  roof(-6.825,-2,W,5.65,8,2.7,0,0,RF,YEL)
+  roof(2.8,-6,W,12.6,8,2.4,0,4,RF)
+  for(const [f,r,df,dr] of [[-9.1,-3.3,.07,19.6],[1.1,-.85,.07,14.7],[-4,-13.1,10.2,.07],[-4,6.5,10.2,.07],[5.1,-10,8,.07],[5.1,-2,8,.07],[9.1,-6,.07,8]])b(f,r,W-.06,df,.2,dr,WHITE2)
+  b(-1.6,-6.2,W+3.2,.7,1.6,.6,0x2e2f31);b(-1.6,-6.2,W+4.05,.85,.1,.75,0x1d1e20)   // skorstenen
+  // frontgaveln: vita vindskivor, halvmånefönstret och glaspartiet med markis
+  for(const k of [-1,1])b(-9.72,-2+k*2,W+1.35,.08,.2,hypot(4,2.7)+.1,WHITE2,k*atan2(2.7,4))
+  {const R=.8,h=W+.08
+   for(let i=0;i<6;i++){const y=(i+.5)/6*R;b(-9.69,-2,h+y,.04,R/6+.01,2*Math.sqrt(R*R-y*y),0x4f6b7a)}
+   b(-9.72,-2,h,.06,.08,2*R+.12,WHITE2);b(-9.72,-2,h+R/2,.05,R,.06,WHITE2)
+   for(const k of [-1,1])b(-9.72,-2+k*R*.36,h+R*.36,.05,.06,R,WHITE2,-k*PI/4)}
+  for(const t of [-4.175,-2.725,-1.275,.175])win(true,-9.4,t,.25,2.3,1.38,-1,2)
+  H.quad([[-9.42,-5.1,2.45],[-9.42,1.1,2.45],[-10.9,1.1,2.02],[-10.9,-5.1,2.02]],0x55687c)
+  b(-10.92,-2,1.92,.04,.2,6.2,0x6d8094)
+  for(const k of [-1,1])H.quad([[-9.42,-2+k*3.1,2.45],[-10.9,-2+k*3.1,2.02],[-10.9,-2+k*3.1,2.0],[-9.42,-2+k*3.1,2.43]],0x9aa0a6)
+  // fönster runt om
+  win(true,-8.6,-7.6,.9,2.1,1.3,-1,1);win(true,-8.6,3,.9,2.1,1.5,-1,1);win(true,-8.6,5,.9,2.1,.8,-1)
+  win(false,-9.5,-4,.9,2.1,1.4,-1,1);win(false,-9.5,-.9,1.1,2.1,.8,-1)
+  win(false,6,-5,.9,2.1,1.3,1,1);win(false,6,-1.6,1.1,2.1,.9,1)
+  win(true,8.6,-6,.9,2.1,1.6,1,1);win(true,.6,2.5,.9,2.1,1.3,1,1);win(false,-9.5,3,.9,2.1,1.3,-1,1);win(false,-2.5,5.5,.9,2.1,1.3,1,1)
+  // verandan på norra gaveln: trägolv under takutsprånget, vita stolpar och en grå soffa
+  b(-4,-11.05,-.06,9.2,.12,3.1,DECK);for(let f=-8.5;f<.6;f+=.2)b(f,-11.05,.005,.02,.012,3.05,DECK2)
+  for(const f of [-8.35,-4,.35]){b(f,-12.45,W/2,.2,W,.2,WHITE2);solid(f,-12.45,.3,.3)}
+  b(-6.3,-10,.25,2.2,.4,.85,0x8a8d8f);b(-6.3,-9.68,.6,2.2,.5,.2,0x8a8d8f);b(-4.6,-10.9,.22,.7,.35,.7,0x5b4a3a)
+  H.light(-9.5,-2.3,2.5,0xffe2b8,.4)
+ }
+ // ---- garaget: gult dubbelgarage med vit port och fönsterrad, gaveln mot vägen
+ {
+  const [gx,gz]=pt(x,z,a,5.75,10.5),[lo,hi]=span(D,gx,gz,a,7.7,7.2),y0=hi+.1,G=site(gx,gz,a,y0,D),{b,solid,roof,win}=G
+  b(0,0,-(y0-lo+.3)/2,7.6,y0-lo+.3,7.1,PLINTH);b(0,0,1.3,7.5,2.6,7,YEL);solid(0,0,7.5,7)
+  roof(0,0,2.6,8.3,7.8,1.9,0,0,RF,YEL)
+  for(const [f,r] of [[-3.75,-3.5],[-3.75,3.5],[3.75,-3.5],[3.75,3.5]])b(f,r,1.3,.17,2.6,.17,WHITE2)
+  for(const k of [-1,1])for(const f of [-4.17,4.17])b(f,k*1.95,2.6+.95,.08,.2,hypot(3.9,1.9)+.1,WHITE2,k*atan2(1.9,3.9))
+  b(-3.79,0,1.1,.06,2.2,5,WHITE2);for(let h=.35;h<1.7;h+=.3)b(-3.83,0,h,.02,.03,4.9,0xd6d6d0)
+  for(const r of [-1.8,-.6,.6,1.8])b(-3.83,r,1.92,.03,.26,.95,0x4f6b7a)
+  b(-3.82,0,2.27,.07,.1,5.2,WHITE2);for(const k of [-1,1])b(-3.82,k*2.55,1.1,.07,2.3,.1,WHITE2)
+  for(const k of [-1,1]){b(-3.88,k*3.05,1.95,.12,.3,.15,0x222324);G.s(-3.9,k*3.05,1.9,.1,.12,.1,0xffe7b0)}
+  win(false,-3.5,0,1,1.9,1.2,-1)
+ }
+ // ---- förrådet med "18" vid vägen, dörrarna mot uppfarten
+ {
+  const [sx,sz]=pt(x,z,a,-8,15.4),[lo,hi]=span(D,sx,sz,a,3.8,2.6),y0=hi+.1,S=site(sx,sz,a,y0,D),{b,solid,roof,sign}=S
+  b(0,0,-(y0-lo+.3)/2,3.7,y0-lo+.3,2.5,PLINTH);b(0,0,1.1,3.6,2.2,2.4,YEL);solid(0,0,3.6,2.4)
+  roof(0,0,2.2,4.1,2.9,1,0,0,RF,YEL)
+  for(const [f,r] of [[-1.8,-1.2],[1.8,-1.2],[-1.8,1.2],[1.8,1.2]])b(f,r,1.1,.14,2.2,.14,WHITE2)
+  b(.1,-1.22,.95,1.4,1.9,.05,0xf1ead6);b(.1,-1.25,.95,.04,1.9,.06,0xcfc6b0)
+  for(const k of [-1,1])b(.1+k*.73,-1.25,1,.08,2,.08,WHITE2);b(.1,-1.25,1.95,1.54,.08,.08,WHITE2)
+  sign('18',1.25,-1.26,1.75,.36,.3,2,'#f4f3ee','#222222')
+  b(-1.25,-1.28,1.75,.14,.26,.12,0x222324)
+ }
+ // ---- uppfarten, stenmuren med rabatten, uteplatsen och gräsmattan på hörnet
+ flat(-7.8,10.5,19.6,6.2,.05,0x9c968b)
+ flat(-9.6,6.4,13,1.2,.045,0x5b4a3c)
+ flat(-10.7,3.2,4.2,6.6,.045,0xb9b2a6)
+ flat(0,-24.9,31.6,16.6,.019,0x8db952)
+ for(let f=-16.2;f<-3.4;f+=1.6){const y=g(f+.8,7.15);lb(f+.8,7.15,y+.2,1.62,.55,.35,0x9a958b)}
+ lsolid(-9.8,7.15,12.8,.35)
+ for(let f=-15.6,i=0;f<-4;f+=.55,i++){const r=6.1+.5*Math.sin(i*2.3),y=g(f,r);ls(f,r,y+.3,.45,.4,.45,[0xf2f2f2,0xe25b8a,0xc8283a,0xf2f2f2,0xb04fc4][i%5])}
+ mailbox(...pt(x,z,a,-16.6,7),g(-16.6,7),a,'MARKUS',0x1f2124,'#1f2124')
+ // matbordet med sex stolar och två solstolar
+ {const y=g(-10.7,3.3);lb(-10.7,3.3,y+.74,1,.05,2,0x2c2e31);for(const [f,r] of [[-11,2.6],[-10.4,2.6],[-11,4],[-10.4,4]])lb(f,r,y+.36,.06,.72,.06,0x2c2e31)
+  for(const [f,r,o] of [[-11.45,2.7,-1],[-11.45,3.9,-1],[-9.95,2.7,1],[-9.95,3.9,1],[-10.7,1.95,0],[-10.7,4.65,0]]){
+   lb(f,r,y+.45,.48,.05,.48,0x3a3c40);if(o)lb(f+o*.22,r,y+.75,.05,.6,.48,0x3a3c40);else lb(f,r+(r<3.3?-.22:.22),y+.75,.48,.6,.05,0x3a3c40)}
+  for(const r of [-6.9,-5.9]){const y2=g(-12,r);lb(-12,r,y2+.32,1.6,.08,.65,0x2c2e31);lb(-12.95,r,y2+.55,.5,.08,.65,0x2c2e31,0,0,.9);for(const f of [-12.6,-11.3])lb(f,r,y2+.15,.06,.3,.6,0x2c2e31)}}
+ // soptunnorna vid vägen
+ for(const [r,c] of [[3.3,0x26282b],[4.1,0x6b4a2f],[4.9,0x4d6b3a]]){const y=g(-16.8,r);lb(-16.8,r,y+.5,.72,1,.62,c);lb(-16.8,r,y+1.03,.78,.06,.68,c)}
+ // bilen på uppfarten, framför garaget
+ {const y=g(-3.6,10.5),c=0x3c4148
+  lb(-3.6,10.5,y+.62,4.5,.72,1.8,c);lb(-3.9,10.5,y+1.22,2.5,.56,1.62,0x2a3038);lb(-3.9,10.5,y+1.52,2.3,.06,1.5,c)
+  for(const f of [-5.05,-2.15])for(const k of [-1,1])lc(f,10.5+k*.85,y+.34,.34,.22,0x1b1c1e,PI/2)
+  lsolid(-3.6,10.5,4.5,1.8)}
+ // flaggstången med svensk flagga
+ {const y=g(13,13);lc(13,13,y+4,.05,8,WHITE2);ls(13,13,y+8.05,.14,.14,.14,0xd8b545)
+  lb(13,13.85,y+7.35,.03,1,1.6,0x1f5fa8);lb(13,13.55,y+7.35,.04,1,.2,0xf5c400);lb(13,13.85,y+7.35,.04,.2,1.6,0xf5c400)}
+ // släpvagnen under grön presenning på hörnet
+ {const y=g(-7.5,-28.5);lb(-7.5,-28.5,y+.55,3.2,.3,1.7,0x5a5d60);lb(-7.5,-28.5,y+1.05,3.3,.85,1.75,0x2f4c3c);ls(-7.5,-28.5,y+1.45,3.1,.35,1.6,0x2f4c3c)
+  for(const k of [-1,1])lc(-7.5,-28.5+k*.95,y+.3,.3,.2,0x1b1c1e,PI/2);lb(-9.6,-28.5,y+.45,1.2,.08,.08,0x5a5d60);lsolid(-7.5,-28.5,3.4,1.9)}
+ // klippt häck runt tomten och hörnet, i bitar som följer marken
+ const hedge=(f0,r0,f1,r1,h=1.6,w=1.1)=>{
+  const len=hypot(f1-f0,r1-r0),n=max(1,Math.ceil(len/3)),yaw=atan2(r1-r0,f1-f0),l=len/n
+  for(let i=0;i<n;i++){
+   const t=(i+.5)/n,f=f0+(f1-f0)*t,r=r0+(r1-r0)*t,y=g(f,r)
+   lb(f,r,y+h/2-.15,l+.1,h+.3,w,HEDGE,0,0,yaw);lsolid(f,r,l,w,yaw)
+   for(let k=0;k<3;k++){const q=(i+(k+.5)/3)/n;ls(f0+(f1-f0)*q,r0+(r1-r0)*q,y+h,1.3,.55,1.3,k%2?HEDGE2:HEDGE)}
+  }
+ }
+ hedge(-15.8,-32.6,-15.8,6.6);hedge(-15.8,14.2,-15.8,16.8);hedge(-15.8,-33.2,15.6,-33.2)
+ hedge(15.6,-33.2,15.6,16.8);hedge(-15.2,16.8,15.6,16.8)
+ // träd: stora runda lövträd på hörnet, rödbladiga träd framför huset, tallar och björkar bakom
+ const round=(f,r,h,cols)=>{const y=g(f,r);lb(f,r,y+h*.2,.4,h*.4,.4,0x5b4433);lsolid(f,r,.6,.6)
+  for(let i=0;i<4;i++){const t=i*1.9;ls(f+cos(t)*h*.1,r+sin(t)*h*.1,y+h*(.46+.06*i),h*.7,h*.72,h*.7,cols[i%cols.length])}}
+ const green=[0x4f7d36,0x5d8b3d,0x476f31],red=[0x6a2c34,0x7a3940,0x5e2830]
+ round(-5,-23,8.5,green);round(6,-27,9.5,green);round(-12.6,-30.3,5.5,green)
+ round(-12.2,-10,4.4,red);round(-13.3,5.2,4.2,red)
+ for(const [f,r,h] of [[-10.3,-5.9,1.1],[-10.2,1.9,1],[-9.4,-12.3,1.3],[-6,-13.4,1.4],[-1,7,1.2],[9.5,-11.4,1.5],[11,4,1.2]]){const y=g(f,r);ls(f,r,y+h*.45,h*1.4,h,h*1.3,0x5e7f3c)}
+ for(const [f,r,h,k] of [[18,-14,16,0],[19,-3,18,0],[17.5,7,15,2],[19.5,15,17,0],[18.5,-27,14,1],[21,2,19,0]])TREES.push([...pt(x,z,a,f,r),h,k])
+ // namnet på kartan och starten på vägen utanför
+ labels.push(['Markus hus',x,z])
+ FRIEND_STARTS.push(['Markus hus',...pt(x,z,a,-19.8,2.5),a+PI/2])
 }
 
 // ---------------------------------------------------------------- OL:s hus
@@ -769,7 +919,8 @@ export function prepare(D,{wet}){
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
   [-1167.5,-1359.84,2.353,24,18],[-1152.63,-1353.55,3.956,13,15],[-1181.63,-1370.39,.343,8,10],[-1140.5,-1323.5,.814,16,9],
-  [1018,265,.15,24,18],[1456,509,-.35,28,16]
+  [1018,265,.15,24,18],[1456,509,-.35,28,16],
+  [...pt(MK[0],MK[1],MK[2],0,-8.5),MK[2],34,52]   // Markus tomt och gräsmattan på hörnet
  ]
  // Isaks tomt: gräsmattan mellan staketet mot vägen och berget
  const isak=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
@@ -854,6 +1005,12 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.receiveShadow=true;scene.add(m)
  }
  for(const [x,z,h,k] of TREES){tree(x,z,h,k);globalThis.KVtree?.(x,z)}
+ // sneda tak och gavlar: en mesh per färg
+ {const by=new Map();for(const [c,p] of POLY){if(!by.has(c))by.set(c,[]);by.get(c).push(...p)}
+  for(const [c,p] of by){
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals()
+   const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m)
+  }}
  for(const s of SIGNS)label(...s)
  flush()
  // glasrutorna går att se igenom

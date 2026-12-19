@@ -258,7 +258,7 @@ for(let {pin:[x,z],tee:[u,v],via,tees} of D.course.holes){
 }
 for(let p of D.yards)area(p,.019,0x8db952)
 const nyDrives=new Map(Object.values(D.ny||{}).filter(n=>n.access!=null).map(n=>[n.access,n]))
-for(let [id,[p,q,w]]of D.entries.entries())link([p,q],(x,z,a,l)=>{
+for(let [id,[p,q,w]]of D.entries.entries())if(!D.entries[id].gone)link([p,q],(x,z,a,l)=>{
  const n=nyDrives.get(id)
  if(!n)return strip(x,z,a,l,w,0,.025,w>3?0x878787:0xb8ac95)
  let asphalt=n.kind===1||n.seed%4===0,c=asphalt?0x838484:0xc2b39e
