@@ -268,6 +268,9 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Lackering och dekaler på alla bilar, och tillval även för Pilen och Gnistan. *(förslag från Kevin, inte bestämt)*
 - [ ] Tuning i garaget: däck, styrvinkel och fjädring som ändrar hur driften känns. *(förslag från Kevin, inte bestämt)*
 - [ ] Bilradio med kanaler. *(förslag från Kevin, inte bestämt)*
+- [ ] **En bokstav till på registreringsskylten.** *(förslag från William)*
+  - William: "lägg till så att man kan ha en till bokstav på registreringsnumret".
+  - Nu får skylten vara högst 7 tecken (`maxlength="7"` på `#plate` i `index.html`, till exempel "KVD 056"). Det ska gå att skriva ett tecken till.
 
 **Se varandra på kartan**
 - [ ] Live-pluppar för de andra spelarna i rummet, så att man ser var de befinner sig. *(förslag från William)*
@@ -337,6 +340,10 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Driftzoner med medaljer, till exempel bron, rondellen och racingbanan, och bästa poäng per zon. *(förslag från Kevin, inte bestämt)*
 - [ ] Lägen i Spela tillsammans: tandemdrift, följa John, kull. *(förslag från Kevin, inte bestämt)*
 - [ ] Fotoläge och repris av de bästa sladdarna. *(förslag från Kevin, inte bestämt)*
+- [ ] **Burnout.** *(förslag från William)*
+  - Håller man inne mellanslag och W, eller S och W, så burnar man däcken: bilen står kvar och hjulen spinner.
+  - När man släpper kommer man iväg snabbare än vanligt.
+  - Så man kan burna inför en start, till exempel i ett race.
 
 ### Omgång 10 och framåt: snyggare Kvicksund
 **Tumbo Husvagnar**
