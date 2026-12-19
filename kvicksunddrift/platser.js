@@ -446,6 +446,8 @@ function piers(D,wet){
  const top=.635
  for(const pier of PIERS){
   const p=pier[1];if(!p||p.length<2)continue
+  // Kevin: ledverket under Kvicksundsbron ritas redan nere vid vattnet i world.js – här gick det upp över bron
+  if(Math.abs(p[0][0]+2.28)<.1&&Math.abs(p[0][1]+327)<.1)continue
   let len=0;for(let i=1;i<p.length;i++)len+=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])
   const width=len>60?2.2:1.5
   for(let i=1;i<p.length;i++){

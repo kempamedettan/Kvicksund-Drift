@@ -1360,12 +1360,15 @@ function update(dt){
   return
  }
  if(P.aerial){
-  const A=P.aerial,size=A[2]||47,ang=A[3]||0
+  // Kevin: WASD flyger åt det håll kameran tittar, även när musen har vridit den (P.orbit)
+  const A=P.aerial,size=A[2]||47,ang=(A[3]||0)+(P.orbit||0)
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)
   let up=(keys.KeyE?1:0)-(keys.KeyQ?1:0),step=(18+size*1.1)*(keys.ShiftLeft||keys.ShiftRight?3:1)*dt
   A[0]=clamp(A[0]+step*(-f*Math.cos(ang)+side*Math.sin(ang)),KM.x0,KM.x0+KM.W)
   A[1]=clamp(A[1]+step*(-f*Math.sin(ang)-side*Math.cos(ang)),KM.z0,KM.z0+KM.H)
   if(up)P.zoom=clamp((P.zoom||1)*Math.exp(up*dt*1.3),.31,12)
+  // Kevin: trafiken fortsätter köra medan man tittar i fågelvyn
+  if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}}
   P.day+=dt;P.gas=false;P.slip=false;return
  }
  if(!P.dragging){
@@ -1747,7 +1750,7 @@ function audio(s=0){if(!sound)return
  if(S.model!==P.model){S.model=P.model;S.shaper.curve=shapeCurve(E.drive);S.gHalf.gain.value=E.half;S.gSub.gain.value=E.sub;S.lopeAmt.gain.value=E.lope*.5;S.mix.gain.value=1-E.lope*.5;S.gEx.gain.value=E.ex;S.gClat.gain.value=E.clat;S.clMod.gain.value=E.clat;S.rpm=E.idle}
  // Backastigen: till fots (P.park) är motorn avstängd, i båten finns ingen förarplats
  let live=playing&&$('overlay').hidden,foot=!!P.foot||!!P.park,cab=far===2&&!foot&&!P.aerial&&!P.craft&&!P.golf
- let gas=!foot&&!home&&!P.splash&&!P.doorSeq&&!!(keys.KeyW||keys.ArrowUp)
+ let gas=!foot&&!home&&!P.splash&&!P.doorSeq&&!P.aerial&&!!(keys.KeyW||keys.ArrowUp)   // fågelvyn: W flyger, bilen gasar inte
  let v=Math.abs(s),top=(P.spec?.[3]||175)/3.6,G=[.26,.42,.6,.8,1.02],rpmAt=k=>E.red*.97*v/(top*G[k])
  let g=S.gear
  while(g<4&&rpmAt(g)>E.red*.9)g++
@@ -1983,6 +1986,8 @@ $('rotateLook').onclick=()=>P.turntable+=Math.PI/2
 $('use').onclick=interact
 const openGarage=$('garageBtn').onclick
 $('garageBtn').onclick=()=>{originalCar();leaveRide();openGarage()}
+// Kevin: kugghjulet i startmenyn visar/döljer de mindre valen (trafik, spelgupp, skador, ljus, slumphändelser)
+$('gear').onclick=()=>{const o=$('options');o.hidden=!o.hidden;$('gear').setAttribute('aria-expanded',!o.hidden)}
 $('takeCart').onclick=()=>{
  const where=P.craft||P.splash||P.under||P.airTime?starts[1].slice(1):P.park?[P.park.x,P.park.z,P.park.a]:[P.x,P.z,P.a]
  $('done').click();warp(...where);ride(1);menu(false)

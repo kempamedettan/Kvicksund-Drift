@@ -378,8 +378,11 @@ for(let f=0;f<l;f+=20){beam(x,z,a,f,-1.9,3.6,.2,7.2,.2,0x334456);beam(x,z,a,f,-.
 })
 // Dedicated cycle tracks, shared paths and painted on-road lanes.
 for(let [i,[p,lane,bridge,loose,tunnel]] of D.cycles.entries()){
- layer=-i-2
+ // Kevin: cykelväg 0 (ner i tunneln vid Piren) fick lager -2, samma som stationstunneln, och hamnade under marken
+ layer=i===0?-200:-i-2
  if(i===29)continue
+ // Kevin: cykelväg 3 är samma sträcka som Grilltunneln (ritas nedsänkt längre ner) – uppe på marken låg den ovanpå nedfarten
+ if(i===3)continue
  let offset=0
  link(p,(x,z,a,l)=>{
  if(lane){
@@ -2924,6 +2927,34 @@ const truckWheels=[],trailerWheels=[]
  for(const w of LASTBIL.wheels){const g=new T.Group(),t=new T.Mesh(new T.CylinderGeometry(w.r,w.r,w.w,16),tyre),h=new T.Mesh(new T.CylinderGeometry(w.r*.55,w.r*.55,w.w+.02,10),rim)
   t.rotation.z=h.rotation.z=Math.PI/2;t.castShadow=true;g.add(t,h);g.position.set(w.x,w.y,w.z)
   const tr=w.part==='trailer';(tr?trailerBody:truckBody).add(g);(tr?trailerWheels:truckWheels).push(g)}}
+// Kevin: lastbilens hytt inifrån (förarvyn). Hytten i modellen är en hel låda, så här byggs en enkel insida
+// (väggar runt rutorna, tak, golv, instrumentbräda och ratt) som bara syns i förarvyn. Rutorna blir genomskinliga då.
+const truckGlass=[];truckBody.traverse(m=>{if(m.isMesh&&m.userData.sund==='glass'){m.material.transparent=true;truckGlass.push(m)}})
+const truckInside=new T.Group(),truckSpin=new T.Group();truckInside.visible=false;truckBody.add(truckInside)
+{const wall=new T.MeshLambertMaterial({color:0x4a4f57,side:T.DoubleSide}),dash=new T.MeshLambertMaterial({color:0x1f2228,side:T.DoubleSide}),
+ seat=new T.MeshLambertMaterial({color:0x2b2e35})
+ const b=(x0,x1,y0,y1,z0,z1,m)=>{const o=new T.Mesh(new T.BoxGeometry(x1-x0,y1-y0,z1-z0),m);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);truckInside.add(o);return o}
+ const X=1.2,F=-5.05,R=-2.85,Y0=1.35,Y1=3.82
+ b(-X,X,Y0,Y0+.08,F,R,wall)                 // golv
+ b(-X,X,Y1,Y1+.06,F,R,wall)                 // tak
+ b(-X,X,Y0,Y1,R-.06,R,wall)                 // bakvägg
+ b(-X,X,3.12,Y1,F-.06,F+.05,wall)           // ovanför vindrutan
+ b(-X,X,Y0,2.2,F-.06,F+.05,wall)            // under vindrutan
+ b(-.06,.06,2.2,3.12,F-.04,F+.04,dash)      // mittstolpen mellan rutorna
+ for(const k of [-1,1]){
+  const x0=k<0?-X-.05:X-.01,x1=x0+.06
+  b(x0,x1,Y0,2.25,F,R,wall);b(x0,x1,3.05,Y1,F,R,wall)   // under och över sidorutan
+  b(x0,x1,2.25,3.05,-3.75,R,wall);b(x0,x1,2.25,3.05,F,-4.85,wall)
+ }
+ b(-X,X,1.85,2.2,F+.05,-4.62,dash)          // instrumentbräda
+ b(-.95,-.25,2.2,2.24,-4.98,-4.7,dash)      // kåpan över mätarna
+ b(-.95,-.25,1.4,2.02,-3.55,-3.2,seat);b(-.95,-.25,2.02,3.05,-3.25,-3.05,seat)   // förarstol
+ b(.25,.95,1.4,2.02,-3.55,-3.2,seat);b(.25,.95,2.02,3.05,-3.25,-3.05,seat)       // passagerarstol
+ const tilt=new T.Group();tilt.position.set(-.6,2.28,-4.5);tilt.rotation.x=-1.05;truckInside.add(tilt);tilt.add(truckSpin)
+ truckSpin.add(new T.Mesh(new T.TorusGeometry(.23,.028,6,18),dash))
+ for(const a of [0,2.1,4.2]){const e=new T.Mesh(new T.BoxGeometry(.03,.22,.02),dash);e.rotation.z=a;e.position.set(Math.sin(-a)*.11,Math.cos(a)*.11,0);truckSpin.add(e)}
+ const col=new T.Mesh(new T.CylinderGeometry(.035,.035,.5,8),dash);col.rotation.x=Math.PI/2;col.position.z=-.25;tilt.add(col)
+}
 const tow={x:0,z:0,ok:false},hv=new T.Vector3()
 function towTrailer(P,menu,dt){
  const on=P.model===8&&car.visible&&!menu&&!P.loan&&!P.small&&!P.golf&&!P.shop
@@ -3276,9 +3307,11 @@ function frame(P,far,dt,menu,t){
  for(let m of driver.head)m.visible=!fp
  // ögat: i Sund 56 lite lägre och längre bak, så att taket och vindrutans överkant inte ligger mot pannan
  if(isBlender(P.model))eye.position.set(-.33,1.19,.27);else eye.position.set(-.33,1.27,.13)
- // lastbilen: hytten sitter högt och långt fram, spelets kupé och förare döljs
- if(P.model===8)eye.position.set(-.46,1.57,-1.93)
+ // lastbilen: ögat sitter vid förarstolen i den egna hytten (räknat i bilens skalade mått), spelets kupé och förare döljs
+ if(P.model===8)eye.position.set(-.6/1.3,2.72/1.75,-3.45/2.25)
  cab.visible=P.model!==8
+ truckInside.visible=fp&&P.model===8;truckSpin.rotation.z=-(P.steer||0)*2.4
+ for(const m of truckGlass)m.material.opacity=fp&&P.model===8?.12:1
  spin.rotation.z=-(P.steer||0)*1.7
  for(let [arm,fore,k] of driver.arms){arm.rotation.set(-1.5+k*(P.steer||0)*.16,0,-k*.12);fore.rotation.x=-.12;arm.visible=!fp}
  for(let m of grip)m.visible=fp&&!P.foot
@@ -4006,7 +4039,7 @@ const KVM=(()=>{
  box.addEventListener('pointerdown',e=>{if(e.target===box)close()})
  const btn=document.createElement('button');btn.id='together';btn.title='Kör med kompisar över nätet med en rumskod';btn.textContent='Spela tillsammans'
  btn.onclick=open
- const opts=Q('options');if(opts)opts.insertBefore(btn,opts.firstChild)
+ const opts=Q('big2')||Q('options');if(opts)opts.insertBefore(btn,opts.firstChild)   // Kevin: stor knapp bredvid Garage
  // ---------- meddelanden mellan spelarna (telefonen: chatt och samtal). Skickas om tills mottagaren kvitterar,
  // eftersom spelets anslutning får tappa paket. Värden skickar vidare till rätt spelare.
  const xHandlers=[],xSeen=new Map(),xWait=new Map()
@@ -4502,7 +4535,7 @@ const animate=life(T,scene,D,cube,ball,heightAt)
 
 const placeGolf=golfView(T,scene,cam,(x,z)=>heightAt(D,x,z))
 let cameraSpeed=0
-let mi=0,plumes=[],last=[],cameraYaw=0,previous=0
+let mi=0,plumes=[],last=[],cameraYaw=0,previous=0,backTurn=0,backGoal=0
 function draw(P,menu,dt,far){
 let {x,z,a,vx,vz,steer,slip,stop}=P,t=performance.now()/1000
 if(ren.cpu||view.width!==Math.round(innerWidth*Math.min(devicePixelRatio,1.5))||view.height!==Math.round(innerHeight*Math.min(devicePixelRatio,1.5))){
@@ -4643,7 +4676,9 @@ if(menu){
  }else{
  let vel=Math.atan2(vz,vx),sp=Math.hypot(vx,vz)
  let dir=a+(sp>3&&Math.cos(a-vel)>0?.67*Math.sin(vel-a):0)
- if(P.warp){cameraYaw=a;cameraSpeed=0}
+ if(P.warp){cameraYaw=a;cameraSpeed=0;backTurn=backGoal=0}
+ // Kevin: när man backar vrids kameran mjukt runt och tittar bakåt, kör man framåt igen vrids den tillbaka
+ {const fwd=vx*Math.cos(a)+vz*Math.sin(a);if(fwd< -1.6)backGoal=Math.PI;else if(fwd>.8)backGoal=0;backTurn+=(backGoal-backTurn)*(1-Math.exp(-dt*2.6))}
  cameraYaw+=Math.atan2(Math.sin(dir-cameraYaw),Math.cos(dir-cameraYaw))*(1-Math.exp(-dt*8))
  cameraSpeed+=(sp-cameraSpeed)*(1-Math.exp(-dt*5))
  let rush=Math.min(1.17,cameraSpeed/32),dist=P.rig?.hook?(far?15.6:13.6):P.model===8?(far?28:22):far?11.2:6.52-rush*.64
@@ -4651,7 +4686,7 @@ if(menu){
  let wobble=P.shake*.115+rush*rush*.014
  let sway=wobble*Math.sin(64*t)
  
- let angle=cameraYaw+P.orbit+(P.rig?.hook?.34:0)
+ let angle=cameraYaw+P.orbit+backTurn+(P.rig?.hook?.34:0)
  cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),P.model===8?(far?12:8.6):(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
  cam.position.y=air*.54+Math.max(.84,cam.position.y+P.look*dist)+H(cam.position.x,cam.position.z)
  if(P.level<.3&&[D.decks[0],D.decks[1]].some(([u,v])=>Math.hypot(x-u,z-v)<19))cam.position.y=Math.min(cam.position.y,h+3.65)
