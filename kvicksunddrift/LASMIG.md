@@ -8,9 +8,10 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 | Mapp | Vad det är |
 |---|---|
 | `kvicksunddrift/` | **Finalen. Alla ändringar görs här.** |
-| `kevin/`, `kevintest/` | Kevins grund och tester |
-| `backastigen/` | Williams grund (Backastigen 0.14.2) |
-| `ihopslagning/` | Sammanslagningen av Kevins och Williams versioner (0.14.2) |
+| `kevin-grund/` | Kevins grund |
+| `kevintest/` | Kevins tester |
+| `william-grund/` | Williams grund (Backastigen 0.14.2) |
+| `ihopslagning-test/` | Sammanslagningen av Kevins och Williams versioner (0.14.2) |
 
 ## Regler
 
