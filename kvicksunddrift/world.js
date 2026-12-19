@@ -613,28 +613,63 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   solid(list,trussLeaf)
  }
  // Bommarna: rödgula stänger som fälls ner över körfälten
- const bars=booms.map(([s,r])=>{let h=hinge(s,r,1.3),list=[];for(let i=0;i<8;i++)list.push([0,.42+i*.74,0,.15,.74,.15,i%2?yellow:red]);solid(list,h);return [h,r<0?1:-1]})
+ const bars=booms.map(([s,r])=>{let h=hinge(s,r,1.3),list=[];for(let i=0;i<8;i++)list.push([0,.42+i*.74,0,.15,.74,.15,i%2?yellow:red]);solid(list,h)
+  const g=h.parent;return [h,r<0?1:-1,{s,r,g,pos:g.position.clone(),rot:g.rotation.clone(),v:null,spin:null,gone:false}]})
  const on=0xff3b2b,off=0x3a1a17,matA=new T.MeshBasicMaterial({color:off}),matB=new T.MeshBasicMaterial({color:off})
  for(let [s,r,a] of lamps){let [x,z]=at(s,r),m=new T.Mesh(cube,a?matA:matB);m.position.set(x,Y+3.25,z);m.rotation.y=-A;m.scale.set(.05,.34,.34);scene.add(m)}
- const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},T0=20
+ const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},T0=62   // hela öppningen tar ungefär en minut
  let time=0
  const local=(x,z)=>{let px=x-S[0],pz=z-S[1];return [px*ca+pz*sa,-px*sa+pz*ca]}
+ // Bommarna går att köra sönder: de lossnar och flyger iväg i bilens riktning, och sätts tillbaka när bron har stängts
+ function breakBars(dt){
+  const P=globalThis.KVPLAYER,sp=P?Math.hypot(P.vx||0,P.vz||0):0
+  for(const [h,sgn,b] of bars){
+   if(!b.gone&&KB.boom>.55&&P&&!P.park&&sp>2.5){
+    const [s,r]=local(P.x,P.z),r0=b.r,r1=b.r+sgn*6.2
+    if(Math.abs(s-b.s)<1.6&&r>Math.min(r0,r1)-.8&&r<Math.max(r0,r1)+.8){
+     b.gone=true;b.v=new T.Vector3(P.vx*.75+(Math.random()-.5)*3,3.5+sp*.12,P.vz*.75+(Math.random()-.5)*3)
+     b.spin=new T.Vector3((Math.random()-.5)*8,(Math.random()-.5)*6,(Math.random()-.5)*8)
+     P.vx*=.88;P.vz*=.88;P.shake=Math.max(P.shake||0,.35)
+     globalThis.KVnote?.('Du körde sönder bommen!')
+    }
+   }
+   if(b.gone&&b.v){
+    const g=b.g;g.position.addScaledVector(b.v,dt);b.v.y-=9.81*dt
+    g.rotation.x+=b.spin.x*dt;g.rotation.y+=b.spin.y*dt;g.rotation.z+=b.spin.z*dt
+    const [s,r]=local(g.position.x,g.position.z),onDeck=r>-8&&r<13&&(s<SOUTH[1]||s>NORTH[0]),floor=onDeck?Y+.1:-1.5
+    if(g.position.y<floor){g.position.y=floor;if(onDeck){b.v.multiplyScalar(.35);b.v.y=Math.abs(b.v.y)*.25;b.spin.multiplyScalar(.4);if(b.v.length()<.4)b.v=null}else b.v=null}
+   }
+   // nya bommar när bron är stängd och ingen står nära
+   if(b.gone&&KB.p===0&&KB.target===0&&(!P||Math.hypot(P.x-b.pos.x,P.z-b.pos.z)>40)){b.gone=false;b.v=null;b.g.position.copy(b.pos);b.g.rotation.copy(b.rot)}
+  }
+ }
  const KB=globalThis.KB={p:0,target:0,leaf:0,boom:0,
   toggle(){if(KB.ship&&KB.target)return 'ship';KB.target=KB.target?0:1;return KB.target},
   tick(dt){
    time+=dt
    KB.p+=Math.sign(KB.target-KB.p)*Math.min(Math.abs(KB.target-KB.p),dt/T0)
-   if(KB.target&&KB.trainBusy)KB.p=Math.min(KB.p,Math.max(KB.leaf>0?KB.p:0,7.5/T0))
-   KB.boom=smooth((KB.p*T0-2)/5);KB.leaf=smooth((KB.p*T0-8)/12)
+   if(KB.target&&KB.trainBusy)KB.p=Math.min(KB.p,Math.max(KB.leaf>0?KB.p:0,9.5/T0))
+   KB.boom=smooth((KB.p*T0-2)/7);KB.leaf=smooth((KB.p*T0-12)/50)
    for(let [h,dir] of leaves)h.rotation.z=dir*KB.leaf*1.22
    trussLeaf.rotation.z=KB.leaf*1.02
    for(let [h,sgn] of bars)h.rotation.x=sgn*KB.boom*Math.PI/2
+   breakBars(dt)
    let blink=KB.p>0&&Math.sin(time*7)>0
    matA.color.setHex(KB.p>0&&blink?on:off);matB.color.setHex(KB.p>0&&!blink?on:off)
    globalThis.KVS?.tick(dt)
   },
+  // Klaffarna går att köra på: lite uppfällda blir de en ramp att hoppa från, helt uppe en vägg.
+  // Svarar med höjden över vägbanan (null = inte på klaffpartiet), -Y-1 i öppningen (vattnet) och wall när det är för brant.
+  lift(x,z){
+   if(KB.leaf<.015)return null
+   let [s,r]=local(x,z);if(s<=SOUTH[1]||s>=NORTH[0]||r<-6.6||r>11.6)return null
+   const ang=KB.leaf*1.22,reach=leafLen*Math.cos(ang),t=Math.tan(ang)
+   const d=s-SOUTH[1]<=reach?s-SOUTH[1]:NORTH[0]-s<=reach?NORTH[0]-s:-1
+   if(d<0)return -Y-1
+   return ang>.6&&d*t>1.1?{wall:true,h:d*t}:d*t
+  },
   onRail(x,z){let [s,r]=local(x,z);return s>RAIL[0]-1&&s<RAIL[1]+1&&Math.abs(r-rr(s))<4},
-  gap(x,z){if(KB.leaf<.015)return false;let [s,r]=local(x,z);return s>SOUTH[1]+.1&&s<NORTH[0]-.1&&r>-6.6&&r<11.6},
+  gap(x,z){if(KB.leaf<.015)return false;const l=KB.lift(x,z);return l===-Y-1},
   hold(o){
    if(KB.p<=0)return null
    let [s,r]=local(o.x,o.z);if(Math.abs(r)>8)return null
@@ -906,7 +941,11 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const LEN=curve.getLength(),N=400,pts=curve.getSpacedPoints(N)
  const GAP=(()=>{let b=0,d=1e9;pts.forEach((p,i)=>{const e=Math.hypot(p.x+29,p.z+298);if(e<d){d=e;b=i}});return b/N*LEN})()
  const SL=86,BEAM=12   // fartygets längd och bredd (m)
- const at=u=>{u=Math.max(0,Math.min(LEN,u));const f=u/LEN*N,i=Math.min(N-1,Math.floor(f)),k=f-i,a=pts[i],b=pts[i+1]
+ const OUT=1600
+ const at=u=>{
+  if(u<0||u>LEN){const e=u<0?0:N,o=u<0?1:N-1,a=pts[e],b=pts[o],l=Math.hypot(a.x-b.x,a.z-b.z),k=(u<0?-u:u-LEN)/l
+   return [a.x+(a.x-b.x)*k,a.z+(a.z-b.z)*k,u<0?Math.atan2(b.z-a.z,b.x-a.x):Math.atan2(a.z-b.z,a.x-b.x)]}
+  const f=u/LEN*N,i=Math.min(N-1,Math.floor(f)),k=f-i,a=pts[i],b=pts[i+1]
   return [a.x+(b.x-a.x)*k,a.z+(b.z-a.z)*k,Math.atan2(b.z-a.z,b.x-a.x)]}
  // ---- modellen (x framåt, z åt sidan, y upp), lågpolygon som resten av världen
  const g=new T.Group();g.visible=false;scene.add(g)
@@ -916,7 +955,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   s.moveTo(-h,-b+.8);s.lineTo(h-16,-b);s.quadraticCurveTo(h-3,-b+.6,h,0);s.quadraticCurveTo(h-3,b-.6,h-16,b);s.lineTo(-h,b-.8);s.lineTo(-h,-b+.8)
   const hull=(y0,y1,c,k=1)=>{const geo=new T.ExtrudeGeometry(s,{depth:y1-y0,bevelEnabled:false});geo.rotateX(-Math.PI/2);geo.scale(k,1,k);geo.translate(0,y0,0)
    const m=new T.Mesh(geo,M(c));m.castShadow=m.receiveShadow=true;g.add(m)}
-  hull(-3.2,-.3,0x9e2a22,.985);hull(-.3,4.2,0x1f3550);hull(4.2,4.5,0xe8e6df,1.002)}
+  hull(-3.2,-.3,0x5e1712,.985);hull(-.3,4.2,0xb3261e);hull(4.2,4.5,0xe8e6df,1.002)}
  B(-1,4.55,0,SL-14,.12,BEAM-1.2,0x6b6f72)               // däck
  // lastrum med containrar
  const box=[0xc0392b,0x2e86c1,0xe0a526,0x1e8449,0xd35400,0x7d8b91]
@@ -929,7 +968,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  B(SL/2-6,5.3,0,5,1.4,4,0xe8e6df)                       // fören
  for(const s of [-1,1])B(-31,14,s*(BEAM/2+.6),.3,.3,.3,s>0?0x2fbf62:0xe2382c)   // lanternor
  // namn på sidorna
- for(const s of [-1,1]){const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#1f3550';c.fillRect(0,0,512,96);c.fillStyle='#f2f1ec';c.font='bold 64px sans-serif';c.textAlign='center';c.fillText('MÄLARSOL',256,72)
+ for(const s of [-1,1]){const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#b3261e';c.fillRect(0,0,512,96);c.fillStyle='#f2f1ec';c.font='bold 60px sans-serif';c.textAlign='center';c.fillText('CORAL IVORY',256,70)
   const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(11,2),new T.MeshBasicMaterial({map:tx}))
   m.position.set(SL/2-20,2.6,s*(BEAM/2+.05));m.rotation.y=s>0?0:Math.PI;g.add(m)}
  // kölvattnet
@@ -950,13 +989,13 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    if(!guest){
     // stanna före bron om klaffarna inte är helt uppe
     const bow=S.u+S.dir*SL/2,stop=GAP-S.dir*30,left=(stop-bow)*S.dir,open=KB.leaf>.985
-    let want=6.5;if(!open&&left<160)want=Math.max(0,Math.min(6.5,left*.06))
+    let want=6.5;if(S.phase==='in'&&!open&&left<160)want=Math.max(0,Math.min(6.5,left*.06))
     S.v+=Math.max(-1.2*dt,Math.min(.6*dt,want-S.v));S.u+=S.dir*S.v*dt
     const stern=S.u-S.dir*SL/2
     if(S.phase==='in'&&(stern-GAP)*S.dir>34){S.phase='ut';KB.ship=false;KB.target=0
      globalThis.KVnote?.('Fartyget har passerat – Kvicksundsbron stängs')
      globalThis.KVP?.broSay?.('Nu har fartyget passerat. Jag stänger bron igen.')}
-    if(S.dir>0?S.u>LEN-10:S.u<10){S.active=false;S.phase='';KB.ship=false}
+    if(S.dir>0?S.u>LEN+OUT:S.u< -OUT){S.active=false;S.phase='';KB.ship=false}
    }else{S.u+=S.dir*S.v*dt}
    if(KB.ship)KB.target=1
    const [x,z,a]=at(S.u);S.x=x;S.z=z;g.visible=true;g.position.set(x,0,z);g.rotation.y=-(S.dir>0?a:a+Math.PI)
@@ -990,12 +1029,13 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   const n=Math.max(1,Math.round(L/3))
   for(let k=0;k<n;k++){
    const [u0,v0]=point(x,z,a,L*k/n,0),[u1,v1]=point(x,z,a,L*(k+1)/n,0),y0=H(u0,v0)+.04,y1=H(u1,v1)+.04,s1=s+L/n
+   if(S.ramp?.((u0+u1)/2,(v0+v1)/2)){s=s1;continue}   // öppningen mot båtrampen
    pos.push(u0,y0,v0,u1,y1,v1,u1,y1+h,v1, u0,y0,v0,u1,y1+h,v1,u0,y0+h,v0)
    uv.push(s/cell,0,s1/cell,0,s1/cell,h/cell, s/cell,0,s1/cell,h/cell,s/cell,h/cell)
    box(u0,y0+h/2,v0,.07,h+.08,.07,post);s=s1
+   box((u0+u1)/2,(y0+y1)/2+h,(v0+v1)/2,L/n,.05,.05,post,-a)
   }
-  const [u,v]=point(x,z,a,L,0);box(u,H(u,v)+h/2,v,.07,h+.08,.07,post)
-  const [m,q]=point(x,z,a,L/2,0);box(m,(H(x,z)+H(u,v))/2+h+.04,q,L,.05,.05,post,-a)
+  const [u,v]=point(x,z,a,L,0);if(!S.ramp?.(u,v))box(u,H(u,v)+h/2,v,.07,h+.08,.07,post)
  })
  const geo=new T.BufferGeometry()
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
@@ -1022,6 +1062,7 @@ surface();flush()
 const tiles=new Map()
 function put(o){
  if(o.length<=4&&D.noTree?.(o[0],o[1]))return
+ if(o.length<=4)globalThis.KVtree?.(o[0],o[1])   // trädstammen går inte att köra igenom
  let id=Math.floor(o[0]/144)*1000+Math.floor(o[1]/144)
  if(!tiles.has(id))tiles.set(id,[]);tiles.get(id).push(o)}
 for(let [[x,z],[X,Z],id,kind] of D.rails)if(kind!==1)put([x,z,X,Z,id,kind,'rail'])
@@ -2196,29 +2237,7 @@ function premises(x,z,w,d,a,type){
     }
    }
   }
-  {
-   let m=frame(102,-239.6,.344,H(102,-239.6)+.48)
-   for(let k of [-1,1]){
-    for(let j=1;j<=9;j++)m.b(10*k,0,.32*j,.034,.027,10,steel)
-    for(let r=-4.5;r<5;r+=.5)m.b(10*k,r,1.69,.035,3.21,.025,steel)
-    for(let j=-9.5;j<10;j+=.5)if(Math.abs(j)>1)m.b(j,5*k,1.66,.024,3.22,.029,steel)
-    for(let f of [-9,9]){
-     m.b(f,5.35*k,2.03,.135,5.37,.135,steel)
-     m.b(f,5.12*k,4.59,1.2,.39,.32,iron)
-     m.b(f,4.93*k,4.59,1.05,.29,.12,cream)
-    }
-    for(let i=0;i<18;i++){
-     let f=i-8.5,h=4.14+.005*f*f
-     m.b(f,5.35*k,h,1.06,.033,.031,ink,0,.01*f)
-     m.s(f,5.35*k,h-.12,.15,.23,.15,0xffe6a3)
-    }
-   }
-   for(let i=0;i<4;i++)m.b(0,5.3+.38*i,-.41-.079*i,2,.98,.4,timber)
-   for(let f of [-7,6])cafe(...m.pos(f,7.15),.344,true)
-   let board=frame(...m.pos(3,7.12),.344)
-   for(let i=0;i<5;i++)board.b(0,i*.16,.31,1.28,.075,.16,i%2?cream:red,0,.25)
-   board.s(.37,.33,.447,.215,.019,.215,ink)
-  }
+  // (Williams gamla padelbana låg här. Borttagen: Kevins bana vid vattnet är den riktiga.)
   {
    let p=frame(48,-243,-.365)
    for(let j of [-1,1]){
@@ -3140,7 +3159,18 @@ function person(p){
   bx(g,-.07,1.56,.15,.045,.045,.01,0x15171c),bx(g,.07,1.56,.15,.045,.045,.01,0x15171c))
  return {g,legs,arms,head}
 }
-const driver=person(cab)
+// Gubben i bilen och gubben man går med ska vara samma person: samma kläder (P.style eller standardkläderna),
+// hud och hår som gubben i life.js. Varje gubbe får egna material så att färgerna kan bytas.
+function dressable(p){
+ const parts=[]
+ p.g.traverse(m=>{if(!m.isMesh)return;const c=m.material.color.getHex(),i=c===look.top||c===look.stripe?0:c===look.pants?1:c===look.shoe?2:c===look.cap?3:c===look.skin?4:c===look.hair?5:-1
+  if(i<0)return;m.material=m.material.clone();parts.push([m,i])})
+ p.dress=st=>{const k=(st||[]).join();if(p.sig===k)return;p.sig=k
+  for(const [m,i] of parts){const c=i===4?'#e6b184':i===5?'#553320':st?.[i];m.visible=!!c;if(c)m.material.color.set(c)}}
+ return p
+}
+globalThis.KVdressable=dressable
+const driver=dressable(person(cab))
 driver.g.scale.setScalar(.9);driver.g.position.set(-.33,.62-.874*.9,.24);driver.g.rotation.y=Math.PI
 for(let [hip,knee] of driver.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}
 const walker=person(scene);walker.g.scale.setScalar(.9);walker.g.visible=false
@@ -3195,7 +3225,8 @@ function frame(P,far,dt,menu,t){
  // Sund 56 och Pilen: inga solskydd. I Pilen hänger backspegeln i taket strax bakom vindrutans överkant
  visors.visible=!isBlender(P.model);mirror.position.set(0,0,P.model===1?.31:0)
  // förare och ratt
- driver.g.visible=!P.foot&&!fp
+ driver.dress(P.style||globalThis.KVOUTFIT)
+ driver.g.visible=!P.foot&&!P.park&&!P.small&&!fp
  // Sund 56 har golvbaljan högre upp (0,40 m) – där sträcker föraren fram benen som i en låg sportbil,
  // annars går skorna igenom golvet. Övriga bilar har lägre golv och behåller den gamla ställningen.
  for(let [hip,knee] of driver.legs){hip.rotation.x=isBlender(P.model)?-1.7:-1.42;knee.rotation.x=isBlender(P.model)?.55:1.2}
@@ -3295,11 +3326,15 @@ const KVM=(()=>{
  // ---------- det som skickas: bilens läge och utseende, och gubben om man gått ur
  function myState(){
   const q=car.quaternion,w=PK.walker.g,r3=v=>Math.round(v*1000)/1000
-  return {x:r3(car.position.x),y:r3(car.position.y),z:r3(car.position.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
+  // Gubben man går med (P.park betyder att bilen står parkerad och man går), och fordonet man åker på
+  const walk=!!P.park&&!P.craft&&!P.golf&&!P.shop,ride=P.small&&!P.park?P.small:0
+  const foot=walk?[r3(P.x),r3(roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
+  const rd=[];(globalThis.PL?.rides||[]).forEach((v,i)=>{if(v.mine&&v.ts)rd.push([i,r3(v.x),r3(v.z),r3(v.a),P.loan?.ride===v&&!P.park?1:0,v.ts])})
+  return {v:ride,sy:P.style||globalThis.KVOUTFIT||null,rd,x:r3(car.position.x),y:r3(car.position.y),z:r3(car.position.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
    g:!P.foot&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot?1:0,tp:Math.round(P.spec?.[3]||175),
-   f:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null,ts:Math.round(clock())}
+   f:foot,ts:Math.round(clock())}
  }
  // allt från andra spelare tvättas: bara siffror inom rimliga gränser, färg som #rrggbb, skylt med tillåtna tecken
  function clean(s){
@@ -3309,7 +3344,9 @@ const KVM=(()=>{
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2,1),m:Math.round(n('m',0,5)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
-   f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null}
+   f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
+   v:Math.round(n('v',0,3)),sy:Array.isArray(s.sy)?s.sy.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
+   rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
  function buildCar(){
@@ -3322,11 +3359,22 @@ const KVM=(()=>{
   if(pl){const old=plate.material.map;tex.colorSpace=old.colorSpace;tex.anisotropy=old.anisotropy;pl.material.map=tex}
   each(PK.grip,c=>c.visible=false)
   each(PK.driver.head,c=>c.visible=true)
-  if(M(PK.driver.g))M(PK.driver.g).visible=true
+  // föraren byts mot en egen gubbe som kan få den andra spelarens kläder
+  let dp=null
+  {const dg=M(PK.driver.g);if(dg){dp=globalThis.KVdressable(PK.person(dg.parent));dp.g.position.copy(dg.position);dp.g.rotation.copy(dg.rotation);dp.g.scale.copy(dg.scale)
+   for(const [hip,knee] of dp.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2};for(const [arm,fore] of dp.arms){arm.rotation.set(-1.5,0,0);fore.rotation.x=-.12};dg.parent.remove(dg)}}
   each(PK.glassy,c=>c.material.opacity=.45)
   const ch=M(chassis);if(ch){ch.position.set(0,0,0);ch.rotation.set(0,0,0)}
+  // framlysena: en egen strålkastare per bil (en kopia skulle peka mot min bils mål) och två lysande lyktor
+  const lights=[];g.traverse(o=>{if(o.isLight)lights.push(o)});for(const o of lights)o.parent?.remove(o)
+  const beam=new T.SpotLight(0xfff0d0,0,0,.52,.65,2);beam.position.set(0,.75,-2.35);beam.target.position.set(0,-.4,-18);g.add(beam,beam.target)
+  const glowMat=new T.MeshBasicMaterial({color:0xfff4d6,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})
+  const glow=new T.Group();g.add(glow)
+  for(const x of [-.62,.62]){const m=new T.Mesh(new T.SphereGeometry(.17,10,8),glowMat);m.position.set(x,.72,-2.3);glow.add(m)}
+  const cone=new T.Mesh(new T.ConeGeometry(2.6,14,18,1,true),new T.MeshBasicMaterial({color:0xfff0c8,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))
+  cone.rotation.x=-Math.PI/2+.06;cone.position.set(0,.6,-9.3);glow.add(cone)
   g.visible=true;scene.add(g)
-  return {g,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),cab:M(PK.cab),driver:M(PK.driver.g)}
+  return {g,beam,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),cab:M(PK.cab),driver:dp?.g,dp}
  }
  function look(r,s){
   const sig=s.m+s.c+s.r+s.k;if(r.look===sig)return;r.look=sig
@@ -3339,7 +3387,7 @@ const KVM=(()=>{
   if(r.M(PK.gen))r.M(PK.gen).visible=!isBlender(s.m)
   r.each(PK.big,c=>c.visible=!isBlender(s.m))
   if(r.cab)r.cab.position.set(0,s.m===1?-.12:0,s.m===1?.30:0)
-  for(const [hip,knee] of PK.driver.legs){const h=r.M(hip),k=r.M(knee);if(h)h.rotation.x=s.m===0?-1.7:-1.42;if(k)k.rotation.x=s.m===0?.55:1.2}
+  if(r.dp)for(const [h,k] of r.dp.legs){h.rotation.x=s.m===0?-1.7:-1.42;k.rotation.x=s.m===0?.55:1.2}
   const c=r.cv.getContext('2d')
   c.fillStyle='#fffcf6';c.fillRect(0,0,768,192);c.fillStyle='#0c1922';c.font='bold 165px Arial';c.textAlign='center'
   c.fillText(s.r,384,155,738);r.tex.needsUpdate=true
@@ -3359,6 +3407,8 @@ const KVM=(()=>{
  }
  function remove(id){
   const o=others.get(id);if(!o)return
+  for(const v of globalThis.PL?.rides||[])if(v.remote===id)v.remote=null
+  if(o.ride)scene.remove(o.ride)
   if(o.r)scene.remove(o.r.g);if(o.w)scene.remove(o.w.g);if(o.tag)scene.remove(o.tag)
   dropEngine(o)
   others.delete(id);roster()
@@ -3379,6 +3429,11 @@ const KVM=(()=>{
    const ax=num((s.vx-old.vx)/gap,-20,20),az=num((s.vz-old.vz)/gap,-20,20);o.ax=(o.ax||0)+(ax-(o.ax||0))*.4;o.az=(o.az||0)+(az-(o.az||0))*.4}
   if(s.ts){const lat=num(clock()-s.ts,0,2000);o.lat=o.lat==null?lat:o.lat+(lat-o.lat)*.1}   // nätets fördröjning (ms)
   o.s=s;o.at=performance.now();o.newS=true;lastClean=s
+  const R=globalThis.PL?.rides
+  if(R)for(const [i,x,z,a,riding,ts] of s.rd){const v=R[i];if(!v)continue
+   if(ts<(v.ts||0)||ts===v.ts&&v.owner!==id)continue
+   if(v.mine&&P.loan?.ride===v&&ts>v.ts&&!P.park)continue   // jag sitter på den just nu
+   Object.assign(v,{x,z,a,ts,owner:id,mine:false,remote:riding?id:null})}
  }
  // ---------- varje bildruta: skicka mitt läge, flytta de andra mjukt, krockar
  const tq=new T.Quaternion(),yq=new T.Quaternion(),upY=new T.Vector3(0,1,0)
@@ -3413,6 +3468,19 @@ const KVM=(()=>{
    if(o.fresh)g.quaternion.copy(tq);else g.quaternion.slerp(tq,1-Math.exp(-dt*18))
    g.scale.set(s.sx,s.sy,s.sz)
    look(o.r,s)
+   // framlysen när det är mörkt
+   {const on=Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35)),lit=s.f||s.v?0:on
+    o.r.beam.intensity=lit*190;o.r.glowMat.opacity=lit*.95;o.r.cone.material.opacity=lit*.07;o.r.glow.visible=lit>0}
+   // golfbil, moppe eller traktor i stället för bilen
+   const RM=globalThis.KVRIDEMODELS
+   if(o.rideKind!==s.v){o.rideKind=s.v;if(o.ride){scene.remove(o.ride);o.ride=null}
+    const src=s.v===3?globalThis.PL?.tractor:s.v===2?RM?.moped:s.v===1?RM?.cart:null
+    if(src){o.ride=src.clone();o.ride.visible=true;scene.add(o.ride)}}
+   g.visible=!o.ride
+   if(o.ride){const x=s.px+s.vx*age,z=s.pz+s.vz*age
+    o.ride.position.set(x,roadHeight(D,-1,x,z)+.079,z);o.ride.rotation.set(0,Math.PI/2-s.a,0,'YXZ')}
+   if(!o.w.dress){globalThis.KVdressable(o.w)}
+   o.w.dress(s.sy||globalThis.KVOUTFIT);o.r.dp?.dress(s.sy||globalThis.KVOUTFIT)
    const fwd=s.vx*Math.cos(s.a)+s.vz*Math.sin(s.a)
    for(const w of o.r.wheels){w.rotation.order='YXZ';w.rotation.y=w.position.z<0?-s.st*.55:0;w.rotation.x-=fwd*dt*2.7}
    o.r.door+=(s.d-o.r.door)*(1-Math.exp(-dt*10))
@@ -3433,6 +3501,14 @@ const KVM=(()=>{
     for(const [hip,knee,kk] of o.w.legs){hip.rotation.x=st*(kk*.45*Math.sin(ph)-.05);knee.rotation.x=st*(.15+.65*Math.max(0,kk*Math.cos(ph)))}
     for(const [arm,fore,kk] of o.w.arms){arm.rotation.set(-kk*st*.55*Math.sin(ph),0,-kk*.05);fore.rotation.x=-.25-st*.5}
     o.tag.position.set(W.position.x,W.position.y+2.15,W.position.z)
+   }else if(o.ride){
+    // sitter på fordonet
+    W.visible=true;W.position.copy(o.ride.position);W.rotation.y=Math.PI/2-s.a
+    const up=s.v===3?1.05:s.v===2?.55:.42,back=s.v===3?-.5:s.v===2?-.2:-.15
+    W.position.x+=Math.cos(s.a)*back;W.position.z+=Math.sin(s.a)*back;W.position.y+=up-.874*.9
+    for(const [hip,knee] of o.w.legs){hip.rotation.x=-1.4;knee.rotation.x=1.3}
+    for(const [arm,fore] of o.w.arms){arm.rotation.set(-1,0,0);fore.rotation.x=-.5}
+    o.tag.position.set(W.position.x,W.position.y+2.3,W.position.z)
    }else{
     W.visible=false
     o.tag.position.set(g.position.x,g.position.y+2.35,g.position.z)
@@ -3665,22 +3741,25 @@ const KVM=(()=>{
  }
  // två cirklar per bil (fram och bak) räcker för att bilarna ska studsa mot varandra i stället för att åka igenom
  function collide(P,now){
-  if(P.foot||P.splash||P.aerial||home)return
+  if(P.foot||P.park||P.splash||P.aerial||home)return
   const c=Math.cos(P.a),s=Math.sin(P.a)
   for(const o of others.values()){
-   const q=o.s;if(!q||!o.r)continue
+   const q=o.s;if(!q||!o.r||q.f)continue
    const age=ageOf(o,now),qx=q.px+q.vx*age,qz=q.pz+q.vz*age
    if((qx-P.x)**2+(qz-P.z)**2>49)continue
    const qc=Math.cos(q.a),qs=Math.sin(q.a);let best=null
    for(const i of [-1.2,0,1.2])for(const j of [-1.2,0,1.2]){
     const dx=P.x+c*i-(qx+qc*j),dz=P.z+s*i-(qz+qs*j),d=Math.hypot(dx,dz),over=1.86-d
-    if(over>0&&(!best||over>best.over))best={over,nx:d>1e-4?dx/d:Math.cos(P.a+1.57),nz:d>1e-4?dz/d:Math.sin(P.a+1.57)}
+    if(over>0&&(!best||over>best.over))best={over,arm:i,nx:d>1e-4?dx/d:Math.cos(P.a+1.57),nz:d>1e-4?dz/d:Math.sin(P.a+1.57)}
    }
    if(!best)continue
    P.x+=best.nx*best.over*.6;P.z+=best.nz*best.over*.6
    const rel=(P.vx-q.vx)*best.nx+(P.vz-q.vz)*best.nz
    if(rel<0){
-    const imp=-rel*.7;P.vx+=best.nx*imp;P.vz+=best.nz*imp
+    // knuffen: lite studs, och en träff bak eller fram på sidan vrider bilen (en "boop" i rumpan ger sladd)
+    const imp=-rel*.95+.6;P.vx+=best.nx*imp;P.vz+=best.nz*imp
+    const side=-best.nx*s+best.nz*c,spin=Math.max(-1.6,Math.min(1.6,best.arm*side*imp*.32))
+    P.yaw=(P.yaw||0)+spin;if(Math.abs(spin)>.25)P.slip=true
     if(-rel>2.2&&now-lastHit>450){lastHit=now;P.shake=Math.min(1,-rel/11);globalThis.KVDdent?.(P,-rel,best.nx,best.nz)}
    }
   }
@@ -3955,7 +4034,7 @@ const KVM=(()=>{
   return true
  }
  function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
- return {get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,get watching(){return !!watched()},get room(){return net?.code||null},get players(){return others.size+1},
+ return {now:clock,get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,get watching(){return !!watched()},get room(){return net?.code||null},get players(){return others.size+1},
   get debug(){return {net,others,clockFix,bestRtt}}}   // för felsökning i konsolen
 })()
 globalThis.KVM=KVM
@@ -4389,10 +4468,11 @@ let altitude=phase<=.99?Math.sin(arc*Math.PI)*.77:-.09*Math.sin((phase-.99)*Math
 sunVector.set(Math.cos(bearing)*Math.cos(altitude),Math.sin(altitude),Math.sin(bearing)*Math.cos(altitude))
 sun.intensity=1.18+Math.max(0,sunVector.y)*1.95
 if(!P.golf)KVT.apply()
-const personX=x,personZ=z,personA=a,personHeight=H(x,z)
+const personX=x,personZ=z,personA=a,personHeight=P.park?heightAt(D,x,z)+(P.level||0)+(P.jumpY||0):H(x,z)
 const parked=P.park||P.dock
 if(parked){x=parked.x;z=parked.z;a=parked.a;layer=parked.roadId}
-let h=H(x,z),slope=(f,r)=>H(...point(x,z,a,f,r))
+const HC=(u,v)=>{const l=globalThis.KB?.lift(u,v);return roadHeight(D,layer,u,v)+(l==null?0:typeof l==='number'?l:l.h)}
+let h=HC(x,z),slope=(f,r)=>HC(...point(x,z,a,f,r))
 let pitch=Math.atan2(slope(1.46,0)-slope(-1.46,0),2.92),roll=Math.atan2(slope(0,.92)-slope(0,-.92),1.84)
 const air=P.clearance||0,free=P.airTime||0
 const surfacePitch=pitch
@@ -4493,7 +4573,7 @@ if(menu){
   let cx=personX-c*dist,cz=personZ-s*dist
   cam.fov=eye?73:62
   const sway=eye?Math.sin(P.step*2)*.018:0
-  const y=eye?personHeight+1.65+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+P.look*2.7,roadHeight(D,P.roadId,cx,cz)+1.55))
+  const y=eye?personHeight+1.62+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+P.look*2.7,roadHeight(D,P.roadId,cx,cz)+1.55))
   cam.position.set(cx,y,cz)
   cam.lookAt(personX+c*2,eye?y-.11-P.look*2.2:personHeight+1.01,personZ+s*2)
  }else if(far===2&&!P.loan){

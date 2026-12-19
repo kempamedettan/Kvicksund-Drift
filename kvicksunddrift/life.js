@@ -162,6 +162,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  }
  const player=person(1,true),room=group()
  const outfit=['#e3dfd1','#34383c','#e3dfd1',null],wardrobe=[]
+ globalThis.KVOUTFIT=outfit
  function colorsFor(subject){subject.g.traverse(m=>{
   if(!m.isMesh)return
   let i=[0x183757,0x222837,0xe8edeb,0xcff73b].indexOf(m.material.color.getHex())
@@ -342,7 +343,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(PL)for(const v of PL.rides){
    let m=parked.get(v)
    if(!m){m=(v.kind===3?PL.tractor:v.kind===2?moped:cart).clone();m.visible=true;scene.add(m);parked.set(v,m)}
-   const show=ridden!==v&&!(P.small===v.kind&&!ridden)&&Math.hypot(v.x-P.x,v.z-P.z)<400
+   const show=ridden!==v&&!v.remote&&!(P.small===v.kind&&!ridden)&&Math.hypot(v.x-P.x,v.z-P.z)<400
    m.visible=show
    if(show){m.position.set(v.x,heightAt(D,v.x,v.z)+.079,v.z);m.rotation.set(0,Math.PI/2-v.a,0,'YXZ')}
   }
@@ -364,6 +365,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(let [arm,k,e]of rider.arms){arm.rotation.x=bike?-1.039:-.711;arm.rotation.z=-k*.13;e.rotation.x=-.58}
  }
  colorsFor(rider)
+ globalThis.KVRIDEMODELS={cart,moped}
  const driver=person(4)
  let lastTime=0
  function stroll(P,time){
@@ -404,7 +406,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   player.g.visible=!P.golf&&!!P.park&&!P.footMenu&&(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial)
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
-   pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level,Math.PI/2-P.a,P.step,Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
+   pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>0?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
   }
   for(let w of walkers){
    let {g,line,index,speed,t}=w,L=line.length,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t)

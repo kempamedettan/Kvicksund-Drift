@@ -49,13 +49,18 @@ D.closures=KX.closures
 // Läget efter OpenStreetMap (verkstaden och Småbåtsvägen) och satellitbilder. Infarten från Småbåtsvägen vid verkstaden är öppen.
 {const fence=[[-213.4,-1320.5],[-221.5,-1290.5],[-229.8,-1270],[-232.7,-1252.5],[-233.2,-1237],[-233,-1228],[-172,-1228],[-152,-1266],[-118,-1272],[-104,-1281],[-116,-1292],[-138,-1305]]
  const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=[]
- for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)boats.push([x,z0+(x-x0)*.0693,1.64])
+ for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)if(Math.abs(x+133)>8)boats.push([x,z0+(x-x0)*.0693,1.64])
+ // Infarten till båtrampen (släpet står vid x -133) är öppen: varken stängsel eller båtar i vägen
+ const ramp=(x,z)=>Math.abs(x+133)<9&&z>-1300&&z<-1220
  for(const p of D.parks)if(p[0][0]===-207&&p[0][1]===-1327)p.race='batsam'
  yard.race='batsam';D.parks.push(yard)
  for(const [x,z,a] of boats)D.fixtures.push([x,z,7,2.64,a])
  for(let i=1;i<fence.length;i++){const [x1,z1]=fence[i-1],[x2,z2]=fence[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
-  for(let k=0;k<n;k++){const f=(k+.5)/n;D.fixtures.push([x1+(x2-x1)*f,z1+(z2-z1)*f,L/n+.2,.3,Math.atan2(z2-z1,x2-x1)])}}
- globalThis.KVBS={fence,yard,boats}}
+  for(let k=0;k<n;k++){const f=(k+.5)/n,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f;if(!ramp(x,z))D.fixtures.push([x,z,L/n+.2,.3,Math.atan2(z2-z1,x2-x1)])}}
+ globalThis.KVBS={fence,yard,boats,ramp}}
+// Kvicksund Padel vid vattnet (world.js ritar): staketet runt banan går inte att köra igenom, med en ingång på landsidan
+{const x=155.8,z=-216.9,a=.03,c=Math.cos(a),s=Math.sin(a),at=(f,r)=>[x+c*f-s*r,z+s*f+c*r]
+ D.fixtures.push([...at(0,5),20.4,.3,a],[...at(-5.75,-5),8.9,.3,a],[...at(5.75,-5),8.9,.3,a],[...at(-10,0),.3,10.4,a],[...at(10,0),.3,10.4,a])}
 for(const [[x1,z1],[x2,z2]] of KX.closures){const a=Math.atan2(z2-z1,x2-x1),l=Math.hypot(x2-x1,z2-z1),n=Math.ceil(l/3)
  for(let i=0;i<n;i++){const f=(i+.5)/n;D.fixtures.push([x1+(x2-x1)*f,z1+(z2-z1)*f,l/n,1.1,a])}}
 // Minikartan: skala (px per meter) så att bilden inte blir för stor för mobiler
@@ -274,7 +279,7 @@ return KM
  D.hideFace=(a,b,c)=>{const x=(a[0]+b[0]+c[0])/3,z=(a[1]+b[1]+c[1])/3;if(x<-22||x>30||z<-216||z>-168)return false
   const [s,r]=sr(x,z);return s>0&&s<10.6&&r>-15.5&&r<12.5}
  // vägen, cykelfältet och spåret ovanpå tunneln: lägg tillbaka det som grävts bort
- D.tun=(id,x,z)=>{if(id!==10&&id!==-4&&id!==-99)return 0
+ D.tun=(id,x,z)=>{if(id<0&&id!==-4&&id!==-99)return 0   // alla vanliga vägar (inte bara väg 10) läggs tillbaka över tunneln
   if(x<-22||x>30||z<-216||z>-168)return 0
   const [s,r]=sr(x,z);return inF(s,r)?Math.max(0,lerp(pb,x,z)-heightAt(D,x,z)):0}
  // trafikbilar som kör över tunneln ska ligga på bron
@@ -608,7 +613,7 @@ const parks=D.parks.map(p=>[p,Math.min(...p.map(a=>a[0])),Math.max(...p.map(a=>a
 function parking(x,z){return parks.some(([p,l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b&&inside(x,z,p))}
 let starts=[['Kvicksundsbron',.05,-220,-1.928],['ICA Nära',54,-158,1.145],['Nyckelövägen',-813.34,-1574.15,-2.502],['Rasholmsvägen',629.25,-1566.81,-.2],['Väsbyvägen',-152.3,499.13,.462],['Mellansundet',-2048.48,-3552.58,1.94],
  ['Slänten vid 56:an',-125.64,-552.14,-1.915],['Grillen · Pizzerian',-261,-1034,-1.84],['Båt-Sam verkstad',-197,-1355,1.04],['Trafikplatsen',708.1,412.45,1.936],['Under bron',598,453,.344],['Papa Jun',82,-171,-.28],['Tumbo kyrka',1114,2602,2.09]]
-starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-215,-1378,-1.89],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',89,-228,-.6],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
+starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-215,-1378,-1.89],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',145,-200.6,.155],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
 const ridge=starts.length
 starts.push(['Krönet på Nyckelövägen',-908.1,-1643.24,.645])
 const trapStart=starts.length
@@ -748,6 +753,9 @@ function solidAt(x,z,extra=.27){
  }
  return false
 }
+// Träden får en stam som man krockar med (inte de som står på eller precis vid en väg)
+globalThis.KVtree=(x,z)=>{const r=nearest(x,z,grid.get(cell(x,z))?.r||[],null,0);if(r&&r.dist<r.s.w/2+1)return
+ add(x-1,z-1,x+1,z+1,{kind:'b',x,z,w:.3,d:.3,c:1,s:0})}
 function passageHere(x,z){return x>-272&&x< -195&&z>-1004&&z< -942}
 function openCut(p){return p.z< -600?Math.abs(p.x+219.55-.106*(p.z+954))>6.28:Math.abs((p.x-7)*.931-(p.z+191)*.365+2.5)>16}
 function walkSurface(x,z,exit=false){
@@ -807,7 +815,11 @@ function walkTick(dt){
  const drive=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
  const turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  P.a+=turn*dt*2.52
- const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight||keys.Space?5.3:2.06)
+ const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight?5.3:2.06)
+ // hopp: mellanslag när gubben står på marken
+ if(keys.Space&&!(P.jumpY>0)&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=.001}
+ P.jumpHeld=!!keys.Space
+ if(P.jumpY>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=0){P.jumpY=0;P.jumpV=0}}
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
  let x=P.x,z=P.z,u=x+P.walkV*cos(P.a)*dt,v=z+P.walkV*sin(P.a)*dt
  let next=walkSurface(u,v)||walkSurface(u,z)||walkSurface(x,v)
@@ -856,6 +868,7 @@ function originalCar(){
  P.spec=P.loan.spec;P.loan=null
 }
 function takeRide(v){
+ Object.assign(v,{ts:Math.round(globalThis.KVM?.now?.()??Date.now()),mine:true,remote:null,owner:null})
  const spot={x:v.x,z:v.z,a:v.a,roadId:-1,level:0,under:false,far:0}
  if(P.loan?.ride){const o=P.loan.ride,s=P.park;Object.assign(o,{x:s.x,z:s.z,a:s.a});P.loan.ride=v;P.spec=P.loan.spec;P.small=0}
  else P.loan={id:-1,spec:P.spec,park:P.park,ride:v}
@@ -1305,7 +1318,9 @@ function update(dt){
  if(r&&r.dist<r.s.w*.5+1.6)P.roadId=r.s.id
  else if(P.level<.4)P.roadId=-1
  P.level=deck(D,P.roadId,x,z)
- let Y=(u,v)=>roadHeight(D,P.roadId,u,v)
+ // Klaffarna på Kvicksundsbron: ramp när de är lite uppe, vägg när de är helt uppe, vatten i öppningen
+ const liftAt=(u,v)=>{const l=globalThis.KB?.lift(u,v);return l==null?0:typeof l==='number'?l:l.h}
+ let Y=(u,v)=>roadHeight(D,P.roadId,u,v)+liftAt(u,v)
  road=r
  let track=r&&r.dist<=r.s.w*.5+.8
  let grass=track||parking(x,z)?0:r?clamp((r.dist-r.s.w*.5-.8)/3,0,1):1
@@ -1392,6 +1407,7 @@ function update(dt){
    }
   }
  }
+ {const l=globalThis.KB?.lift(x,z);if(l&&l.wall&&!(P.clearance>l.h)){if(Math.hypot(vx,vz)>6){score.crash();hit(P,Math.hypot(vx,vz)*.5,-cos(a),-sin(a),0)}x=oldX;z=oldZ;vx*=-.2;vz*=-.2}}
  Object.assign(P,{x,z,a,vx,vz})
  if(!tow()){
   if(speed>1.8){notify('Släpet tog i');score.crash()}
@@ -1410,10 +1426,11 @@ function update(dt){
  }
  if(track&&!P.airTime&&!P.under&&P.level<.2&&r.dist<r.s.w*.35&&!r.s.bridge&&speed>2)save={x:r.x,z:r.z,a:r.a}
  if(KM.edge(x,z)){reset();notify('Kartans kant')}
- else if(globalThis.KB?.gap(x,z)){
+ else if(globalThis.KB?.gap(x,z)&&!(P.clearance>.4)){
   P.splash=.001;P.entry=Y(x,z);P.gas=P.slip=false;score.crash();notify('Plask! Bron var öppen')
  }
- else if(!track&&KM.wet(x,z)){
+ // Strandkanten är fast sand: hjulen får doppas i vattnet, plask först när hela bilen är ute i vattnet
+ else if(!track&&KM.wet(x,z)&&[[2.2,0],[-2.2,0],[0,1.6],[0,-1.6]].every(([f,r])=>KM.wet(x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r))){
   P.splash=.001;P.entry=Y(x,z)+P.clearance;P.gas=P.slip=false;score.crash();notify('Plask!')
  }
 }

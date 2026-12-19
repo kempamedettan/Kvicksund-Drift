@@ -216,6 +216,11 @@ function mainHouse(D){
  b(hl+1.5,-1.45,-.08,3.0,.16,2*hw+2.9,DECK);b(0,-hw-1.45,-.08,2*hl,.16,2.9,DECK)
  for(let r=-hw-2.8;r<hw;r+=.22)b(hl+1.5,r,.005,2.95,.012,.02,DECK2)
  pad(hl+1.5,-1.45,3.0,2*hw+2.9,0);pad(0,-hw-1.45,2*hl,2.9,0)
+ // trädäcket fram till attefallshuset, i samma höjd som altanen, på stolpar ner till marken
+ {const f0=-4.65,r0=-9.75,L=7.4,W=4.4
+  b(f0,r0,-.08,L,.16,W,DECK);for(let f=f0-L/2+.1;f<f0+L/2;f+=.2)b(f,r0,.005,.02,.012,W-.05,DECK2)
+  for(const f of [f0-L/2+.3,f0,f0+L/2-.3])for(const r of [r0-W/2+.3,r0+W/2-.3]){const g=ground(f,r);b(f,r,(g-.16)/2,.14,max(.1,-.16-g),.14,0x6b5a45)}
+  b(f0,r0-W/2+.04,-.3,L,.3,.06,DECK);pad(f0,r0,L,W,0)}
  rail(hl+3.0,-hw-2.9,hl+3.0,hw,0);rail(hl,hw,hl+3.0,hw,0)
  rail(-hl,-hw-2.9,hl+3.0,-hw-2.9,0);rail(-hl,-hw-2.9,-hl,-hw-2.55,0)
  for(let f=-hl;f<=hl+3.01;f+=2.65){b(f,-hw-2.85,1.5,.16,3.0,.16,TRIM);const g=ground(f,-hw-2.85);if(g<-.2)b(f,-hw-2.85,g/2,.2,-g,.2,TRIM)}
@@ -374,7 +379,7 @@ function lot(D){
  }
  // träd: tallar bakom berget, björk och lönn vid gräsmattan, buskar
  for(const p of [[-1170,-1390,15],[-1160,-1392,17],[-1148,-1390,16],[-1136,-1384,15],[-1128,-1376,14],[-1176,-1388,13],[-1142,-1395,18]])TREES.push([...p,0])
- for(const p of [[-1195,-1350,10],[-1190,-1338,9],[-1178,-1349,8],[-1132,-1342,9],[-1186,-1382,11]])TREES.push([...p,1])
+ for(const p of [[-1186,-1382,11]])TREES.push([...p,1])
  for(const [x,z] of [[-1174,-1345],[-1170,-1349],[-1160,-1348],[-1157,-1360],[-1185,-1375],[-1147,-1348]]){const y=heightAt(D,x,z);BALL.push([x,y+.45,z,1.5,1.1,1.4,0x5e7f3c,0])}
  labels.push(['Isaks hus',-1167,-1356])
 }
@@ -541,7 +546,10 @@ function kullen(D){
  BOX.push([cx,yt+2.45,cz,2.9,.1,2.9,0xd9472b,0,0,0])
  addPad(cx,cz,0,2.6,2.6,yt+.41,yt+.41)
  // fyra lövträd runt rutschkanan
- for(const [u,v,h] of [[-5,6,9.5],[5.5,7,8.5],[-6,16,10],[5,17,9]]){const x=cx+u,z=cz+v;leafTree(x,Y(x,z),z,h)}
+ for(const [u,v,h] of [[-5,6,9.5],[5.5,7,8.5],[-6,16,10],[5,17,9]]){const x=cx+u,z=cz+v;leafTree(x,Y(x,z),z,h);D.fixtures.push([x,z,.6,.6,0])}
+ // hitbox: rutschkanan, plattformens stolpar och sandlådan går inte att köra igenom
+ D.fixtures.push([cx,(z0+z1)/2+.5,z1-z0+1,1,a])
+ for(const [u,v] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2]])D.fixtures.push([cx+u,cz+v,.25,.25,0])
  labels.push(['Stora Kullen',cx,cz])
 }
 function tegelviken(D){
@@ -718,7 +726,9 @@ export function prepare(D,{wet}){
   [-1167.5,-1359.84,2.353,24,18],[-1152.63,-1353.55,3.956,13,15],[-1181.63,-1370.39,.343,8,10],[-1140.5,-1323.5,.814,16,9],
   [1018,265,.15,24,18],[1456,509,-.35,28,16]
  ]
- D.noTree=(x,z)=>hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
+ // Isaks tomt: gräsmattan mellan staketet mot vägen och berget
+ const isak=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
+ D.noTree=(x,z)=>pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
  D.trees=D.trees.filter(([x,z])=>!D.noTree(x,z))
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
  D.pads=(x,z,ground)=>{const k=hill(x,z),h=padHit(x,z);if(!h)return k?ground+k:null;return h.o.lift?max(h.y,ground+k):h.y}
@@ -741,7 +751,7 @@ export function prepare(D,{wet}){
    for(const o of doors){const d=hypot(P.x-o.cx,P.z-o.cz);if(d<dist){dist=d;best=o}}
    return best
   },
-  ride(P){for(const v of RIDES)if(!(P.small===v.kind&&!P.park)&&hypot(P.x-v.x,P.z-v.z)<2.7)return v;return null},
+  ride(P){for(const v of RIDES)if(!v.remote&&!(P.small===v.kind&&!P.park)&&hypot(P.x-v.x,P.z-v.z)<2.7)return v;return null},
   label(P){
    const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return 'Ta '+v.name
    const o=PL.near(P);if(o)return o.target?'Stäng dörren':'Öppna dörren'
@@ -798,7 +808,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals()
   const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.receiveShadow=true;scene.add(m)
  }
- for(const [x,z,h,k] of TREES)tree(x,z,h,k)
+ for(const [x,z,h,k] of TREES){tree(x,z,h,k);globalThis.KVtree?.(x,z)}
  for(const s of SIGNS)label(...s)
  flush()
  // glasrutorna går att se igenom
