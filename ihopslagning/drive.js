@@ -11,6 +11,7 @@ export function controls(P,keys,dt,grade,drag,grass){
  const turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  P.gas=!!gas;P.grade=grade;P.stop=!!(hand||brake)
  let [, ,power,top,grip,rough,turnRate,roll]=P.spec||[0,0,10.7,175,1,1,1,1]
+ if(P.dmg){let d=P.dmg,tot=Math.min(1,(d.front+d.rear+d.left+d.right)/2.2);power*=1-.42*tot-.22*d.front;top*=1-.33*tot;grip*=1-.2*tot}
  if(P.airTime>0){
   // Free flight keeps the momentum at takeoff. Steering still turns the front wheels.
   spring(P,'steer',turn,14,.87,dt)
@@ -26,10 +27,10 @@ export function controls(P,keys,dt,grade,drag,grass){
  f=Math.max(-11,Math.min(top/3.6,f+acc*dt))
  const abs=Math.abs(f),slow=Math.max(0,1-abs/6)
  spring(P,'steer',turn,turn?14:19,.87,dt)
- const delta=P.steer*turnRate*(.075+.49/(1+.012*speed*speed))
+ const delta=(P.steer+(P.dmg?(P.dmg.right-P.dmg.left)*.12:0))*turnRate*(.075+.49/(1+.012*speed*speed))*(speed>40?(40/speed)**2.6:1)
  P.wheel=delta
  P.grip=hand&&speed>3?Math.min(1,P.grip+dt*9):Math.max(0,P.grip-dt*1.12)
- const slide=P.grip,off=grip*Math.max(.47,1-grass*.43*rough)
+ const slide=P.grip,off=grip*Math.max(.47,1-grass*.43*rough)*(P.model===1?1+.6*Math.min(1.7,(speed/100)**2):1)
  if(P.model===6&&gas&&!brake&&!hand&&f>0){
   const pull=Math.min(.52,Math.abs(lateral)/(abs+1)*.92+grass*.22)
   lateral+=(f*Math.sin(delta)-lateral)*pull*dt*1.72
@@ -80,6 +81,7 @@ export function suspension(P,dt,bumps,grass){
 }
 export function hit(P,force,nx,nz,arm=0){
  if(force<1.6)return
+ globalThis.KVDdent?.(P,force,nx,nz)
  let side=-Math.sin(P.a)*nx+Math.cos(P.a)*nz
  P.shake=Math.min(1,force/11)
  P.yaw+=Math.max(-1.6,Math.min(1.6,side*arm*force*.083))
@@ -122,27 +124,54 @@ export function fleet(D){
  }
  return cars
 }
-export function advanceTraffic(cars,P,dt,bumps){
+export function advanceTraffic(cars,ME,dt,bumps){
+ if(globalThis.KVM?.follow(cars,dt))return
  for(let o of cars){
+  if(globalThis.KVTR?.busy(o,dt,ME,cars))continue
+  let P=globalThis.KVM?.blocker(o,ME)||ME
   let dx=P.x-o.x,dz=P.z-o.z,c=Math.cos(o.a),s=Math.sin(o.a),ahead=dx*c+dz*s,across=dz*c-dx*s
   let wanted=o.target
-  if(P.park&&Math.abs(across)<3.9&&ahead> -2.6&&ahead<16)wanted=Math.min(wanted,Math.max(0,(ahead-3.45)*.43))
-  if(P.loan){
-   let q=P.loan.park,x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
+  if(ME.park){
+   let u=ME.x-o.x,v=ME.z-o.z,f=u*c+v*s,a=v*c-u*s
+   if(Math.abs(a)<3.9&&f> -2.6&&f<16)wanted=Math.min(wanted,Math.max(0,(f-3.45)*.43))
+  }
+  if(ME.loan){
+   let q=ME.loan.park,x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
    if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5)*.74))
   }
-  if(P.park){
-   let u=P.park.x-o.x,v=P.park.z-o.z,f=u*c+v*s
+  if(ME.park){
+   let u=ME.park.x-o.x,v=ME.park.z-o.z,f=u*c+v*s,w=ME.x-o.x,y=ME.z-o.z,g=w*c+y*s
    if(Math.abs(v*c-u*s)<1.95&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5)*.73))
-   if(Math.abs(across)<1.55&&ahead>0&&ahead<4.4||Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
+   if(Math.abs(y*c-w*s)<1.55&&g>0&&g<4.4||Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
   }
-  if(Math.abs(across)<1.86&&ahead>0&&ahead<38)wanted=Math.min(wanted,Math.max(0,(ahead-5)*.7))
-  for(let b of cars)if(b!==o&&b.index===o.index&&b.t>o.t&&b.t-o.t<32)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-6)*.8))
+  let still=Math.hypot(P.vx,P.vz)<1.5
+  if(Math.abs(across)<1.86&&ahead>0&&ahead<38){
+   if(o.dodgeTo==null||ahead<3.5)wanted=Math.min(wanted,Math.max(0,(ahead-5)*.7))
+   // Kevin: står spelaren still precis framför och bilen har stått i kö en stund: sväng ut och kör förbi
+   if(still&&!ME.park&&ahead<16&&o.speed<1&&o.dodgeTo==null&&(o.wait=(o.wait||0)+dt)>2.5){
+    let side=across>=0?1:-1,abs=(o.dodge||0)+across
+    o.dodgeTo=Math.max(-4,Math.min(4,abs-side*3));o.wait=0
+   }
+  }else if(o.dodgeTo==null)o.wait=0
+  if(o.dodgeTo!=null){
+   wanted=Math.min(wanted,Math.abs(o.dodgeTo-(o.dodge||0))>.3?(ahead>0&&ahead<7&&Math.abs(across)<2.4?.8:3.2):6.5)
+   if(o.dodgeTo!==0&&ahead< -7)o.dodgeTo=0
+  }
+  for(let b of cars)if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<32)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-6)*.8))
+  let kb=globalThis.KB?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)
   if(bumps&&o.index>=4)for(let [x,z] of bumps)if(Math.abs(x-o.x)<13&&Math.abs(z-o.z)<13)wanted=Math.min(wanted,4.6)
   o.braking=wanted<o.speed-1
   o.speed+=Math.min(2.6*dt,Math.max(-7*dt,wanted-o.speed));o.t+=dt*o.speed
-  if(o.t>o.length){o.t=0;o.cool=0}
+  if(o.t>o.length){o.cool=0;if(globalThis.KVTR?.end(o,cars,ME))continue;o.t=0}
+  if(o.t===0)o.dodge=0,o.dodgeTo=null
   o.place(o)
+  if(o.dodgeTo!=null||o.dodge){
+   let goal=o.dodgeTo??0,cur=o.dodge||0,step=Math.max(-1,Math.min(1,goal-cur))*Math.min(Math.abs(goal-cur),dt*Math.max(.9,o.speed*.35))
+   o.dodge=cur+step
+   if(o.dodgeTo===0&&Math.abs(o.dodge)<.02){o.dodge=0;o.dodgeTo=null}
+   o.x-=Math.sin(o.a)*o.dodge;o.z+=Math.cos(o.a)*o.dodge
+   o.a+=Math.atan2(step/Math.max(dt,1e-3),Math.max(o.speed,2))*.8
+  }
   o.cool=Math.max(0,o.cool-dt)
  }
 }

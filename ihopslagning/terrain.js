@@ -1,7 +1,11 @@
 export function heightAt(D,x,z){
+ // Kevin: egna höjdnät vid Piren och cykeltunneln (D.pt, D.pf) och ett större rutnät för den större kartan (D.grid)
+ if(D.pt&&x>-20&&x<30&&z>-205&&z<-175){const h=D.pt(x,z);if(h!=null)return h}
+ if(D.pf&&x>=-40&&x<100&&z>=-290&&z<-150){let u=(x+40)/2.5,v=(z+290)/2.5,i=Math.min(u|0,55),j=Math.min(v|0,55),row=D.pf[j],next=D.pf[j+1];u-=i;v-=j;return .01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])}
  let fine=x>=-300&&x< -60&&z>=-910&&z< -510
- let u=fine?(x+300)/5:Math.max(0,Math.min(299.999999,(x+3000)/20))
- let v=fine?(z+910)/5:Math.max(0,Math.min(345.999999,(z+4290)/20))
+ let G=D.grid||{x0:-3000,z0:-4290,nx:300,nz:346}
+ let u=fine?(x+300)/5:Math.max(0,Math.min(G.nx-1e-6,(x-G.x0)/20))
+ let v=fine?(z+910)/5:Math.max(0,Math.min(G.nz-1e-6,(z-G.z0)/20))
  let i=u|0,j=v|0,arr=fine?D.cut:D.elev,row=arr[j],next=arr[j+1]
  u-=i;v-=j
  let y=.01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])
@@ -22,7 +26,7 @@ export function heightAt(D,x,z){
 export function deck(D,id,x,z){
  if(id===-1||id==null)return 0
  if(id===-2)return -subway(D,x,z).depth
- let y=0
+ let y=D.tun?D.tun(id,x,z):0
  for(let [u,v,h,start,end,ids,cycles] of D.decks){
   if(Math.abs(x-u)>end||Math.abs(z-v)>end)continue
   if(id>=0?!ids.includes(id):!cycles.includes(-id-2))continue
@@ -38,6 +42,8 @@ export function deck(D,id,x,z){
 }
 export function roadHeight(D,id,x,z){return heightAt(D,x,z)+deck(D,id,x,z)}
 export function trafficRoad(o){
+ if(o.lot)return -1
+ if(globalThis.KVTUN?.(o.x,o.z))return 10
  if(o.z< -875&&o.z> -1420&&o.index<2)return o.z< -1160?352:390
  if(o.index===2||o.index===3)return 113
  if(o.index===4||o.index===5)return 75

@@ -419,11 +419,32 @@ export function life(T,scene,D,cube,ball,heightAt){
  return function animate(P,menu,t){
   stroll(P,P.day)
   let time=P.day
+  // Trains: Backastigen's timetable (12 s at Kvicksund station) with Kevin's bridge stop.
+  // Each train has a front position and a speed so that Spela tillsammans can share them (KB.rail).
+  const KB=globalThis.KB,L=rail.length
+  if(!rail.front||rail.arrival!==P.arrival){
+   rail.arrival=P.arrival
+   rail.front=[0,1].map(j=>(stop+journey(time-(P.arrival??0)-5+j*period/2))%L)
+   rail.v=rail.front.map(f=>(stop-f+L)%L<1?0:24);rail.wait=[0,0];rail.left=[false,false];rail.last=time
+   if(!rail.spans){rail.spans=[];if(KB){let inside=false,start=0;for(let d=0;d<=L;d+=2){let on=KB.onRail(...rail.at(d));if(on&&!inside){start=d;inside=true}if(!on&&inside){rail.spans.push([start,d]);inside=false}}}}
+  }
+  let dt=Math.min(.5,Math.max(0,time-rail.last)),busy=false;rail.last=time
+  for(let j=0;j<2;j++){
+   let want=24,st=(stop-rail.front[j]+L)%L
+   if(rail.wait[j]>0){want=0;rail.wait[j]-=dt;if(rail.wait[j]<=0)rail.left[j]=true}
+   else if(!rail.left[j]&&st<260){want=Math.min(want,Math.sqrt(4.4*st));if(st<.6&&rail.v[j]<.4){rail.v[j]=0;rail.wait[j]=dwell}}
+   if(rail.left[j]&&st>260)rail.left[j]=false
+   if(KB&&KB.p>0)for(let [a] of rail.spans){let ds=(a-rail.front[j]+L)%L;if(ds<200)want=Math.min(want,ds>14?Math.sqrt(10*(ds-14)):0)}
+   rail.v[j]+=Math.max(-6*dt,Math.min(2.2*dt,want-rail.v[j]));if(want===0&&rail.v[j]<.5)rail.v[j]=0
+   rail.front[j]=(rail.front[j]+rail.v[j]*dt)%L
+   for(let n=0;n<4;n++){let d=(rail.front[j]-n*17.54+L)%L;for(let [a,b] of rail.spans)if(d>a-10&&d<b+10)busy=true}
+  }
+  if(KB){KB.trainBusy=busy;KB.rail=rail}
   for(let {g,n,j}of trains){
-   let d=(stop+journey(time-(P.arrival??0)-5+j*period/2)-n*17.54+rail.length)%rail.length
+   let d=(rail.front[j]-n*17.54+L)%L
    let [x,z]=rail.at(d)
    if(!(g.visible=Math.hypot(x-P.x,z-P.z)<520))continue
-   let a=rail.at(d-7),b=rail.at(d+7),h=heightAt(D,...a),k=heightAt(D,...b)
+   let a=rail.at(d-7),b=rail.at(d+7),h=heightAt(D,...a)+(D.tun?D.tun(-99,...a):0),k=heightAt(D,...b)+(D.tun?D.tun(-99,...b):0)
    g.position.set(x,.07+(h+k)/2,z)
    g.rotation.set(Math.atan2(k-h,14),-Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2,0,'YXZ')
   }

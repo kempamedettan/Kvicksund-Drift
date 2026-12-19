@@ -1,7 +1,7 @@
 import {deck,trafficRoad} from './terrain.js'
 export const vehicles=[
  ['Sund 56','Sport • balanserad',10.7,175,1,1,1,1,1,1,1],
- ['Pilen RS','Coupé • snabb och känslig',17.6,230,.93,1.35,1.08,.72,1.04,.83,1.04],
+ ['Pilen RS','Sportbil • 280 km/h, rollbur',19.5,280,.93,1.35,1.08,.72,1,1,1],
  ['Viken 4×4','Terräng • högt grepp på gräs',8.9,148,1.02,.16,.9,1.18,1.05,1.25,1.08],
  ['Gnistan','Kompakt • liten och lättstyrd',8.4,143,1.17,.82,1.21,.85,.82,1.02,.93],
  ['Sidvind GT','Drift • lätt att få ut bakänden',13.7,205,.87,1.06,1.17,.91,1.01,.92,1.02],

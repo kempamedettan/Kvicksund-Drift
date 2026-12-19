@@ -3,9 +3,568 @@ import {flight,controls,suspension,hit,fleet,advanceTraffic} from './drive.js'
 import {garage,points} from './garage.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
-const $=id=>document.getElementById(id),D=await (await fetch('karta.json')).json(),PI=Math.PI,clamp=(x,l,h)=>Math.max(l,Math.min(x,h)),cos=Math.cos,sin=Math.sin
+import * as T from './three.js'
+// Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
+// söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
+// kx.json skrivs av Kevins karta/bygg_karta.py (OpenStreetMap, Microsofts byggnader, Copernicus-höjder). Ändra inte den för hand.
+const $=id=>document.getElementById(id),D=await (await fetch('karta.json')).json(),KX=await (await fetch('kx.json')).json(),KM=(()=>{
+const [x0,z0,nx,nz]=KX.grid,O=KX.old
+const pip=(x,z,p)=>{let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
+// Höjder: ett större rutnät, kompisens höjder läggs in i mitten
+const old=D.elev,oi=(O[0]-x0)/20,oj=(O[1]-z0)/20,elev=[]
+for(let j=0;j<=nz;j++)elev.push(new Array(nx+1).fill(18))
+for(const [i0,j0,w,h,b64] of KX.blocks){const s=atob(b64)
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*2;let v=s.charCodeAt(k)|s.charCodeAt(k+1)<<8;if(v>32767)v-=65536;elev[j0+j][i0+i]=v}}
+for(let j=0;j<old.length;j++)for(let i=0;i<old[j].length;i++)elev[oj+j][oi+i]=old[j][i]
+D.elev=elev
+// Land- och skogsrutor
+const unb=(s,n)=>{const b=atob(s),a=new Uint8Array(n);for(let k=0;k<n;k++)a[k]=b.charCodeAt(k>>3)>>(k&7)&1;return a}
+const solid=unb(KX.solid,nx*nz),wood=unb(KX.wood,nx*nz),oc=atob(D.solidCells),ow=atob(D.cover),ON=old[0].length-1,OZ=old.length-1
+for(let j=0;j<OZ;j++)for(let i=0;i<ON;i++){const n=j*ON+i,m=(oj+j)*nx+oi+i;solid[m]=oc.charCodeAt(n>>3)>>(n%8)&1;wood[m]=ow.charCodeAt(n>>3)>>(n%8)&1}
+D.grid={x0,z0,nx,nz,solid,wood}
+// Strandbitar (rutor som är delvis land), indexerade per ruta för vattentestet
+const oldLand=D.land.slice(),coastAt=new Map()
+for(const p of KX.coast){let sx=0,sz=0;for(const q of p){sx+=q[0];sz+=q[1]}
+ const k=Math.floor((sz/p.length-z0)/20)*nx+Math.floor((sx/p.length-x0)/20);if(!coastAt.has(k))coastAt.set(k,[]);coastAt.get(k).push(p)}
+D.coast.push(...KX.coast)
+// Sandkanten mot vattnet ritas längs D.land: strandlinjerna läggs in som platta "fram och tillbaka"-slingor (ingen yta)
+for(const l of KX.shore)D.land.push(l.concat(l.slice(1,-1).reverse()))
+D.fields.push(...KX.fields);D.meadows=KX.meadows
+D.roads.push(...KX.roads);D.junctions.push(...KX.junctions);D.houses.push(...KX.houses);D.trees.push(...KX.trees)
+D.rail.push(...KX.rail);D.train.push(...KX.train);D.pine2=KX.pine
+D.routes[0]=KX.routes[0];D.routes[1]=KX.routes[1]
+// Avspärrningar: bilen krockar med dem (som med hus) och de ritas som rödvita bommar
+D.closures=KX.closures
+// Eskilstuna Track & Resort: banan och depån räknas som asfalt (grepp som på väg), väggar, räcken och hus går inte att köra igenom.
+// Ytorna markeras med race så att spelets vanliga parkeringsfärg inte ritas på dem (17-racingbana.js ritar dem i stället).
+{const R=KX.race
+ for(const k of ['main','kart','skid','pad'])for(const p of R[k]){p.race=k;D.parks.push(p)}
+ const wall=(l,w)=>{for(let i=1;i<l.length;i++){const [x1,z1]=l[i-1],[x2,z2]=l[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
+  for(let k=0;k<n;k++){const f=(k+.5)/n;D.fixtures.push([x1+(x2-x1)*f,z1+(z2-z1)*f,L/n+.2,w,Math.atan2(z2-z1,x2-x1)])}}}
+ for(const l of R.walls)wall(l,.7);for(const l of R.armco)wall(l,.5);for(const l of R.fence)wall(l,.3)
+ for(const [x,z,L,W,a] of R.blds)D.fixtures.push([x,z,L,W,a])
+ globalThis.KVRACE=R}
+// Båt-Sams båtupplag söder om verkstaden: grusplan med stängsel runt båtarna och fler båtar på bockar (19-batsam.js ritar).
+// Läget efter OpenStreetMap (verkstaden och Småbåtsvägen) och satellitbilder. Infarten från Småbåtsvägen vid verkstaden är öppen.
+{const fence=[[-213.4,-1320.5],[-221.5,-1290.5],[-229.8,-1270],[-232.7,-1252.5],[-233.2,-1237],[-233,-1228],[-172,-1228],[-152,-1266],[-118,-1272],[-104,-1281],[-116,-1292],[-138,-1305]]
+ const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=[]
+ for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)boats.push([x,z0+(x-x0)*.0693,1.64])
+ for(const p of D.parks)if(p[0][0]===-207&&p[0][1]===-1327)p.race='batsam'
+ yard.race='batsam';D.parks.push(yard)
+ for(const [x,z,a] of boats)D.fixtures.push([x,z,7,2.64,a])
+ for(let i=1;i<fence.length;i++){const [x1,z1]=fence[i-1],[x2,z2]=fence[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
+  for(let k=0;k<n;k++){const f=(k+.5)/n;D.fixtures.push([x1+(x2-x1)*f,z1+(z2-z1)*f,L/n+.2,.3,Math.atan2(z2-z1,x2-x1)])}}
+ globalThis.KVBS={fence,yard,boats}}
+for(const [[x1,z1],[x2,z2]] of KX.closures){const a=Math.atan2(z2-z1,x2-x1),l=Math.hypot(x2-x1,z2-z1),n=Math.ceil(l/3)
+ for(let i=0;i<n;i++){const f=(i+.5)/n;D.fixtures.push([x1+(x2-x1)*f,z1+(z2-z1)*f,l/n,1.1,a])}}
+// Minikartan: skala (px per meter) så att bilden inte blir för stor för mobiler
+const ms=.38,W=nx*20,H=nz*20
+// Stora kartan i menyn visar området man kan köra i
+const bx0=-4470,bx1=3410,bz0=-5470,bz1=5450,bs=Math.min(960/(bx1-bx0),1060/(bz1-bz0)),box=(960-(bx1-bx0)*bs)/2,boz=(1060-(bz1-bz0)*bs)/2
+const inOld=n=>{const i=n%nx,j=(n-i)/nx;return i>=oi&&i<oi+ON&&j>=oj&&j<oj+OZ}
+const KM={x0,z0,W,H,ms,starts:KX.starts,labels:KX.labels,
+ // utanför vägarna man får köra på
+ edge:(x,z)=>!KX.drive.some(p=>pip(x,z,p))||KX.nodrive.some(p=>pip(x,z,p)),
+ // i vattnet? (kompisens del testas som förut)
+ wet:(x,z)=>{
+  if(x>=O[0]&&x<O[2]&&z>=O[1]&&z<O[3])return !oldLand.some(p=>pip(x,z,p))
+  const i=Math.floor((x-x0)/20),j=Math.floor((z-z0)/20);if(i<0||j<0||i>=nx||j>=nz)return true
+  const n=j*nx+i;if(solid[n])return false
+  return !(coastAt.get(n)||[]).some(p=>pip(x,z,p))},
+ land(ctx,path){ctx.fillStyle='#28463e';for(let n=0;n<nx*nz;n++)if(solid[n]&&!inOld(n))ctx.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20.6,20.6)
+  for(const p of KX.coast)path(p,'#28463e')},
+ woods(ctx){for(let n=0;n<nx*nz;n++)if(wood[n])ctx.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)},
+ // zoom: (ux,uy) är mitten av det man ser, i hela kartans bildpunkter (960×1060), zoom 1 = hela kartan
+ bigX:x=>480+(box+(x-bx0)*bs-BV.ux)*BV.zoom,bigZ:z=>530+(boz+(z-bz0)*bs-BV.uy)*BV.zoom,
+ bigInv:(fx,fy)=>[((fx*960-480)/BV.zoom+BV.ux-box)/bs+bx0,((fy*1060-530)/BV.zoom+BV.uy-boz)/bs+bz0],
+ bigDraw(c){if(!bigImg)bigImg=bigRender()
+  const z=BV.zoom,u0=BV.ux-480/z,v0=BV.uy-530/z
+  c.fillStyle='#0d1b26';c.fillRect(0,0,960,1060);c.imageSmoothingQuality='high'
+  c.drawImage(bigImg,u0*RES,v0*RES,960/z*RES,1060/z*RES,0,0,960,1060)
+  bigOverlay(c,z)},
+ mini(c,map,P){const k=ms/.5;c.drawImage(map,(P.x-x0)*ms-155*k,(P.z-z0)*ms-155*k,310*k,310*k,-263.5,-263.5,527,527)}}
+// Stora kartan (M): ritas en gång för sig, skarpare än minikartan. Bara området man får köra i visas, med en grön kant,
+// lugna färger, vägar med kantlinje (de stora vägarna orange), nordpil och skala. Namnen och prickarna ritas ovanpå av spelet.
+let bigImg=null
+const RES=2,BV={zoom:1,ux:480,uy:530}   // kartbilden ritas i dubbel upplösning så att den är skarp inzoomad
+// håll vyn inom kartan
+function bvClamp(){BV.zoom=Math.max(1,Math.min(5,BV.zoom));const hw=480/BV.zoom,hh=530/BV.zoom
+ BV.ux=Math.max(hw,Math.min(960-hw,BV.ux));BV.uy=Math.max(hh,Math.min(1060-hh,BV.uy))}
+// rita om kartan (KM.redraw sätts av spelet: samma ritning som när man väljer startplats), högst en gång per bildruta
+let redrawQueued=false
+function bigRedraw(){if(redrawQueued)return;redrawQueued=true;requestAnimationFrame(()=>{redrawQueued=false;KM.redraw?.()})}
+// nordpil och skala (skalan väljer en jämn längd efter zoomen)
+function bigOverlay(c,z){
+ c.save();c.translate(905,62);c.fillStyle='#0d1b26cc';c.beginPath();c.arc(0,0,34,0,Math.PI*2);c.fill()
+ c.beginPath();c.moveTo(0,-24);c.lineTo(11,10);c.lineTo(0,4);c.lineTo(-11,10);c.closePath();c.fillStyle='#d6ff36';c.fill()
+ c.fillStyle='#fff';c.font='bold 18px Arial';c.textAlign='center';c.fillText('N',0,28);c.restore()
+ const m=[2000,1000,500,200,100].find(v=>v*bs*z<=200)||100,L=m*bs*z
+ c.save();c.translate(30,52);c.fillStyle='#0d1b26cc';c.fillRect(-12,-30,L+86,44)
+ c.fillStyle='#fff';c.fillRect(0,-4,L,6);c.fillRect(0,-12,3,14);c.fillRect(L-3,-12,3,14)
+ c.font='bold 18px Arial';c.textAlign='left';c.fillText(m>=1000?m/1000+' km':m+' m',L+10,3)
+ if(z>1.01){c.fillStyle='#0d1b26cc';c.fillRect(-12,18,452,34);c.font='bold 20px Arial';c.fillStyle='#dfe8ec';c.fillText('Scrolla: zooma · dra: flytta · dubbelklick: hela',-2,42)}
+ c.restore()}
+// scroll zoomar runt muspekaren, dra med musen flyttar kartan när den är inzoomad (ett drag väljer ingen startplats)
+{const cv=document.getElementById('big'),panel=document.getElementById('panel')
+ const at=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*960,(e.clientY-b.top)/b.height*1060]}
+ if(cv){
+  cv.addEventListener('wheel',e=>{e.preventDefault()
+   const [px,py]=at(e),wx=(px-480)/BV.zoom+BV.ux,wy=(py-530)/BV.zoom+BV.uy
+   // scrollsteget i bildpunkter oavsett mus/pekplatta (rader och sidor räknas om), varje hack ca 20 % zoom
+   const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?600:1)||-e.deltaX
+   BV.zoom*=Math.exp(-Math.max(-300,Math.min(300,d))*.0018);bvClamp()
+   BV.ux=wx-(px-480)/BV.zoom;BV.uy=wy-(py-530)/BV.zoom;bvClamp();bigRedraw()},{passive:false})
+  let drag=null,moved=false
+  cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag=at(e);moved=false})
+  addEventListener('pointermove',e=>{if(!drag)return;const p=at(e),dx=p[0]-drag[0],dy=p[1]-drag[1]
+   if(!moved&&Math.hypot(dx,dy)<6)return
+   moved=true;BV.ux-=dx/BV.zoom;BV.uy-=dy/BV.zoom;drag=p;bvClamp();bigRedraw()})
+  addEventListener('pointerup',()=>{drag=null})
+  if(panel)panel.addEventListener('click',e=>{if(moved&&e.target===cv){e.stopImmediatePropagation();moved=false}},true)
+  cv.addEventListener('dblclick',e=>{BV.zoom=1;bvClamp();bigRedraw()})}}
+// på breda skärmar: kartan fyller panelens höjd och listan bredvid blir lika hög (den rullar)
+{const st=document.createElement('style')
+ st.textContent='@media(min-aspect-ratio:4/5) and (min-width:700px){#big{width:min(80vh,58vw);height:calc(min(80vh,58vw)*1.1042);border-radius:12px 0 0 12px}#panel aside{max-height:calc(min(80vh,58vw)*1.1042);box-sizing:border-box}}'
+ document.head.appendChild(st)}
+function bigRender(){
+ const cv=document.createElement('canvas');cv.width=960*RES;cv.height=1060*RES
+ const c=cv.getContext('2d'),px=1/bs
+ c.scale(RES,RES)
+ c.save();c.translate(box,boz);c.scale(bs,bs);c.translate(-bx0,-bz0)
+ const poly=(p)=>{c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()}
+ const fill=(list,col)=>{c.fillStyle=col;c.beginPath();for(const p of list)if(p.length>2)poly(p);c.fill()}
+ const line=(p,col,w)=>{c.strokeStyle=col;c.lineWidth=w*px;c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.stroke()}
+ const drive=KX.drive
+ c.save()
+ // vatten och land
+ const water=c.createLinearGradient(0,bz0,0,bz1);water.addColorStop(0,'#1a5578');water.addColorStop(1,'#164a6a')
+ c.fillStyle=water;c.fillRect(bx0,bz0,bx1-bx0,bz1-bz0)
+ const LAND='#2e4038'
+ c.fillStyle=LAND;for(let n=0;n<nx*nz;n++)if(solid[n]&&!inOld(n))c.fillRect(x0+n%nx*20-.3,z0+Math.floor(n/nx)*20-.3,20.6,20.6)
+ fill(KX.coast,LAND);fill(oldLand,LAND)
+ // strandlinje
+ c.lineJoin=c.lineCap='round'
+ c.strokeStyle='#5aa3c7';c.lineWidth=1.1*px;c.beginPath();for(const p of oldLand)if(p.length>2)poly(p);c.stroke()
+ for(const l of KX.shore)line(l,'#5aa3c7',1.1)
+ // skog, ängar, åkrar, golf, sand, parkeringar
+ c.fillStyle='#284035';for(let n=0;n<nx*nz;n++)if(wood[n])c.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)
+ fill(D.meadows||[],'#3a4d3e');fill(D.fields,'#46573f')
+ for(const [p,k] of D.golf)fill([p],['#4d7553','#5f9152','#7fb85e','#1a5578'][k])
+ fill(D.sand,'#c9b27a');fill(D.parks.filter(p=>!p.race||p.race==='batsam'),'#59646a')
+ if(globalThis.KVRACE)for(const k of ['main','kart','skid','pad'])fill(KVRACE[k],'#4b5257')
+ // hus
+ c.fillStyle='#7d8c90'
+ for(const [x,z,w,d,a,type] of D.houses){c.save();c.translate(x,z);c.rotate(a);c.fillStyle=type===1||type>=10?'#e8a35a':'#7d8c90';c.fillRect(-w/2,-d/2,w,d);c.restore()}
+ // järnväg: mörk linje med vita streck
+ for(const p of D.rail){line(p,'#1b262c',3.2);c.setLineDash([5*px,5*px]);line(p,'#cfd6d8',1.6);c.setLineDash([])}
+ // vägar: först alla kantlinjer, sedan fyllningen, de stora vägarna sist
+ const R=D.roads.filter(r=>r[0].length>1)
+ for(const [p,w,n,m,d] of R)if(!d)line(p,'#0f171d',m?6.2:4.2)
+ for(const [p,w,n,m,d] of R)if(d)line(p,'#8d8f7a',1.4)
+ for(const [p,w,n,m,d] of R)if(!d&&!m)line(p,'#d3dade',2.6)
+ for(const [p,w,n,m,d] of R)if(m)line(p,'#f4a64a',4.2)
+ for(const [p,lane] of D.cycles||[])line(p,'#5de9ed',1.2)
+ c.restore()
+ c.restore()
+ // Rundade hörn: området man får köra i suddas ut och tröskas, då blir alla hörn runda (radie ca 150 m).
+ // inner = själva kartan, outer = lite större (ger den gröna kanten och skenet runt om)
+ {const W2=960*RES,H2=1060*RES
+  const mk=()=>{const e=document.createElement('canvas');e.width=W2;e.height=H2;return e}
+  c.setTransform(1,0,0,1,0,0)
+  const m=mk(),g=m.getContext('2d');g.scale(RES,RES);g.translate(box,boz);g.scale(bs,bs);g.translate(-bx0,-bz0);g.fillStyle='#fff'
+  g.beginPath();for(const p of drive){g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.closePath()};g.fill()
+  const b=mk(),h=b.getContext('2d');h.filter='blur('+14*RES+'px)';h.drawImage(m,0,0)
+  const A=h.getImageData(0,0,W2,H2).data
+  const cut=(lo,hi,col)=>{const e=mk(),q=e.getContext('2d'),im=q.createImageData(W2,H2),d=im.data
+   for(let k=3;k<A.length;k+=4){const t=Math.max(0,Math.min(1,(A[k]-lo)/(hi-lo)));d[k-3]=col[0];d[k-2]=col[1];d[k-1]=col[2];d[k]=t*255}
+   q.putImageData(im,0,0);return e}
+  const inner=cut(118,138,[255,255,255]),outer=cut(84,104,[214,255,54])
+  c.globalCompositeOperation='destination-in';c.drawImage(inner,0,0)
+  // grön kant: den större formen bakom kartan
+  c.globalCompositeOperation='destination-over';c.globalAlpha=.75;c.drawImage(outer,0,0);c.globalAlpha=1
+  // sken och bakgrund
+  c.save();c.shadowColor='#d6ff3666';c.shadowBlur=18*RES;c.drawImage(outer,0,0);c.restore()
+  c.fillStyle='#0d1b26';c.fillRect(0,0,W2,H2)
+  c.globalCompositeOperation='source-over'}
+ return cv}
+globalThis.KM=KM
+return KM
+
+})(),PI=Math.PI,clamp=(x,l,h)=>Math.max(l,Math.min(x,h)),cos=Math.cos,sin=Math.sin
+;for(const [x,z,v] of [[40,-270,200],[60,-270,150],[80,-270,100],[40,-250,240],[60,-250,200],[80,-250,150],[100,-250,110],[40,-230,310],[60,-230,300],[80,-230,285],[100,-230,250],[120,-230,230]])D.elev[(z-D.grid.z0)/20][(x-D.grid.x0)/20]=v
+// Marken vid Piren och gång- och cykeltunneln under Kvicksundsbron (sakerna ritas i 03-piren.js).
+// Ett eget höjdnät med 2,5 m rutor för x -40..100, z -290..-150 (heightAt läser D.pf där).
+// Från flygfoto och Street View: stenstrand mot vattnet väster om huset, huset och den inhägnade gården ligger
+// lågt (ca 2,4 m över sjön), gräset sluttar upp mot vägen, och cykelvägen går ner under bron i en tunnel
+// precis norr om brofästet (golvet ca 0,55 m över sjön). Vägen, cykelfältet på bron och järnvägen ligger kvar
+// på sin höjd ovanför tunneln (D.tun lägger tillbaka det som grävts bort, för väg 10, cykelfält 2 och spåret).
+;(()=>{
+ const X0=-40,Z0=-290,NX=56,NZ=56,ST=2.5
+ const sm=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)}
+ // Brons koordinater (samma som 01-kvicksundsbron.js): s längs bron från södra fästet, r åt öster
+ const S0=[9.79,-187.56],A=-1.92865,ca=Math.cos(A),sa=Math.sin(A)
+ const sr=(x,z)=>{const dx=x-S0[0],dz=z-S0[1];return [dx*ca+dz*sa,-dx*sa+dz*ca]}
+ const inF=(s,r)=>s>-3&&s<30&&r>-15.5&&r<12.5          // under bron/järnvägsbron
+ const SLOT=[2.5,8.1]                                      // tunnelns spår i marken (väggarna står vid s 0–3 och 7,6–8,1)
+ // remsan av mark under broarna ute över vattnet behålls som den är (annars blir det spetsar ner i vattnet)
+ const inBand=(s,r)=>s>=10.6&&s<90&&r>-19&&r<16
+ const inside=(x,z,p)=>{let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [u,v]=p[i],[q,t]=p[j];if((v>z)!=(t>z)&&x<(q-u)*(z-v)/(t-v)+u)b=!b}return b}
+ // avstånd till en linje (polyline): [avstånd, sträcka längs linjen, sida (+1 = höger om färdriktningen åt +z-hållet)]
+ function line(x,z,P){let best=1e9,bt=0,side=1,acc=0
+  for(let i=1;i<P.length;i++){const [ax,az]=P[i-1],[bx,bz]=P[i],ux=bx-ax,uz=bz-az,l=Math.hypot(ux,uz)
+   let t=((x-ax)*ux+(z-az)*uz)/(l*l);t=Math.max(0,Math.min(1,t));const ex=x-ax-t*ux,ez=z-az-t*uz,d=Math.hypot(ex,ez)
+   if(d<best){best=d;bt=acc+t*l;side=(-uz*ex+ux*ez)>=0?1:-1}acc+=l}
+  return [best,bt,side]}
+ const polyDist=(x,z,p)=>{const [d]=line(x,z,[...p,p[0]]);return inside(x,z,p)?-d:d}
+ // Cykelvägen (D.cycles[0] från OpenStreetMap) med två extra punkter vid tunnelns mynningar
+ const PATH=[[-10.23,-172.02],[-11.71,-176.94],[-11.87,-181.04],[-11.28,-182.5],[-8.71,-184.77],[-6.1,-185.79],[19.6,-195.87],[37.4,-202.85],[40.26,-203.5],[48.1,-204.2],[63.3,-206.2],[65.5,-205.9],[73.1,-204.9]]
+ const HP=[null,1.5,1.0,.8,.65,.55,.55,2.5,2.75,3.3,4.2,4.35,null]
+ const CUM=[0];for(let i=1;i<PATH.length;i++)CUM.push(CUM[i-1]+Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]))
+ const LEN=CUM.at(-1)
+ const base=(x,z)=>heightAt(D,x,z)
+ HP[0]=base(...PATH[0]);HP[HP.length-1]=base(...PATH.at(-1))
+ const prof=t=>{for(let i=1;i<CUM.length;i++)if(t<=CUM[i]){const f=(t-CUM[i-1])/(CUM[i]-CUM[i-1]);return HP[i-1]+(HP[i]-HP[i-1])*f}return HP.at(-1)}
+ // Stängslet runt gården vid huset (OpenStreetMap), grinden är sträckan från sista till första punkten
+ const FENCE=[[33.5,-211.4],[26.1,-227.5],[36.3,-231.9],[44.1,-216.3],[41.9,-215.3]]
+ // Strandlinjen från flygfoto (land på östra/södra sidan)
+ const SHORE=[[18.2,-199.8],[20.5,-206.5],[21.8,-212],[21.2,-219],[20.6,-225],[21.4,-231.5],[23.6,-235.8],[27.5,-238.6],[33.5,-238.9],[40.4,-246],[52,-250.8],[57.5,-241.5],[58.5,-246],[66,-251.5]]
+ const LAND=[...SHORE,[100,-251],[100,-170],[18,-170]]
+ // Väster om järnvägen: banken runt spåret, cykelvägen längs stranden och vattnet i väster (flygfoto)
+ const RAIL=[[-0.6,-183.5],[33.1,-93]]
+ const WSH=[[-15.2,-150],[-14.8,-165],[-14.4,-178],[-14,-185],[-11.5,-190.5],[-6.5,-193.2],[0,-195]]
+ const LANDW=[...WSH,[3,-195],[3,-150]]
+ function design(x,z,noPath=false){
+  const b=base(x,z);let h=b
+  const [s,r]=sr(x,z),F=inF(s,r)
+  if(F){if(s>SLOT[0]&&s<SLOT[1])h=.55;return h}
+  if(inBand(s,r))return h
+  if(x>-40&&x<3&&z>-196&&z<-156){
+   const [dr]=line(x,z,RAIL),[dw]=line(x,z,WSH),land=inside(x,z,LANDW)
+   let m=4.85-Math.max(0,dr-3.2)*.6;m=Math.min(m,land?-.9+.55*dw:-.9-.3*dw)
+   const wz=sm(-156,-163,z);h=h*(1-wz)+m*wz
+  }
+  if(x>12&&x<58&&z<-196&&z>-258){
+   const wE=sm(38,48,x),T=2.55+2.25*sm(-201,-196,z)
+   h=T*(1-wE)+h*wE
+   const wC=1-sm(0,3.5,polyDist(x,z,FENCE));h=h*(1-wC)+1.15*wC
+   const [d]=line(x,z,SHORE),land=inside(x,z,LAND),hs=Math.min(h,land?-.9+.55*d:-.9-.3*d),ws=1-sm(50,57,x)
+   h=h+(hs-h)*ws
+  }
+  if(noPath)return h
+  const [d,t,side]=line(x,z,PATH)
+  if(d<16){const P=prof(t),w=sm(0,5,t)*sm(0,5,LEN-t),half=1.7,k=side>0?2.5:.7
+   const hn=d<half?P:h>P?Math.min(h,P+(d-half)*k):Math.max(h,P-(d-half)*k)
+   h+=(hn-h)*w}
+  return h
+ }
+ const pf=[],pb=[]
+ for(let j=0;j<=NZ;j++){const a=[],u=[];pf.push(a);pb.push(u)
+  for(let i=0;i<=NX;i++){const x=X0+i*ST,z=Z0+j*ST,b=base(x,z)
+   // kanterna på nätet följer den vanliga marken så att det inte blir någon skarv
+   const wR=sm(0,6,Math.min(x-X0,X0+NX*ST-x,z-Z0,Z0+NZ*ST-z))
+   const h=b+(design(x,z)-b)*wR
+   a.push(h*100);u.push(b*100)}}
+ const lerp=(G,x,z)=>{let u=(x-X0)/ST,v=(z-Z0)/ST,i=Math.min(u|0,NX-1),j=Math.min(v|0,NZ-1),row=G[j],next=G[j+1];u-=i;v-=j
+  return .01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])}
+ D.pf=pf
+ // golvet i tunneln är helt plant (räknas exakt, inte från rutnätet)
+ D.pt=(x,z)=>{const [s,r]=sr(x,z);return s>SLOT[0]&&s<SLOT[1]&&r>-15.5&&r<12.5?.55:null}
+ // spelets egen mark ritas inte i tunneln och mellan tunneln och vattnet under bron (03-piren.js lägger golvet)
+ D.hideFace=(a,b,c)=>{const x=(a[0]+b[0]+c[0])/3,z=(a[1]+b[1]+c[1])/3;if(x<-22||x>30||z<-216||z>-168)return false
+  const [s,r]=sr(x,z);return s>0&&s<10.6&&r>-15.5&&r<12.5}
+ // vägen, cykelfältet och spåret ovanpå tunneln: lägg tillbaka det som grävts bort
+ D.tun=(id,x,z)=>{if(id!==10&&id!==-4&&id!==-99)return 0
+  if(x<-22||x>30||z<-216||z>-168)return 0
+  const [s,r]=sr(x,z);return inF(s,r)?Math.max(0,lerp(pb,x,z)-heightAt(D,x,z)):0}
+ // trafikbilar som kör över tunneln ska ligga på bron
+ globalThis.KVTUN=(x,z)=>x>-22&&x<30&&z>-216&&z<-168&&D.tun(10,x,z)>.05
+ // med i D.decks (utan lyft) så att spelet ritar väg 10 och cykelfält 2 på sin egen höjd
+ D.decks.push([8,-192,0,1,40,[10],[2]])
+ // huset vid Piren ritas om i 03-piren.js: ta bort kompisens och lägg till ett hinder i samma läge
+ for(const h of D.houses)if(Math.abs(h[0]-36.75)<.2&&Math.abs(h[1]+229.12)<.2)h.gone=true
+ D.fixtures.push([36.75,-229.12,6.6,4.5,1.1105])
+ for(let i=0;i<FENCE.length;i++){const [x,z]=FENCE[i],[X,Z]=FENCE[(i+1)%FENCE.length]
+  D.fixtures.push([(x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.25,Math.atan2(Z-z,X-x)])}
+ globalThis.KVPIR={sr,inF,SLOT,line,inside,polyDist,PATH,prof,LEN,CUM,FENCE,SHORE,LAND,
+  // kameran stannar under taket när bilen är i tunneln
+  under(x,z){const [s,r]=sr(x,z);return s>2&&s<8.6&&r>-19&&r<16},
+  // rutor som 03-piren.js ritar mark på själv (med egna färger)
+  pre:(x,z)=>design(x,z,true),
+  zone(x,z){const [s,r]=sr(x,z);if(inF(s,r))return 0
+   if(inBand(s,r)||s>-3&&s<30&&r>-19&&r<16&&s>8)return 0
+   if(x>=12&&x<=44&&z>=-248&&z<=-196)return 1
+   if(x>=-15.5&&x<=3&&z>=-196&&z<=-158)return 1
+   const [d,t]=line(x,z,PATH);return d<9&&t>3&&t<CUM[9]?1:0}}
+})()
 const H=(x,z)=>heightAt(D,x,z)
 let P={},home=true,paused=false,far=0,selected=0,save,road,clock=0,message=0,playing=false,keys={},sound=null
+// Kevin: trafikbilarna kör alltid vidare i stället för att försvinna vid slutet av sin rutt:
+//  - vid slutet svänger de in på en annan väg som går förbi, eller vänder (U-sväng) in på rutten åt andra hållet
+//  - går det inte (kartans kant) flyttas bilen bara när ingen spelare är i närheten
+// Slumpvisa bilar svänger in på ICA Näras parkering vid bron (föraren kliver ur och går in i butiken) eller till OKQ8
+// och tankar. Efter ärendet får bilen ett nytt utseende och kör ut på en slumpvis väg, så det är olika bilar varje gång.
+// Värden (eller den som spelar ensam) bestämmer; gästerna får bilarnas lägen via KVM (12-tillsammans.js).
+const KVTR=(()=>{
+ let R=null,cars0=null
+ const rnd=()=>Math.random()
+ const hyp=Math.hypot,ang=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
+ // ---- platser. ICA: parkeringsrutor i en rad (rutans mitt, nosen mot norr), gången söder om dem, entrén vid den röda fasaden
+ const ICA={name:'ica',gate:[60,-174],door:[67.4,-144.5],
+  spot:i=>{const cx=40.03+2.855*i,cz=-162.99-1.189*i;return {x:cx,z:cz,a:-1.85,ax:cx+.277*4,az:cz+.961*4}},
+  n:10,aisle:[-.923,.384],west:[30.5,-164.5],wend:[37.5,-156],east:[[75.5,-179],[77,-168]],used:new Set()}
+ // OKQ8: två platser under pumptaket (bilen står öst–väst, nosen mot väster)
+ const OKQ={name:'okq8',gate:[-205,-1357],
+  spot:i=>({x:-227.3,z:i?-1374.3:-1368.6,a:Math.PI}),n:2,used:new Set()}
+ const LOTS=[ICA,OKQ]
+ // ---- rutterna: start, slut, vad som går att svänga in på vid slutet, och var rutterna passerar parkeringarna
+ function pose(r,t){const d={t:Math.max(.01,Math.min(r.length-.01,t)),ratio:1};r.place(d);return d}
+ function init(cars){
+  cars0=cars;R=[]
+  for(const o of cars)if(!R[o.index])R[o.index]={place:o.place,length:o.length,i:o.index}
+  for(const r of R){if(!r)continue
+   r.samples=[];for(let t=1;t<r.length-1;t+=3){const p=pose(r,t);r.samples.push([t,p.x,p.z,p.a])}
+   r.start=pose(r,.5);r.end=pose(r,r.length-.5)}
+  for(const r of R){if(!r)continue
+   r.join=[];r.uturn=null
+   for(const q of R){if(!q||q===r)continue
+    let best=null
+    for(const [t,x,z,a] of q.samples){const d=hyp(x-r.end.x,z-r.end.z);if(d<14&&ang(a,r.end.a)<1.6&&(!best||d<best.d))best={q,t,d}}
+    if(best)r.join.push(best)
+    if(hyp(q.start.x-r.end.x,q.start.z-r.end.z)<15&&ang(q.start.a,r.end.a)<1.6)r.join.push({q,t:.5,d:hyp(q.start.x-r.end.x,q.start.z-r.end.z)})
+    else if(hyp(q.start.x-r.end.x,q.start.z-r.end.z)<16)r.uturn={q,t:4}
+   }
+   // parkeringarna: var rutten går förbi (närmaste punkten inom 26 m)
+   r.lots=[]
+   for(const L of LOTS){let best=null
+    for(const [t,x,z,a] of r.samples){const d=hyp(x-L.gate[0],z-L.gate[1]);if(d<26&&(!best||d<best.d))best={L,t,d}}
+    if(best)r.lots.push(best)}
+  }
+  // utfarter från parkeringarna: punkter på rutter som går förbi
+  for(const L of LOTS){L.exits=[]
+   for(const r of R)if(r)for(const p of r.lots)if(p.L===L&&p.t<r.length-40)L.exits.push({q:r,t:p.t+6})
+   if(L===ICA)for(const r of R)if(r&&r.samples){let best=null;for(const [t,x,z] of r.samples){const d=hyp(x-ICA.west[0],z-ICA.west[1]);if(d<22&&(!best||d<best.d))best={q:r,t:t+4,d}}if(best&&best.t<r.length-40)L.exits.push(best)}}
+ }
+ // ---- kurvor: mjuka banor genom punkter, med given riktning i början och slutet
+ function curve(pts,a0,a1){
+  const out=[]
+  for(let i=0;i<pts.length-1;i++){
+   const p0=pts[i],p1=pts[i+1],l=hyp(p1[0]-p0[0],p1[1]-p0[1]),k=l*.42
+   const t0=i===0&&a0!=null?[Math.cos(a0),Math.sin(a0)]:dirOf(pts[i-1]||p0,p1)
+   const t1=i===pts.length-2&&a1!=null?[Math.cos(a1),Math.sin(a1)]:dirOf(p0,pts[i+2]||p1)
+   const c1=[p0[0]+t0[0]*k,p0[1]+t0[1]*k],c2=[p1[0]-t1[0]*k,p1[1]-t1[1]*k]
+   const n=Math.max(2,Math.ceil(l/.4))
+   for(let j=i?1:0;j<=n;j++){const u=j/n,v=1-u
+    out.push([v*v*v*p0[0]+3*v*v*u*c1[0]+3*v*u*u*c2[0]+u*u*u*p1[0],v*v*v*p0[1]+3*v*v*u*c1[1]+3*v*u*u*c2[1]+u*u*u*p1[1]])}
+  }
+  let s=0;out[0][2]=0;for(let i=1;i<out.length;i++){s+=hyp(out[i][0]-out[i-1][0],out[i][1]-out[i-1][1]);out[i][2]=s}
+  return out
+ }
+ function dirOf(a,b){const l=hyp(b[0]-a[0],b[1]-a[1])||1;return [(b[0]-a[0])/l,(b[1]-a[1])/l]}
+ function leg(pts,a0,a1,rev=false,vmax=5){return {c:curve(pts,a0,a1),s:0,rev,vmax}}
+ // ---- spelarna (för att inte flytta bilar där någon ser)
+ function players(ME){const l=[[ME.x,ME.z]];for(const p of globalThis.KVM?.spots||[])l.push(p);return l}
+ const seen=(ME,x,z,r)=>players(ME).some(([u,v])=>hyp(u-x,v-z)<r)
+ // ---- en bil lämnar rutten: följer sina etapper och gör sedan det som står i then
+ function start(o,legs,then){o.busy={legs,then,k:0};o.lot=true;o.dodge=0;o.dodgeTo=null}
+ function moveLeg(o,dt){
+  const b=o.busy,L=b.legs[b.k];if(!L)return true
+  const c=L.c,len=c[c.length-1][2],left=len-L.s
+  const want=Math.min(L.vmax*(L.rev?.45:1),Math.sqrt(2*2.4*Math.max(0,left))+.5)
+  o.speed=Math.max(0,(o.speed||0)+Math.max(-6*dt,Math.min(2.4*dt,want-(o.speed||0))))
+  o.braking=want<o.speed-.5
+  L.s=Math.min(len,L.s+o.speed*dt)
+  let i=1;while(i<c.length-1&&c[i][2]<L.s)i++
+  const p=c[i-1],q=c[i],u=(L.s-p[2])/Math.max(1e-6,q[2]-p[2])
+  o.x=p[0]+(q[0]-p[0])*u;o.z=p[1]+(q[1]-p[1])*u
+  const a=Math.atan2(q[1]-p[1],q[0]-p[0])+(L.rev?Math.PI:0)
+  if(q[2]-p[2]>1e-4)o.a=a
+  if(L.s>=len-.02){b.k++;if(!b.legs[b.k])return true}
+  return false
+ }
+ function rejoin(o,q,t){
+  o.index=q.i;o.place=q.place;o.length=q.length;o.t=t;o.busy=null;o.lot=false;o.cool=0;o.wait=0
+  o.speed=Math.max(o.speed||0,4)
+ }
+ // vägen från där bilen står till en punkt på en rutt
+ function toRoute(o,q,t,via=[]){const p=pose(q,t);return leg([[o.x,o.z],...via,[p.x,p.z]],o.a,p.a)}
+ // ---- slutet av en rutt
+ function end(o,cars,ME){
+  if(!R)init(cars)
+  const r=R[o.index];if(!r)return false
+  // ICA vid bron: rutt 9 slutar vid parkeringen – ofta svänger bilen in
+  if(r.lots.some(p=>p.L===ICA&&p.t>r.length-60)&&rnd()<.7&&errand(o,ICA))return true
+  const opts=r.join.filter(j=>j.q.length-j.t>60)
+  if(opts.length&&(!r.uturn||rnd()<.75)){
+   const j=opts[Math.floor(rnd()*opts.length)],p=pose(j.q,j.t+10)
+   start(o,[leg([[o.x,o.z],[p.x,p.z]],o.a,p.a)],()=>rejoin(o,j.q,j.t+10));return true
+  }
+  if(r.uturn){   // U-sväng: en båge över till körfältet åt andra hållet
+   const q=r.uturn.q,p=pose(q,r.uturn.t),f=[Math.cos(o.a),Math.sin(o.a)],mx=(o.x+p.x)/2+f[0]*5,mz=(o.z+p.z)/2+f[1]*5
+   start(o,[leg([[o.x,o.z],[mx,mz],[p.x,p.z]],o.a,p.a,false,3.2)],()=>rejoin(o,q,r.uturn.t));return true
+  }
+  // ingenstans att ta vägen: vänta tills ingen ser, flytta sedan bilen till en väg långt från alla spelare
+  o.busy={wait:0};o.speed=0;return true
+ }
+ function teleport(o,ME){
+  for(let n=0;n<40;n++){
+   const r=R[Math.floor(rnd()*R.length)];if(!r||r.length<400)continue
+   const t=40+rnd()*(r.length-120),p=pose(r,t)
+   if(seen(ME,p.x,p.z,320))continue
+   o.look=Math.floor(rnd()*997);rejoin(o,r,t);o.place(o);return true
+  }
+  return false
+ }
+ // ---- ärenden: ICA (föraren handlar) och OKQ8 (föraren tankar)
+ function errand(o,L){
+  const free=[...Array(L.n).keys()].filter(i=>!L.used.has(i));if(!free.length)return false
+  const i=free[Math.floor(rnd()*free.length)],s=L.spot(i);L.used.add(i)
+  let legs
+  if(L===ICA){
+   const fromWest=hyp(o.x-ICA.west[0],o.z-ICA.west[1])<hyp(o.x-ICA.east[0][0],o.z-ICA.east[0][1])
+   const aw=ICA.aisle,before=fromWest?[s.ax+aw[0]*6,s.az+aw[1]*6]:[s.ax-aw[0]*6,s.az-aw[1]*6]
+   const via=fromWest?[ICA.west,ICA.wend]:ICA.east
+   legs=[leg([[o.x,o.z],...via,before,[s.ax,s.az],[s.x,s.z]],o.a,s.a,false,4.5)]
+  }else{
+   legs=[leg([[o.x,o.z],[-208,-1361],[s.x+11,s.z],[s.x,s.z]],o.a,s.a,false,4.5)]
+  }
+  start(o,legs,()=>park(o,L,i))
+  return true
+ }
+ function park(o,L,i){
+  const s=L.spot(i),lx=Math.sin(o.a),lz=-Math.cos(o.a)   // förarsidan (vänster)
+  o.speed=0;o.braking=false
+  const W={x:o.x+lx*1.25,z:o.z+lz*1.25,a:o.a,walk:0,car:[o.x+lx*1.25,o.z+lz*1.25]}
+  o.walker=W
+  if(L===ICA){W.plan=[{to:ICA.door},{inside:12+rnd()*22},{to:W.car}]}
+  else{const pump=[o.x+lx*1.25+Math.cos(o.a)*-.9,o.z+lz*1.25+Math.sin(o.a)*-.9];W.plan=[{to:pump},{stand:10+rnd()*10,face:o.a+Math.PI/2},{to:W.car}]}
+  o.busy={park:{L,i},k:0}
+ }
+ function walkTick(o,dt){
+  const W=o.walker,st=W.plan[0]
+  if(!st){return true}
+  if(st.to){
+   const dx=st.to[0]-W.x,dz=st.to[1]-W.z,d=hyp(dx,dz)
+   if(d<.15){W.plan.shift();W.walk=0;return false}
+   const v=Math.min(1.45,d/dt);W.x+=dx/d*v*dt;W.z+=dz/d*v*dt;W.a=Math.atan2(dz,dx);W.walk=1;W.hidden=false
+  }else if(st.inside!=null){W.hidden=true;W.walk=0;if((st.inside-=dt)<=0)W.plan.shift()}
+  else if(st.stand!=null){W.walk=0;W.a=st.face;if((st.stand-=dt)<=0)W.plan.shift()}
+  return false
+ }
+ function leave(o){
+  const {L,i}=o.busy.park;L.used.delete(i);o.walker=null
+  o.look=Math.floor(rnd()*997)   // ny bil nästa gång den syns
+  const exits=L.exits.length?L.exits:[];if(!exits.length){o.busy={wait:0};return}
+  const e=exits[Math.floor(rnd()*exits.length)],p=pose(e.q,e.t)
+  let legs
+  if(L===ICA){
+   const s=L.spot(i),aw=ICA.aisle,back=[s.ax-aw[0]*2.5,s.az-aw[1]*2.5]
+   const goWest=hyp(p.x-ICA.west[0],p.z-ICA.west[1])<hyp(p.x-ICA.east[0][0],p.z-ICA.east[0][1])
+   legs=[leg([[o.x,o.z],goWest?back:[s.ax+aw[0]*2.5,s.az+aw[1]*2.5]],o.a+Math.PI,goWest?Math.atan2(-aw[1],-aw[0]):Math.atan2(aw[1],aw[0]),true,2.2)]
+   const here=legs[0].c.at(-1)
+   legs.push(goWest?leg([[here[0],here[1]],ICA.wend,ICA.west,[p.x,p.z]],Math.atan2(aw[1],aw[0]),p.a,false,4.5)
+                   :leg([[here[0],here[1]],[s.ax+aw[0]*8,s.az+aw[1]*8],ICA.east[1],ICA.east[0],[p.x,p.z]],Math.atan2(-aw[1],-aw[0]),p.a,false,4.5))
+  }else{
+   legs=[leg([[o.x,o.z],[-241,-1370],[-245,-1359],[p.x,p.z]],o.a,p.a,false,4.5)]
+  }
+  start(o,legs,()=>rejoin(o,e.q,e.t))
+ }
+ // ---- anropas för varje bil innan spelet flyttar den. true = bilen sköts här just nu.
+ function busy(o,dt,ME,cars){
+  if(!R)init(cars)
+  const b=o.busy
+  if(!b){
+   // går rutten förbi en parkering? slå en gång per förbifart om bilen svänger in
+   const r=R[o.index];if(!r)return false
+   for(const p of r.lots){
+    if(o.t>p.t-1&&o.t<p.t+6){
+     const key=p.L.name+o.index+Math.round(p.t)
+     if(o.rolled===key)continue
+     o.rolled=key
+     if(rnd()<(p.L===ICA?.22:.3)&&errand(o,p.L))return true
+    }
+   }
+   return false
+  }
+  if(b.wait!=null){
+   b.wait+=dt;o.speed=0
+   if(b.wait>1){b.wait=0;if(!seen(ME,o.x,o.z,260))teleport(o,ME)}
+   return true
+  }
+  if(b.park){if(walkTick(o,dt))leave(o);return true}
+  if(moveLeg(o,dt)){const then=b.then;o.busy=null;then?.();if(!o.busy&&o.lot){o.lot=false}if(!o.busy)o.place(o)}
+  return true
+ }
+ // ---- gubbarna som går till butiken (ritas hos alla; hos gästerna kommer läget från värden)
+ const pool=[]
+ let lastT=performance.now()
+ function draw(P,scene){
+  const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now
+  const PK=globalThis.KVD?.parts;if(!PK||!P.traffic){for(const w of pool)w.g.visible=false;return}
+  let n=0
+  for(const o of P.cars){
+   const W=o.walker;if(!W||W.hidden||hyp(W.x-P.x,W.z-P.z)>300)continue
+   let w=pool[n];if(!w){w=PK.person(scene);w.g.scale.setScalar(.92);w.ph=0;pool.push(w)}
+   n++;w.g.visible=true
+   w.g.position.set(W.x,(globalThis.KVTRH?.(W.x,W.z)??0),W.z);w.g.rotation.y=-W.a+Math.PI/2
+   const st=W.walk?1:0;w.ph+=dt*st*7
+   for(const [hip,knee,kk] of w.legs){hip.rotation.x=st*(kk*.45*Math.sin(w.ph)-.05);knee.rotation.x=st*(.15+.65*Math.max(0,kk*Math.cos(w.ph)))}
+   for(const [arm,fore,kk] of w.arms){arm.rotation.set(-kk*st*.55*Math.sin(w.ph),0,-kk*.05);fore.rotation.x=-.25-st*.5}
+  }
+  for(let i=n;i<pool.length;i++)pool[i].g.visible=false
+ }
+ // nätet: värden skickar bilens läge när den inte följer en rutt, och gubben
+ function pack(o){
+  const r=v=>Math.round(v*100)/100
+  return o.busy||o.lot?[r(o.x),r(o.z),r(o.a),o.walker&&!o.walker.hidden?[r(o.walker.x),r(o.walker.z),r(o.walker.a),o.walker.walk?1:0]:0]:0
+ }
+ function unpack(o,b,dt){
+  if(!b){if(o.lot){o.lot=false;o.walker=null}return false}
+  const k=Math.min(1,dt*6)
+  if(!o.lot||hyp(b[0]-o.x,b[1]-o.z)>12){o.x=b[0];o.z=b[1];o.a=b[2]}
+  else{o.x+=(b[0]-o.x)*k;o.z+=(b[1]-o.z)*k;let da=Math.atan2(Math.sin(b[2]-o.a),Math.cos(b[2]-o.a));o.a+=da*k}
+  o.lot=true
+  if(Array.isArray(b[3])){const w=b[3];if(!o.walker||o.walker.hidden)o.walker={x:w[0],z:w[1],a:w[2],walk:w[3]};else{o.walker.x+=(w[0]-o.walker.x)*k;o.walker.z+=(w[1]-o.walker.z)*k;o.walker.a=w[2];o.walker.walk=w[3]}}
+  else o.walker=null
+  return true
+ }
+ // rutten (index) ändras när bilen byter väg – gästen byter också
+ function setRoute(o,i){if(!R||!R[i]||o.index===i)return;const q=R[i];o.index=i;o.place=q.place;o.length=q.length}
+ return {errand:(o,n)=>errand(o,LOTS[n]),busy,end,draw,pack,unpack,setRoute,init,get routes(){return R}}
+})()
+globalThis.KVTR=KVTR
+// Körfält: där rutten går mitt på vägen läggs bilarna mitt i sitt körfält – mitt på körbanan om den bara har ett,
+// i det högra om den har två eller fler. Antalet körfält räknas från vägens bredd (ca 3,5 m per körfält).
+function KVlanes(D){
+ const cells=new Map(),key=(x,z)=>Math.floor(x/40)*100000+Math.floor(z/40)
+ for(const [id,[p,w,name,main,dirt,bridge]] of D.roads.entries())for(let i=1;i<p.length;i++){
+  const [x,z]=p[i-1],[X,Z]=p[i],u=X-x,v=Z-z,l=u*u+v*v;if(!l)continue
+  const s={x,z,u,v,l,w}
+  for(let a=Math.floor(Math.min(x,X)/40);a<=Math.floor(Math.max(x,X)/40);a++)for(let b=Math.floor(Math.min(z,Z)/40);b<=Math.floor(Math.max(z,Z)/40);b++){const k=a*100000+b;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(s)}
+ }
+ let moved=0
+ for(const r of D.routes)for(let i=0;i<r.length;i++){
+  const q=r[i],both=Math.abs(q[3])>.3   // kompisens rutter: sidoläge = väg åt båda hållen (rutten går på mittlinjen)
+  const n=r[Math.min(r.length-1,i+1)],m=r[Math.max(0,i-1)],da=Math.atan2(n[1]-m[1],n[0]-m[0])
+  // körfältet gäller biten fram till nästa punkt: mät vägens bredd mitt på biten (inte i skarven där vägbitar möts)
+  const mx=i<r.length-1?(q[0]+n[0])/2:q[0],mz=i<r.length-1?(q[1]+n[1])/2:q[1]
+  const find=(px,pz)=>{let best=null
+   for(const s of cells.get(key(px,pz))||[]){
+    const t=Math.max(0,Math.min(1,((px-s.x)*s.u+(pz-s.z)*s.v)/s.l)),d=Math.hypot(px-s.x-t*s.u,pz-s.z-t*s.v)
+    const al=Math.abs((s.u*Math.cos(da)+s.v*Math.sin(da))/Math.sqrt(s.l))
+    if(d<2.5&&al>.85&&(!best||d<best.d))best={d,w:s.w}
+   }
+   return best}
+  const best=find(mx,mz)||find(q[0],q[1])
+  if(!best)continue
+  // ett körfält: mitt på körbanan; två eller fler: mitt i det högra körfältet (på vanliga vägar åt båda hållen blir det
+  // mitt i den egna vägbanehalvan). Smala körbanor (under ca 6,4 m) räknas som ett körfält.
+  // På vägar åt båda hållen räknas körfälten i den egna halvan.
+  const W=both?best.w/2:best.w,lanes=Math.max(1,Math.floor((W+.6)/3.5))
+  q[3]=both?W-W/lanes/2:W/2-W/lanes/2;moved++
+ }
+ return moved
+}
+KVlanes(D)
 const score=points(),cars=fleet(D)
 garage(P,$)
 let traffic=true,humps=false,trafficTick=0
@@ -53,7 +612,7 @@ starts.push(['Fartkamera 56',-175.91,-715.11,-1.7695])
 const places=starts.length
 starts.push(['Pottskärs badplats',-567,-170.53,-3.11],['Sanda badplats',-1532,-2159,2.117],['Tegelviken',929,193,1.10],['Backastigen 4',-474,-1400,1.22],['Båt-Sam båtgård',-219,-1274,-.052])
 const newPlaces=starts.length
-starts.push(['Kvicksund station',15,-74,.59],['Stationstunneln',46,-204,2.818],['Stensjöpärlan',-14.12,-455.38,.71],['Piren',65.6,-210,-2.137],['Heidelberg Materials',479,208,.51],['Sedenborgs',-791,-1564,-1.75],['Azitas salong',108,-54,-2.08])
+starts.push(['Kvicksund station',15,-74,.59],['Tunneln under bron',46,-204,2.818],['Stensjöpärlan',-14.12,-455.38,.71],['Piren',65.6,-210,-2.137],['Heidelberg Materials',479,208,.51],['Sedenborgs',-791,-1564,-1.75],['Azitas salong',108,-54,-2.08])
 const extras=starts.length
 starts.push(['Navet',106,-57.7,3.05],['Kyrkan',86,-55.5,-.091],['Grilltunneln',-263.65,-995.69,.79],['Båt-Sam · Släp',-133,-1270,-PI/2],['Vattenskoter',-116,-1249,PI/2],['Golfbil',1601,638,1.27],['Moppe',54,-158,-.37])
 // Partition each shoreline into 32 m strips for fast ray crossings at boat speed.
@@ -86,6 +645,9 @@ const villas=starts.length
 starts.push(['Nyckelövägen · Villorna',-425.84,-1278.56,2.88],['Nyckelövägen · Norr',-1550.42,-2281.88,-2.83],['Nyckelövägen · Sundet',-2067.7,-3498.89,-.59])
 const lakeside=starts.length
 starts.push(['Norra kanalen',-2170,-3592.5,.139],['Vargholmen',2406,-769,.42],['Nyckelön runt',93,-356,2.52])
+const lakeEnd=starts.length
+// Kevin: de nya platserna på den större kartan (fyra vägar och racingbanan)
+starts.push(...KM.starts)
 function district(){
  if(P.x>2210&&P.z< -570&&P.z> -1050)return 'Vargholmen'
  if(marinaDistance(2165.94,-493.87)<130)return 'Kattskär'
@@ -130,7 +692,7 @@ const customIndex=starts.length
 const sights=[[-595,-173,61,2.76],[-1548,-2142,90,2.17],[1008,214,171,1.68],[-467,-1377,49,1.34],[-194,-1275,58,2.79],[41,-61,82,2.94],[7,-191,65,1.18],[1,-415,107,1.08],[58,-225,53,-.74],[550,267,183,-.83],[-811,-1635,96,1.08],[93,-75,45,.1],[98,-57,34,.04],[92,-56,35,3.14],[-220,-953,58,1.9],[-133,-1240,82,-.88],[-110,-1222,75,-.42],[1601,638,56,.66],[54,-158,41,.24],[-446,-1485,46,.2],[-473,-1285,65,-.67],[-1585,-2290,61,.17],[-2036,-3511,53,1.3],[-2115,-3585,130,2.2],[2535,-800,235,2.84],[-32,-299,112,-.8],[-204,-1414,76,.99],[-28,-291,132,-.52]]
 function closestView(){
  let local=-1,closest=6
- for(let i=places;i<customIndex;i++){
+ for(let i=places;i<lakeEnd;i++){
   const [,x,z]=starts[i],d=Math.hypot(P.x-x,P.z-z)
   if(d<closest){closest=d;local=i-places}
  }
@@ -140,9 +702,9 @@ function closestView(){
  return target||[P.x,P.z,47,P.a+Math.PI]
 }
 function aerial(){
- P.dragging=false;P.zoom=1;P.aerial=P.aerial?null:closestView()
+ P.dragging=false;P.zoom=1;P.aerial=P.aerial?null:[...closestView()]
  P.orbit=P.look=0;P.warp=true
- if(P.aerial){if(!P.airTime)P.vx=P.vz=P.yaw=0;keys={};notify('Fågelvy · Dra för att rotera')}
+ if(P.aerial){if(!P.airTime)P.vx=P.vz=P.yaw=0;keys={};notify('Fågelvy · WASD för att flyga')}
  else notify(P.park?'Till fots':'Körläge')
 }
 // OSM 1730033103. The roadside camera faces south, the timed crossing is northbound.
@@ -182,11 +744,11 @@ function solidAt(x,z,extra=.27){
  }
  return false
 }
-function passageHere(x,z){return (x>-19&&x<55&&z>-211&&z< -143)||(x>-272&&x< -195&&z>-1004&&z< -942)}
+function passageHere(x,z){return x>-272&&x< -195&&z>-1004&&z< -942}
 function openCut(p){return p.z< -600?Math.abs(p.x+219.55-.106*(p.z+954))>6.28:Math.abs((p.x-7)*.931-(p.z+191)*.365+2.5)>16}
 function walkSurface(x,z,exit=false){
- if(x< -2990||x>2990||z< -4280||z>2628||solidAt(x,z))return null
- const list=grid.get(cell(x,z)),land=()=>D.land.some(p=>inside(x,z,p))
+ if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z))return null
+ const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)
  const sub=passageHere(x,z)?subway(D,x,z):null
  let under=sub&&(P.under||sub.depth<.17&&sub.dist<2.48)
  if(under&&sub.dist>2.42){if(sub.depth>.11)return null;under=false}
@@ -533,7 +1095,7 @@ function warp(x,z,a){
  P.roadId=road&&road.dist<=road.s.w/2+1.6?road.s.id:-1;P.level=deck(D,P.roadId,x,z);P.splash=P.bird=0;P.look=P.orbit=0;P.dragging=false
  score.clear();for(let o of cars)o.pass=null
  save={x,z,a};message=0;$('note').textContent=''
- if(starts.slice(lakeside,customIndex).some(q=>q[1]===x&&q[2]===z)){
+ if(starts.slice(lakeside,lakeEnd).some(q=>q[1]===x&&q[2]===z)){
   // The actual car remains by the marina even for a start out on the lake.
   P.dock={x:-116,z:-1249,a:PI/2,far:0,level:0,roadId:-1}
   P.waterStart=[x,z,a];P.craft='Vattenskoter';P.throttle=0
@@ -542,18 +1104,171 @@ function warp(x,z,a){
 }
 function reset(){if(P.waterStart){warp(...P.waterStart);notify('Tillbaka till startplatsen');return}if(P.craft)return moor();if(P.park)return returnToCar();let small=P.small;warp(save.x,save.z,save.a);if(small)ride(small);notify('Tillbaka på vägen')}
 function notify(t){message=1.6;$('note').textContent=t}
+// Kevin: spelet fortsätter köras när man tabbar ut (bara pausknappen/Esc pausar), även när fliken är dold.
+// Rör man inte tangentbordet eller musen på 15 sekunder byter kameran till filmiska vinklar runt bilen
+// (eller gubben), och knapparna tonas bort. Första knapptryck eller musrörelse tar tillbaka vanliga kameran.
+const KVC=(()=>{
+ const IDLE=15000,SHOT=7
+ let last=performance.now(),active=false,start=0,loopFn=null,pending=false
+ // ---- loopen: requestAnimationFrame när fliken syns, en timer i en worker när den är dold
+ // (eller när webbläsaren slutar ge bildrutor fast fliken räknas som synlig, t.ex. ett fönster bakom ett annat –
+ // viktigt när man spelar tillsammans, annars står ens bil still för de andra)
+ let lastFrame=performance.now()
+ function next(fn){
+  loopFn=fn
+  if(document.hidden||pending)return
+  pending=true;requestAnimationFrame(t=>{pending=false;lastFrame=performance.now();fn(t)})
+ }
+ let ticking=false
+ function bgTick(){
+  const now=performance.now()
+  if(!loopFn||ticking||(!document.hidden&&now-lastFrame<250))return
+  ticking=true;try{loopFn(now)}finally{ticking=false}
+ }
+ try{
+  const w=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'],{type:'text/javascript'})))
+  w.onmessage=bgTick
+ }catch(e){setInterval(bgTick,33)}
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&loopFn)next(loopFn)})
+ // ---- filmkameran
+ const st=document.createElement('style')
+ st.textContent='#hud,#tools{transition:opacity .8s}body.kvc-film #hud,body.kvc-film #tools{opacity:0;pointer-events:none}'
+ document.head.appendChild(st)
+ function wake(){last=performance.now();if(active){active=false;document.body.classList.remove('kvc-film');P.warp=true}}
+ for(const ev of ['keydown','pointerdown','wheel','touchstart'])window.addEventListener(ev,wake,{capture:true,passive:true})
+ window.addEventListener('pointermove',e=>{if(e.movementX||e.movementY)wake()},{capture:true,passive:true})
+ function on(){
+  let ok=!home&&$('overlay').hidden&&!P.garage&&!P.aerial&&!P.splash&&!P.doorSeq
+  if(!ok){if(active)wake();last=performance.now();return false}
+  if(!active&&performance.now()-last>IDLE){active=true;start=performance.now();document.body.classList.add('kvc-film')}
+  return active
+ }
+ const V=(x,y,z)=>({x,y,z}),ray=new T.Raycaster(),rv=new T.Vector3(),rd=new T.Vector3()
+ // en vinkel: var kameran står och vart den tittar, vid förloppet s (0..1)
+ function pose(kind,side,s,Tg,ang,F,H){
+  let fx=Math.cos(ang),fz=Math.sin(ang),rx=-fz,rz=fx,px,py,pz,L=Tg,fov=42
+  switch(kind){
+   case 0:   // lågt snett framifrån, kameran glider åt sidan
+    px=Tg.x+fx*5.5+rx*side*(3.6-2.4*s);pz=Tg.z+fz*5.5+rz*side*(3.6-2.4*s);py=Tg.y-.35;fov=40;break
+   case 1: { // långsam cirkel runt bilen
+    let o=ang+side*(.5+s*1.3);px=Tg.x+Math.cos(o)*7.2;pz=Tg.z+Math.sin(o)*7.2;py=Tg.y+1.5;fov=44;break}
+   case 2: { // längs sidan i ögonhöjd, från fronten mot bakänden (högt nog att se över räcken)
+    let d=2.8-5.6*s;px=Tg.x+rx*side*5.2+fx*d;pz=Tg.z+rz*side*5.2+fz*d;py=Tg.y+.75
+    L=V(Tg.x+fx*d*.45,Tg.y,Tg.z+fz*d*.45);fov=34;break}
+   case 3: { // kranåkning uppåt bakifrån
+    let o=ang+Math.PI+side*.7;px=Tg.x+Math.cos(o)*9.5;pz=Tg.z+Math.sin(o)*9.5;py=Tg.y+.8+6*s*s*(3-2*s);fov=50;break}
+   case 4: { // närbild på framhjulet
+    let wx=Tg.x+fx*1.45+rx*side*.9,wz=Tg.z+fz*1.45+rz*side*.9,wy=Tg.y-.3
+    if(F){wx=Tg.x;wz=Tg.z;wy=Tg.y}
+    let d=1.7-.9*s;px=wx+rx*side*1.9+fx*d;pz=wz+rz*side*1.9+fz*d;py=wy+.05;L=V(wx,wy,wz);fov=38;break}
+   default: { // tele bakifrån, långt ifrån
+    let o=ang+Math.PI+side*.32,d=17-4*s;px=Tg.x+Math.cos(o)*d;pz=Tg.z+Math.sin(o)*d;py=Tg.y+.55;fov=22}
+  }
+  return {px,py:Math.max(py,H(px,pz)+.3),pz,L,fov}
+ }
+ // står något (en annan bil, ett hus, ett träd) mellan kameran och bilen?
+ function blocked(scene,p,Tg){
+  rv.set(p.px,p.py,p.pz);rd.set(Tg.x-p.px,Tg.y-p.py,Tg.z-p.pz)
+  let d=rd.length();if(d<3)return false
+  // trafikbilar: står någon nära linjen mellan kameran och bilen?
+  if(P.traffic&&P.cars){
+   let ux=rd.x/d,uz=rd.z/d
+   for(let o of P.cars){
+    let ox=o.x-p.px,oz=o.z-p.pz,along=ox*ux+oz*uz
+    if(along<-1.5||along>d-2.4)continue
+    if(Math.abs(ox*uz-oz*ux)<2.3)return true
+   }
+  }
+  // båda hållen: ytor syns bara från ena sidan, så ett räcke eller en vägg kan annars missas
+  const hit=()=>ray.intersectObjects(scene.children,true).some(h=>h.object.visible!==false)
+  rd.normalize();ray.set(rv,rd);ray.near=.2;ray.far=d-2.7
+  if(hit())return true
+  ray.set(rv.set(Tg.x,Tg.y,Tg.z),rd.negate());ray.near=2.7;ray.far=d-.05
+  return hit()
+ }
+ let plan={k:-1,kind:0,side:1}
+ function choose(k,scene,Tg,ang,F,H){
+  let pref=k%2?-1:1
+  for(let n=0;n<6;n++){
+   let kind=(k+n)%6
+   for(let side of [pref,-pref]){
+    let ok=[0,.5,1].every(s=>!blocked(scene,pose(kind,side,s,Tg,ang,F,H),Tg))
+    if(ok)return {k,kind,side}
+   }
+  }
+  return {k,kind:k%6,side:pref}
+ }
+ function cam(c,P,x,h,z,a,t,dt,H,scene){
+  if(!on())return
+  let F=P.foot,Tg,ang
+  if(F){Tg=V(F.x,(F.y??h)+1,F.z);ang=F.a}else{Tg=V(x,h+.65,z);ang=a}
+  let el=(performance.now()-start)/1000,k=Math.floor(el/SHOT),s=(el%SHOT)/SHOT
+  if(plan.k!==k||plan.start!==start){plan=scene?choose(k,scene,Tg,ang,F,H):{k,kind:k%6,side:k%2?-1:1};plan.start=start;plan.checked=performance.now()}
+  let p=pose(plan.kind,plan.side,s,Tg,ang,F,H)
+  // skyms bilen mitt i en vinkel (t.ex. av en trafikbil som kör förbi): klipp till nästa vinkel
+  if(scene&&performance.now()-(plan.checked||0)>400){
+   plan.checked=performance.now()
+   if(blocked(scene,p,Tg)){start-=(SHOT-s*SHOT);plan.k=-1;return cam(c,P,x,h,z,a,t,dt,H,scene)}
+  }
+  c.near=.12;c.fov=p.fov;c.up.set(0,1,0);c.position.set(p.px,p.py,p.pz);c.lookAt(p.L.x,p.L.y,p.L.z)
+ }
+ return {next,cam,wake,get active(){return active}}
+})()
+globalThis.KVC=KVC
+// Kevin: skador som går att slå av/på, och att kliva ur bilen och gå runt.
+let damageOn=false
+try{damageOn=localStorage.getItem('kvd.damage')==='1'}catch(e){}
+P.dmg={front:0,rear:0,left:0,right:0};P.doorOpen=0
+function dmgTotal(d=P.dmg){return Math.min(1,(d.front+d.rear+d.left+d.right)/2.2)}
+function repair(){P.dmg={front:0,rear:0,left:0,right:0}}
+function damageSetting(){option('damage',damageOn,'Skador');if(!damageOn)repair()}
+$('damage').onclick=()=>{damageOn=!damageOn;try{localStorage.setItem('kvd.damage',damageOn?'1':'0')}catch(e){}damageSetting()}
+damageSetting()
+$('done').addEventListener('click',repair)
+// Kevin: slumphändelser (t.ex. ett fartyg genom Kvicksundsbron). I ett rum bestämmer bara värden.
+let eventsOn=true
+try{eventsOn=localStorage.getItem('kvd.events')!=='0'}catch(e){}
+const KVEV=globalThis.KVEV={on:eventsOn}
+function eventSetting(){option('events',eventsOn,'Slumphändelser');KVEV.on=eventsOn}
+$('events').onclick=()=>{eventsOn=!eventsOn;try{localStorage.setItem('kvd.events',eventsOn?'1':'0')}catch(e){}eventSetting()}
+eventSetting()
+globalThis.KVnote=t=>notify(t)
+globalThis.KVDdent=(Q,force,nx,nz)=>{
+ if(!damageOn||Q!==P||force<3.2||P.foot)return
+ let amt=Math.min(.3,(force-3.2)*.03),c=Math.cos(P.a),s=Math.sin(P.a),fwd=-(c*nx+s*nz),side=-(-s*nx+c*nz),d=P.dmg,before=dmgTotal()
+ d.front=Math.min(1,d.front+amt*Math.max(0,fwd));d.rear=Math.min(1,d.rear+amt*Math.max(0,-fwd))
+ d.right=Math.min(1,d.right+amt*Math.max(0,side));d.left=Math.min(1,d.left+amt*Math.max(0,-side))
+ let after=dmgTotal()
+ if(before<.6&&after>=.6)notify('Bilen är rejält kvaddad – garaget lagar den')
+ else if(before<.25&&after>=.25)notify('Bilen fick en buckla')
+}
+// Ljus: Dag (standard), Natt, Dygn (20 min dag + 10 min natt) eller Riktig tid (klockan i Kvicksund)
+const lightModes=['day','night','cycle','real'],lightNames={day:'Dag',night:'Natt',cycle:'Dygn 20+10 min',real:'Riktig tid'}
+let lightMode='day'
+try{const m=localStorage.getItem('kvd.light');if(lightModes.includes(m))lightMode=m}catch(e){}
+function timeSetting(){
+ if(globalThis.KVT){KVT.mode=lightMode;KVT.real=true}
+ const b=$('realtime');b.textContent='Ljus: '+lightNames[lightMode];b.setAttribute('aria-pressed',String(lightMode!=='day'))
+}
+$('realtime').onclick=()=>{lightMode=lightModes[(lightModes.indexOf(lightMode)+1)%4];try{localStorage.setItem('kvd.light',lightMode)}catch(e){}timeSetting()}
+timeSetting()
 function update(dt){
+ globalThis.KB?.tick(dt)
  if(P.shop)return
  if(P.splash){
   P.splash+=dt;P.day+=dt
   P.x+=P.vx*dt;P.z+=P.vz*dt;P.vx*=Math.exp(-dt*2.3);P.vz*=Math.exp(-dt*2.3)
-  if(P.splash>2.25)reset()
+  if(P.splash>2.25){reset();repair()}
   return
  }
  if(P.aerial){
-  if(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight){
-   P.aerial=null;P.look=P.orbit=0;P.warp=true
-  }else{P.day+=dt;P.gas=false;P.slip=false;return}
+  let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)
+  let up=(keys.KeyE?1:0)-(keys.KeyQ?1:0),step=(18+size*1.1)*(keys.ShiftLeft||keys.ShiftRight?3:1)*dt
+  A[0]=clamp(A[0]+step*(-f*Math.cos(ang)+side*Math.sin(ang)),KM.x0,KM.x0+KM.W)
+  A[1]=clamp(A[1]+step*(-f*Math.sin(ang)-side*Math.cos(ang)),KM.z0,KM.z0+KM.H)
+  if(up)P.zoom=clamp((P.zoom||1)*Math.exp(up*dt*1.3),.31,12)
+  P.day+=dt;P.gas=false;P.slip=false;return
+  P.day+=dt;P.gas=false;P.slip=false;return
  }
  if(!P.dragging){
   const k=Math.exp(-dt*(far===2?6.6:5.7));P.look*=k;P.orbit*=k
@@ -569,7 +1284,7 @@ function update(dt){
  else if(sub.depth<.37&&sub.dist<2.8)P.under=true
  if(P.under){
   let dir=sub.angle+(cos(a-sub.angle)<0?PI:0)
-  r={...sub,a:dir,s:{id:-2,w:5.72,name:z< -600?'Grilltunneln':'Stationstunneln',limit:0}}
+  r={...sub,a:dir,s:{id:-2,w:5.72,name:'Grilltunneln',limit:0}}
   if(sub.depth<.02&&sub.dist>2.3)P.under=false
  }
  if(r&&r.dist<r.s.w*.5+1.6)P.roadId=r.s.id
@@ -679,21 +1394,26 @@ function update(dt){
   P.nextBird=P.day+96+Math.random()*65;P.flap=false;P.bird=.001
  }
  if(track&&!P.airTime&&!P.under&&P.level<.2&&r.dist<r.s.w*.35&&!r.s.bridge&&speed>2)save={x:r.x,z:r.z,a:r.a}
- if(Math.abs(x)>2990||z>2726||(z>2620&&(x<986||x>1190))||z< -4280){reset();notify('Kartans kant')}
- else if(!track&&z<2630&&!D.land.some(p=>inside(x,z,p))){
+ if(KM.edge(x,z)){reset();notify('Kartans kant')}
+ else if(globalThis.KB?.gap(x,z)){
+  P.splash=.001;P.entry=Y(x,z);P.gas=P.slip=false;score.crash();notify('Plask! Bron var öppen')
+ }
+ else if(!track&&KM.wet(x,z)){
   P.splash=.001;P.entry=Y(x,z)+P.clearance;P.gas=P.slip=false;score.crash();notify('Plask!')
  }
 }
-let map=document.createElement('canvas');map.width=3000;map.height=3460
+let map=document.createElement('canvas');map.width=Math.ceil(KM.W*KM.ms);map.height=Math.ceil(KM.H*KM.ms)
 const ctx=map.getContext('2d')
-ctx.scale(.5,.5);ctx.translate(3000,4290);ctx.fillStyle='#13516a';ctx.fillRect(-3000,-4290,6000,6920)
+ctx.scale(KM.ms,KM.ms);ctx.translate(-KM.x0,-KM.z0);ctx.fillStyle='#13516a';ctx.fillRect(KM.x0,KM.z0,KM.W,KM.H)
 function path(p,c,w=0){ctx.beginPath();for(let [x,z] of p)ctx.lineTo(x,z);if(w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}}
 for(let p of D.land)path(p,'#28463e')
-const canopy=atob(D.cover)
+KM.land(ctx,path)
 ctx.fillStyle='#103a2d'
-for(let n=0;n<103800;n++)if(canopy.charCodeAt(n>>3)&(1<<(n%8)))ctx.fillRect(-3000+n%300*20,-4290+Math.floor(n/300)*20,20,20)
+KM.woods(ctx)
+for(let p of D.meadows||[])path(p,'#2f5040')
 for(let p of D.fields)path(p,'#365345')
 for(let [p,k] of D.golf)path(p,['#41664e','#609353','#90c967','#13516a','#ead19f','#7ec667'][k])
+path([[1624,646],[1828,649],[1836,733],[1624,739]],'#7fb35a')
 for(let p of D.sand)path(p,'#f8d189')
 path(D.pier,'#e7ede3',3)
 for(let [x,z,X,Z] of D.marina.docks)path([[x,z],[X,Z]],'#f7e0b0',3)
@@ -765,8 +1485,8 @@ function mini(){
  let c=$('mini').getContext('2d'),scale=P.craft?(P.z< -2760?2.16:1.04):.85
  if(slipGuide(c))return
  c.save();c.fillStyle='#133b48';c.fillRect(0,0,360,360);c.translate(180,180);c.rotate(-P.a-PI/2)
- let extent=131.75/scale
- c.drawImage(map,(P.x+3000)/2-extent,(P.z+4290)/2-extent,2*extent,2*extent,-263.5,-263.5,527,527)
+ let extent=263.5/scale
+ c.drawImage(map,(P.x-KM.x0-extent)*KM.ms,(P.z-KM.z0-extent)*KM.ms,2*extent*KM.ms,2*extent*KM.ms,-263.5,-263.5,527,527)
  if(P.craft){
   if(marinaDistance(-84.75,-1239.9)<155){
    let u=(-84.75-P.x)*scale,v=(-1239.9-P.z)*scale
@@ -794,17 +1514,17 @@ function filterStarts(kind){
  activeGroup=kind
  for(let [i,b] of opts.entries()){
   let shop=[1,7,8,11].includes(i)||i>=13&&i!==ridge&&i!==trapStart
-  b.hidden=kind===3?!(i>=lakeside||i===extras+3||i===extras+4):kind!==-1&&(i===extras+2||i>=villas&&i<lakeside?0:i>extras&&i!==extras+3?2:i>=newPlaces+4?1:i>=places?2:Number(shop))!==kind
+  b.hidden=i>=lakeEnd&&i<customIndex?kind!==-1&&(i<lakeEnd+4?0:2)!==kind:kind===3?!(i>=lakeside||i===extras+3||i===extras+4):kind!==-1&&(i===extras+2||i>=villas&&i<lakeside?0:i>extras&&i!==extras+3?2:i>=newPlaces+4?1:i>=places?2:Number(shop))!==kind
  }
  document.querySelectorAll('#groups button').forEach((b,j)=>b.classList.toggle('active',kind===j-1))
 }
 function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===j))
- $('desc').textContent=i>=lakeside&&i<customIndex?'Starta på vattenskoter. Följ den turkosa linjen runt Nyckelön eller gör en avstickare längs en streckad linje.':'Välj en startplats eller klicka på en väg på kartan.'
- let c=$('big').getContext('2d');c.drawImage(map,0,0,960,1060)
- let X=x=>(x+3000)*.16,Z=z=>(z+4290)*1060/6920
- if((i>=lakeside&&i<customIndex||i===extras+4||i===extras+3||P.craft)&&P.chart)routeInk(c,X,Z,true)
+ $('desc').textContent=i>=lakeside&&i<lakeEnd?'Starta på vattenskoter. Följ den turkosa linjen runt Nyckelön eller gör en avstickare längs en streckad linje.':'Välj en startplats eller klicka på en väg på kartan.'
+ let c=$('big').getContext('2d');KM.bigDraw(c,map)
+ let X=KM.bigX,Z=KM.bigZ
+ if((i>=lakeside&&i<lakeEnd||i===extras+4||i===extras+3||P.craft)&&P.chart)routeInk(c,X,Z,true)
  c.fillStyle='#fff';c.font='34px UI';c.shadowColor='#14262c';c.shadowBlur=6
- for(let [n,x,z] of [['NYCKELÖN',-1440,-2120],['SÖDRA KVICKSUND',-760,1170],['Mälaren',1390,-1400],['Tumbo',1260,2280]])c.fillText(n,X(x),Z(z))
+ for(let [n,x,z] of [['NYCKELÖN',-1440,-2120],['SÖDRA KVICKSUND',-760,1170],['Mälaren',1390,-1400],['Tumbo',1260,2280],...KM.labels])c.fillText(n,X(x),Z(z))
  for(let [j,[name,x,z]] of starts.entries()){if(activeGroup===3&&opts[j]?.hidden)continue;c.beginPath();c.arc(X(x),Z(z),i===j?19:8,0,PI*2);c.fillStyle=i===j?'#d6ff36':'white';c.fill()}
  if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc(X(x),Z(z),5,0,PI*2);c.fill()}}
  c.shadowBlur=0
@@ -813,6 +1533,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  if(P.park||P.dock){let q=P.park||P.dock;mapSymbol(c,X(q.x),Z(q.z),true,20)}
  pin(c,X(P.x),Z(P.z),P.a)
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
+KM.redraw=()=>pick(selected)
 let tabs=document.createElement('div');tabs.id='groups';$('go').before(tabs)
 ;['Alla',...groups].forEach((name,j)=>{
  let b=document.createElement('button');b.textContent=name;tabs.appendChild(b)
@@ -820,7 +1541,7 @@ let tabs=document.createElement('div');tabs.id='groups';$('go').before(tabs)
 })
 starts.forEach(([n],i)=>{let b=document.createElement('button');b.textContent=n;$('go').before(b);opts.push(b);b.onclick=()=>pick(i)})
 filterStarts(-1)
-$('big').onclick=e=>{let b=e.target.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*6000-3000,z=(e.clientY-b.top)/b.height*6920-4290,r=nearest(x,z);starts[customIndex]=[r.s.name||'Egen startplats',r.x,r.z,r.a];pick(customIndex)}
+$('big').onclick=e=>{let b=e.target.getBoundingClientRect(),[x,z]=KM.bigInv((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height),r=nearest(x,z);starts[customIndex]=[r.s.name||'Egen startplats',r.x,r.z,r.a];pick(customIndex)}
 function option(id,enabled,label){
  let b=$(id);b.setAttribute('aria-pressed',String(enabled));b.textContent=label+(enabled?' på':' av')
 }
@@ -835,29 +1556,100 @@ function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('b
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 $('reset').onclick=reset
+function bridgeToggle(){let open=globalThis.KB?.toggle();if(open==='ship'){notify('Bron kan inte stängas – ett fartyg åker igenom');return}notify(open?'Kvicksundsbron öppnas – bommarna fälls':'Kvicksundsbron stängs')}
+$('bro').onclick=bridgeToggle
 function menu(on){
- if(P.garage)$('done').click();home=on;keys={};$('home').hidden=!on;for(let n of ['hud','mapbtn','camera','reset','pause'])$(n).hidden=on
+ if(P.garage)$('done').click();home=on;keys={};$('home').hidden=!on;for(let n of ['hud','mapbtn','camera','reset','pause','bro'])$(n).hidden=on
  $('overlay').hidden=true;P.warp=true;clock=0
  $('air').hidden=on
  if(on){P.dragging=false;P.aerial=null;P.orbit=P.look=0}
  if(on)$('ready').textContent='Fortsätt'}
 $('start').onclick=()=>menu(false)
 $('pause').onclick=()=>menu(true)
-$('go').onclick=()=>{warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
+$('go').onclick=()=>{repair();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+// Kevin: nytt motorljud. Sund 56, Pilen RS och Sidvind GT har V8, Viken diesel, Gnistan trecylindrig och Mälaren rak sexa.
+// Varvtalet räknas fram från farten och en femväxlad låda. Inget vindljud i förarplatsen eller till fots.
+const ENGINES=[
+ {cyl:8,idle:820,red:6600,half:.5,sub:.55,lope:.5,drive:2.6,tone:240,toneRpm:.13,ex:.16,clat:0,vol:.13,pops:true},
+ {cyl:8,idle:950,red:7400,half:.38,sub:.4,lope:.36,drive:3,tone:320,toneRpm:.16,ex:.18,clat:0,vol:.12,pops:true},
+ {cyl:4,idle:760,red:4300,half:.18,sub:.35,lope:.14,drive:1.8,tone:170,toneRpm:.1,ex:.07,clat:.16,vol:.12,pops:false},
+ {cyl:3,idle:980,red:6600,half:.42,sub:0,lope:.3,drive:3.4,tone:520,toneRpm:.24,ex:.08,clat:.03,vol:.09,pops:false},
+ {cyl:8,idle:800,red:7000,half:.55,sub:.6,lope:.55,drive:3.2,tone:260,toneRpm:.15,ex:.2,clat:0,vol:.13,pops:true},
+ {cyl:6,idle:720,red:6000,half:.06,sub:.12,lope:.05,drive:1.7,tone:380,toneRpm:.2,ex:.07,clat:0,vol:.1,pops:false},
+ // Backastigens bilar: Sund WR (rally, fyrcylindrig turbo) och Bryggan V8 (pickup)
+ {cyl:4,idle:900,red:7600,half:.3,sub:.2,lope:.2,drive:3.2,tone:420,toneRpm:.2,ex:.12,clat:.02,vol:.11,pops:true},
+ {cyl:8,idle:700,red:5600,half:.6,sub:.65,lope:.6,drive:2.4,tone:200,toneRpm:.11,ex:.18,clat:0,vol:.13,pops:false}]
 $('mute').onclick=()=>{
- if(!sound){let ac=new AudioContext(),osc=ac.createOscillator(),gain=ac.createGain(),low=ac.createBiquadFilter();osc.type='sawtooth';low.frequency.value=265;gain.gain.value=0;osc.connect(low).connect(gain).connect(ac.destination);osc.start();let wind=ac.createGain(),filter=ac.createBiquadFilter(),noise=ac.createBufferSource(),buf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),arr=buf.getChannelData(0)
- for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1
- noise.buffer=buf;noise.loop=true;wind.gain.value=0;filter.type='lowpass';noise.connect(filter).connect(wind).connect(ac.destination);noise.start()
- sound={ac,osc,gain,low,wind,filter}}
+ if(!sound){
+  let ac=new AudioContext(),out=ac.createGain(),N=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),arr=N.getChannelData(0)
+  for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1
+  out.connect(ac.destination)
+  let noise=()=>{let n=ac.createBufferSource();n.buffer=N;n.loop=true;n.start();return n}
+  let filter=(type,f,q=1)=>{let b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b}
+  let amp=v=>{let g=ac.createGain();g.gain.value=v;return g}
+  let osc=type=>{let o=ac.createOscillator();o.type=type;o.start();return o}
+  let fire=osc('sawtooth'),half=osc('square'),sub=osc('sine'),lfo=osc('sine')
+  let gFire=amp(.6),gHalf=amp(.4),gSub=amp(.5),mix=amp(1),lopeAmt=amp(.3)
+  fire.connect(gFire).connect(mix);half.connect(gHalf).connect(mix);sub.connect(gSub).connect(mix);lfo.connect(lopeAmt).connect(mix.gain)
+  let exBand=filter('bandpass',200,.8),gEx=amp(.1);noise().connect(exBand).connect(gEx).connect(mix)
+  let shaper=ac.createWaveShaper(),tone=filter('lowpass',500,1.4),eng=amp(0),cabin=filter('lowpass',16000,.7)
+  mix.connect(shaper).connect(tone).connect(eng).connect(cabin).connect(out)
+  let gClat=amp(0),clMod=amp(0);noise().connect(filter('bandpass',3000,1.6)).connect(gClat).connect(eng);fire.connect(clMod).connect(gClat.gain)
+  // Baksmällar: mörka, korta smällar (lågpassat brus + en dov ton) i stället för ljust brus som lät som radiobrus
+  let gPop=amp(0),popTone=osc('sine'),gPopTone=amp(0);noise().connect(filter('lowpass',520,.9)).connect(gPop).connect(cabin)
+  popTone.frequency.value=72;popTone.connect(gPopTone).connect(cabin)
+  let gTyre=amp(0);noise().connect(filter('bandpass',1650,6)).connect(gTyre).connect(out)
+  let wLow=filter('lowpass',420,.6),gWind=amp(0);noise().connect(wLow).connect(gWind).connect(out)
+  sound={ac,out,gain:eng,fire,half,sub,lfo,gHalf,gSub,lopeAmt,mix,exBand,gEx,gClat,clMod,shaper,tone,eng,cabin,gPop,gPopTone,gTyre,popAt:0,gWind,wLow,rpm:800,gear:0,model:-1,last:0,was:false,miss:0,shift:0}
+ }
  playing=!playing;sound.ac.resume();$('mute').classList.toggle('on',playing)}
-function audio(s=0){if(!sound)return;if(P.park){sound.gain.gain.value=sound.wind.gain.value=0;return}let {ac,osc,gain,low}=sound
- let gas=keys.KeyW||keys.ArrowUp,rev=(s%13)*5+(gas?22:0)+(P.slip?40:0)
- osc.frequency.setTargetAtTime(38+rev,ac.currentTime,.075);low.frequency.value=180+rev*3
- sound.filter.frequency.setTargetAtTime(P.slip?3600:420+s*34,ac.currentTime,.12)
- sound.wind.gain.setTargetAtTime(playing&&!home&&$('overlay').hidden?Math.min(.18,(s/44)**2*.14+(P.slip?.083:0)):0,ac.currentTime,.12)
- gain.gain.setTargetAtTime(playing&&$('overlay').hidden?(gas?.105:.055):0,ac.currentTime,.05)}
+function shapeCurve(k){let c=new Float32Array(512);for(let i=0;i<512;i++){let x=i/255.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
+function audio(s=0){if(!sound)return
+ let S=sound,ac=S.ac,T=ac.currentTime,dt=Math.min(.1,Math.max(0,T-S.last));S.last=T
+ let E=ENGINES[P.model]||ENGINES[0]
+ if(S.model!==P.model){S.model=P.model;S.shaper.curve=shapeCurve(E.drive);S.gHalf.gain.value=E.half;S.gSub.gain.value=E.sub;S.lopeAmt.gain.value=E.lope*.5;S.mix.gain.value=1-E.lope*.5;S.gEx.gain.value=E.ex;S.gClat.gain.value=E.clat;S.clMod.gain.value=E.clat;S.rpm=E.idle}
+ // Backastigen: till fots (P.park) är motorn avstängd, i båten finns ingen förarplats
+ let live=playing&&$('overlay').hidden,foot=!!P.foot||!!P.park,cab=far===2&&!foot&&!P.aerial&&!P.craft&&!P.golf
+ let gas=!foot&&!home&&!P.splash&&!P.doorSeq&&!!(keys.KeyW||keys.ArrowUp)
+ let v=Math.abs(s),top=(P.spec?.[3]||175)/3.6,G=[.26,.42,.6,.8,1.02],rpmAt=k=>E.red*.97*v/(top*G[k])
+ let g=S.gear
+ while(g<4&&rpmAt(g)>E.red*.9)g++
+ while(g>0&&rpmAt(g-1)<E.red*.68)g--
+ if(g!==S.gear){S.shift=g>S.gear?.16:.08;S.gear=g}
+ let want=Math.max(E.idle,rpmAt(g))
+ if(gas&&g===0&&v<top*G[0]*.6)want=Math.max(want,E.idle+(E.red*.5-E.idle)*(.6+.4*Math.min(1,v/4)))
+ if(gas&&P.slip)want=Math.min(E.red,want+E.red*.16)
+ if(P.splash)want=E.idle*.6
+ S.rpm+=(want-S.rpm)*(1-Math.exp(-dt*(want>S.rpm?(gas?6:3):4)))
+ if(S.shift>0)S.shift-=dt
+ P.rpm=S.rpm;P.rpmMax=E.red
+ let d=P.dmg,dmg=d?Math.min(1,(d.front+d.rear+d.left+d.right)/2.2):0
+ if(dmg>.4&&Math.random()<dt*dmg*5)S.miss=.07
+ if(S.miss>0)S.miss-=dt
+ let fire=S.rpm/60*E.cyl/2
+ S.fire.frequency.setTargetAtTime(fire,T,.03);S.half.frequency.setTargetAtTime(fire/2,T,.03);S.sub.frequency.setTargetAtTime(fire/4,T,.03)
+ S.lfo.frequency.setTargetAtTime(S.rpm/120,T,.05);S.exBand.frequency.setTargetAtTime(fire*2.2,T,.05)
+ let load=gas?(S.shift>0?.35:1):.32
+ S.tone.frequency.setTargetAtTime(E.tone+S.rpm*E.toneRpm*(.55+load*.6),T,.05)
+ let vol=E.vol*(.55+.45*load)*(.8+.4*S.rpm/E.red)*(S.miss>0?.25:1)
+ if(P.park||P.golf||P.shop)vol=0
+ else if(P.foot){let r=Math.hypot(P.foot.x-P.x,P.foot.z-P.z);vol*=1.4/(1+r*r*.06)}
+ S.eng.gain.setTargetAtTime(live?vol:0,T,.04)
+ S.cabin.frequency.setTargetAtTime(cab?1250:foot?3000:16000,T,.1)
+ // Släpper man gasen på högt varv kommer ibland 1–3 dova smällar som klingar av mjukt (inga hårda klick)
+ if(E.pops&&live&&S.was&&!gas&&S.rpm>E.red*.62&&T>S.popAt&&Math.random()<.6){
+  S.popAt=T+1.2;let t0=T+.08
+  for(let i=0,n=1+Math.floor(Math.random()*3);i<n;i++){t0+=.07+Math.random()*.16;let k=(.5+Math.random()*.5)*(cab?.6:1)
+   S.gPop.gain.setTargetAtTime(.22*k,t0,.004);S.gPop.gain.setTargetAtTime(0,t0+.012,.03)
+   S.gPopTone.gain.setTargetAtTime(.09*k,t0,.004);S.gPopTone.gain.setTargetAtTime(0,t0+.012,.05)}
+ }
+ S.was=gas
+ S.gTyre.gain.setTargetAtTime(live&&!foot&&!home&&P.slip?Math.min(.07,v*.004)*(cab?.6:1):0,T,.06)
+ S.wLow.frequency.setTargetAtTime(300+v*22,T,.2)
+ S.gWind.gain.setTargetAtTime(live&&!home&&!cab&&!foot&&!P.aerial?Math.min(.045,(v/44)**2*.045):0,T,.2)
+}
 function cameraMode(){
  if(P.craft){far=far?0:1;P.aerial=null;P.look=P.orbit=0;return}
  if(P.small&&!P.park&&!P.loan){far=far?0:1;P.aerial=null;P.look=P.orbit=0;return}
@@ -872,33 +1664,161 @@ function viewZoom(){
   e.preventDefault();P.zoom=Math.max(.31,Math.min(1.38,(P.zoom||1)*Math.exp(e.deltaY*.0011)))
  },{passive:false})
 }
-let view=$('view'),anchor
+let view=$('view'),anchor=null,lookIdle,lockTold=false,hoverTold=false,edge=0,lastMove=0,ctrl=false
+const mouseLocked=()=>document.pointerLockElement===view
+const bigMap=()=>{let b=$('big');return !!(b&&b.offsetParent)}
+const canLook=()=>!home&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
+{let st=document.createElement('style')
+ st.textContent='body.kv-nocur,body.kv-nocur *{cursor:none!important}body.kv-ctrl #view{cursor:default!important}'
+ document.head.appendChild(st)}
+function cursorState(){document.body.classList.toggle('kv-nocur',canLook()&&!ctrl);document.body.classList.toggle('kv-ctrl',ctrl)}
+let lockOk=false,lockFails=0,lockTry=0,deniedTold=false,selfExit=false
+function lockMouse(){
+ if(!view.requestPointerLock||mouseLocked())return
+ lockTry=performance.now()
+ try{let r=view.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(err){}
+}
+function unlockMouse(){if(mouseLocked()){selfExit=true;document.exitPointerLock()}}
+// webbläsaren nekar låset (t.ex. panelen i Claude): säg det en gång, men fortsätt försöka vid nästa klick/tangent
+document.addEventListener('pointerlockerror',()=>{
+ lockFails++
+ if(!lockOk&&lockFails>=2&&!deniedTold){deniedTold=true;notify('Webbläsaren låter inte spelet låsa musen här – öppna spelet i Chrome eller Edge')}
+})
+// lås musen så fort spelet körs och webbläsaren räknar det som en användarhandling (klick eller knapptryck)
+function autoLock(force){
+ if(!canLook()||ctrl||mouseLocked()||document.hidden)return
+ if(!force&&performance.now()-lockTry<400)return
+ let ua=navigator.userActivation
+ if(ua&&!ua.isActive)return
+ lockMouse()
+}
+addEventListener('keydown',e=>{if(e.key!=='Alt'&&e.key!=='Escape'&&!e.altKey)autoLock(true)})
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&!e.altKey&&!ctrl)autoLock(true)})
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&!e.altKey&&!ctrl)setTimeout(()=>autoLock(true),30)})
+// Alt medan musen är låst: låset behålls (webbläsaren låter inte spelet låsa om utan ett nytt klick om Alt hållits
+// länge) och spelet ritar en egen muspekare som flyttas med musen. Klick med den trycker på knappen under pekaren.
+// Utan lås (där webbläsaren nekar det) visas den vanliga pekaren som förut.
+const vcur=document.createElement('div')
+vcur.style.cssText='position:fixed;left:0;top:0;width:22px;height:22px;pointer-events:none;z-index:2147483647;display:none'
+vcur.innerHTML='<svg width="22" height="22" viewBox="0 0 22 22"><path d="M2 1 L2 18 L6.5 13.8 L9.6 20.6 L12.6 19.2 L9.6 12.6 L15.6 12.6 Z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>'
+document.body.appendChild(vcur)
+let vx=innerWidth/2,vy=innerHeight/2,vOn=false,vHover=null,vDown=null,realX=null,realY=null
+{let st=document.createElement('style');st.textContent='.kv-vhover{filter:brightness(1.25)}';document.head.appendChild(st)}
+function vTarget(){let t=document.elementFromPoint(vx,vy);return t&&t!==view&&t!==document.body&&t!==document.documentElement?t:null}
+function vHoverSet(){let t=vTarget(),b=t&&t.closest('button,a,input,select,label,[role=button]');if(b!==vHover){vHover?.classList.remove('kv-vhover');b?.classList.add('kv-vhover');vHover=b}}
+function vShow(on){
+ vOn=on;vcur.style.display=on?'block':'none'
+ if(on){if(realX!=null){vx=realX;vy=realY;realX=null}vcur.style.transform=`translate(${vx-2}px,${vy-1}px)`;vHoverSet()}
+ else{vHover?.classList.remove('kv-vhover');vHover=null;vDown=null}
+}
+function vMove(dx,dy){
+ vx=clamp(vx+dx,0,innerWidth-1);vy=clamp(vy+dy,0,innerHeight-1)
+ vcur.style.transform=`translate(${vx-2}px,${vy-1}px)`;vHoverSet()
+}
+function vFire(t,type,e){
+ const C=type.startsWith('pointer')&&globalThis.PointerEvent?PointerEvent:MouseEvent
+ t.dispatchEvent(new C(type,{bubbles:true,cancelable:true,composed:true,clientX:vx,clientY:vy,screenX:vx,screenY:vy,button:e.button,buttons:e.buttons,altKey:true,pointerType:'mouse',pointerId:1,isPrimary:true,view:window}))
+}
+const vMode=e=>vOn&&e.isTrusted&&mouseLocked()&&(!e.pointerType||e.pointerType==='mouse')
+addEventListener('pointerdown',e=>{if(!vMode(e))return;e.stopPropagation();e.preventDefault();const t=vTarget();vDown=t;if(t){vFire(t,'pointerdown',e);vFire(t,'mousedown',e)}},true)
+addEventListener('pointerup',e=>{if(!vMode(e))return;e.stopPropagation();e.preventDefault();const t=vTarget()
+ if(t){vFire(t,'pointerup',e);vFire(t,'mouseup',e)
+  if(vDown&&(t===vDown||vDown.contains(t)||t.contains(vDown))){const c=t.closest('button,a,input,select,label,[role=button]')||t;if(/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName))c.focus();c.click()}}
+ vDown=null},true)
+for(const ev of ['mousedown','mouseup','click','dblclick','contextmenu'])addEventListener(ev,e=>{if(vMode(e)){e.stopPropagation();e.preventDefault()}},true)
+function setCtrl(on){
+ if(on===ctrl)return
+ ctrl=on;edge=0
+ if(on){if(mouseLocked())vShow(true)}
+ else{vShow(false);if(canLook()&&!mouseLocked())lockMouse()}   // släpp Alt: tillbaka till kamerastyrning
+ cursorState()
+}
+// Alt: preventDefault så att webbläsaren inte hoppar till sin meny när Alt släpps
+// Alt (även AltGr): visa pekaren så länge den hålls in. Varje tangent- och musklick stämmer av mot e.altKey,
+// så att ett missat släpp (t.ex. Alt+Tab) inte lämnar spelet fast i fel läge.
+const isAlt=e=>e.key==='Alt'||e.key==='AltGraph'||e.code==='AltLeft'||e.code==='AltRight'
+addEventListener('keydown',e=>{if(isAlt(e)){e.preventDefault();setCtrl(true)}else if(ctrl&&!e.altKey)setCtrl(false)},true)
+addEventListener('keyup',e=>{if(isAlt(e)){e.preventDefault();setCtrl(false)}},true)
+for(const ev of ['pointerdown','mousedown','wheel'])addEventListener(ev,e=>{if(e.pointerType&&e.pointerType!=='mouse')return;if(e.altKey!==ctrl)setCtrl(e.altKey)},true)
+addEventListener('blur',()=>{setCtrl(false);edge=0})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setCtrl(false)})
+// släpps Alt efter mer än några sekunder låter webbläsaren inte spelet låsa musen direkt: lås vid nästa klick i stället
+document.addEventListener('pointerlockerror',()=>{if(lockOk&&!ctrl&&canLook()&&!lockTold2){lockTold2=true;notify('Klicka i spelet så styr musen kameran igen')}})
+let lockTold2=false
+function lookBy(dx,dy){
+ P.dragging=true;clearTimeout(lookIdle)
+ lookIdle=setTimeout(()=>{if(!anchor&&!edge)P.dragging=false},900)
+ // Backastigen: till fots vrider musen gubben (och kameran bakom honom)
+ if(P.park&&!P.aerial){P.a+=dx*.0042;P.look=clamp(P.look+dy*.0028,-.44,.44);return}
+ P.orbit+=dx*.0042
+ P.look=clamp(P.look+dy*.0028,-.32,.93)
+ if(!P.aerial&&!P.foot&&far===2)P.orbit=clamp(P.orbit,-1.52,1.52)
+}
+function endDrag(){
+ if(!anchor)return
+ anchor=null;P.dragging=false;P.orbit=Math.atan2(sin(P.orbit),cos(P.orbit))
+}
 view.onpointerdown=e=>{
  if(P.golf)return
  if(home||e.button!==0||P.splash)return
- view.setPointerCapture(e.pointerId);P.dragging=true;anchor=[e.clientX,e.clientY,P.orbit,P.look]
+ if(e.pointerType==='mouse'){if(!e.altKey&&!ctrl)lockMouse();return}  // musen styr redan utan knapp
+ // pekskärm: dra med fingret
+ try{view.setPointerCapture(e.pointerId)}catch(err){}
+ P.dragging=true;anchor=[e.clientX,e.clientY,P.orbit,P.look]
 }
-view.onpointermove=e=>{
- if(!P.dragging||!view.hasPointerCapture(e.pointerId))return
- if(P.park&&!P.aerial){
-  P.a+=(e.clientX-anchor[0])*.005
-  P.look=clamp(P.look+(e.clientY-anchor[1])*.003,-.44,.44)
-  anchor[0]=e.clientX;anchor[1]=e.clientY
+function dragMove(e){
+ if(e.pointerType==='mouse')setCtrl(e.altKey)   // håller koll även om tangenttrycket missades
+ if(e.pointerType==='mouse'&&!mouseLocked()){realX=e.clientX;realY=e.clientY}
+ if(vOn&&mouseLocked()){vMove(e.movementX||0,e.movementY||0);return}   // Alt med låst mus: spelets egen pekare
+ if(!canLook()){edge=0;return}
+ if(anchor){
+  if(e.pointerType==='mouse'&&!(e.buttons&1)){endDrag();return}
+  if(P.park&&!P.aerial){P.a+=(e.clientX-anchor[0])*.005;P.look=clamp(P.look+(e.clientY-anchor[1])*.003,-.44,.44);anchor[0]=e.clientX;anchor[1]=e.clientY;return}
+  P.orbit=anchor[2]+(e.clientX-anchor[0])*.008
+  P.look=clamp(anchor[3]+(e.clientY-anchor[1])*.005,-.32,.93)
+  if(!P.aerial&&!P.foot&&far===2)P.orbit=clamp(P.orbit,-1.52,1.52)
   return
  }
- if(!P.aerial&&far===2){
-  // Incremental travel lets the player reverse immediately at a yaw or pitch stop.
-  const scale=3.1/Math.max(520,Math.min(1060,innerHeight))
-  P.orbit=clamp(P.orbit+(e.clientX-anchor[0])*scale,-1.47,1.47)
-  P.look=clamp(P.look+(e.clientY-anchor[1])*scale*.65,-.33,.49)
-  anchor[0]=e.clientX;anchor[1]=e.clientY
-  return
- }
- P.orbit=anchor[2]-(e.clientX-anchor[0])*.008
- P.look=clamp(anchor[3]+(e.clientY-anchor[1])*.005,-.32,.93)
-
+ if(e.pointerType!=='mouse'||ctrl){edge=0;return}   // Alt: pekaren är till för knappar
+ if(mouseLocked()){edge=0;lookBy(e.movementX,e.movementY);return}
+ let dx=e.movementX||0,dy=e.movementY||0
+ if(Math.abs(dx)>120||Math.abs(dy)>120)return   // pekaren hoppade in i fönstret
+ lastMove=performance.now()
+ if(dx||dy){lookBy(dx*1.25,dy*1.25);if(!hoverTold&&!lockTold){hoverTold=true;notify('Musen styr kameran · håll Alt för muspekaren')}}
+ let k=e.clientX/innerWidth
+ edge=k<.06?-(1-k/.06):k>.94?(k-.94)/.06:0
 }
-view.onpointercancel=view.onlostpointercapture=()=>{P.dragging=false;P.orbit=Math.atan2(sin(P.orbit),cos(P.orbit))}
+function edgeTurn(){
+ // pekaren vid vänster/höger kant: fortsätt vrida, men bara medan pekaren är kvar i spelet
+ if(edge&&!ctrl&&canLook()&&!mouseLocked()&&performance.now()-lastMove<4000)lookBy(edge*9,0)
+ requestAnimationFrame(edgeTurn)
+}
+requestAnimationFrame(edgeTurn)
+view.onpointermove=null
+window.addEventListener('pointermove',dragMove)
+window.addEventListener('pointerup',endDrag)
+window.addEventListener('pointercancel',endDrag)
+document.documentElement.addEventListener('pointerleave',()=>{edge=0})
+view.onlostpointercapture=null
+document.addEventListener('pointerlockchange',()=>{
+ if(!mouseLocked()&&vOn)vShow(false)   // låset släpptes (t.ex. paus via knappen): den vanliga pekaren tar över
+ if(mouseLocked()&&ctrl&&!vOn)vShow(true)
+ if(mouseLocked())lockOk=true
+ else{
+  // musen släpptes utan att det var Alt eller spelet självt (Esc i webbläsaren): pausa,
+  // så att musen bara är fri när man håller Alt eller har pausat. Att tabba ut pausar inte.
+  let self=selfExit;selfExit=false
+  if(!self&&!ctrl&&canLook()&&!document.hidden&&document.hasFocus())setTimeout(()=>{if(canLook()&&!mouseLocked())menu(true)},60)
+ }
+ if(mouseLocked()){endDrag();edge=0;if(!lockTold){lockTold=true;notify('Musen styr kameran · Alt visar muspekaren · Esc släpper')}}
+ else{clearTimeout(lookIdle);P.dragging=false;P.orbit=Math.atan2(sin(P.orbit),cos(P.orbit))}
+})
+setInterval(()=>{
+ autoLock()
+ if(mouseLocked()&&(home||!$('overlay').hidden||P.garage||bigMap()||globalThis.KVP?.isOpen))unlockMouse()
+ if(vOn&&!mouseLocked())vShow(false)
+ cursorState()
+},150)
 const fabrics=[['Benvit','#e3dfd1'],['Grafit','#34383c'],['Sand','#b39b7a'],['Denim','#406180'],['Oliv','#535f40'],['Vinröd','#893b40'],['Marinblå','#203047'],['Svart','#17191c']]
 const fields=['jumper','jeans','trainers','cap']
 let look=[0,1,0,8]
@@ -958,9 +1878,12 @@ window.onkeydown=e=>{
  if(k==='KeyN'&&!home&&P.craft){toggleRoute();return}
  if(k==='KeyV'&&!home&&!P.splash)aerial()
  if(k==='KeyC'&&!home)cameraMode()
+ if(k==='KeyB'&&!home)bridgeToggle()
+ if(k==='KeyK'){$('damage').click();notify($('damage').textContent);return}
+ if(k==='Enter'&&P.aerial&&!home&&!P.park&&!P.craft){let [u,v]=P.aerial,r=nearest(u,v,segments);if(r&&r.dist<80){warp(r.x,r.z,r.a);notify('Bilen står här nu')}else notify('Ingen väg i närheten');return}
  keys[k]=true}
 window.onkeyup=e=>{if(P.golf)return golfUI.key(e,false);if(!e.repeat)keys[e.code]=false}
-window.onblur=()=>{if(P.golf)return golfUI.blur();if(P.shop)return;keys={};P.dragging=false;if(!home&&$('overlay').hidden)menu(true);if(sound)sound.gain.gain.value=0}
+window.onblur=()=>{if(P.golf)return golfUI.blur();if(P.shop)return;keys={};P.dragging=false}
 for(let b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;b.classList.add('active')}
  b.onlostpointercapture=()=>{keys[b.dataset.key]=false;b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}
@@ -970,14 +1893,22 @@ function topDown(P,menu){
  if(P.golf){
   const g=P.golf,[x,z]=g.ball
   c.translate(cv.width/2,cv.height*.63);c.rotate(-g.aim-PI/2);let scale=innerHeight/Math.max(28,g.dist*2.7);c.scale(scale,scale);c.translate(-x,-z)
-  c.drawImage(map,-3000,-4290,6000,6920)
+  c.drawImage(map,KM.x0,KM.z0,KM.W,KM.H)
   for(let [p,color] of [[g.hole.pin,'#ff4328'],[g.end,'#deff32'],[g.ball,'white']]){
    c.beginPath();c.arc(...p,7/scale,0,2*PI);c.fillStyle=color;c.fill()
   }
   return
  }
- c.fillStyle='#13516a';c.fillRect(0,0,cv.width,cv.height);c.translate(cv.width*(menu?.7:.5),cv.height*.65);c.rotate(-P.a-PI/2);c.scale(4,4);c.translate(-P.x,-P.z);c.drawImage(map,-3000,-4290,6000,6920)
+ c.fillStyle='#13516a';c.fillRect(0,0,cv.width,cv.height);c.translate(cv.width*(menu?.7:.5),cv.height*.65);c.rotate(-P.a-PI/2);c.scale(4,4);c.translate(-P.x,-P.z);c.drawImage(map,KM.x0,KM.z0,KM.W,KM.H)
  c.translate(P.x,P.z);c.rotate(P.a);c.fillStyle='#ed3c22';c.fillRect(-6,-3,12,6);c.fillStyle='#1b2b34';c.fillRect(-2,-2.6,5,5.2)}
+// Kevins delar i world.js (spela tillsammans, telefonen, förarplatsen) läser och ändrar spelets inställningar.
+// I Kevins version låg allt i en enda fil. Här delas de via globalThis så att world.js kan nå dem.
+globalThis.$=$
+for(const [n,get,set] of [['home',()=>home],['playing',()=>playing],['keys',()=>keys],['sound',()=>sound],['cars',()=>cars],
+ ['traffic',()=>traffic,v=>traffic=v],['humps',()=>humps,v=>humps=v],['trafficTick',()=>trafficTick,v=>trafficTick=v],
+ ['damageOn',()=>damageOn,v=>damageOn=v],['eventsOn',()=>eventsOn,v=>eventsOn=v],['lightMode',()=>lightMode,v=>lightMode=v]])
+ Object.defineProperty(globalThis,n,{get,set:set||(()=>{}),configurable:true})
+Object.assign(globalThis,{notify,settings,damageSetting,eventSetting,timeSetting,lightModes,lightNames,ENGINES,shapeCurve,advanceTraffic})
 let draw
 try{draw=world($('view'),D)}catch(e){console.error(e);let replacement=document.createElement('canvas');$('view').replaceWith(replacement);replacement.id='view';draw=topDown;$('eyebrow').textContent='2D-läge · WebGL saknas'}
 $('ready').textContent='Kör nu';$('start').disabled=false
@@ -1041,8 +1972,9 @@ function loop(t){
  let dt=Math.min(.32,(t-t0)*.001);t0=t
  if(P.golf){
   golfUI.update(dt);draw(P,false,dt,far);golfUI.paint();P.warp=false
-  requestAnimationFrame(loop);return
+  KVC.next(loop);return
  }
+ if(home||!$('overlay').hidden)globalThis.KVM?.hostIdle(dt)
  if($('overlay').hidden){
  if(!home){clock+=dt
  for(let rem=dt;rem>0;rem-=.009)update(Math.min(.009,rem))
@@ -1067,7 +1999,7 @@ function loop(t){
   const d=marinaDistance(p[1],p[2])
   if(d<nearestPlace&&d<[37,53,64,31,34,32,12,45,19,65,56,5,7,8,7,15,12][i]){nearestPlace=d;place=p}
  }
- $('loc').textContent=P.craft||P.under?(P.craft|| (P.z< -600?'Grilltunneln':'Stationstunneln')):place?.[0]||(limit&&road?.s.name)|| (parking(P.x,P.z)?(P.z< -1300?(P.z< -1385?'Båt-Sam':'OKQ8'):P.x>1580&&P.z>580&&P.z<690?'Kvicksund Golf':Math.abs(P.x-60)<55?(P.z< -95?'ICA Nära':'Gym 1337'):'Parkering'):P.z< -340?'Nyckelön':'Södra Kvicksund')
+ $('loc').textContent=P.craft||P.under?(P.craft||'Grilltunneln'):place?.[0]||(limit&&road?.s.name)|| (parking(P.x,P.z)?(P.z< -1300?(P.z< -1385?'Båt-Sam':'OKQ8'):P.x>1580&&P.z>580&&P.z<690?'Kvicksund Golf':Math.abs(P.x-60)<55?(P.z< -95?'ICA Nära':'Gym 1337'):'Parkering'):P.z< -340?'Nyckelön':'Södra Kvicksund')
  let grade=Math.round((P.grade||0)*100)
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
@@ -1075,5 +2007,5 @@ function loop(t){
  message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
  mini()}
  if(!home||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
- audio(Math.hypot(P.vx,P.vz));requestAnimationFrame(loop)}
-requestAnimationFrame(loop)
+ audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
+KVC.next(loop)
