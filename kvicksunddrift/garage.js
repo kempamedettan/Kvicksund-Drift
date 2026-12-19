@@ -33,7 +33,8 @@ export function garage(P,ui){
  })
  function change(){
   let v=vehicles[P.model]
-  P.spec=v
+  // Hemlis: svart Pilen RS går lite bättre (1 % fart och acceleration, 10 % grepp och terräng). Visas inte i statsen.
+  P.spec=P.model===1&&P.tint.toLowerCase()==='#141722'?Object.assign([...v],{2:v[2]*1.01,3:v[3]*1.01,4:v[4]*1.1,5:v[5]*.9}):v
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===P.model))
   swatches.forEach((b,i)=>b.setAttribute('aria-pressed',P.tint===palette[i]))
   ui('color').value=P.tint

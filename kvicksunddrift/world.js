@@ -620,6 +620,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},T0=62   // hela öppningen tar ungefär en minut
  let time=0
  const local=(x,z)=>{let px=x-S[0],pz=z-S[1];return [px*ca+pz*sa,-px*sa+pz*ca]}
+ const LEAFMAX=.45   // brantare än ca 26 grader: klaffen är en vägg, flackare: en ramp man kan köra upp på och hoppa från
  // Bommarna går att köra sönder: de lossnar och flyger iväg i bilens riktning, och sätts tillbaka när bron har stängts
  function breakBars(dt){
   const P=globalThis.KVPLAYER,sp=P?Math.hypot(P.vx||0,P.vz||0):0
@@ -666,7 +667,16 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    const ang=KB.leaf*1.22,reach=leafLen*Math.cos(ang),t=Math.tan(ang)
    const d=s-SOUTH[1]<=reach?s-SOUTH[1]:NORTH[0]-s<=reach?NORTH[0]-s:-1
    if(d<0)return -Y-1
-   return ang>.6&&d*t>1.1?{wall:true,h:d*t}:d*t
+   return ang>LEAFMAX&&d*t>.6?{wall:true,h:d*t}:d*t
+  },
+  // Mer om klaffen under (x,z): vinkel, höjd, om det är vägg och riktningen tillbaka mot gångjärnet
+  leafInfo(x,z){
+   if(KB.leaf<.015)return null
+   let [s,r]=local(x,z);if(s<=SOUTH[1]||s>=NORTH[0]||r<-6.6||r>11.6)return null
+   const ang=KB.leaf*1.22,reach=leafLen*Math.cos(ang),south=s-SOUTH[1]<=reach,north=!south&&NORTH[0]-s<=reach
+   if(!south&&!north)return {gap:true,ang}
+   const d=south?s-SOUTH[1]:NORTH[0]-s,h=d*Math.tan(ang),k=south?-1:1
+   return {ang,d,h,wall:ang>LEAFMAX&&h>.6,hx:ca*k,hz:sa*k}
   },
   onRail(x,z){let [s,r]=local(x,z);return s>RAIL[0]-1&&s<RAIL[1]+1&&Math.abs(r-rr(s))<4},
   gap(x,z){if(KB.leaf<.015)return false;const l=KB.lift(x,z);return l===-Y-1},
@@ -4146,7 +4156,7 @@ const KVP=(()=>{
  <div class="page home on" data-p="home"><div class="clock">12:00</div><div class="date"></div>
   <div class="grid">
    <div class="app" data-go="contacts"><div class="ico" style="background:linear-gradient(#b8bcc4,#8e939c)">👤</div>Kontakter</div>
-   <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Brovakt</div>
+   <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
   </div>
   <div class="dock">
    <div class="app" data-go="ring"><div class="ico" style="background:#34c759">📞</div>Ring<div class="badge" data-b="ring"></div></div>
@@ -4161,8 +4171,8 @@ const KVP=(()=>{
  <div class="page light" data-p="contacts"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kontakter</span></div><div class="list"></div></div>
  <div class="page light" data-p="card"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t"></span></div>
   <div class="cardbox"><div class="av big2"></div><div class="nm2"></div><div class="sub2"></div><div class="acts"></div></div></div>
- <div class="page light" data-p="bro"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Brovakt</span></div>
-  <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Brovakten</div><div class="l bs">Kvicksundsbron</div></div></div>
+ <div class="page light" data-p="bro"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Tim</span></div>
+  <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button></div></div>
  <div class="page call" data-p="call"><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
@@ -4270,7 +4280,7 @@ const KVP=(()=>{
   const x=X(),people=x&&x.me?x.list:[],box=q('[data-p="contacts"] .list');box.innerHTML=''
   const row=(bg,ico,n,l,fn)=>{const r=document.createElement('div');r.className='row'
    r.innerHTML=`<div class="av" style="background:${bg}">${ico}</div><div><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`;r.onclick=fn;box.appendChild(r)}
-  row('#c9341a','🌉','Brovakt','Kvicksundsbron · öppnar och stänger bron',()=>go('bro'))
+  row('#c9341a','🌉','Tim','Brovakt på Kvicksundsbron · öppnar och stänger bron',()=>go('bro'))
   for(const p of people)row(colorOf(p.id),esc(initial(p.name)),p.name,'I rummet',()=>card(p))
   if(!people.length){const e=document.createElement('div');e.className='empty';e.innerHTML='Dina kompisar dyker upp här när ni spelar tillsammans.';box.appendChild(e)}
  }
@@ -4285,7 +4295,7 @@ const KVP=(()=>{
   go('card')
  }
  // ---- Brovakten: be honom öppna eller stänga Kvicksundsbron (samma som B; i ett rum frågar spelet värden)
- const broLog=[{me:false,text:'Hej! Det är brovakten på Kvicksundsbron. Ska jag öppna eller stänga bron åt dig?',ts:Date.now()}]
+ const broLog=[{me:false,text:'Hej! Det är Tim, brovakt på Kvicksundsbron. Ska jag öppna eller stänga bron åt dig?',ts:Date.now()}]
  function broState(){
   const KB=globalThis.KB;if(!KB)return 'Bron syns inte här'
   if(KB.target&&KB.p>=1)return 'Bron är öppen'
@@ -4313,9 +4323,9 @@ const KVP=(()=>{
    else if(open&&KB.target)reply='Den är redan på väg upp!'
    else if(!open&&!KB.target)reply='Den är redan stängd.'
    else{KB.target=open?1:0;reply=open?'Absolut! Bommarna fälls ner och bron öppnas om en stund.':'Okej, jag stänger bron. Bommarna går upp när den ligger ner.'
-    notify(open?'Brovakten öppnar Kvicksundsbron':'Brovakten stänger Kvicksundsbron')}
+    notify(open?'Tim öppnar Kvicksundsbron':'Tim stänger Kvicksundsbron')}
    broLog.push({me:false,text:reply,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2)
-   if(isOpen&&page==='bro')broDraw(true);else{banner('BROVAKT · nu','Brovakten: '+reply,()=>go('bro'));ping('msg')}
+   if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+reply,()=>go('bro'));ping('msg')}
   },900+Math.random()*700)
  }
  q('.broacts .bo').onclick=()=>askBro(true)
@@ -4439,7 +4449,7 @@ const KVP=(()=>{
   if(isOpen&&page==='chat'){const s=el.querySelector('.stat');const mine=chatOf(chat).msgs.filter(m=>m.me).at(-1);if(s&&mine)s.textContent=mine.ok?'Levererat':'Skickas …'}
  },500)
  // brovakten skriver själv (t.ex. när ett fartyg kommer)
- function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('BROVAKT · nu','Brovakten: '+text,()=>go('bro'));ping('msg')}}
+ function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+text,()=>go('bro'));ping('msg')}}
  return {broSay,frame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
 })()
 globalThis.KVP=KVP

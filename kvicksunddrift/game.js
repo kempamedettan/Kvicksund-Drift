@@ -169,7 +169,7 @@ function bigRender(){
  for(const [p,w,n,m,d] of R)if(d)line(p,'#8d8f7a',1.4)
  for(const [p,w,n,m,d] of R)if(!d&&!m)line(p,'#d3dade',2.6)
  for(const [p,w,n,m,d] of R)if(m)line(p,'#f4a64a',4.2)
- for(const [p,lane] of D.cycles||[])line(p,'#5de9ed',1.2)
+ // (cykelbanorna visas inte på kartan)
  c.restore()
  c.restore()
  // Rundade hörn: området man får köra i suddas ut och tröskas, då blir alla hörn runda (radie ca 150 m).
@@ -754,12 +754,19 @@ function solidAt(x,z,extra=.27){
  return false
 }
 // Träden får en stam som man krockar med (inte de som står på eller precis vid en väg)
+// Är (x,z) inne i en tågvagn (17 x 3 m, plus pad)? Svarar med riktningen ut från vagnen och tågets fart.
+function trainHit(x,z,pad=.4){
+ for(const t of globalThis.KVTRAINBOX||[]){const dx=x-t.x,dz=z-t.z;if(dx*dx+dz*dz>200)continue
+  const f=dx*t.cx+dz*t.cz,r=-dx*t.cz+dz*t.cx
+  if(Math.abs(f)<8.5+pad&&Math.abs(r)<1.55+pad){const s=r<0?-1:1;return {nx:-t.cz*s,nz:t.cx*s,cx:t.cx,cz:t.cz,v:t.v}}}
+ return null}
+globalThis.KVtrainHit=trainHit
 globalThis.KVtree=(x,z)=>{const r=nearest(x,z,grid.get(cell(x,z))?.r||[],null,0);if(r&&r.dist<r.s.w/2+1)return
  add(x-1,z-1,x+1,z+1,{kind:'b',x,z,w:.3,d:.3,c:1,s:0})}
 function passageHere(x,z){return x>-272&&x< -195&&z>-1004&&z< -942}
 function openCut(p){return p.z< -600?Math.abs(p.x+219.55-.106*(p.z+954))>6.28:Math.abs((p.x-7)*.931-(p.z+191)*.365+2.5)>16}
 function walkSurface(x,z,exit=false){
- if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z))return null
+ if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z)||trainHit(x,z,.3))return null
  const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)||PL.walk(x,z)
  const sub=passageHere(x,z)?subway(D,x,z):null
  let under=sub&&(P.under||sub.depth<.17&&sub.dist<2.48)
@@ -1407,7 +1414,24 @@ function update(dt){
    }
   }
  }
- {const l=globalThis.KB?.lift(x,z);if(l&&l.wall&&!(P.clearance>l.h)){if(Math.hypot(vx,vz)>6){score.crash();hit(P,Math.hypot(vx,vz)*.5,-cos(a),-sin(a),0)}x=oldX;z=oldZ;vx*=-.2;vz*=-.2}}
+ // Tåget: vagnarna går inte att köra igenom. Bilen studsar av och får med sig lite av tågets fart.
+ {const t=trainHit(x,z,1.1);if(t&&!(P.clearance>4)){const sp=Math.hypot(vx,vz),rel=(vx-t.cx*t.v)*t.nx+(vz-t.cz*t.v)*t.nz
+  if(sp>5||t.v>3){score.crash();hit(P,Math.max(sp,t.v)*.5,t.nx,t.nz,0)}
+  x=oldX;z=oldZ;if(trainHit(x,z,1.1)){x+=t.nx*.6;z+=t.nz*.6}
+  if(rel<0){vx-=rel*1.3*t.nx;vz-=rel*1.3*t.nz}vx+=t.cx*t.v*.35;vz+=t.cz*t.v*.35}}
+ // Kvicksundsbrons klaffar
+ {const KBb=globalThis.KB,was=KBb?.leafInfo?.(oldX,oldZ),now=KBb?.leafInfo?.(x,z),sp=Math.hypot(vx,vz)
+  if(was&&!was.gap&&!was.wall&&!P.airTime&&sp>8&&(!now||now.gap)&&was.h>.05){
+   // ut över kanten på en flack klaff: bilen hoppar iväg med klaffens lutning
+   P.airTime=.001;P.altitude=Y(oldX,oldZ);P.vertical=Math.min(15,sp*Math.tan(was.ang));P.launchPitch=was.ang;P.peak=0
+  }else if(was&&was.wall&&!(P.clearance>.5)){
+   // klaffen reser sig under bilen: den glider tillbaka ner mot vägen
+   x=oldX+was.hx*.25;z=oldZ+was.hz*.25;vx=was.hx*Math.max(4,sp*.3);vz=was.hz*Math.max(4,sp*.3)
+  }else if(now&&!now.gap&&(now.wall&&!(P.clearance>now.h)||P.airTime>0&&P.altitude<Y(x,z)-.8)){
+   // rakt in i en brant klaff, eller i luften in i klaffen på andra sidan: studsa tillbaka
+   if(sp>6){score.crash();hit(P,sp*.5,-cos(a),-sin(a),0)}
+   x=oldX;z=oldZ;vx*=-.25;vz*=-.25
+  }}
  Object.assign(P,{x,z,a,vx,vz})
  if(!tow()){
   if(speed>1.8){notify('Släpet tog i');score.crash()}
@@ -1430,7 +1454,7 @@ function update(dt){
   P.splash=.001;P.entry=Y(x,z);P.gas=P.slip=false;score.crash();notify('Plask! Bron var öppen')
  }
  // Strandkanten är fast sand: hjulen får doppas i vattnet, plask först när hela bilen är ute i vattnet
- else if(!track&&KM.wet(x,z)&&[[2.2,0],[-2.2,0],[0,1.6],[0,-1.6]].every(([f,r])=>KM.wet(x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r))){
+ else if(!track&&!(P.clearance>.4)&&KM.wet(x,z)&&[[2.2,0],[-2.2,0],[0,1.6],[0,-1.6]].every(([f,r])=>KM.wet(x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r))){
   P.splash=.001;P.entry=Y(x,z)+P.clearance;P.gas=P.slip=false;score.crash();notify('Plask!')
  }
 }
@@ -1453,7 +1477,6 @@ for(let p of D.parks)path(p,'#838f8b')
 for(let [x,z,w,d,a,type] of outlines){ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.fillStyle=type===1||type>=10?'#ffab54':'#597068';ctx.fillRect(-w/2,-d/2,w,d);ctx.restore()}
 for(let p of D.rail)path(p,'#172728',6)
 for(let [p,w,n,m,d] of D.roads)path(p,m?'#ffcd6a':d?'#809285':'#d7e5df',m?16:d?5:9)
-for(let [p,lane] of D.cycles)path(p,'#5de9ed',lane?7:13)
 function mapSymbol(c,x,z,kind,size){
  c.save();c.translate(x,z);c.scale(size,size)
  c.fillStyle='#0a1a29';c.beginPath();c.arc(0,0,1.12,0,2*PI);c.fill()

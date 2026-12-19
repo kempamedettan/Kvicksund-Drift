@@ -454,9 +454,12 @@ export function life(T,scene,D,cube,ball,heightAt){
    for(let n=0;n<4;n++){let d=(rail.front[j]-n*17.54+L)%L;for(let [a,b] of rail.spans)if(d>a-10&&d<b+10)busy=true}
   }
   if(KB){KB.trainBusy=busy;KB.rail=rail}
+  // Tågets vagnar som hinder (game.js krockar mot dem): mitt, riktning och fart längs spåret
+  const tb=globalThis.KVTRAINBOX||(globalThis.KVTRAINBOX=[]);tb.length=0
   for(let {g,n,j}of trains){
    let d=(rail.front[j]-n*17.54+L)%L
    let [x,z]=rail.at(d)
+   {const [u,v]=rail.at(d-7),[m,w]=rail.at(d+7),l=Math.hypot(m-u,w-v)||1;tb.push({x,z,cx:(m-u)/l,cz:(w-v)/l,v:rail.v[j]})}
    if(!(g.visible=Math.hypot(x-P.x,z-P.z)<520))continue
    let a=rail.at(d-7),b=rail.at(d+7),h=heightAt(D,...a)+(D.tun?D.tun(-99,...a):0),k=heightAt(D,...b)+(D.tun?D.tun(-99,...b):0)
    g.position.set(x,.07+(h+k)/2,z)
