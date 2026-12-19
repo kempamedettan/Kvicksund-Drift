@@ -113,6 +113,7 @@ Det här kom från testet med åtta spelare.
 **Moppen**
 - [x] Det finns en enda moppe, och den står vid ICA.
   - Den som har hoppat ur sin bil kan gå och ta den, åka runt och ställa av den någonstans. Då står moppen kvar där, för alla.
+  - **Bugg:** de andra ser inte moppen där man ställde den. Se "Laga först" i Omgång 2.
 - [x] Andra spelare ser att man sitter rätt på moppen. Förut satt man konstigt hos de andra, fast det såg normalt ut för en själv.
 - [x] Andra ser när man stegrar moppen.
 
@@ -152,6 +153,15 @@ Det här kom från testet med åtta spelare.
 - [x] Hela namnet syns på brevlådorna. Förut kom inte hela namnet med.
 
 ### Omgång 2 – 0.27: grabbarnas hus och gator (viktigast nu)
+
+**Laga först**
+- [ ] **Moppen syns inte där den ställts.** *(förslag från William)*
+  - Det som fungerar nu:
+    - De andra ser att jag åker moppen.
+    - De ser när jag stiger av.
+  - Felet: när jag har ställt ifrån mig moppen ser de inte moppen där jag ställde den.
+  - Den parkerade moppen ska synas på rätt ställe för alla i rummet, och de ska kunna gå dit och ta den.
+
 William: "jag vill ha uppgraderade hus av alla grabbarna".
 
 **Varje hus ska bli likt det riktiga.** Kolla på Google Maps, Street View och satellitbilder:
@@ -222,6 +232,8 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 
 **Kliva i och ur**
 - [ ] Man kan hoppa in i någon annans bil och sätta sig bredvid, eller sätta sig och ta över bilen.
+  - William igen: man ska kunna hoppa in som passagerare i någon annans bil, och den som kör ska kunna köra iväg med en. *(förslag från William)*
+  - Man ska fortfarande kunna ta varandras bilar. *(förslag från William)*
 - [ ] Man kan hoppa ur bilen lite i farten. Inte i hög fart, men bilen ska inte behöva stå helt still som nu.
 
 **Parkerade bilar**
@@ -232,6 +244,10 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Lackering och dekaler på alla bilar, och tillval även för Pilen och Gnistan. *(förslag från Kevin, inte bestämt)*
 - [ ] Tuning i garaget: däck, styrvinkel och fjädring som ändrar hur driften känns. *(förslag från Kevin, inte bestämt)*
 - [ ] Bilradio med kanaler. *(förslag från Kevin, inte bestämt)*
+
+**Se varandra på kartan**
+- [ ] Live-pluppar för de andra spelarna i rummet, så att man ser var de befinner sig. *(förslag från William)*
+  - Plupparna syns både på minikartan nere i vänstra hörnet och på stora kartan (M).
 
 ### Omgång 5 – 0.30: mer trafik
 - [ ] NPC-bilarna har hitboxar mot varandra.
