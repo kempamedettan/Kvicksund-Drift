@@ -1921,7 +1921,7 @@ function topDown(P,menu){
 // Kevins delar i world.js (spela tillsammans, telefonen, förarplatsen) läser och ändrar spelets inställningar.
 // I Kevins version låg allt i en enda fil. Här delas de via globalThis så att world.js kan nå dem.
 globalThis.$=$
-for(const [n,get,set] of [['home',()=>home],['playing',()=>playing],['keys',()=>keys],['sound',()=>sound],['cars',()=>cars],
+for(const [n,get,set] of [['P',()=>P],['home',()=>home],['playing',()=>playing],['keys',()=>keys],['sound',()=>sound],['cars',()=>cars],
  ['traffic',()=>traffic,v=>traffic=v],['humps',()=>humps,v=>humps=v],['trafficTick',()=>trafficTick,v=>trafficTick=v],
  ['damageOn',()=>damageOn,v=>damageOn=v],['eventsOn',()=>eventsOn,v=>eventsOn=v],['lightMode',()=>lightMode,v=>lightMode=v]])
  Object.defineProperty(globalThis,n,{get,set:set||(()=>{}),configurable:true})
