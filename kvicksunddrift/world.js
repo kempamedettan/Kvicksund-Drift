@@ -1509,7 +1509,9 @@ function scenery(x,z){
  continue}
  b(0,0,h-.23,w+.22,.22,d+.22,0xfff0d7)
  for(let s of [-1,1]){
- b(s*(w/2-.12),0,h*.5,.21,h,d+.09,0xfffcea)
+ // Kevin: den vita skivan låg 1,5 cm innanför kortsidan och flimrade igenom väggen på långt håll (röda och grå hus).
+ // Nu är det bara smala hörnbrädor i husets fyra hörn, som sticker ut 1 cm – väggen behåller sin färg.
+ for(let k of [-1,1])b(s*(w/2-.09),k*(d/2-.09),h*.5,.2,h,.2,0xfffcea)
  for(let f=-w/2+1.6;f<w/2-.8;f+=3.4){
  b(f,s*d/2,h*.54,1.55,1.58,.12,0xfff6de);b(f,s*(d/2+.06),h*.54,1.29,1.32,.08,0x344c5a)}
  b(s*w/2,0,h*.53,.13,1.35,1.45,0x384f5c)
@@ -3559,7 +3561,7 @@ const KVM=(()=>{
    look(o.r,s)
    // framlysen när det är mörkt
    {const on=Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35)),lit=s.f||s.v?0:on
-    o.r.beam.intensity=o.r.beam2.intensity=lit*130;o.r.glowMat.opacity=lit*.95;o.r.cone.material.opacity=lit*.07;o.r.glow.visible=lit>0}
+    o.r.beam.intensity=o.r.beam2.intensity=lit*130;o.r.glow.visible=false}   // Kevin: inga lysande bollar eller ljuskäglor – bilens egna lyktor lyser och strålkastarna lyser upp vägen, som på den egna bilen
    // golfbil, moppe eller traktor i stället för bilen
    const RM=globalThis.KVRIDEMODELS
    if(o.rideKind!==s.v){o.rideKind=s.v;if(o.ride){scene.remove(o.ride);o.ride=null}
