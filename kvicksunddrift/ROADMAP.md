@@ -258,6 +258,15 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
   - andra sorters bilar.
 - [ ] Nya bilar att köra runt med, och fler hemliga bilar.
 
+**På vattnet**
+- [ ] I båten och på vattenskotern ska farten visas i knop, inte km/h. *(förslag från William)*
+- [ ] Fler NPC-båtar på Mälaren, med fler sorters båtar. *(förslag från William)*
+  - Det ska finnas segelbåtar och andra sorters motorbåtar.
+  - Man behöver inte kunna köra dem. De åker runt så att det finns mer liv på sjön.
+- [ ] Segelbåtarna kan inte åka under bron, eftersom masten är för hög. *(förslag från William)*
+  - De stannar och ligger kvar utanför bron.
+  - Gör det inte krångligare än så.
+
 ### Omgång 6 – 0.31: människor
 **Folk i stan**
 - [ ] NPC-människor som går och springer runt i stan. Det ska vara många, och de ska ha namn.
