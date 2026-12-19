@@ -3411,7 +3411,8 @@ const KVM=(()=>{
   const walk=!!P.park&&!P.craft&&!P.golf&&!P.shop,ride=P.small&&!P.park?P.small:0
   const foot=walk?[r3(P.x),r3(roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
   const rd=[];(globalThis.PL?.rides||[]).forEach((v,i)=>{if(v.mine&&v.ts)rd.push([i,r3(v.x),r3(v.z),r3(v.a),P.loan?.ride===v&&!P.park?1:0,v.ts])})
-  return {v:ride,sy:P.style||globalThis.KVOUTFIT||null,rd,x:r3(car.position.x),y:r3(car.position.y),z:r3(car.position.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
+  return {v:ride,ou:P.style||globalThis.KVOUTFIT||null,   // Kevin: kläderna heter ou (sy är bilens höjd – samma namn gjorde andras bilar platta)
+  rd,x:r3(car.position.x),y:r3(car.position.y),z:r3(car.position.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
    g:!P.foot&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot?1:0,tp:Math.round(P.spec?.[3]||175),
@@ -3426,7 +3427,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),sy:Array.isArray(s.sy)?s.sy.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
+   v:Math.round(n('v',0,3)),ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
    rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
@@ -3448,7 +3449,8 @@ const KVM=(()=>{
   const ch=M(chassis);if(ch){ch.position.set(0,0,0);ch.rotation.set(0,0,0)}
   // framlysena: en egen strålkastare per bil (en kopia skulle peka mot min bils mål) och två lysande lyktor
   const lights=[];g.traverse(o=>{if(o.isLight)lights.push(o)});for(const o of lights)o.parent?.remove(o)
-  const beam=new T.SpotLight(0xfff0d0,0,0,.52,.65,2);beam.position.set(0,.75,-2.35);beam.target.position.set(0,-.4,-18);g.add(beam,beam.target)
+  // Kevin: två strålkastare, en från varje lykta (som den egna bilen)
+  const [beam,beam2]=[-1,1].map(k=>{const b=new T.SpotLight(0xfff0d0,0,0,.5,.6,2);b.position.set(k*.62,.75,-2.35);b.target.position.set(k*1.5,-1.6,-18);g.add(b,b.target);return b})
   const glowMat=new T.MeshBasicMaterial({color:0xfff4d6,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending})
   const glow=new T.Group();g.add(glow)
   for(const x of [-.62,.62]){const m=new T.Mesh(new T.SphereGeometry(.17,10,8),glowMat);m.position.set(x,.72,-2.3);glow.add(m)}
@@ -3457,7 +3459,7 @@ const KVM=(()=>{
   // Kevin: en ljuskägla från varje lykta
   {const c2=new T.Mesh(cone.geometry,cone.material);c2.rotation.copy(cone.rotation);c2.position.set(.62,.6,-9.3);glow.add(c2)}
   g.visible=true;scene.add(g)
-  return {g,beam,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),gnistanDoor:M(gnistanDoor),cab:M(PK.cab),driver:dp?.g,dp}
+  return {g,beam,beam2,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),gnistanDoor:M(gnistanDoor),cab:M(PK.cab),driver:dp?.g,dp}
  }
  function look(r,s){
   const sig=s.m+s.c+s.r+s.k;if(r.look===sig)return;r.look=sig
@@ -3496,7 +3498,7 @@ const KVM=(()=>{
   const o=others.get(id);if(!o)return
   for(const v of globalThis.PL?.rides||[])if(v.remote===id)v.remote=null
   if(o.ride)scene.remove(o.ride)
-  if(o.r)scene.remove(o.r.g);if(o.w)scene.remove(o.w.g);if(o.tag)scene.remove(o.tag)
+  if(o.trl)scene.remove(o.trl);if(o.r)scene.remove(o.r.g);if(o.w)scene.remove(o.w.g);if(o.tag)scene.remove(o.tag)
   dropEngine(o)
   others.delete(id);roster()
  }
@@ -3557,17 +3559,28 @@ const KVM=(()=>{
    look(o.r,s)
    // framlysen när det är mörkt
    {const on=Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35)),lit=s.f||s.v?0:on
-    o.r.beam.intensity=lit*190;o.r.glowMat.opacity=lit*.95;o.r.cone.material.opacity=lit*.07;o.r.glow.visible=lit>0}
+    o.r.beam.intensity=o.r.beam2.intensity=lit*130;o.r.glowMat.opacity=lit*.95;o.r.cone.material.opacity=lit*.07;o.r.glow.visible=lit>0}
    // golfbil, moppe eller traktor i stället för bilen
    const RM=globalThis.KVRIDEMODELS
    if(o.rideKind!==s.v){o.rideKind=s.v;if(o.ride){scene.remove(o.ride);o.ride=null}
     const src=s.v===3?globalThis.PL?.tractor:s.v===2?RM?.moped:s.v===1?RM?.cart:null
     if(src){o.ride=src.clone();o.ride.visible=true;scene.add(o.ride)}}
    g.visible=!o.ride
+   // Kevin: andra spelares lastbil drar ett eget släp (samma koppling som den egna i towTrailer)
+   if(s.m===8&&g.visible){
+    if(!o.trl){o.trl=trailer.clone(true);o.trl.visible=true;scene.add(o.trl);o.tw={x:0,z:0,ok:false}}
+    const tb=o.r.M(truckBody),tw=o.tw,L=9.55
+    if(tb){g.updateMatrixWorld(true);tb.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))
+     const dx=tw.x-hv.x,dz=tw.z-hv.z,d=Math.hypot(dx,dz)
+     if(!tw.ok||Math.abs(d-L)>3){tw.x=hv.x-Math.cos(s.a)*L;tw.z=hv.z-Math.sin(s.a)*L;tw.ok=true}
+     else{tw.x=hv.x+dx/d*L;tw.z=hv.z+dz/d*L}
+     const b=Math.atan2(hv.z-tw.z,hv.x-tw.x),gy=hv.y-LASTBIL.hitch[1],ay=roadHeight(D,-1,tw.x,tw.z)+.104
+     o.trl.position.set(hv.x,gy,hv.z);o.trl.rotation.set(Math.atan2(gy-ay,L),-b-Math.PI/2,0,'YXZ');o.trl.visible=true}
+   }else if(o.trl){o.trl.visible=false;if(o.tw)o.tw.ok=false}
    if(o.ride){const x=s.px+s.vx*age,z=s.pz+s.vz*age
     o.ride.position.set(x,roadHeight(D,-1,x,z)+.079,z);o.ride.rotation.set(0,Math.PI/2-s.a,0,'YXZ')}
    if(!o.w.dress){globalThis.KVdressable(o.w)}
-   o.w.dress(s.sy||globalThis.KVOUTFIT);o.r.dp?.dress(s.sy||globalThis.KVOUTFIT)
+   o.w.dress(s.ou||globalThis.KVOUTFIT);o.r.dp?.dress(s.ou||globalThis.KVOUTFIT)
    const fwd=s.vx*Math.cos(s.a)+s.vz*Math.sin(s.a)
    for(const w of o.r.wheels){w.rotation.order='YXZ';w.rotation.y=w.position.z<0?-s.st*.55:0;w.rotation.x-=fwd*dt*2.7}
    o.r.door+=(s.d-o.r.door)*(1-Math.exp(-dt*10))
