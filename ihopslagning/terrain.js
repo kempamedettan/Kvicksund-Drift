@@ -1,4 +1,10 @@
+// Platser (platser.js): golv i hus, bryggor och trappor ligger ovanpå marken när spelet väl är igång.
 export function heightAt(D,x,z){
+ const g=groundAt(D,x,z)
+ if(D.padsOn){const h=D.pads(x,z,g);if(h!=null)return h}
+ return g
+}
+export function groundAt(D,x,z){
  // Kevin: egna höjdnät vid Piren och cykeltunneln (D.pt, D.pf) och ett större rutnät för den större kartan (D.grid)
  if(D.pt&&x>-20&&x<30&&z>-205&&z<-175){const h=D.pt(x,z);if(h!=null)return h}
  if(D.pf&&x>=-40&&x<100&&z>=-290&&z<-150){let u=(x+40)/2.5,v=(z+290)/2.5,i=Math.min(u|0,55),j=Math.min(v|0,55),row=D.pf[j],next=D.pf[j+1];u-=i;v-=j;return .01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])}

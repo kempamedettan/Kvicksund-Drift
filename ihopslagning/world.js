@@ -1,12 +1,13 @@
 import {golfView} from './golf.js'
 import {PILEN,SUND56} from './kevin-bilar.js'
-import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
+import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
+import {ground as placesGround,build as placesBuild} from './platser.js'
 import {soft} from './soft.js'
 import * as T from './three.js'
 import {life} from './life.js'
 export function world(view,D){
 let layer=-1
-const H=(x,z)=>roadHeight(D,layer,x,z)
+const H=(x,z)=>groundAt(D,x,z)+deck(D,layer,x,z)
 const lifted=new Set(D.decks.flatMap(q=>[...q[5],...q[6].map(i=>-i-2)]))
 function nearestLayer(x,z){
  let best=14,id=-1
@@ -315,7 +316,7 @@ function nearRail(x,z){for(const [x1,z1,x2,z2] of railGrid.get(Math.floor(x/40)*
 function gap(x,z,r=0){return D.junctions.some(([u,v,s])=>Math.abs(x-u)<s+r&&Math.hypot(x-u,z-v)<s+r)}
 for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  layer=id
- if(id===321)continue
+ if(id===321||D.roads[id].hide)continue
  let steps=0
  link(p,(x,z,a,l)=>{
  let c=dirt?0xb19970:main?0x444957:0x57595e,y=dirt?.037:main?.063:.043
@@ -1016,9 +1017,11 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  })
 })()
 layer=-1
+placesGround({area})
 surface();flush()
 const tiles=new Map()
 function put(o){
+ if(o.length<=4&&D.noTree?.(o[0],o[1]))return
  let id=Math.floor(o[0]/144)*1000+Math.floor(o[1]/144)
  if(!tiles.has(id))tiles.set(id,[]);tiles.get(id).push(o)}
 for(let [[x,z],[X,Z],id,kind] of D.rails)if(kind!==1)put([x,z,X,Z,id,kind,'rail'])
@@ -1608,6 +1611,7 @@ function premises(x,z,w,d,a,type){
   box(x,y+h*.26,z,.045*h,h*.55,.045*h,k===2?0xdfd5bd:0x735139)
   for(let i=0;i<4;i++)obj(ball,x+Math.cos(i*2.15)*h*.136,y+h*(.6+.079*i),z+Math.sin(i*2.15)*h*.13,h*.47,h*.51,h*.47,[0x54803b,0x689535,0x789840,0x436d3b][(i+k)%4])
  }
+ placesBuild({T,scene,obj,box,ball,cube,flush,tree,label,D})
  function hedge(x,z,X,Z,h,w=1){
   let count=Math.ceil(Math.hypot(X-x,Z-z)/w*1.35)
   for(let i=0;i<=count;i++){
@@ -4343,7 +4347,7 @@ const KVP=(()=>{
  setInterval(()=>{
   const x=X()
   if(x&&!hooked){hooked=true;x.on(onX)}
-  const show=!home&&!P.garage
+  const show=!home&&!globalThis.KVPLAYER?.garage
   if(el.hidden===show)el.hidden=!show
   if(!show&&isOpen)setOpen(false)
   const sp=$('speed')?.getBoundingClientRect()
@@ -4402,7 +4406,14 @@ shade.rotation.x=-Math.PI/2+surfacePitch-pitch
 shade.material.opacity=.52/(1+air*.78)
 car.visible=true;car.position.set(x,P.splash?Math.max(-2.6,P.entry+.1-.38*Math.min(1,P.splash*2.1)-Math.max(0,P.splash-.44)**1.5*3.1):h+air+.104,z);car.rotation.set(pitch-Math.min(.72,P.splash*.44),-a-Math.PI/2,roll,'YXZ')
 if(P.golf||P.small&&!P.loan)car.visible=false
-if(P.loan){
+if(P.loan?.ride){
+ // Du kör en golfbil, moppe eller traktor: din egen bil står parkerad.
+ let b=P.loan.park
+ car.visible=Math.hypot(x-b.x,z-b.z)<280
+ car.scale.set(P.loan.spec[10],P.loan.spec[9],P.loan.spec[8])
+ car.position.set(b.x,roadHeight(D,b.roadId,b.x,b.z)+.104,b.z);car.rotation.set(0,-b.a-Math.PI/2,0,'YXZ')
+ previousLook=''
+}else if(P.loan){
  let id=P.loan.id,q=borrowed.get(id)
  if(!q){q=commuter(id,true);borrowed.set(id,q)}
  q.m.visible=car.visible;q.m.position.copy(car.position);q.m.rotation.copy(car.rotation)
@@ -4422,6 +4433,7 @@ chassis.position.y=P.loan?0:P.heave;chassis.rotation.x=P.loan?0:P.dive+P.bumpPit
 for(let w of wheels){w.position.y=.357+(w.position.z<0?P.front:P.back);w.rotation.order='YXZ';w.rotation.y=w.position.z<0?-P.wheel:0;if(!menu&&!parked)w.rotation.x-=(vx*Math.cos(a)+vz*Math.sin(a))*dt*2.7}
 for(let b of brakes)b.material.color.set(stop?0xff7966:0xf11812)
 if(sundTail)sundTail.material.color.set(stop?0xff5a44:0x8a121c)
+globalThis.PL?.frame(P,dt)
 KVD.frame(P,menu||P.park||P.dock||P.craft||P.golf||P.shop||P.loan?0:far,dt,menu,t)
 if(P.park||P.dock||P.craft||P.golf||P.loan)KVD.parts.driver.g.visible=false
 KVM.frame(P,dt,menu)

@@ -332,9 +332,20 @@ export function life(T,scene,D,cube,ball,heightAt){
  piece(moped,0,.457,-.868,.236,.13,.044,0xf7f1dc)
  piece(moped,0,1.1,.481,.711,.069,.083,rubber)
  piece(moped,0,1.105,.549,.276,.24,.25,0xfff0cc,true)
+ const parked=new Map()
  function riding(P,t,menu){
-  const bike=P.small===2,body=bike?moped:cart,spot=P.loan?.park||P.park||P
+  const PL=globalThis.PL,ridden=P.loan?.ride
+  const bike=P.small===2,body=P.small===3&&PL?.tractor||(bike?moped:cart),spot=ridden?P.park||P:P.loan?.park||P.park||P
   cart.visible=moped.visible=rider.g.visible=false
+  if(PL?.tractor)PL.tractor.visible=false
+  // Golfbilen, mopeden och traktorn står parkerade ute på kartan tills du tar dem.
+  if(PL)for(const v of PL.rides){
+   let m=parked.get(v)
+   if(!m){m=(v.kind===3?PL.tractor:v.kind===2?moped:cart).clone();m.visible=true;scene.add(m);parked.set(v,m)}
+   const show=ridden!==v&&!(P.small===v.kind&&!ridden)&&Math.hypot(v.x-P.x,v.z-P.z)<400
+   m.visible=show
+   if(show){m.position.set(v.x,heightAt(D,v.x,v.z)+.079,v.z);m.rotation.set(0,Math.PI/2-v.a,0,'YXZ')}
+  }
   if(!P.small||P.craft||P.shop||P.golf)return
   let {x,z,a,level}=spot
   const y=heightAt(D,x,z)+level+(P.clearance||0)+.079
@@ -343,10 +354,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   body.rotation.set(-Math.atan(P.grade||0)-P.dive,Math.PI/2-a,tilt-P.lean,'YXZ')
   for(let f of front)f.rotation.y=-P.wheel
   for(let m of paints)m.material.color.set(P.tint)
-  if(P.park||P.loan)return
+  if(P.park||P.loan&&!ridden)return
   const g=rider.g
   g.visible=true;g.rotation.copy(body.rotation);g.position.copy(body.position)
-  g.translateX(bike?0:-.24);g.translateY(bike?-.014:-.082);g.translateZ(bike?-.15:-.16)
+  const trac=P.small===3
+  g.translateX(bike||trac?0:-.24);g.translateY(bike?-.014:trac?.33:-.082);g.translateZ(bike?-.15:trac?-.5:-.16)
   if(bike)g.rotateX(.092)
   for(let [hip,knee,k]of rider.legs){hip.rotation.x=-1.38;hip.rotation.z=k*(bike?.294:.12);knee.rotation.x=1.36}
   for(let [arm,k,e]of rider.arms){arm.rotation.x=bike?-1.039:-.711;arm.rotation.z=-k*.13;e.rotation.x=-.58}

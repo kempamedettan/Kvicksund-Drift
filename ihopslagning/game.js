@@ -3,6 +3,7 @@ import {flight,controls,suspension,hit,fleet,advanceTraffic} from './drive.js'
 import {garage,points} from './garage.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
+import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
 // söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
@@ -297,7 +298,7 @@ return KM
    const [d,t]=line(x,z,PATH);return d<9&&t>3&&t<CUM[9]?1:0}}
 })()
 const H=(x,z)=>heightAt(D,x,z)
-let P={},home=true,paused=false,far=0,selected=0,save,road,clock=0,message=0,playing=false,keys={},sound=null
+let P={};globalThis.KVPLAYER=P;let home=true,paused=false,far=0,selected=0,save,road,clock=0,message=0,playing=false,keys={},sound=null
 // Kevin: trafikbilarna kör alltid vidare i stället för att försvinna vid slutet av sin rutt:
 //  - vid slutet svänger de in på en annan väg som går förbi, eller vänder (U-sväng) in på rutten åt andra hållet
 //  - går det inte (kartans kant) flyttas bilen bara när ingen spelare är i närheten
@@ -572,6 +573,9 @@ P.cars=cars;P.traffic=traffic;P.humps=humps;P.day=0;P.nextBird=38
 const grid=new Map()
 function cell(x,z){return Math.floor(x/64)*1000+Math.floor(z/64)}
 function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64);i++)for(let j=Math.floor((z-8)/64);j<=Math.floor((Z+8)/64);j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,{r:[],b:[],rail:[]});grid.get(k)[item.kind].push(item)}}
+// Platser: Blåsenbergsvägen 19, Gåsholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
+const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
+KM.labels=[...KM.labels,...PL.labels]
 let segments=[]
 for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries())for(let i=1;i<p.length;i++){
  let [x,z]=p[i-1],[X,Z]=p[i],u=X-x,v=Z-z,l=u*u+v*v
@@ -579,7 +583,7 @@ for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries())for(let i=1
  let s={kind:'r',id,x,z,u,v,l,w,name,main,dirt,bridge,limit:limits[i-1]}
  segments.push(s);add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),s)}
 // Do not collide with the empty courtyard of a multi-wing house.
-const outlines=D.houses.flatMap((o,i)=>D.ny?.[i]?.parts||[o])
+const outlines=D.houses.flatMap((o,i)=>o.gone?[]:D.ny?.[i]?.parts||[o])
 for(let [x,z,w,d,a] of [...outlines,...D.fixtures]){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a)})}
 for(let [[x,z],[X,Z],id] of D.rails){
  let u=X-x,v=Z-z,l=u*u+v*v
@@ -747,8 +751,8 @@ function solidAt(x,z,extra=.27){
 function passageHere(x,z){return x>-272&&x< -195&&z>-1004&&z< -942}
 function openCut(p){return p.z< -600?Math.abs(p.x+219.55-.106*(p.z+954))>6.28:Math.abs((p.x-7)*.931-(p.z+191)*.365+2.5)>16}
 function walkSurface(x,z,exit=false){
- if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z))return null
- const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)
+ if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z))return null
+ const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)||PL.walk(x,z)
  const sub=passageHere(x,z)?subway(D,x,z):null
  let under=sub&&(P.under||sub.depth<.17&&sub.dist<2.48)
  if(under&&sub.dist>2.42){if(sub.depth>.11)return null;under=false}
@@ -830,14 +834,14 @@ function walkTick(dt){
 function ride(kind){
  if(!P.small)P.regular=P.spec
  P.small=kind;far=0
- P.spec=kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
- notify(kind===1?'Golfbil · El':'Moppe · ICA')
+ P.spec=kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:kind===3?['Traktor','Diesel',3.6,38,1.4,.1,.85,1.25,.78,1.3,.95]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
+ notify(kind===1?'Golfbil · El':kind===3?'Traktor · Watts gård':'Moppe · ICA')
 }
 function leaveRide(){
  if(P.small){P.spec=P.regular;P.small=0}
 }
 function nearbyCar(){
- if(!P.park||!traffic||P.under||P.rig?.hook)return null
+ if(P.loan?.ride||!P.park||!traffic||P.under||P.rig?.hook)return null
  let found=null,dist=4.8
  for(let o of cars){
   let d=marinaDistance(o.x,o.z)
@@ -847,7 +851,16 @@ function nearbyCar(){
 }
 function originalCar(){
  if(!P.loan)return
+ // Fordonet du lånade (golfbil, moppe, traktor) står kvar där du lämnade det.
+ if(P.loan.ride){const v=P.loan.ride,s=P.park||P;Object.assign(v,{x:s.x,z:s.z,a:s.a});P.small=0}
  P.spec=P.loan.spec;P.loan=null
+}
+function takeRide(v){
+ const spot={x:v.x,z:v.z,a:v.a,roadId:-1,level:0,under:false,far:0}
+ if(P.loan?.ride){const o=P.loan.ride,s=P.park;Object.assign(o,{x:s.x,z:s.z,a:s.a});P.loan.ride=v;P.spec=P.loan.spec;P.small=0}
+ else P.loan={id:-1,spec:P.spec,park:P.park,ride:v}
+ ride(v.kind);P.park=spot;returnToCar()
+ notify(P.spec[0]+' · Kliv av med F')
 }
 function changeCar(o){
  if(!o){
@@ -924,6 +937,7 @@ const harbor=[
 function action(){
  if(P.aerial||P.splash||P.shop)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
+ if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
@@ -1010,6 +1024,7 @@ function interact(){
  if(label==='Spela golf')return openGolf()
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
+ if(PL.use(label,P,takeRide))return
  if(P.park)return dress(true)
  if(launchReady()||label==='Kör vattenskoter'){
   const jet=!P.rig.hook
@@ -1262,12 +1277,12 @@ function update(dt){
   return
  }
  if(P.aerial){
+  const A=P.aerial,size=A[2]||47,ang=A[3]||0
   let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),side=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)
   let up=(keys.KeyE?1:0)-(keys.KeyQ?1:0),step=(18+size*1.1)*(keys.ShiftLeft||keys.ShiftRight?3:1)*dt
   A[0]=clamp(A[0]+step*(-f*Math.cos(ang)+side*Math.sin(ang)),KM.x0,KM.x0+KM.W)
   A[1]=clamp(A[1]+step*(-f*Math.sin(ang)-side*Math.cos(ang)),KM.z0,KM.z0+KM.H)
   if(up)P.zoom=clamp((P.zoom||1)*Math.exp(up*dt*1.3),.31,12)
-  P.day+=dt;P.gas=false;P.slip=false;return
   P.day+=dt;P.gas=false;P.slip=false;return
  }
  if(!P.dragging){
@@ -1334,7 +1349,7 @@ function update(dt){
    if(d<radius&&d>.0001)repel(dx/d,dz/d,radius-d,f)
   }
  }
- if(P.level>.65&&r&&r.dist>r.s.w*.5-.91&&r.dist<r.s.w*.5+2&&!D.junctions.some(([X,Z,g])=>Math.hypot(X-x,Z-z)<g)){
+ if((P.level>.65||PL.railed(r?.s.id))&&r&&r.dist>r.s.w*.5-.91&&r.dist<r.s.w*.5+2&&!D.junctions.some(([X,Z,g])=>Math.hypot(X-x,Z-z)<g)){
   let dx=r.x-x,dz=r.z-z,d=Math.hypot(dx,dz)
   if(d>r.s.w*.5-.91)repel(dx/d,dz/d,d-r.s.w*.5+.91)
  }
@@ -1519,13 +1534,13 @@ function filterStarts(kind){
  document.querySelectorAll('#groups button').forEach((b,j)=>b.classList.toggle('active',kind===j-1))
 }
 function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===j))
- $('desc').textContent=i>=lakeside&&i<lakeEnd?'Starta på vattenskoter. Följ den turkosa linjen runt Nyckelön eller gör en avstickare längs en streckad linje.':'Välj en startplats eller klicka på en väg på kartan.'
+ $('desc').textContent=i>=lakeside&&i<lakeEnd?'Starta på vattenskoter. Följ den turkosa linjen runt Nyckelön eller gör en avstickare längs en streckad linje.':'Klicka var du vill på kartan. Du startar på närmaste väg.'
  let c=$('big').getContext('2d');KM.bigDraw(c,map)
  let X=KM.bigX,Z=KM.bigZ
  if((i>=lakeside&&i<lakeEnd||i===extras+4||i===extras+3||P.craft)&&P.chart)routeInk(c,X,Z,true)
  c.fillStyle='#fff';c.font='34px UI';c.shadowColor='#14262c';c.shadowBlur=6
  for(let [n,x,z] of [['NYCKELÖN',-1440,-2120],['SÖDRA KVICKSUND',-760,1170],['Mälaren',1390,-1400],['Tumbo',1260,2280],...KM.labels])c.fillText(n,X(x),Z(z))
- for(let [j,[name,x,z]] of starts.entries()){if(activeGroup===3&&opts[j]?.hidden)continue;c.beginPath();c.arc(X(x),Z(z),i===j?19:8,0,PI*2);c.fillStyle=i===j?'#d6ff36':'white';c.fill()}
+ for(let [j,[name,x,z]] of starts.entries()){if(j!==i)continue;c.beginPath();c.arc(X(x),Z(z),i===j?19:8,0,PI*2);c.fillStyle=i===j?'#d6ff36':'white';c.fill()}
  if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc(X(x),Z(z),5,0,PI*2);c.fill()}}
  c.shadowBlur=0
  mapSymbol(c,X(trap.x),Z(trap.z),false,21)
@@ -1541,6 +1556,8 @@ let tabs=document.createElement('div');tabs.id='groups';$('go').before(tabs)
 })
 starts.forEach(([n],i)=>{let b=document.createElement('button');b.textContent=n;$('go').before(b);opts.push(b);b.onclick=()=>pick(i)})
 filterStarts(-1)
+// Startplats: klicka fritt på kartan (listorna med vägar, företag och platser är borttagna).
+tabs.hidden=true;opts.forEach(b=>b.hidden=true)
 $('big').onclick=e=>{let b=e.target.getBoundingClientRect(),[x,z]=KM.bigInv((e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height),r=nearest(x,z);starts[customIndex]=[r.s.name||'Egen startplats',r.x,r.z,r.a];pick(customIndex)}
 function option(id,enabled,label){
  let b=$(id);b.setAttribute('aria-pressed',String(enabled));b.textContent=label+(enabled?' på':' av')
@@ -1910,7 +1927,7 @@ for(const [n,get,set] of [['home',()=>home],['playing',()=>playing],['keys',()=>
  Object.defineProperty(globalThis,n,{get,set:set||(()=>{}),configurable:true})
 Object.assign(globalThis,{notify,settings,damageSetting,eventSetting,timeSetting,lightModes,lightNames,ENGINES,shapeCurve,advanceTraffic})
 let draw
-try{draw=world($('view'),D)}catch(e){console.error(e);let replacement=document.createElement('canvas');$('view').replaceWith(replacement);replacement.id='view';draw=topDown;$('eyebrow').textContent='2D-läge · WebGL saknas'}
+try{draw=world($('view'),D);D.padsOn=true}catch(e){console.error(e);let replacement=document.createElement('canvas');$('view').replaceWith(replacement);replacement.id='view';draw=topDown;$('eyebrow').textContent='2D-läge · WebGL saknas'}
 $('ready').textContent='Kör nu';$('start').disabled=false
 const doorButton=$('door'),radarUI=$('radar')
 doorButton.onclick=door
@@ -1931,15 +1948,15 @@ function updateMode(speed){
  let label=action()
  $('use').hidden=!label;$('use').textContent=label?'E · '+label:''
  $('hud').classList.toggle('onSea',!!P.craft)
- const hint=P.small&&!P.park&&!P.loan?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'  /  Lånebil':P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
+ const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'  /  Lånebil':P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
  $('activity').hidden=!hint||!!P.aerial;$('activity').textContent=hint
  $('hud').classList.toggle('walking',onFoot)
  doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)
  const close=nearDoor()
- $('doorLabel').textContent=onFoot?close?'Sätt dig':P.small&&!P.loan?'Tillbaka':'Till bilen':P.small&&!P.loan?'Kliv av':'Kliv ur'
+ $('doorLabel').textContent=onFoot?close?'Sätt dig':P.small&&!(P.loan&&!P.loan.ride)?'Tillbaka':'Till bilen':P.small&&!(P.loan&&!P.loan.ride)?'Kliv av':'Kliv ur'
  doorButton.onclick=onFoot&&!close?returnToCar:door
  $('doorKey').textContent=onFoot&&!close?'R':'F'
- $('footDist').textContent=onFoot?(P.small&&!P.loan?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
+ $('footDist').textContent=onFoot?(P.small&&!(P.loan&&!P.loan.ride)?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
  $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · C Kamera · R Till bilen':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
  if($('run').textContent!==(onFoot?'Spring':'Sladd')){
   $('run').textContent=onFoot?'Spring':'Sladd'
