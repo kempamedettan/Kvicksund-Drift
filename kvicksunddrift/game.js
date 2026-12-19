@@ -288,6 +288,18 @@ return KM
  D.decks.push([8,-192,0,1,40,[10],[2]])
  // huset vid Piren ritas om i 03-piren.js: ta bort kompisens och lägg till ett hinder i samma läge
  for(const h of D.houses)if(Math.abs(h[0]-36.75)<.2&&Math.abs(h[1]+229.12)<.2)h.gone=true
+// Kevin: vanliga hus som står inuti varandra (kartdata som överlappar) – det mindre huset tas bort,
+// annars sticker väggar och tak igenom varandra.
+{const gen=D.houses.filter((h,i)=>!h.gone&&!D.ny?.[i]&&h[5]!==1&&!(h[5]>=10)),cell=new Map()
+ const corners=([x,z,w,d,a])=>{const c=Math.cos(a),s=Math.sin(a);return [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([f,r])=>[x+c*f-s*r,z+s*f+c*r])}
+ const depth=(p,q)=>{let m=1e9;for(const P of [p,q])for(const k of [1,3]){let ux=P[k][0]-P[0][0],uz=P[k][1]-P[0][1],L=Math.hypot(ux,uz);ux/=L;uz/=L
+  const A=p.map(([x,z])=>x*ux+z*uz),B=q.map(([x,z])=>x*ux+z*uz),o=Math.min(Math.max(...A),Math.max(...B))-Math.max(Math.min(...A),Math.min(...B))
+  if(o<=0)return 0;m=Math.min(m,o)}return m}
+ gen.sort((p,q)=>q[2]*q[3]-p[2]*p[3])
+ for(const h of gen){const c=corners(h),gx=Math.floor(h[0]/40),gz=Math.floor(h[1]/40);let hit=false
+  for(let i=gx-2;i<=gx+2&&!hit;i++)for(let j=gz-2;j<=gz+2&&!hit;j++)for(const o of cell.get(i*10000+j)||[])if(depth(c,o.c)>.3){hit=true;break}
+  if(hit){h.gone=true;continue}
+  const k=gx*10000+gz;if(!cell.has(k))cell.set(k,[]);cell.get(k).push({c})}}
  D.fixtures.push([36.75,-229.12,6.6,4.5,1.1105])
  for(let i=0;i<FENCE.length;i++){const [x,z]=FENCE[i],[X,Z]=FENCE[(i+1)%FENCE.length]
   D.fixtures.push([(x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.25,Math.atan2(Z-z,X-x)])}
@@ -798,9 +810,9 @@ function returnToCar(){
  keys={};clock=0;notify('Tillbaka i bilen')
 }
 function door(){
- if(home||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
+ if(home||P.doorSeq||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
  if(P.park){
-  if(nearDoor())returnToCar()
+  if(nearDoor())climbIn()
   else notify('Gå närmare bilen eller tryck R')
   return
  }
@@ -811,12 +823,60 @@ function door(){
   let spot=r=>walkSurface(x+cos(a)*f-sign*r*sin(a),z+sin(a)*f+sign*r*cos(a),true)
   let q=spot(Math.max(1.11,1.79*P.spec[10]))
   if(!q||!spot(1.2))continue
-  P.park={x,z,a,far,roadId,level,under}
-  Object.assign(P,{...q,eye:false,step:0,walkV:0,warp:true,dragging:false,vx:0,vz:0,steer:0,wheel:0,yaw:0,lean:0,dive:0,heave:0,shake:0,front:0,back:0,bumpPitch:0,look:0,orbit:0,gas:false,stop:false,slip:false,bird:0,grade:0})
-  far=0;road=null;keys={};clock=0;trap.time=0
-  notify('Till fots');return
+  // Kevin: förardörren öppnas och gubben kliver ut (inte moppe, golfbil, traktor eller lånad bil)
+  if(f===.28&&sign<0&&!P.small&&!P.loan&&P.model!==8){
+   P.doorSeq={t:0,mode:'out',q,far};far=0
+   P.foot={x,z,a:a-PI/2,door:[q.x,q.z],anim:0,road:roadId,level}
+   Object.assign(P,{vx:0,vz:0,gas:false,stop:false,slip:false,dragging:false,look:0,orbit:0});keys={}
+   return
+  }
+  stepOut(q,far);return
  }
  notify('För trångt här. Prova längre fram.')
+}
+function stepOut(q,seat){
+ let {x,z,a,roadId,level,under}=P
+ {
+  P.park={x,z,a,far:seat,roadId,level,under}
+  Object.assign(P,{...q,eye:false,step:0,walkV:0,warp:true,dragging:false,vx:0,vz:0,steer:0,wheel:0,yaw:0,lean:0,dive:0,heave:0,shake:0,front:0,back:0,bumpPitch:0,look:0,orbit:0,gas:false,stop:false,slip:false,bird:0,grade:0})
+  far=0;road=null;keys={};clock=0;trap.time=0
+  notify('Till fots')
+ }
+}
+// Kevin: kliva in – gubben går fram till förardörren, dörren öppnas och han sätter sig
+function climbIn(){
+ const c=P.park,r=Math.max(1.11,1.79*P.spec[10])
+ const u=c.x+cos(c.a)*.28+r*sin(c.a),v=c.z+sin(c.a)*.28-r*cos(c.a)
+ if(P.small||P.loan||P.model===8||!walkSurface(u,v,true)){returnToCar();return}
+ P.doorSeq={t:0,mode:'in',walk:true,u,v};P.eye=false;keys={}
+}
+function doorTick(dt){
+ const S=P.doorSeq,turn=(w,k)=>Math.atan2(sin(w),cos(w))*(1-Math.exp(-dt*k))
+ S.t+=dt;P.day+=dt;P.gas=P.stop=P.slip=false
+ if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}}
+ const F=P.foot
+ if(S.mode==='out'){
+  P.vx=P.vz=0;P.doorOpen=S.t<1.2?1:0
+  if(F)F.anim=clamp((S.t-.28)/.85,0,1)
+  if(S.t>1.5){P.foot=null;P.doorSeq=null;P.doorOpen=0;stepOut(S.q,S.far)}
+  return
+ }
+ const c=P.park
+ if(!c){P.doorSeq=null;P.foot=null;P.doorOpen=0;return}
+ if(S.walk){
+  let dx=S.u-P.x,dz=S.v-P.z,d=Math.hypot(dx,dz)
+  if(d<.05||S.t>3){
+   S.walk=false;S.t=0;P.x=S.u;P.z=S.v;P.vx=P.vz=0;P.walkV=0
+   P.foot={x:S.u,z:S.v,a:P.a,door:[S.u,S.v],anim:1,road:c.roadId,level:c.level}
+  }else{
+   let st=Math.min(d,2.1*dt);P.x+=dx/d*st;P.z+=dz/d*st;P.vx=dx/d*2.1;P.vz=dz/d*2.1;P.walkV=2.1
+   P.step+=st*4.03;P.a+=turn(Math.atan2(dz,dx)-P.a,12)
+  }
+  return
+ }
+ P.vx=P.vz=0;P.doorOpen=S.t<1.25?1:0
+ if(S.t<.32){F.a+=turn(c.a-PI/2-F.a,14);F.anim=1}else F.anim=1-clamp((S.t-.32)/.85,0,1)
+ if(S.t>1.25){P.foot=null;P.doorSeq=null;P.doorOpen=0;returnToCar()}
 }
 function walkTick(dt){
  const drive=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
@@ -1121,6 +1181,8 @@ function warp(x,z,a){
  if(P.dock)far=P.dock.far
  P.craft=null;P.dock=null;P.waterStart=null;P.precise=false;P.chart=true;P.rig=rig();P.launch=P.winch=0
  if(P.park)far=P.park.far
+ if(P.doorSeq?.mode==='out')far=P.doorSeq.far
+ P.doorSeq=null;P.foot=null;P.doorOpen=0
  P.park=null;P.eye=false;trap.time=0;trap.armed=true
  Object.assign(P,{x,z,a,airTime:0,clearance:0,altitude:0,vertical:0,peak:0,landed:0,recover:0,aerial:null,vx:0,vz:0,steer:0,slip:false,stop:false,warp:true,yaw:0,grip:0,steerRate:0,wheel:0,shake:0,lean:0,leanRate:0,dive:0,diveRate:0,heave:0,heaveRate:0,bumpPitch:0,bumpPitchRate:0,distance:0,front:0,back:0,lift:0,gas:false,slide:0,grade:0})
  for(let o of cars)if(Math.hypot(o.x-x,o.z-z)<12){o.t=(o.t+65)%o.length;o.place(o)}
@@ -1282,6 +1344,7 @@ const lightModes=['day','night','cycle','real'],lightNames={day:'Dag',night:'Nat
 let lightMode='day'
 try{const m=localStorage.getItem('kvd.light');if(lightModes.includes(m))lightMode=m}catch(e){}
 function timeSetting(){
+ globalThis.KVLIGHT=lightMode   // Kevin: sparat ljusläge gäller även om världen byggs efter detta
  if(globalThis.KVT){KVT.mode=lightMode;KVT.real=true}
  const b=$('realtime');b.textContent='Ljus: '+lightNames[lightMode];b.setAttribute('aria-pressed',String(lightMode!=='day'))
 }
@@ -1308,6 +1371,7 @@ function update(dt){
  if(!P.dragging){
   const k=Math.exp(-dt*(far===2?6.6:5.7));P.look*=k;P.orbit*=k
  }
+ if(P.doorSeq)return doorTick(dt)
  if(P.craft)return sail(dt)
  if(P.park)return walkTick(dt)
  if(P.loan&&P.departed&&P.day-P.departed.at<.82){P.day+=dt;return}
@@ -1640,12 +1704,23 @@ const ENGINES=[
  {cyl:6,idle:720,red:6000,half:.06,sub:.12,lope:.05,drive:1.7,tone:380,toneRpm:.2,ex:.07,clat:0,vol:.1,pops:false},
  // Backastigens bilar: Sund WR (rally, fyrcylindrig turbo) och Bryggan V8 (pickup)
  {cyl:4,idle:900,red:7600,half:.3,sub:.2,lope:.2,drive:3.2,tone:420,toneRpm:.2,ex:.12,clat:.02,vol:.11,pops:true},
- {cyl:8,idle:700,red:5600,half:.6,sub:.65,lope:.6,drive:2.4,tone:200,toneRpm:.11,ex:.18,clat:0,vol:.13,pops:false}]
+ {cyl:8,idle:700,red:5600,half:.6,sub:.65,lope:.6,drive:2.4,tone:200,toneRpm:.11,ex:.18,clat:0,vol:.13,pops:false},
+ // Kevin: lastbilen – stor sexcylindrig diesel
+ {cyl:6,idle:600,red:2600,half:.5,sub:.7,lope:.2,drive:1.6,tone:140,toneRpm:.08,ex:.1,clat:.22,vol:.14,pops:false}]
+// Kevin: volymreglage (sparas) och ljud av/på som gäller allt ljud i spelet, även telefonens notiser
+const KVVOL=globalThis.KVVOL={v:.8,on:()=>playing&&!home&&!paused&&$('overlay').hidden}
+try{const v=parseFloat(localStorage.getItem('kvd.vol'));if(v>=0&&v<=1)KVVOL.v=v}catch(e){}
+$('volume').value=Math.round(KVVOL.v*100)
+$('volume').oninput=e=>{KVVOL.v=e.target.value/100;try{localStorage.setItem('kvd.vol',String(KVVOL.v))}catch(_){}if(sound)sound.out.gain.setTargetAtTime(KVVOL.v,sound.ac.currentTime,.03)}
+$('volume').onchange=e=>e.target.blur()
+// Kevin: när spelet är pausat (menyn öppen) eller ljudet är av tystnar allt ljud, och kommer tillbaka när man spelar igen
+setInterval(()=>{if(!sound)return;const run=KVVOL.on(),st=sound.ac.state
+ if(run&&st==='suspended')sound.ac.resume();else if(!run&&st==='running')sound.ac.suspend()},150)
 $('mute').onclick=()=>{
  if(!sound){
   let ac=new AudioContext(),out=ac.createGain(),N=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),arr=N.getChannelData(0)
   for(let i=0;i<arr.length;i++)arr[i]=Math.random()*2-1
-  out.connect(ac.destination)
+  out.gain.value=KVVOL.v;out.connect(ac.destination)
   let noise=()=>{let n=ac.createBufferSource();n.buffer=N;n.loop=true;n.start();return n}
   let filter=(type,f,q=1)=>{let b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;return b}
   let amp=v=>{let g=ac.createGain();g.gain.value=v;return g}

@@ -38,10 +38,14 @@ export function controls(P,keys,dt,grade,drag,grass){
  const frontSlip=lateral+P.yaw*1.44-f*Math.tan(delta)
  const rearSlip=lateral-P.yaw*1.46
  const front=off*8.9*Math.tanh(-frontSlip*.86)
- const rear=off*(P.model===4?.76:P.model===7?.82:P.model===6?1.09:1)*(9.6-7.5*slide)*Math.tanh(-rearSlip*(.87-.54*slide))
+ // Kevin: Gnistan släpper bakdäcken lätt (mindre grepp bak, ännu mindre med gas och ratt)
+ const gn=P.model===3,easy=gn?(gas&&turn&&abs>7?.52:.75):1
+ const rear=easy*off*(P.model===4?.76:P.model===7?.82:P.model===6?1.09:1)*(9.6-7.5*slide)*Math.tanh(-rearSlip*(.87-.54*slide))
  let torque=(front*1.44-rear*1.46)/1.82-P.yaw*(.96+slide*.8)
  // Recovery torque pulls the nose toward the velocity vector as grip returns.
  torque+=Math.sign(f)*Math.atan2(lateral,abs+1)*6.8*(1-.83*slide)
+ // Gnistan: sladden hålls lagom stor av sig själv – över ca 40° vrids nosen tillbaka, så att bilen inte snurrar
+ if(gn&&abs>3){const ang=Math.atan2(lateral,abs+1),over=Math.max(0,Math.abs(ang)-.7);torque+=Math.sign(f)*Math.sign(ang)*over*24-P.yaw*over*2.2}
  P.yaw+=torque*dt
  P.yaw+=(f*Math.tan(delta)/2.9-P.yaw)*(1-Math.exp(-dt*slow*17))
  P.yaw=Math.max(-2.2,Math.min(2.2,P.yaw))

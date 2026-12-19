@@ -1,5 +1,5 @@
 import {golfView} from './golf.js'
-import {PILEN,SUND56} from './kevin-bilar.js'
+import {PILEN,SUND56,GNISTAN,LASTBIL} from './kevin-bilar.js'
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {ground as placesGround,build as placesBuild} from './platser.js'
 import {soft} from './soft.js'
@@ -69,10 +69,10 @@ const KVT=(()=>{
    o.position.set(x,y+.09,z);o.rotation.set(-Math.PI/2,0,0);o.scale.set(1,1,1);o.updateMatrix();pools.setMatrixAt(i,o.matrix)
   })
   heads.count=pools.count=L.length;pools.renderOrder=2;scene.add(heads,pools)
-  beam=new T.SpotLight(0xfff0d0,0,0,.52,.65,2);beam.position.set(0,.75,-2.35);beam.target.position.set(0,-.4,-18)
-  car.add(beam,beam.target)
+  // Kevin: två strålkastare, en från varje lykta, lite utåtriktade
+  beam=[-1,1].map(k=>{const b=new T.SpotLight(0xfff0d0,0,0,.5,.6,2);b.position.set(k*.62,.75,-2.35);b.target.position.set(k*1.5,-1.6,-18);car.add(b,b.target);return b})
  }
- const K={real:true,mode:'day',at:null,night:0,sunPos,
+ const K={real:true,mode:globalThis.KVLIGHT||'day',at:null,night:0,sunPos,
   // Var solen står i varje läge. Dygnet följer datorns klocka, så alla som spelar tillsammans har samma tid.
   sky(){
    if(K.mode==='real')return sunPos(K.at??Date.now())
@@ -102,7 +102,7 @@ const KVT=(()=>{
    if(globalThis.KVwater)KVwater.material.color.copy(dayWater).lerp(duskWater,dusk*.5).lerp(nightWater,night)
    let on=sm(.25,.6,night)
    heads.visible=pools.visible=on>0;pools.material.opacity=.32*on
-   beam.intensity=on*190
+   for(const b of beam)b.intensity=on*260
   }}
  return K
 })()
@@ -2909,9 +2909,40 @@ const S56=blenderCar(SUND56,{})
 // Pilen RS: orange i Blender men lackeras som de andra (paint), kolfiber, rollbur i stål, mörkt glas, ljusbalk bak
 const PRS=blenderCar(PILEN,{carbon:0x22252c,cage:0x9aa1aa,glass:0x13222e,liner:0x3a3d44,tail:0xb0101e,head:0xf4fbff})
 const sundBody=S56.body,sundDoor=S56.door,pilenBody=PRS.body,pilenDoor=PRS.door
+// Kevin: Gnistan är en lätt driftbil från Blender (svarta skärmbreddare, röda bogseröglor, kolfiber)
+const GNS=blenderCar(GNISTAN,{accent:0xd8261c,carbon:0x22252c,liner:0x3a3d44}),gnistanBody=GNS.body,gnistanDoor=GNS.door
+let gnistanTail=GNS.tail,gnistanHead=GNS.head
+// Kevin: lastbil med släp (bil 8) från blender/build_lastbil.py. Karossen sitter i bilen men skalas tillbaka till verklig
+// storlek (spelets bil skalas med fordonets mått i garage.js), släpet är en egen grupp som dras efter kopplingen.
+const LBC=Object.fromEntries(Object.entries(LASTBIL.colors).map(([k,v])=>[k,parseInt(v.slice(1),16)]));delete LBC.paint
+const truckBody=blenderCar({static:LASTBIL.truck,doorL:{},hinge:[0,0,0]},LBC).body
+truckBody.scale.set(1/1.3,1/1.75,1/2.25)
+const trailerBody=blenderCar({static:LASTBIL.trailer,doorL:{},hinge:[0,0,0]},LBC).body
+car.remove(trailerBody);const trailer=new T.Group();trailer.add(trailerBody);trailerBody.position.z=-LASTBIL.hitch[2];trailer.visible=false;scene.add(trailer)
+const truckWheels=[],trailerWheels=[]
+{const tyre=new T.MeshPhongMaterial({color:LBC.rubber,flatShading:true,shininess:10}),rim=new T.MeshPhongMaterial({color:LBC.rim,flatShading:true,shininess:60})
+ for(const w of LASTBIL.wheels){const g=new T.Group(),t=new T.Mesh(new T.CylinderGeometry(w.r,w.r,w.w,16),tyre),h=new T.Mesh(new T.CylinderGeometry(w.r*.55,w.r*.55,w.w+.02,10),rim)
+  t.rotation.z=h.rotation.z=Math.PI/2;t.castShadow=true;g.add(t,h);g.position.set(w.x,w.y,w.z)
+  const tr=w.part==='trailer';(tr?trailerBody:truckBody).add(g);(tr?trailerWheels:truckWheels).push(g)}}
+const tow={x:0,z:0,ok:false},hv=new T.Vector3()
+function towTrailer(P,menu,dt){
+ const on=P.model===8&&car.visible&&!menu&&!P.loan&&!P.small&&!P.golf&&!P.shop
+ trailer.visible=on
+ if(!on){tow.ok=false;return}
+ car.updateMatrixWorld(true);truckBody.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))
+ const L=9.55,q=P.park||P,a=q.a
+ let dx=tow.x-hv.x,dz=tow.z-hv.z,d=Math.hypot(dx,dz)
+ if(!tow.ok||Math.abs(d-L)>3){tow.x=hv.x-Math.cos(a)*L;tow.z=hv.z-Math.sin(a)*L;tow.ok=true}
+ else{tow.x=hv.x+dx/d*L;tow.z=hv.z+dz/d*L}
+ const b=Math.atan2(hv.z-tow.z,hv.x-tow.x),gy=hv.y-LASTBIL.hitch[1],ay=roadHeight(D,q.roadId??-1,tow.x,tow.z)+.104
+ trailer.position.set(hv.x,gy,hv.z);trailer.rotation.set(Math.atan2(gy-ay,L),-b-Math.PI/2,0,'YXZ')
+ const roll=P.park?0:(P.vx*Math.cos(a)+P.vz*Math.sin(a))*dt/.52
+ for(const w of truckWheels)w.rotation.x-=roll
+ for(const w of trailerWheels)w.rotation.x-=roll
+}
 let sundTail=S56.tail,sundHead=S56.head,pilenTail=PRS.tail,pilenHead=PRS.head
 // vilken bil som är byggd i Blender (de andra är spelets egna lådbilar)
-const isBlender=m=>m===0||m===1
+const isBlender=m=>m===0||m===1||m===3||m===8
 // Kevin: tillval för Sund 56 i garaget – spoiler, luftintag på huven, sidokjolar, extraljus, racingränder och fälgfärg.
 // Delarna är modellerade i Blender (blender/build_car.py, objekten opt_<sort>_<nr>) och ligger som dolda grupper i bilen.
 // Valen sparas i localStorage (kvd.tillval) och skickas till andra spelare som en sifferkod (en siffra per sort).
@@ -2963,7 +2994,7 @@ for(let o of [...car.children])if(!wheels.includes(o)&&o!==shade)chassis.add(o)
 car.add(chassis)
 scene.userData.player=car;scene.userData.plate=plate
 const painted=chassis.children.filter(m=>m.material?.color.getHex()===red)
-for(const b of [sundBody,pilenBody])b.traverse(m=>{if(m.isMesh&&m.material.color.getHex()===red)painted.push(m)})
+for(const b of [sundBody,pilenBody,gnistanBody,truckBody])b.traverse(m=>{if(m.isMesh&&m.material.color.getHex()===red)painted.push(m)})
 const extras=[]
 function kit(ids,x,y,z,w,h,d,c){
  let m=part(x,y,z,w,h,d,c)
@@ -3056,8 +3087,8 @@ function customize(P){
  }
  car.scale.set(P.spec[10],P.spec[9],P.spec[8])
  for(let m of painted)m.material.color.set(P.tint)
- for(let {m,ids}of extras)m.visible=ids.includes(P.model)&&P.model!==1
- sundBody.visible=P.model===0;pilenBody.visible=P.model===1;for(let o of oldParts)o.visible=!isBlender(P.model)
+ for(let {m,ids}of extras)m.visible=ids.includes(P.model)&&P.model!==1&&P.model!==3&&P.model!==8
+ sundBody.visible=P.model===0;pilenBody.visible=P.model===1;gnistanBody.visible=P.model===3;truckBody.visible=P.model===8;for(let wh of wheels)wh.visible=P.model!==8;plate.visible=P.model!==8;for(let o of oldParts)o.visible=!isBlender(P.model)
  let c=plate.material.map.image.getContext('2d')
  c.fillStyle='#fffcf6';c.fillRect(0,0,768,192);c.fillStyle='#0c1922';c.font='bold 165px Arial';c.textAlign='center'
  c.fillText(P.reg,384,155,738);plate.material.map.needsUpdate=true
@@ -3183,7 +3214,7 @@ globalThis.KVdressable=dressable
 const driver=dressable(person(cab))
 driver.g.scale.setScalar(.9);driver.g.position.set(-.33,.62-.874*.9,.24);driver.g.rotation.y=Math.PI
 for(let [hip,knee] of driver.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}
-const walker=person(scene);walker.g.scale.setScalar(.9);walker.g.visible=false
+const walker=dressable(person(scene));walker.g.scale.setScalar(.9);walker.g.visible=false
 
 // ---------- Glas, skador ----------
 const glassy=[],big=[],dent=[],boxes=[]
@@ -3195,6 +3226,7 @@ chassis.traverse(m=>{
 for(let m of oldParts)if(m.isMesh&&m.scale.z>4)big.push(m)
 sundBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===sundDoor?SUND56.hinge:null})})
 pilenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===pilenDoor?PILEN.hinge:null})})
+gnistanBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===gnistanDoor?GNISTAN.hinge:null})})
 for(let m of chassis.children)if(m.isMesh)boxes.push({m,p:m.position.clone(),r:m.rotation.clone()})
 const hz=(x,y,z)=>{let s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)}
 const cl=v=>Math.min(1,Math.max(0,v))
@@ -3221,6 +3253,7 @@ function crumple(d){
  }
  if(sundHead)sundHead.material.color.set(d.front>.45?0x3d3a33:0xfff6d8)
  if(pilenHead)pilenHead.material.color.set(d.front>.45?0x3d3a33:0xf4fbff)
+ if(gnistanHead)gnistanHead.material.color.set(d.front>.45?0x3d3a33:0xfff6d8)
 }
 const tmp=new T.Vector3(),stepDoor={v:0}
 function frame(P,far,dt,menu,t){
@@ -3229,7 +3262,7 @@ function frame(P,far,dt,menu,t){
  // dörren
  stepDoor.v+=((P.doorOpen||0)-stepDoor.v)*(1-Math.exp(-dt*10))
  let swing=-1.1*stepDoor.v*stepDoor.v*(3-2*stepDoor.v)
- sundDoor.rotation.y=swing;pilenDoor.rotation.y=swing;doorIn.rotation.y=0;gen.visible=!isBlender(P.model)
+ sundDoor.rotation.y=swing;pilenDoor.rotation.y=swing;gnistanDoor.rotation.y=swing;doorIn.rotation.y=0;gen.visible=!isBlender(P.model)
  // Pilen RS är låg: kupén (stolar, ratt, förare) sitter lägre och längre bak, under det låga taket
  if(P.model===1)cab.position.set(0,-.12,.30);else cab.position.set(0,0,0)
  // Sund 56 och Pilen: inga solskydd. I Pilen hänger backspegeln i taket strax bakom vindrutans överkant
@@ -3243,6 +3276,9 @@ function frame(P,far,dt,menu,t){
  for(let m of driver.head)m.visible=!fp
  // ögat: i Sund 56 lite lägre och längre bak, så att taket och vindrutans överkant inte ligger mot pannan
  if(isBlender(P.model))eye.position.set(-.33,1.19,.27);else eye.position.set(-.33,1.27,.13)
+ // lastbilen: hytten sitter högt och långt fram, spelets kupé och förare döljs
+ if(P.model===8)eye.position.set(-.46,1.57,-1.93)
+ cab.visible=P.model!==8
  spin.rotation.z=-(P.steer||0)*1.7
  for(let [arm,fore,k] of driver.arms){arm.rotation.set(-1.5+k*(P.steer||0)*.16,0,-k*.12);fore.rotation.x=-.12;arm.visible=!fp}
  for(let m of grip)m.visible=fp&&!P.foot
@@ -3258,9 +3294,11 @@ function frame(P,far,dt,menu,t){
  for(let w of wheels){let side=w.position.x<0?d.left:d.right;w.rotation.z=Math.sign(w.position.x)*side*.2*(w.position.z<0?1+d.front:1)}
  if(sundTail&&d.rear>.45)sundTail.material.color.set(P.stop?0x5a1a14:0x2a0a0c)
  if(pilenTail&&d.rear>.45)pilenTail.material.color.set(P.stop?0x5a1a14:0x2a0a0c)
+ if(gnistanTail&&d.rear>.45)gnistanTail.material.color.set(P.stop?0x5a1a14:0x2a0a0c)
  if(d.front>.6&&!menu&&!P.aerial&&Math.random()<dt*2.5){let [u,v]=point(P.x,P.z,P.a,1.9,(Math.random()-.5)*.8);plumes.push([u,v,t,Math.random()-.5])}
  // gubben till fots
  let F=P.foot;walker.g.visible=!!F
+ if(F)walker.dress(P.style||globalThis.KVOUTFIT)
  if(F){
   if(F.anim!=null&&F.door){
    // kliva i/ur: från förarstolen, upp över tröskeln och ut genom dörren
@@ -3351,7 +3389,7 @@ const KVM=(()=>{
   if(!s||typeof s!=='object')return null
   const n=(k,lo,hi,d=0)=>num(+s[k],lo,hi,d)
   return {x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
-   sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2,1),m:Math.round(n('m',0,5)),
+   sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,8)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
@@ -3382,22 +3420,28 @@ const KVM=(()=>{
   const glow=new T.Group();g.add(glow)
   for(const x of [-.62,.62]){const m=new T.Mesh(new T.SphereGeometry(.17,10,8),glowMat);m.position.set(x,.72,-2.3);glow.add(m)}
   const cone=new T.Mesh(new T.ConeGeometry(2.6,14,18,1,true),new T.MeshBasicMaterial({color:0xfff0c8,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))
-  cone.rotation.x=-Math.PI/2+.06;cone.position.set(0,.6,-9.3);glow.add(cone)
+  cone.rotation.x=-Math.PI/2+.06;cone.position.set(-.62,.6,-9.3);glow.add(cone)
+  // Kevin: en ljuskägla från varje lykta
+  {const c2=new T.Mesh(cone.geometry,cone.material);c2.rotation.copy(cone.rotation);c2.position.set(.62,.6,-9.3);glow.add(c2)}
   g.visible=true;scene.add(g)
-  return {g,beam,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),cab:M(PK.cab),driver:dp?.g,dp}
+  return {g,beam,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),gnistanDoor:M(gnistanDoor),cab:M(PK.cab),driver:dp?.g,dp}
  }
  function look(r,s){
   const sig=s.m+s.c+s.r+s.k;if(r.look===sig)return;r.look=sig
   KVKIT.apply(r.M,s.k,s.m)   // tillvalen (20-tillval.js)
   r.each(painted,c=>c.material.color.set(s.c))
-  for(const {m,ids} of extras){const c=r.M(m);if(c)c.visible=ids.includes(s.m)&&s.m!==1}
+  for(const {m,ids} of extras){const c=r.M(m);if(c)c.visible=ids.includes(s.m)&&s.m!==1&&s.m!==3&&s.m!==8}
+  if(r.M(truckBody))r.M(truckBody).visible=s.m===8
+  for(const w of r.wheels)w.visible=s.m!==8
+  if(r.M(PK.cab))r.M(PK.cab).visible=s.m!==8
   if(r.M(sundBody))r.M(sundBody).visible=s.m===0
   if(r.M(pilenBody))r.M(pilenBody).visible=s.m===1
+  if(r.M(gnistanBody))r.M(gnistanBody).visible=s.m===3
   r.each(oldParts,c=>c.visible=!isBlender(s.m))
   if(r.M(PK.gen))r.M(PK.gen).visible=!isBlender(s.m)
   r.each(PK.big,c=>c.visible=!isBlender(s.m))
   if(r.cab)r.cab.position.set(0,s.m===1?-.12:0,s.m===1?.30:0)
-  if(r.dp)for(const [h,k] of r.dp.legs){h.rotation.x=s.m===0?-1.7:-1.42;k.rotation.x=s.m===0?.55:1.2}
+  if(r.dp)for(const [h,k] of r.dp.legs){h.rotation.x=s.m===0||s.m===3?-1.7:-1.42;k.rotation.x=s.m===0||s.m===3?.55:1.2}
   const c=r.cv.getContext('2d')
   c.fillStyle='#fffcf6';c.fillRect(0,0,768,192);c.fillStyle='#0c1922';c.font='bold 165px Arial';c.textAlign='center'
   c.fillText(s.r,384,155,738);r.tex.needsUpdate=true
@@ -3494,7 +3538,7 @@ const KVM=(()=>{
    const fwd=s.vx*Math.cos(s.a)+s.vz*Math.sin(s.a)
    for(const w of o.r.wheels){w.rotation.order='YXZ';w.rotation.y=w.position.z<0?-s.st*.55:0;w.rotation.x-=fwd*dt*2.7}
    o.r.door+=(s.d-o.r.door)*(1-Math.exp(-dt*10))
-   {const v=o.r.door,sw=-1.1*v*v*(3-2*v);if(o.r.sundDoor)o.r.sundDoor.rotation.y=sw;if(o.r.pilenDoor)o.r.pilenDoor.rotation.y=sw}
+   {const v=o.r.door,sw=-1.1*v*v*(3-2*v);if(o.r.sundDoor)o.r.sundDoor.rotation.y=sw;if(o.r.pilenDoor)o.r.pilenDoor.rotation.y=sw;if(o.r.gnistanDoor)o.r.gnistanDoor.rotation.y=sw}
    if(o.r.driver)o.r.driver.visible=!s.f
    // gubben
    const W=o.w.g
@@ -4343,11 +4387,12 @@ const KVP=(()=>{
  }
  let ac=null
  function ping(kind){
+  if(globalThis.KVVOL&&!KVVOL.on())return   // Kevin: ljudet avstängt = inga notisljud
   try{
    ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime
    const notes=kind==='ring'?[[784,0],[988,.16],[784,.5],[988,.66]]:kind==='shot'?[[2400,0],[1600,.04]]:[[1318,0],[1760,.09]]
    for(const [f,at] of notes){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f
-    g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(.13,t+at+.015);g.gain.exponentialRampToValueAtTime(.001,t+at+.22)
+    g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(.13*(globalThis.KVVOL?.v??1)+1e-4,t+at+.015);g.gain.exponentialRampToValueAtTime(.001,t+at+.22)
     o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+.25)}
   }catch(e){}
  }
@@ -4527,8 +4572,10 @@ if(sundTail)sundTail.material.color.set(stop?0xff5a44:0x8a121c)
 globalThis.PL?.frame(P,dt)
 KVD.frame(P,menu||P.park||P.dock||P.craft||P.golf||P.shop||P.loan?0:far,dt,menu,t)
 if(P.park||P.dock||P.craft||P.golf||P.loan)KVD.parts.driver.g.visible=false
+towTrailer(P,menu,dt)
 KVM.frame(P,dt,menu)
 if(pilenTail)pilenTail.material.color.set(stop?0xff5a44:0xb0101e)
+if(gnistanTail)gnistanTail.material.color.set(stop?0xff5a44:0x8a121c)
 if(slip&&!menu&&!free){
  for(let i=0;i<2;i++){
  let [u,v]=point(x,z,a,-1.46,i?-.9:.9),[m,n]=last[i]||[u,v],d=Math.hypot(m-u,n-v)
@@ -4599,13 +4646,13 @@ if(menu){
  if(P.warp){cameraYaw=a;cameraSpeed=0}
  cameraYaw+=Math.atan2(Math.sin(dir-cameraYaw),Math.cos(dir-cameraYaw))*(1-Math.exp(-dt*8))
  cameraSpeed+=(sp-cameraSpeed)*(1-Math.exp(-dt*5))
- let rush=Math.min(1.17,cameraSpeed/32),dist=P.rig?.hook?(far?15.6:13.6):far?11.2:6.52-rush*.64
+ let rush=Math.min(1.17,cameraSpeed/32),dist=P.rig?.hook?(far?15.6:13.6):P.model===8?(far?28:22):far?11.2:6.52-rush*.64
  cam.fov=(far?60:57)+rush*20
  let wobble=P.shake*.115+rush*rush*.014
  let sway=wobble*Math.sin(64*t)
  
  let angle=cameraYaw+P.orbit+(P.rig?.hook?.34:0)
- cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
+ cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),P.model===8?(far?12:8.6):(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
  cam.position.y=air*.54+Math.max(.84,cam.position.y+P.look*dist)+H(cam.position.x,cam.position.z)
  if(P.level<.3&&[D.decks[0],D.decks[1]].some(([u,v])=>Math.hypot(x-u,z-v)<19))cam.position.y=Math.min(cam.position.y,h+3.65)
  if(P.level<.3&&globalThis.KVPIR?.under(x,z))cam.position.y=Math.min(cam.position.y,h+1.95)

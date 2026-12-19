@@ -3,11 +3,12 @@ export const vehicles=[
  ['Sund 56','Sport • balanserad',10.7,175,1,1,1,1,1,1,1],
  ['Pilen RS','Sportbil • 280 km/h, rollbur',19.5,280,.93,1.35,1.08,.72,1,1,1],
  ['Viken 4×4','Terräng • högt grepp på gräs',8.9,148,1.02,.16,.9,1.18,1.05,1.25,1.08],
- ['Gnistan','Kompakt • liten och lättstyrd',8.4,143,1.17,.82,1.21,.85,.82,1.02,.93],
+ ['Gnistan','Drift • väldigt lätt att drifta',11.6,172,1.02,.82,1.34,.9,.93,1,.97],
  ['Sidvind GT','Drift • lätt att få ut bakänden',13.7,205,.87,1.06,1.17,.91,1.01,.92,1.02],
  ['Mälaren XL','Kombi • tung och stabil',9.5,162,1.15,.62,.83,.94,1.11,1.1,1.01],
  ['Sund WR','Rally • fyrhjulsdrift och grepp',15.8,218,1.19,.41,1.06,.81,1.012,.975,1.036],
- ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075]
+ ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075],
+ ['Lastbil','Lastbil med släp • tung och lång',6.4,92,1.12,.3,.52,1.25,2.25,1.75,1.3]
 ]
 export function garage(P,ui){
  let palette=['#ed3925','#fab623','#c4fc37','#28c7b2','#2964d8','#a47aea','#f07db0','#f0f3f5','#37404f','#141722']
