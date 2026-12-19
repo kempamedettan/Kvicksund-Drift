@@ -678,10 +678,10 @@ function farm(D){
 const FRIENDS=[
  ['Tims hus','Rasholmsvägen 28','TIM',59.4612512,16.3238665],
  ['Williams hus','Backastigen 4','WILLIAM',null,null,-474,-1400],
- ['Willes hus','Sandbadsstigen 8','WILLE',59.4690600,16.2936200],
+ ['Willes hus','Sandbadsstigen 8','WILLE',59.4666863,16.2947662],
  ['Olles lägenhet','Kvicksundsstigen 6','OLLE',59.4538706,16.3200682],
- ['Anderssons hus','Sundbyviksvägen 19','ANDERSSON',59.4474800,16.3328300],
- ['Kevins hus','Laxvägen 7','KEVIN',59.4446500,16.3178600],
+ ['Anderssons hus','Sundbyviksvägen 19','ANDERSSON',59.4493144,16.3399888],
+ ['Kevins hus','Laxvägen 7','KEVIN',59.4441114,16.3190689],
  ['Markus hus','Paradisvägen 18','MARKUS',59.4646945,16.3017866]]
 const FRIEND_STARTS=[]
 function friends(D){
@@ -736,7 +736,6 @@ function busStops(D){
    solid(-1,2.1,3.5,.3)
   }
  }
- labels.push(['Tumbo vägskäl',1164,2980])
 }
 
 // ---------------------------------------------------------------- fordonen ute på kartan

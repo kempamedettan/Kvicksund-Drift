@@ -93,6 +93,7 @@ const KM={x0,z0,W,H,ms,starts:KX.starts,labels:KX.labels,
 // lugna färger, vägar med kantlinje (de stora vägarna orange), nordpil och skala. Namnen och prickarna ritas ovanpå av spelet.
 let bigImg=null
 const RES=2,BV={zoom:1,ux:480,uy:530}   // kartbilden ritas i dubbel upplösning så att den är skarp inzoomad
+KM.view=BV
 // håll vyn inom kartan
 function bvClamp(){BV.zoom=Math.max(1,Math.min(5,BV.zoom));const hw=480/BV.zoom,hh=530/BV.zoom
  BV.ux=Math.max(hw,Math.min(960-hw,BV.ux));BV.uy=Math.max(hh,Math.min(1060-hh,BV.uy))}
@@ -1651,7 +1652,14 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  let X=KM.bigX,Z=KM.bigZ
  if((i>=lakeside&&i<lakeEnd||i===extras+4||i===extras+3||P.craft)&&P.chart)routeInk(c,X,Z,true)
  c.fillStyle='#fff';c.font='34px UI';c.shadowColor='#14262c';c.shadowBlur=6
- for(let [n,x,z] of [['NYCKELÖN',-1440,-2120],['SÖDRA KVICKSUND',-760,1170],['Mälaren',1390,-1400],['Tumbo',1260,2280],...KM.labels])c.fillText(n,X(x),Z(z))
+ // Områden (stora namn) syns när kartan är utzoomad och tonar bort när man zoomar in.
+ // Då tonar husen och landmärkena in i stället, så att kartan inte blir rörig.
+ {const zm=KM.view?.zoom||1,big=n=>['NYCKELÖN','SÖDRA KVICKSUND','Mälaren','Tumbo','STORA EKEBY','GRÖNDAL','BROBY','E20'].includes(n)
+  const area=Math.max(0,Math.min(1,(2.4-zm)/.8)),spot=Math.max(0,Math.min(1,(zm-1.35)/.6))
+  for(let [n,x,z] of [['NYCKELÖN',-1250,-2330],['SÖDRA KVICKSUND',-760,1170],['Mälaren',1390,-1400],['Tumbo',1260,2280],...KM.labels]){
+   const a=big(n)?area:spot;if(a<=0)continue
+   c.globalAlpha=a;c.font=big(n)?'34px UI':'24px UI';c.fillText(n,X(x),Z(z))}
+  c.globalAlpha=1;c.font='34px UI'}
  for(let [j,[name,x,z]] of starts.entries()){if(j!==i)continue;c.beginPath();c.arc(X(x),Z(z),i===j?19:8,0,PI*2);c.fillStyle=i===j?'#d6ff36':'white';c.fill()}
  if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc(X(x),Z(z),5,0,PI*2);c.fill()}}
  c.shadowBlur=0
