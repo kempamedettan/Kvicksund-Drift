@@ -1,0 +1,97 @@
+import {deck,trafficRoad} from './terrain.js'
+export const vehicles=[
+ ['Sund 56','Sport • balanserad',10.7,175,1,1,1,1,1,1,1],
+ ['Pilen RS','Sportbil • 280 km/h, rollbur',19.5,280,.93,1.35,1.08,.72,1,1,1],
+ ['Viken 4×4','Terräng • högt grepp på gräs',8.9,148,1.02,.16,.9,1.18,1.05,1.25,1.08],
+ ['Gnistan','Kompakt • liten och lättstyrd',8.4,143,1.17,.82,1.21,.85,.82,1.02,.93],
+ ['Sidvind GT','Drift • lätt att få ut bakänden',13.7,205,.87,1.06,1.17,.91,1.01,.92,1.02],
+ ['Mälaren XL','Kombi • tung och stabil',9.5,162,1.15,.62,.83,.94,1.11,1.1,1.01],
+ ['Sund WR','Rally • fyrhjulsdrift och grepp',15.8,218,1.19,.41,1.06,.81,1.012,.975,1.036],
+ ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075]
+]
+export function garage(P,ui){
+ let palette=['#ed3925','#fab623','#c4fc37','#28c7b2','#2964d8','#a47aea','#f07db0','#f0f3f5','#37404f','#141722']
+ let pref={}
+ try{pref=JSON.parse(localStorage.getItem('kvd.garage'))||{}}catch{}
+ P.model=Number.isInteger(pref.id)&&vehicles[pref.id]?pref.id:0
+ P.tint=/^#[0-9a-f]{6}$/i.test(pref.color)?pref.color:palette[0]
+ P.reg=String(pref.reg||'KVD 056').slice(0,7)
+ P.orbit=0;P.look=0
+ const finishes=Object.assign({6:'#2055cd',7:'#d87632'},pref.finishes||{})
+ let buttons=vehicles.map(([name,desc],i)=>{
+  let b=document.createElement('button')
+  b.innerHTML='<strong>'+name+'</strong><span>'+desc+'</span>'
+  b.onclick=()=>{
+   finishes[P.model]=P.tint
+   P.model=i;P.tint=finishes[i]||P.tint;change()
+  }
+  ui('models').append(b);return b
+ })
+ let swatches=palette.map((color,i)=>{
+  let b=document.createElement('button');b.style.background=color;b.title=['Röd','Gul','Lime','Turkos','Blå','Lila','Rosa','Vit','Grå','Svart'][i]
+  b.onclick=()=>{P.tint=color;change()};ui('swatches').append(b);return b
+ })
+ function change(){
+  let v=vehicles[P.model]
+  P.spec=v
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===P.model))
+  swatches.forEach((b,i)=>b.setAttribute('aria-pressed',P.tint===palette[i]))
+  ui('color').value=P.tint
+  ui('stats').innerHTML=[['Toppfart',v[3]/2.35,v[3]+' km/h'],['Acceleration',v[2]*5.6],['Väggrepp',Math.min(100,v[4]*82)],['Terräng',100-v[5]*61]].map(([label,score,n])=>'<div>'+label+'<i style="--pct:'+score+'%"></i>'+(n||'')+'</div>').join('')
+  ui('garageBtn').textContent='Garage · '+v[0]
+  P.warp=true
+  try{localStorage.setItem('kvd.garage',JSON.stringify({finishes,color:P.tint,id:P.model,reg:P.reg}))}catch{}
+ }
+ ui('color').oninput=e=>{P.tint=e.target.value;change()}
+ ui('plate').value=P.reg
+ ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7);P.reg=e.target.value.trim()||'KVD 056';change()}
+ ui('garageBtn').onclick=()=>{ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
+ ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
+ change()
+}
+export function points(){
+ let best=0
+ try{best=Number(localStorage.getItem('kvd.record'))||0}catch{}
+ let s={total:0,best,raw:0,mult:1,time:0,tag:'',lock:0,drift:0,fast:0,toast:0}
+ function clear(){s.raw=s.time=s.fast=s.drift=0;s.mult=1}
+ function crash(){
+  if(s.raw){s.tag='Kedja bruten';s.toast=1.2}
+  clear();s.lock=1.15
+ }
+ function add(tag,amount){
+  if(s.lock>0)return
+  if(s.time>0)s.mult=Math.min(5,s.mult+.25)
+  s.raw+=amount;s.tag=tag+'  +'+amount;s.toast=0;s.time=3.3
+ }
+ function tick(P,cars,dt,asphalt,D){
+  let speed=Math.hypot(P.vx,P.vz),co=Math.cos(P.a),si=Math.sin(P.a)
+  s.lock-=dt;s.toast-=dt
+  if(s.time>0&&(s.time-=dt)<=0){
+   let gained=Math.round(s.raw*s.mult);s.total+=gained;s.tag='+'+gained+' poäng';s.toast=1.65
+   if(s.total>s.best){s.best=s.total;try{localStorage.setItem('kvd.record',s.best)}catch{}}
+   clear()
+  }
+  if(P.slip&&speed>7&&P.slide>.19){
+   s.drift+=dt
+   if(s.drift>.42){add(P.slide>.57?'Långsladd':'Sladd',Math.round(25+speed*2.7*P.slide));s.drift=0}
+  }else s.drift=0
+  if(asphalt&&speed>30&&!P.slip){s.fast+=speed*dt;if(s.fast>106){add('Full fart',105);s.fast=0}}else s.fast=0
+  for(let o of cars){
+   if(o.cool>0||s.lock>0){o.pass=null;continue}
+   let dx=o.x-P.x,dz=o.z-P.z
+   if(Math.abs(dx)>24||Math.abs(dz)>24||(D&&Math.abs(deck(D,trafficRoad(o),o.x,o.z)-P.level)>1.65)){o.pass=null;continue}
+   let side=Math.abs(dz*co-dx*si),f=dx*co+dz*si
+   let relative=P.vx*co+P.vz*si-o.speed*Math.cos(o.a-P.a)
+   if(speed<11||relative<5||side>6||Math.abs(Math.cos(o.a-P.a))<.75){o.pass=null;continue}
+   if(!o.pass&&f>4.9&&f<20)o.pass={gap:Infinity}
+   if(!o.pass)continue
+   if(Math.abs(f)<2.05)o.pass.gap=Math.min(o.pass.gap,side-1.88)
+   if(f< -5){
+    let gap=o.pass.gap
+    if(gap>=0&&gap<1.6)add(gap<.52?'Hårsmån':'Near miss',gap<.52?450:250)
+    o.pass=null
+   }
+  }
+ }
+ return {s,tick,clear,crash}
+}

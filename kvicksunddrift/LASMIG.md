@@ -1,10 +1,34 @@
-# Kvicksund Drift
+# Kvicksund Drift – finalen
 
-Här lägger Kvicksund Drift sin version av Kvicksund Drift.
+Det här är **den gemensamma versionen** som William och Kevin båda jobbar i.
+Spela: https://kempamedettan.github.io/Kvicksund-Drift/kvicksunddrift/
 
-1. Döp spelfilen till `index.html`.
-2. Gå in i mappen `kvicksunddrift` på GitHub och välj **Add file → Upload files**.
-3. Dra in `index.html`, skriv vad du ändrat och tryck **Commit changes**.
+De andra mapparna är gamla grunder och tester. De ändras inte längre för spelets skull:
 
-Efter någon minut kan den spelas på https://kempamedettan.github.io/Kvicksund-Drift/kvicksunddrift/
-och syns under fliken **Kvicksund Drift** på startsidan. Fler versioner: lägg undermappar, t.ex. `kvicksunddrift/test/index.html`.
+| Mapp | Vad det är |
+|---|---|
+| `kvicksunddrift/` | **Finalen. Alla ändringar görs här.** |
+| `kevin/`, `kevintest/` | Kevins grund och tester |
+| `backastigen/` | Williams grund (Backastigen 0.14.2) |
+| `ihopslagning/` | Sammanslagningen av Kevins och Williams versioner (0.14.2) |
+
+## Regler
+
+1. **Hämta alltid det senaste först.** Innan du börjar ändra: hämta hem det som ligger i `kvicksunddrift/` på GitHub just nu (`git pull`). Ändra aldrig i en gammal kopia.
+2. **Ett nytt versionsnummer för varje ändring.** Finalen började på 0.15. Nästa ändring blir 0.16, sen 0.17 och så vidare.
+   - Versionen står på två ställen i `index.html`: i raden `Kvicksund / Sverige · 0.15` på startskärmen och i `Version 0.15 · Fri körning`. Ändra båda.
+   - Börja commit-meddelandet med versionen, t.ex. `0.16: traktorn kan dra släp`.
+3. **Säg till innan du kodar.** Skriv i chatten "jag kodar nu" och "klar, 0.16 är uppe". Då kodar inte två samtidigt och ingen sparar över den andras ändring.
+4. **Ladda upp direkt när du är klar.** Ju kortare tid mellan hämta och ladda upp, desto mindre risk att krocka.
+5. **Säger GitHub nej (rejected / conflict)?** Då har den andra hunnit ladda upp något. Hämta det senaste först (`git pull --rebase`), kolla att båda ändringarna finns kvar, ta nästa versionsnummer och ladda upp igen.
+6. **Laddar du upp via GitHubs webbsida (Add file → Upload files)?** Spelet är uppdelat i flera filer. Ladda upp alla filer du har ändrat, och bara dem. Kolla först att ingen annan har laddat upp något sedan du hämtade, annars skriver du över deras ändring.
+
+## Filerna
+
+- `index.html` – startskärmen, menyerna och versionsnumret
+- `game.js` – körningen, bilarna och knapparna
+- `world.js` – kartan, vägarna, husen och träden
+- `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gåsholmen, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl och fordonen ute på kartan
+- `life.js` – folk, trafik och fordonen man åker
+- `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
+- `karta.json`, `kx.json` – kartdata (OpenStreetMap)
