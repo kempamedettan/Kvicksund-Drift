@@ -1,0 +1,311 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Kvicksund Drift</title>
+<style>
+@font-face{font-family:Race;src:url(BarlowCondensed-BlackItalic.ttf)}@font-face{font-family:UI;src:url(BarlowCondensed-SemiBold.ttf)}
+*{box-sizing:border-box;touch-action:none;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:#152532;color:#fff;font:18px UI,Arial;overflow:hidden}canvas#view,.layer{position:fixed;inset:0;width:100%;height:100%}button{font:inherit;color:inherit;cursor:pointer;border:none;background:#0d1924cc;padding:.6em 1em;text-transform:uppercase;letter-spacing:.04em;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:10px}button:hover,button:active,button.active{background:#d6ff36;color:#102031}button:disabled{opacity:.55}svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#home{background:linear-gradient(90deg,rgba(8,19,32,.71),transparent 64%),linear-gradient(0deg,#07132191,transparent 30%)}#intro{position:absolute;top:47%;transform:translateY(-50%);left:6%}#eyebrow,.spaced{text-transform:uppercase;letter-spacing:.18em;display:flex;align-items:center;gap:14px;font-size:clamp(14px,1.35vw,21px)}#flag{width:2em;height:1.26em;background:linear-gradient(transparent 40%,#ffda32 40% 60%,transparent 60%),linear-gradient(90deg,#0066a9 30%,#ffda32 30% 43%,#0066a9 43%)}
+h1{font:clamp(56px,min(10.3vw,17vh),200px)/.8 Race;margin:.21em 0 .36em -.03em;letter-spacing:-.03em;transform:skew(-4deg);filter:drop-shadow(0 5px 0 #111c2c45)}h1 span{display:block;color:#d6ff36;font-size:1.43em;letter-spacing:-.02em}#buttons{display:flex;gap:12px;transform:skew(-6deg)}#start,#go{background:#d6ff36;color:#101927;font:clamp(23px,2.1vw,38px) Race;letter-spacing:.015em;padding:.55em 1.4em}#start:hover,#go:hover{background:white}#start svg{fill:currentColor;width:.68em}#choose{font-size:clamp(16px,1.35vw,24px)}
+#tools{position:fixed;right:3vw;top:4vh;display:flex;gap:9px;z-index:3}#tools button,#close{width:46px;height:46px;padding:0}#mute:not(.on) #loud,#mute.on #quiet{display:none}
+footer{position:fixed;bottom:2.8vh;left:3vw;right:3vw;display:flex;justify-content:space-between;font-size:14px;letter-spacing:.05em;align-items:center;text-shadow:0 1px 5px black}a{color:inherit}footer button{padding:.35em .65em;font-size:14px}
+[hidden]{display:none!important}#hud{pointer-events:none;background:linear-gradient(0deg,#06152482,transparent 24%)}#hud button,#hud a{pointer-events:auto}
+#loc{position:absolute;top:4vh;left:3vw;display:flex;gap:12px;background:#0a1926cd;border-left:5px solid #d6ff36;padding:10px 20px;align-items:center;transform:skew(-6deg);font-size:22px;text-transform:uppercase}
+#mini{position:absolute;bottom:6vh;left:3vw;border-radius:50%;border:3px solid #fff9;width:clamp(138px,17vw,224px);filter:drop-shadow(0 5px 15px #101f2a66);pointer-events:auto;cursor:pointer}
+#speed{position:absolute;right:4vw;bottom:6vh;text-shadow:1px 2px 6px #0006;text-align:right;font:clamp(66px,8vw,130px)/1 Race;letter-spacing:-.05em}#speed small{display:inline-block;font:22px Race;color:#d6ff36;letter-spacing:.02em;margin-left:10px}#bar{height:9px;background:repeating-linear-gradient(105deg,transparent 0 4%,#10232d 4% 5%),linear-gradient(90deg,#d6ff36 var(--s,0%),#ffffff55 0);width:clamp(155px,19vw,330px);transform:skew(-12deg)}#hint,#note{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);white-space:nowrap;background:#061626ad;padding:9px 16px;border-radius:6px;font-size:16px;transition:opacity .4s}#note{top:12%;bottom:auto;color:#d6ff36;font:30px Race;background:none;text-shadow:0 2px 5px #13263c}
+#credit{position:absolute;bottom:1vh;left:3vw;font:12px Arial;text-shadow:0 1px 3px #000}#overlay{background:#071521cd;z-index:4;display:grid;place-items:center;backdrop-filter:blur(8px)}#panel{display:flex;max-width:95vw;max-height:94vh;background:#122536;overflow:hidden;border-radius:12px}#big{width:min(70vh,55vw);height:min(78vh,61vw);cursor:crosshair;object-fit:fill}aside{width:min(330px,37vw);padding:24px;display:flex;flex-direction:column;gap:10px;overflow:auto;touch-action:pan-y}#close{position:absolute;right:2vw;top:2vh;z-index:2}h2{font:42px/1 Race;margin:0 0 6px}aside button{background:#ffffff10;text-align:left;justify-content:flex-start}#go{margin-top:auto}#desc{font-size:16px;color:#cad6da;margin-bottom:8px}#src{max-width:560px;padding:30px;line-height:1.4;overflow:auto;touch-action:pan-y}#src a{color:#d6ff36}
+#touch{display:none}#touch button{width:62px;height:62px;padding:0;background:#0e1a29aa;border:1px solid #fff7}#touch button.active{background:#d6ff36}#touch div{display:flex;gap:6px}#touch svg{width:32px;height:32px}
+@media(pointer:coarse),(max-width:740px){#touch{display:flex;position:absolute;bottom:3vh;justify-content:space-between;left:2vw;right:2vw}#hint{display:none}#mini,#speed{bottom:calc(5vh + 62px);width:110px}#speed{font-size:48px}#bar{width:110px}#speed small{font-size:15px}#tools{top:12px;right:12px;gap:5px}#tools button,#close{width:38px;height:38px}#loc{top:12px;left:10px;font-size:16px;padding:8px;max-width:42vw}#credit{font-size:10px;bottom:1px}#choose{padding:.5em}#start{padding:.45em 1em}aside{padding:10px;gap:5px}aside button{padding:6px}h2{font-size:27px}#big{width:55vw;height:61vw;max-width:83vh;max-height:92vh}}
+@media(max-aspect-ratio:4/5){#intro{top:12%;transform:none}h1{font-size:16vw}#panel{flex-direction:column}#big{width:min(88vw,48vh);height:min(98vw,54vh)}aside{width:min(88vw,48vh);display:grid;grid-template-columns:1fr 1fr}aside h2,aside #desc,aside #go{grid-column:span 2}aside button{font-size:16px}#buttons{gap:7px}footer{font-size:12px}#home{background:linear-gradient(#071c32aa,transparent 68%,#07132194)}}
+
+#grade{position:absolute;left:3vw;top:calc(4vh + 54px);font-size:16px;text-shadow:0 1px 3px #142631;background:#0a1926c9;border-radius:4px;padding:4px 10px;white-space:pre}
+#drive{display:inline-block;font:16px UI;letter-spacing:.04em;margin-right:12px;padding:3px 8px;border:1px solid #fff9;border-radius:4px;vertical-align:middle;background:#102031cc}
+#drive.on{background:#d6ff36;color:#102031;border-color:#d6ff36;text-shadow:none}
+#src{max-height:90vh}#src small{display:block;font:13px/1.45 Arial;margin-top:1em;color:#c5d6d7}
+#desc span{color:#5de9ed}
+@media(pointer:coarse),(max-width:740px){#grade{top:60px;font-size:13px;left:9px}#drive{display:none}}
+@media(max-width:440px){#loc{font-size:14px;max-width:39vw}#tools button{width:33px;height:35px}#tools svg{width:19px}}
+
+#options{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+#options button{font-size:16px;padding:8px 13px;border:1px solid #ffffff3b;background:#0b1725ce;color:#fff}
+#options button:before{content:'';border-radius:50%;width:9px;height:9px;background:#a0aab6}
+#options button[aria-pressed=true]:before{background:#d6ff36}
+#options button:hover{border-color:#d6ff36}
+#limit{position:absolute;display:grid;place-items:center;bottom:calc(6vh + clamp(138px,17vw,224px) * .68);left:calc(3vw + clamp(138px,17vw,224px) * .76);width:64px;aspect-ratio:1;border-radius:50%;background:#ffda35;color:#131514;border:7px solid #d92126;outline:2px solid #fff;box-shadow:0 3px 8px #08132975;font:bold 29px/1 Arial;letter-spacing:-.06em;padding-right:2px}
+#limit.over{box-shadow:0 0 0 5px #ff302990,0 0 18px 5px #ff302988}
+@media(pointer:coarse),(max-width:740px){#limit{width:44px;font-size:20px;border-width:5px;bottom:calc(5vh + 137px);left:calc(3vw + 84px)}#options{margin-top:8px}#options button{font-size:14px;padding:6px 9px}}
+@media(max-height:500px){#intro{top:43%}h1{font-size:14vh}#options{margin:6px 0 0}#options button{padding:4px 8px}#hint{display:none}}
+@media(max-width:480px){footer{font-size:10px}footer button{font-size:12px}#grade{top:58px}}
+
+#garageBtn{border-color:#d6ff36!important}#garageBtn:before{display:none}
+#garage{position:absolute;top:50%;left:4vw;transform:translateY(-50%);width:min(440px,44vw);max-height:92vh;overflow:auto;touch-action:pan-y;padding:24px;background:#091825f5;border:1px solid #ffffff24;border-radius:14px;box-shadow:0 12px 42px #0412265c;z-index:5}
+#garage *{touch-action:pan-y}#garage h2{color:#d6ff36}#models{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+#models button{display:block;padding:11px 9px;text-align:left;background:#1a2e3c;color:white;border:1px solid transparent;letter-spacing:0}
+#models button[aria-pressed=true],#models button:hover{border-color:#d6ff36;background:#2c4239}
+#models strong{font:22px Race}#models span{display:block;font:15px UI;text-transform:none;color:#ccd8df}
+#stats{margin-bottom:16px}#stats div{display:grid;grid-template-columns:78px 1fr 62px;align-items:center;gap:9px;font-size:15px;color:#d9e5e9}
+#stats i,#chain i{height:5px;display:block;background:linear-gradient(90deg,#d6ff36 var(--pct),#ffffff26 var(--pct));transform:skew(-12deg)}
+#swatches{display:flex;gap:6px;align-items:center;margin:8px 0 17px}
+#swatches button{width:8%;aspect-ratio:1;border:2px solid #ffffff22;border-radius:50%;padding:0}
+#swatches button[aria-pressed=true]{border:2px solid white;outline:2px solid #d6ff36;outline-offset:1px}
+#color{width:11%;border:0;background:transparent;height:34px;cursor:pointer}
+#plate{font:bold 20px Arial;width:145px;color:#0c1722;padding:8px 4px;text-align:center;background:#fffcf6;border:0;border-left:13px solid #2047ba;border-radius:4px;user-select:text;display:block;margin-top:5px}
+#confirm{display:flex;align-items:end;justify-content:space-between}#done{font:23px Race;background:#d6ff36;color:#142532}
+#points,#chain{position:absolute;top:4vh;left:50%;transform:translateX(-50%) skew(-5deg);background:#091927dc;padding:7px 17px;border-radius:4px;text-align:center;font:23px Race;white-space:nowrap}
+#points span{color:#d6ff36}#points small{font:15px UI;color:#dae6eb;margin-left:12px}
+#chain{top:calc(4vh + 47px);color:#d6ff36;font-size:27px;min-width:170px}
+#chain span{display:block;font:18px UI;color:white;text-transform:uppercase}#chain i{margin-top:7px;height:3px}
+#note{top:23%;pointer-events:none}
+#hud.cabin #hint{display:none}
+#view{cursor:grab}#view:active{cursor:grabbing}
+#models button,#garageBtn,#done,#models span{line-height:1.15}
+#garage:not([hidden])~footer{display:none}
+@media(max-width:850px),(pointer:coarse){#points{top:90px;font-size:16px;padding:4px 8px}#points small{font-size:12px}#chain{top:123px;font-size:19px}#note{top:35%;font-size:21px}#garage{padding:14px;width:min(410px,93vw);max-height:82vh;top:54%}#models span{font-size:13px}#models strong{font-size:18px}#tools button{width:32px;height:34px}#tools{gap:4px}#options{max-width:96vw}#loc{max-width:37vw}}
+@media(max-width:480px){#garage{width:96vw;left:2vw;top:auto;transform:none;bottom:1vh;max-height:58vh}#models button{padding:6px}#garage h2{font-size:30px}#stats{margin-bottom:5px}#swatches{margin:4px 0}#tools button{width:29px}#options button{padding:6px 7px}}
+aside button{flex-shrink:0}aside{scroll-padding-bottom:85px;scrollbar-color:#50687a #122536;scrollbar-width:thin}aside #go{position:sticky;bottom:0;box-shadow:0 12px 0 12px #122536;z-index:1}aside button:focus-visible{outline:2px solid #d6ff36}
+#groups{display:flex;position:sticky;top:0;background:#122536;z-index:1;gap:4px;box-shadow:0 -7px 0 7px #122536;grid-column:1/-1}#groups button{padding:7px 4px;flex:1;justify-content:center;font-size:16px}aside{scroll-padding-top:60px}aside button[hidden]{display:none}
+#groups button{min-width:0;font-size:clamp(12px,1.15vw,16px);padding:9px 2px;letter-spacing:0}#groups{gap:3px}#groups button:nth-child(3){flex:1.35}#groups button:last-child{flex:1.32}
+#skytext{display:none}.skyview #skytext{display:block;position:absolute;bottom:5vh;left:50%;transform:translateX(-50%);font:18px UI;background:#0a1e2cde;color:white;padding:9px 16px;border-radius:6px;max-width:80vw;text-align:center}.skyview :is(#mini,#speed,#limit,#hint,#grade,#chain,#points,#note,#touch){display:none!important}
+@media(max-width:740px){.skyview #skytext{font-size:13px;width:78vw}#tools{gap:3px}#tools button{width:34px;height:34px}}
+#garage{padding:18px 22px;max-height:93vh}
+#models{margin:10px 0;gap:6px}
+#models button{padding:8px 9px}
+#models button:nth-child(n+7) strong:after{content:" NY";font:italic 14px UI;color:#d6ff36;margin-left:5px}
+@media(min-width:851px) and (max-height:780px){#garage h2{font-size:32px}#garage{padding:15px 20px}#models button{padding:6px 8px}#stats{margin-bottom:7px}#swatches{margin:4px 0 7px}}
+@media(max-width:480px){#garage{padding:11px 14px;max-height:60vh}#models button{padding:6px}}
+#stepTools{position:absolute;bottom:6vh;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px}
+#footDist{font:19px UI;background:#0b1c2bef;padding:9px 13px;border-radius:6px;white-space:nowrap}
+#footDist:empty,.skyview #stepTools,.walking #speed,.walking #limit,.walking #drive{display:none}
+#door{background:#0b1c2bee;border:1px solid #ffffff44;font:19px UI;display:flex;align-items:center;gap:10px;padding:8px 15px 8px 9px;border-radius:7px;letter-spacing:.03em;white-space:nowrap}
+#door kbd{font:18px Race;color:#112233;background:#d6ff36;border-radius:4px;padding:2px 8px}
+#door:hover,#retry:hover{background:#314354}
+#hud #hint{bottom:1.3vh;font-size:15px}
+#radar{position:absolute;top:calc(4vh + 104px);left:3vw;background:#091927ed;border-left:4px solid #ffbc49;border-radius:4px;display:grid;grid-template-columns:32px 1fr;gap:10px 13px;align-items:center;padding:11px 15px 11px 12px}
+#radar svg,#radar b{color:#ffbc49}
+#radar b,#radar strong,#radar small{display:block;white-space:nowrap}
+#radar b{text-transform:uppercase;letter-spacing:.08em;font:16px UI}
+#radar strong{font:34px/1.03 Race;margin:3px 0}
+#radar small{color:#dbe7ee;font:16px UI}
+#radar.record{border-color:#d6ff36}
+#radar.record svg,#radar.record b{color:#d6ff36}
+#retry{grid-column:span 2;font:16px UI;letter-spacing:.04em;padding:6px 12px;background:#233749}
+#flash{position:absolute;inset:0;background:#fff;pointer-events:none;opacity:0}
+@media(max-width:850px),(pointer:coarse){
+ #stepTools{bottom:calc(3vh + 75px);left:auto;right:2vw;transform:none;flex-direction:column;gap:4px}
+ #hud:not(.walking) #stepTools{bottom:calc(3vh + 162px)}
+ #door{font-size:15px;padding:6px 10px}#door kbd{display:none}#footDist{font-size:14px;padding:6px 8px}
+ #radar{left:10px;top:98px;padding:6px 9px;display:block}
+ #radar svg{display:none}#radar strong{font-size:24px}#radar b,#radar small,#retry{font-size:13px}#retry{padding:5px;margin-top:6px}
+}
+@media(max-width:540px){#radar{top:155px}}
+@media(max-height:500px){#radar{top:90px;left:auto;right:10px}#hud:not(.walking) #stepTools{bottom:76px;right:30%}}
+
+#activity{position:absolute;top:17%;left:3vw;background:#0a1c2eef;padding:.55em .82em;border-left:4px solid #68e2de;border-radius:4px;font:18px UI;max-width:37vw}
+#use{background:#d6ff36;color:#122535;padding:10px 15px;white-space:nowrap}
+#boutique{position:fixed;inset:0;z-index:10;background:linear-gradient(90deg,#091c21c9,transparent 71%);display:flex;align-items:center;padding:4vw}
+#fitting{width:min(360px,39vw);max-height:90vh;overflow:auto;background:#10292bf2;border:1px solid #abcdef33;padding:clamp(13px,2.2vw,34px);border-radius:13px;box-shadow:0 12px 50px #06141c50}
+#fitting h2{margin:0;color:#ffedc9;font:italic 54px Race;line-height:1}
+#fitting p{color:#cbdcdc;margin:6px 0 16px}
+#fitting label{display:flex;align-items:center;justify-content:space-between;font-size:20px;gap:12px;padding:8px 0;border-top:1px solid #ffffff24}
+#fitting select{width:55%;padding:7px;border-radius:5px;border:0;background:#254443;color:white;font:18px UI}
+#fitting button{margin:8px 0 0;padding:10px 12px;letter-spacing:.02em}
+#outfitOK{background:#ffe5b6;color:#122629;width:100%}
+#fitting .twist{display:flex;justify-content:space-between}
+#hud.shopOn,.onSea #grade,.onSea #limit,.onSea #door{display:none}
+@media(max-width:740px){#fitting{width:55vw}#fitting h2{font-size:36px}#activity{font-size:14px;top:18%;max-width:47vw}#use{font-size:15px;padding:7px}#stepTools:has(#use:not([hidden])) #footDist{display:none}}
+body:has(#boutique:not([hidden])) :is(#tools,#pause,#mapbtn,#camera,#air,#reset){display:none!important}
+#fitting{touch-action:pan-y}#fitting *{touch-action:pan-y}
+
+#chart{position:absolute;left:3vw;bottom:calc(6vh + clamp(138px,17vw,224px) + 10px);background:#102637ee;color:#fff;border:1px solid #fff4;font:16px UI;padding:7px 12px}
+#chart[aria-pressed=true]{color:#79ffef;border-color:#70ddd5a8}
+#groups button:last-child{flex:.75}#groups button:nth-child(4){flex:1.25}
+@media(pointer:coarse),(max-width:740px){#chart{bottom:calc(5vh + 178px);font-size:13px;padding:5px 9px}}
+.golfing :is(#tools,#hud){display:none!important}
+#golf{position:fixed;inset:0;z-index:10;--ink:#0c2229;--green:#d6ff36;--glass:#0b2228f2;background:linear-gradient(#0b203426,transparent 23%,transparent 72%,#0722246b);font-variant-numeric:tabular-nums}
+#golf button{background:#173942;padding:0 12px;min-height:44px}
+#golf button:hover{background:#29545a;color:white}
+#golf button:active{color:var(--green)}
+#golf .gPrimary{background:var(--green);color:var(--ink);font:25px Race}
+#golf .gPrimary:hover{background:white;color:var(--ink)}
+#gTop{position:absolute;inset:3vh 2.6vw auto;display:flex;align-items:flex-start;justify-content:space-between}
+#golf #gMenu{display:flex;padding:10px 16px;text-align:left;background:var(--glass);gap:13px;border-radius:11px;font-size:21px}
+#gMenu svg{color:var(--green);width:29px;height:29px}
+#golf small{display:block;color:var(--green);font:14px UI;letter-spacing:.13em}
+#gTotal{border-left:1px solid #fff3;padding-left:14px;font:24px Race}
+#gTools{display:flex;gap:7px}#gTools button{font-size:21px;width:44px;background:var(--glass)}
+#gMap{position:absolute;right:2.6vw;top:calc(3vh + 58px);width:min(17vw,21vh,160px);border-radius:14px;border:1px solid #fff5;background:#0b292cdb}
+#gPin,#gNote{position:absolute;transform:translate(-50%,-100%);background:var(--glass);padding:4px 10px;border-radius:6px;pointer-events:none;white-space:nowrap;font-size:19px}
+#gPin:after{content:'';position:absolute;left:50%;transform:translateX(-50%);top:100%;border:6px solid transparent;border-top-color:var(--glass)}
+#gNote{top:26%;left:50%;background:#10222be8;color:#ffe4a0}
+#gNote:empty{display:none}
+#gBar{position:absolute;bottom:3vh;left:50%;transform:translateX(-50%);width:min(740px,96vw);text-align:center}
+#gStats{display:inline-flex;gap:20px;padding:6px 16px;background:var(--glass);border-radius:9px 9px 0 0}
+#gLie{color:var(--green)}#gWind{color:#d7eae9}
+#gControls{display:flex;background:var(--glass);padding:11px;gap:10px;border-radius:13px;box-shadow:0 6px 20px #06141b38}
+.gPair{display:flex;background:#153137;align-items:center;border-radius:7px;overflow:hidden}
+#golf .gPair button{height:100%;padding:0 11px;font-size:16px}
+#golf .gPair:first-child button{font:28px UI}
+#golf .gPair button:nth-child(2){background:#153137;color:var(--green)}
+#gClub{width:90px;font-size:20px}#gPower{display:flex;flex-direction:column;justify-content:center;flex:1;min-width:80px;padding:0 6px}
+#gPower>span{display:flex;align-items:center;justify-content:space-between}#gRange{font:21px Race;color:var(--green)}
+#gSlider{margin:0;width:100%;height:25px;accent-color:var(--green);cursor:pointer}#gStrike{min-width:120px}
+#gHints{font:16px UI;color:#fff;text-shadow:0 1px 5px #000,0 1px 2px #000;margin-top:8px}
+#gShade{position:absolute;inset:0;background:#06161c82;display:grid;place-items:center}
+#gCard{width:min(94vw,502px);background:#0d252c;padding:clamp(16px,3vw,30px);box-shadow:0 20px 70px #00131f55;border-radius:16px;max-height:94vh;overflow:auto;touch-action:pan-y}
+#gCard *{touch-action:pan-y}#gCard h2{font:clamp(34px,6vh,52px)/1 Race;margin:9px 0 12px;text-transform:uppercase}
+#gSummary,#gBest{line-height:1.35;color:#d0dfde}
+#gGrid{display:grid;grid-template-columns:1.6fr repeat(9,1fr);margin:18px 0 8px;gap:2px;text-align:center}
+#gGrid span{border-radius:4px;background:#1a3940;padding:6px 0}
+#gGrid .on{background:var(--green);color:var(--ink)}
+#gGrid .below{color:var(--green)}#gGrid .above{color:#ffcb98}
+#gBest{color:#b4cfcb;font-size:16px}#gNext{width:100%;min-height:54px!important}
+#gChoices{display:flex;gap:8px;margin-top:10px}#gChoices button{flex:1;font-size:16px}
+#gGrid.pick{grid-template-columns:repeat(3,1fr);gap:6px}
+#gGrid.pick button{flex-direction:column;gap:0;min-height:62px;padding:4px}
+#gGrid.pick small{font-size:13px;letter-spacing:0}
+@media(pointer:coarse),(max-width:760px),(max-height:550px){#gHints{display:none}#gBar{bottom:2vh}#gControls{padding:7px;gap:6px}#golf .gPair button{padding:0 8px}#gClub{width:79px;font-size:18px}#gStrike{min-width:85px}#gMap{width:min(20vw,21vh)}}
+@media(max-width:590px){#gControls{display:grid;grid-template-columns:1fr 1fr}.gPair{justify-content:space-between}#golf .gPair button{flex:1}#golf #gMenu{padding:6px 10px;font-size:16px;gap:6px}#gTotal{font-size:20px;padding-left:8px}#gStats{font-size:16px;gap:10px}#golf #gPower{padding:0}#gBar{max-width:400px}#gTop{inset:2vh 2.6vw auto}#golf small{font-size:12px}#gPin{font-size:15px}#gNote{top:32%}}
+@media(max-height:500px){#golf #gMenu{padding:5px 10px;font-size:15px}#gStats{padding:3px 12px;font-size:15px}#gControls{padding:5px}#golf button{min-height:36px}#gSlider{height:17px}#gNote{top:23%;font-size:14px}#gMap{top:calc(3vh + 41px)}}
+#gAttribution{position:absolute;bottom:5px;right:9px;color:white;font:12px UI;text-shadow:0 1px 3px #000}
+@media(max-width:780px),(max-height:500px){#gAttribution{bottom:auto;top:2px;right:7px;font-size:10px}}
+#gSetup{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#07222ba8,#09202761)}
+#gLobby{display:grid;grid-template-columns:1.04fr 1fr;width:min(860px,94vw);max-height:94vh;overflow-y:auto;border-radius:17px;background:#0d252c;box-shadow:0 20px 85px #06151873;border:1px solid #ffffff21}
+#gLobby,#gLobby *{touch-action:pan-y}
+#gAtlas{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;background:radial-gradient(ellipse at 60% 48%,#25534b,#133b3b);padding:30px 21px 23px}
+#gOverview{width:100%;margin:16px 0}
+#gLegend{display:flex;gap:14px;color:#c5e1dc;font:15px UI}
+#gLegend span:first-child{color:#d6ff36}#gLegend a{color:inherit;margin-left:auto}
+#gForm{position:relative;padding:28px 30px}
+#gForm h2{font:46px/1 Race;margin:6px 0 18px;text-transform:uppercase}
+#gForm .gCaption{color:#c0d8d8;margin:14px 0 6px;font-size:17px}
+#gForm #gCancel{position:absolute;right:13px;top:13px;border-radius:50%;min-height:36px;width:36px;font-size:16px}
+.gSegment,#gSingle{display:flex;gap:6px}
+#gForm .gSegment button,#gSingle button{flex:1;padding:2px;letter-spacing:0;font:19px UI;min-height:40px}
+#gForm button[aria-pressed=true]{color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green);background:#294637}
+#gSingle{margin-top:8px}#gForm #gSingle button{min-height:34px;font-size:17px}
+#gNames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:8px}
+#gNames input{user-select:text;touch-action:manipulation;width:100%;min-width:0;border:none;border-left:4px solid var(--tint);border-radius:4px;background:#071e24;color:#fff;padding:6px 8px;font:18px UI}
+#gNames input::placeholder{color:#b4caca}
+#gMeta{margin:17px 0;color:#d1dfdb;font-size:18px}
+#gForm #gBegin{width:100%;min-height:52px}
+#gRoster{position:absolute;left:2.6vw;top:calc(3vh + 74px);display:grid;gap:3px;pointer-events:none}
+#gRoster div{display:flex;gap:14px;justify-content:space-between;align-items:center;background:#0b2228da;color:white;border-left:4px solid var(--tint);padding:6px 11px;font-size:16px;border-radius:5px}
+#gRoster div.active{color:var(--tint);background:#071d23}
+#gRoster b{font-weight:normal}
+#golf #gMode{color:var(--tint,var(--green))}
+#gCard{width:min(96vw,590px)}
+#gGrid{grid-template-columns:minmax(62px,2.7fr) repeat(var(--holes,9),minmax(0,1fr)) minmax(34px,1.4fr)}
+#gGrid span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gGrid span:first-child{color:var(--green)}
+#gGrid span.won{box-shadow:inset 0 0 0 1px var(--green);color:var(--green)}
+#gGrid span.person{text-align:left;padding-left:7px;border-left:3px solid var(--tint)}
+#gNote{max-width:94vw;white-space:normal;text-align:center}
+#golf:has(#gSetup:not([hidden]))>:not(#gSetup){visibility:hidden}
+@media(max-width:720px){#gLobby{display:block;width:min(430px,94vw)}#gAtlas{display:none}#gForm{padding:21px}#gForm h2{font-size:38px;margin-bottom:8px}#gRoster{top:calc(2vh + 56px)}#gRoster div{font-size:13px;padding:4px 5px;max-width:35vw;gap:5px}#gRoster b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gRoster div>span{white-space:nowrap}#gGrid{font-size:14px;gap:1px}#gMenu small{max-width:124px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#gNote{top:32%}}
+@media(max-height:520px){#gForm{padding:16px}#gRoster{top:calc(3vh + 54px)}#gRoster div{font-size:14px;padding:2px 6px}#gForm h2{font-size:30px;margin-bottom:9px}#gForm .gCaption{margin-top:7px}#gNote{top:24%}}
+#takeCart{background:#264051;font-size:17px;padding:0 12px}
+@media(max-width:540px){#confirm{flex-wrap:wrap;gap:8px}#takeCart{font-size:15px;padding:0 9px}}
+#gTiming{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);border-radius:14px;background:#0a2329f7;box-shadow:0 6px 24px #051b2140;display:flex;align-items:center;text-align:left;gap:18px;padding:13px 20px;width:min(342px,90vw);border:1px solid #fff3;pointer-events:none}
+#gTiming section{flex:1}
+#gTiming strong{font:23px Race;color:var(--green);display:block;text-transform:uppercase;letter-spacing:.03em}
+#gTiming span{font:15px UI;color:#f5fbfb}
+#gTiming .track{border-radius:5px;height:15px;position:relative;background:linear-gradient(90deg,#d86545,#edb448 41%,#93e54f 41% 59%,#edb448 59%,#d86545);margin:11px 2px 6px}
+#gTiming .track:before{content:'';position:absolute;left:50%;width:1px;height:100%;background:#16310380}
+#gTiming i{position:absolute;background:white;left:0;top:-4px;bottom:-4px;width:5px;border-radius:4px;box-shadow:0 0 0 2px #092126;transform:translateX(-50%)}
+#gTiming .vertical{width:17px;height:108px;flex-shrink:0;margin:3px 4px;background:linear-gradient(0deg,#d86545,#edb448 41%,#93e54f 41% 59%,#edb448 59%,#d86545)}
+#gTiming .vertical:before{width:100%;left:0;height:1px;top:50%}
+#gTiming .vertical i{top:auto;bottom:0;left:-4px;width:25px;height:5px;transform:translateY(50%)}
+#gTiming:not(.speed) .vertical{opacity:.34}
+#gTiming.speed #gDir{opacity:.74}
+#gTiming .ends{display:flex;justify-content:space-between;font-size:12px;letter-spacing:.06em;color:#d1dada}
+#gControls:has(#gSlider:disabled) :is(.gPair,#gPower){opacity:.55;pointer-events:none}
+@media(max-height:520px){#gTiming{padding:7px 13px;bottom:calc(100% + 3px);width:min(292px,86vw)}#gTiming .vertical{height:74px}#gTiming strong{font-size:18px}#gTiming span{font-size:13px}}
+</style><section id="golf"  hidden>
+ <div id="gTop">
+  <button id="gMenu" title="Scorekort och träningsläge">
+   <svg viewBox="0 0 24 24"><path d="M5 22V3l15 4-15 5M2 21h7"/></svg>
+   <span><small id="gMode">KVICKSUND GK</small><span id="gHole"></span></span>
+   <span id="gTotal"></span>
+  </button>
+  <div id="gTools"><button id="gHelp" aria-label="Så spelar du">?</button><button id="gExit" aria-label="Lämna golfen" title="Tillbaka till fri körning">✕</button></div>
+ </div>
+ <a id="gAttribution" href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a>
+ <canvas id="gMap" width="300" height="510"></canvas>
+ <div id="gPin"></div><div id="gNote"></div>
+ <div id="gBar">
+  <div id="gTiming" hidden>
+   <section><strong id="gStep"></strong><span id="gTip"></span>
+    <div class="track" id="gDir"><i id="gArrow"></i></div>
+    <div class="ends"><span>Vänster</span><span>Höger</span></div>
+   </section>
+   <div class="track vertical"><i id="gNeedle"></i></div>
+  </div>
+  <div id="gStats"><span id="gLie"></span><span id="gWind"></span></div>
+  <div id="gControls">
+   <div class="gPair"><button data-g="KeyQ" aria-label="Längre klubba">‹</button><span id="gClub"></span><button data-g="KeyE" aria-label="Kortare klubba">›</button></div>
+   <div class="gPair"><button data-g="KeyA" aria-label="Sikta vänster">◀</button><button data-g="KeyF" title="Sikta mot flaggan" aria-label="Sikta mot flaggan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/></svg></button><button data-g="KeyD" aria-label="Sikta höger">▶</button></div>
+   <label id="gPower"><span><span id="gPct"></span><b id="gRange"></b></span><input id="gSlider" type="range" min="1" max="100" step="1" aria-label="Slagstyrka"></label>
+   <button id="gStrike" class="gPrimary">Slå</button>
+  </div>
+  <div id="gHints">Q / E &nbsp; Klubba &nbsp; · &nbsp; A / D &nbsp; Sikta &nbsp; · &nbsp; W / S &nbsp; Styrka &nbsp; · &nbsp; Mellanslag &nbsp; Starta / lås</div>
+ </div>
+ <div id="gRoster"></div>
+ <div id="gSetup" hidden>
+  <div id="gLobby" role="dialog" aria-modal="true" aria-labelledby="gHeadline">
+   <div id="gAtlas">
+    <small>KVICKSUND GK &nbsp; / &nbsp; BANGUIDE</small>
+    <canvas id="gOverview" width="840" height="760" aria-label="Översikt över de nio hålen"></canvas>
+    <div id="gLegend"><span>● &nbsp; Utslag</span><span>⚑ &nbsp; Green</span><a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a></div>
+   </div>
+   <div id="gForm">
+    <button id="gCancel" aria-label="Tillbaka">✕</button>
+    <small>KVICKSUND &nbsp; / &nbsp; GOLF</small>
+    <h2 id="gHeadline">Spela golf</h2>
+    <div class="gCaption">Spelare på samma skärm</div>
+    <div id="gCount" class="gSegment"><button>1</button><button>2</button><button>3</button><button>4</button></div>
+    <div id="gNames"></div>
+    <div class="gCaption">Runda</div>
+    <div id="gRounds" class="gSegment"><button>9 hål</button><button>3 hål</button><button>Välj hål</button></div>
+    <div id="gSingle" hidden></div>
+    <div class="gCaption">Utslagsplats</div>
+    <div id="gTees" class="gSegment"><button>41</button><button>47</button><button>55</button></div>
+    <div id="gMeta"></div>
+    <button id="gBegin" class="gPrimary">Starta rundan</button>
+   </div>
+  </div>
+ </div>
+ <div id="gShade" hidden><div id="gCard" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+  <small id="gEyebrow"></small><h2 id="gTitle"></h2>
+  <div id="gSummary"></div>
+  <div id="gGrid"></div>
+  <p id="gBest"></p>
+  <button id="gNext" class="gPrimary"></button>
+  <div id="gChoices"><button id="gSelect">Träna på ett hål</button><button id="gBack">Fri körning</button></div>
+ </div></div>
+</section>
+
+<section id="boutique" hidden><div id="fitting"><h2>NAVET</h2><p>KVICKSUND &nbsp; / &nbsp; PROVRUM</p>
+<label>Tröja<select id="jumper"></select></label><label>Byxor<select id="jeans"></select></label><label>Skor<select id="trainers"></select></label><label>Keps<select id="cap"></select></label>
+<div class="twist"><button id="rotateLook">↻ Vrid</button><button id="outfitExit">Avbryt</button></div><button id="outfitOK">Spara stil</button></div></section><canvas id="view"></canvas>
+<section class="layer" id="home"><div id="intro"><div id="eyebrow"><i id="flag"></i>Kvicksund &nbsp;/&nbsp; Sverige &nbsp;·&nbsp; 0.14.2</div><h1>KVICKSUND<span>DRIFT</span></h1>
+<div id="buttons"><button id="start" disabled><svg viewBox="0 0 24 24"><path d="M4 2L21 12L4 22Z"/></svg><b id="ready">Laddar</b></button><button id="choose"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zm6-3v17m6-14v17"/></svg>Välj startplats</button></div><div id="options"><button id="garageBtn">Garage</button><button id="traffic" title="Civila bilar (T)">Trafik på</button><button id="humps" title="Fiktiva farthinder på utvalda 30-vägar (G)">Spelgupp av</button></div></div>
+<div id="garage" hidden><h2>GARAGE</h2><div id="models"></div><div id="stats"></div>Lackering<div id="swatches"><input id="color" type="color" aria-label="Egen färg"></div><div id="confirm"><label>Registreringsskylt<input id="plate" maxlength="7" spellcheck="false" autocomplete="off"></label><button id="takeCart">Kör golfbil</button><button id="done">Klar ✓</button></div></div>
+<footer><span>© OpenStreetMap &nbsp;·&nbsp; Microsoft</span><div><a id="offline" href="Kvicksund-Drift.html" download>Hämta spelet</a> &nbsp; <button id="info">Om kartan</button></div></footer></section>
+<div id="hud" hidden class="layer"><div id="flash"></div>
+<div id="radar" hidden>
+ <svg viewBox="0 0 32 32" width="31" height="31" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9h6l3-4h8l3 4h6v17H3Z"/><circle cx="16" cy="17" r="5.6"/></svg>
+ <div><b id="radarTitle"></b><strong id="radarValue"></strong><small id="radarBest"></small></div>
+ <button id="retry" hidden>Försök igen · J</button>
+</div>
+<button id="chart" hidden></button><div id="activity" hidden></div><div id="stepTools"><button id="use" hidden></button>
+ <span id="footDist"></span>
+ <button id="door" hidden><kbd id="doorKey">F</kbd><span id="doorLabel">Kliv ur</span></button>
+</div>
+<div id="points"><span id="sum">0 P</span><small id="best"></small></div><div id="chain" hidden><b id="combo"></b><span id="event"></span><i></i></div><div id="skytext">FÅGELVY　·　Dra för att rotera　·　Scrolla för att zooma　·　V för att köra</div><div id="loc"></div><div id="grade"></div><canvas id="mini" width="360" height="360"></canvas><div id="limit" aria-label="Hastighetsgräns">–</div><div id="speed"><span id="drive">GAS</span><span id="num">0</span><small>KM/H</small><div id="bar"></div></div><div id="note"></div><div id="hint">WASD · Mellanslag för sladd · C Kamera · V Fågelvy · Dra för att rotera · M Karta · R Återställ</div>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap</a>
+<div id="touch"><div><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button></div><div><button id="run" data-key="Space">Sladd</button><button id="reverse" data-key="ArrowDown">Broms</button><button id="forward" data-key="ArrowUp">Gas</button></div></div></div>
+<div id="tools">
+<button id="mapbtn" hidden title="Karta (M)"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zm6-3v17m6-14v17"/></svg></button>
+<button id="camera" hidden title="Byt kamera (C)"><svg viewBox="0 0 24 24"><path d="M3 6h5l2-3h4l2 3h5v14H3Z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="air" hidden title="Fågelvy (V)" aria-label="Fågelvy"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5zM3 13l9 5 9-5M3 17l9 5 9-5"/></svg></button><button id="reset" hidden title="Tillbaka till vägen (R)"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/></svg></button>
+<button id="mute" title="Motorljud"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="quiet" d="M16 10l5 5m0-5l-5 5"/><path id="loud" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+<button id="full" title="Helskärm"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+<button id="pause" hidden title="Meny (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button></div>
+<section id="overlay" class="layer" hidden><button id="close" title="Stäng">✕</button><div id="panel"><canvas id="big" width="960" height="1060"></canvas><aside><h2>STARTPLATS</h2><div id="desc">Välj en startplats eller klicka på kartan. Tryck V för fågelvy. <span>Turkos visar cykelstråk.</span></div><button id="go">Kör här</button></aside>
+<div id="src" hidden><h2>KVICKSUND DRIFT</h2>Version 0.14.2 · Fri körning<p>På Nyckelövägen följer huskropparna kartans byggnadskonturer. Takfärger, fasader, våningsantal, uppfarter och tomter är tolkningar för spelet. Välj en av de tre nya startplatserna under Vägar och tryck V för fågelvy.</p><p>Par och längder från <a href="https://www.caddee.se/klubb/kvicksund-golfklubb" target="_blank">Caddee</a>, tee 41, 47 och 55. Banans former följer OpenStreetMap. Hålordning, utslag, flaggor och bunkrar är tolkningar för spelet.</p><p>Välj Sjö för att starta direkt på vattenskotern vid Norra kanalen, Vargholmen eller Kvicksundsbron. Den turkosa linjen visar en runda på 12,2 km runt Nyckelön. Streckade linjer går till Båt-Sam och Vargholmen. Tryck N för att dölja rutten. Håll Skift för lågfart. R startar om på sjön och E tar dig till Båt-Sam.</p><p>Strandlinjer och sjömärken följer OpenStreetMap. Vargholmens läge bygger på Svenska ortnamn (Tumbo, 369219). Stenar, växter och frihöjd är tolkningar för spelet.</p><p>Välj Golfbil eller Moppe bland kartans startplatser för att köra dem. Gå fram till en långsam trafikbil och tryck E för att ta över den. Vid Navet går du till dörren och trycker E. Vid Båt-Sam · Släp får du en vy ovanifrån på minikartan. När båten blir grön är ekipaget i rätt läge. Sjömacken och kranen är landmärken med uppskattad placering. Kyrkans bakre entré och rampens mått är uppskattade. Vid Båt-Sam · Släp trycker du E, backar med S till rampen och sjösätter med E. För att lasta båten igen, vänd fören mot släpet och kör in mellan stolparna. Bromsa med mellanslag till högst 10 km/h och tryck E för att vinscha. Kör upp med W. Välj Vattenskoter på kartan och tryck E vid bryggan. R tar dig tillbaka till bilen.</p><p>Stanna och tryck F för att kliva ur bilen. Gå med W och S, sväng med A och D eller dra med musen. Håll Skift för att springa. C växlar perspektiv. F vid bilen tar dig in igen. R tar dig direkt tillbaka.</p><p>Välj M → Vägar → Fartkamera 56. Kör norrut och tryck J efter passagen för att försöka igen. Rekordet sparas i din webbläsare. Kamerans läge kommer från OpenStreetMap, nod 1730033103. Mätningen gäller bara i spelet.</p><p>Välj Sund WR eller Bryggan V8 i garaget. Under M → Vägar hittar du Krönet på Nyckelövägen. Håll W från start för att prova hur bilen lyfter och landar i fart.</p><p>Tryck C två gånger från följkameran för att sätta dig bakom ratten. Dra med vänster musknapp för att titta åt sidan, uppåt eller nedåt. Släpp för att titta framåt igen.</p><p>Tryck M och välj Kvicksund station för att se tåget stanna. Välj Stationstunneln för att köra ner under vägen. Följ svängen åt vänster mot stationen. Azitas placering är ungefärlig. Bron är i körläge. Tunneln är breddad för spelet.</p><p>Under Platser hittar du båda badplatserna, Tegelviken, Backastigen 4 och båtgården. Tryck V för fågelvy och dra med musen. Tryck V igen för att köra. Villans mått och kulörer är uppskattade från kartor, flygbilder och gatuvyer.</p><p>Öppna kartan med M och välj Företag för att starta vid en verksamhet. Fasaderna är förenklade tolkningar av gatubilder, flygbilder och lokala uppgifter. Golfhuset och bryggorna är uppskattade.</p><p>Sladda, kör fort eller passera trafiken med liten marginal. Kombinera inom 3,3 sekunder för upp till fem gånger poängen. En krock bryter kedjan. Poängrekord och garage sparas i din webbläsare.</p><p>C växlar mellan tre kameror. Dra med vänster musknapp för att se dig om. Esc öppnar menyn med garaget.</p><p>T slår av och på trafiken. G aktiverar fiktiva gupp på utvalda 30-vägar. De visas i orange på kartan.</p><p>Hastighetsgränser från Trafikverkets NVDB och OpenStreetMap. Streck betyder att uppgift saknas. Skyltarnas placering är anpassad för spelet. Använd inte spelet som trafikguide.</p><p>Vägar, järnväg, strandlinjer och delar av bebyggelsen kommer från <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMaps bidragsgivare</a>. <a href="karta.json" download>Bearbetad karta</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank">ODbL</a>. Kompletterande byggnadsdata från Microsoft Global ML Building Footprints, <a href="CDLA.txt" target="_blank">CDLA 2.0</a>.</p><p>Byggnaderna är förenklade och kan saknas eller vara feltolkade. Höjder baseras på Copernicus GLO-30 med förstärkta sluttningar. Slänten vid 56:an, brohöjder, räcken, gårdar och anslutningar är uppskattade för spelet. Gatuvyer från Google Maps och flygbilder från Esri World Imagery har använts som visuell referens. Inga fotografier ingår. Turkosa linjer visar kartlagda cykelstråk, inklusive gemensamma gång- och cykelbanor. Träd, fasader, brodetaljer och ICA-parkeringen är illustrativa.</p>WASD eller piltangenter för att köra. Håll mellanslag i kurvan, släpp och motstyr. C byter kamera. R tar dig till vägen. M öppnar kartan och Esc pausar.<small>Trädens placering är genererad. Skogsytor kompletterade och bearbetade från © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>.<br>Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small></div></div></section>
+<script type="module" src="game.js"></script></html>
