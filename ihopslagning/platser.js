@@ -14,7 +14,7 @@ const pt=(x,z,a,f,r)=>[x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r]
 function pip(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 
 // Det som ritas: lådor, klot, cylindrar, glas, skyltar, mark, träd och lampor.
-const BOX=[],BALL=[],CYL=[],GLASS=[],SIGNS=[],GROUND=[],TREES=[],LIGHTS=[]
+const BOX=[],BALL=[],CYL=[],CONE=[],SPOTS={},GLASS=[],SIGNS=[],GROUND=[],TREES=[],LIGHTS=[]
 // Golv som man kan gå på (hus, altaner, bryggor) och dörrar.
 const pads=[],cells=new Map(),doors=[],inside=[],labels=[]
 
@@ -510,26 +510,41 @@ function ksk(D){
 }
 
 // ---------------------------------------------------------------- Stora Kullen och Tegelviken
-const KULLE=[930,348]
-function kullen(D){
- // höj marken till en låg kulle (rutnätet har 20 m rutor)
- const G=D.grid
- for(let j=0;j<G.nz;j++){const z=G.z0+j*20;if(abs(z-KULLE[1])>60)continue
-  for(let i=0;i<G.nx;i++){const x=G.x0+i*20,d=hypot(x-KULLE[0],z-KULLE[1]);if(d<52)D.elev[j][i]+=Math.round(520*(1-(d/52)**2)**2)}}
+// Stora Kullen: en egen kulle, ungefär 9 m hög och 50 m bred, med en lång rutschkana nerför sydsidan.
+const KULLE=[930,348],KR=25,KH=9
+function hill(x,z){const d=hypot(x-KULLE[0],z-KULLE[1]);return d<KR?KH*(.5+.5*cos(PI*d/KR)):0}
+// Lövträd som står på kullen (världens vanliga träd följer bara marken under kullen).
+function leafTree(x,y,z,h){
+ BOX.push([x,y+h*.26,z,.045*h,h*.55,.045*h,0x735139,0,0,0])
+ for(let i=0;i<4;i++)BALL.push([x+cos(i*2.15)*h*.136,y+h*(.6+.079*i),z+sin(i*2.15)*h*.13,h*.47,h*.51,h*.47,[0x54803b,0x689535,0x789840,0x436d3b][(i+1)%4],0])
 }
-function kullenBuild(D){
- // rutschkanan rakt nerför slänten, med plattform och stege uppe på toppen, och fyra träd runt den
- const [cx,cz]=KULLE,a=2.6,top=[cx+cos(a)*3,cz+sin(a)*3],end=[cx+cos(a)*19,cz+sin(a)*19]
- const y0=heightAt(D,...top),y1=heightAt(D,...end),l=hypot(end[0]-top[0],end[1]-top[1]),drop=y0-y1
- const S=site(top[0],top[1],a,y0,D),{b}=S
- const pitch=atan2(drop,l)
- b(l/2,0,-drop/2+.55,hypot(l,drop),.06,.62,0xc8ccd0,0,-pitch)
- for(const k of [-1,1])b(l/2,k*.33,-drop/2+.72,hypot(l,drop),.3,.05,0xb8bcc0,0,-pitch)
- for(let t=1.5;t<l;t+=3){const g=S.ground(t,0),top=-drop*t/l+.5;b(t,0,(g+top)/2,.1,max(.1,top-g),.1,0x8a9095)}
- b(-.6,0,.9,1.4,.08,1.4,0x8a6b4c);for(const [f,r] of [[-1.25,-.65],[-1.25,.65],[.05,-.65],[.05,.65]])b(f,r,.6,.1,1.6,.1,0x5b6066)
- for(const k of [-1,1])b(-.6,k*.7,1.4,1.4,.06,.05,0xd9472b)
- for(const t of [5,11])for(const k of [-1,1]){const [x,z]=pt(top[0],top[1],a,t,k*3.2);TREES.push([x,z,9+t*.2,1])}
+function kullen(D){
+ const [cx,cz]=KULLE,Y=(x,z)=>heightAt(D,x,z)+hill(x,z)
+ // rutschkanan: börjar uppe på toppen och går rakt söderut ner till foten av kullen
+ const z0=cz+1.5,z1=cz+KR-1.5,n=Math.ceil((z1-z0)/.8),a=PI/2
+ for(let i=0;i<n;i++){
+  const za=z0+(z1-z0)*i/n,zb=z0+(z1-z0)*(i+1)/n,ya=Y(cx,za)+.3,yb=Y(cx,zb)+.3,l=hypot(zb-za,yb-ya),tilt=atan2(yb-ya,zb-za)
+  const m=(za+zb)/2,y=(ya+yb)/2
+  BOX.push([cx,y,m,l+.03,.06,.9,0xd5d9dc,-a,0,tilt])
+  for(const k of [-1,1])BOX.push([cx+k*.47,y+.17,m,l+.03,.36,.06,0x2f7fc1,-a,0,tilt])
+  if(i%3===1)for(const k of [-1,1])BOX.push([cx+k*.47,y-.12,m,.08,.36,.08,0x6b7075,-a,0,0])
+ }
+ // utloppet längst ner med sand att landa i
+ const yb=Y(cx,z1)
+ BOX.push([cx,yb+.25,z1+1,2,.06,.9,0xd5d9dc,-a,0,0])
+ area(rectP(cx,z1+3,0,4,4.2),.03,0xe2cf9a)
+ // startplattform på toppen med räcke och ett tak
+ const yt=Y(cx,cz)
+ BOX.push([cx,yt+.35,cz,2.6,.12,2.6,0x9c7a55,0,0,0])
+ for(const [u,v] of [[-1.2,-1.2],[1.2,-1.2],[-1.2,1.2],[1.2,1.2]])BOX.push([cx+u,yt+1.3,cz+v,.12,2.2,.12,0x2f7fc1,0,0,0])
+ for(const [u,v,w,d] of [[0,-1.2,2.5,.06],[-1.2,0,.06,2.5],[1.2,0,.06,2.5]])BOX.push([cx+u,yt+1.3,cz+v,w,.07,d,0x2f7fc1,0,0,0])
+ BOX.push([cx,yt+2.45,cz,2.9,.1,2.9,0xd9472b,0,0,0])
+ addPad(cx,cz,0,2.6,2.6,yt+.41,yt+.41)
+ // fyra lövträd runt rutschkanan
+ for(const [u,v,h] of [[-5,6,9.5],[5.5,7,8.5],[-6,16,10],[5,17,9]]){const x=cx+u,z=cz+v;leafTree(x,Y(x,z),z,h)}
  labels.push(['Stora Kullen',cx,cz])
+}
+function tegelviken(D){
  // grusplanen (den stora grå kvadraten) söder om gympasalen, med små mål
  {
   const x=896.6,z=303.8,a=.788
@@ -559,6 +574,110 @@ function kullenBuild(D){
  }
 }
 
+// ---------------------------------------------------------------- Watts gård
+// Efter flygbilden: lång lösdriftsladugård med solceller, maskinhall, hall med solceller, silor, gödselbrunn,
+// sandhög och rundbalar. Traktorn står på gårdsplanen.
+function farm(D){
+ const gone=[[1475.59,1604.84],[1527.49,1664.88],[1536.38,1685.5]]
+ for(const h of D.houses)if(gone.some(([x,z])=>abs(h[0]-x)<.2&&abs(h[1]-z)<.2))h.gone=true
+ // grus runt ladugården och på gårdsplanen
+ area(rectP(1475.59,1604.84,-1.7577,166,52),.03,0xa89a82)
+ area([[1452,1676],[1500,1676],[1532,1688],[1562,1688],[1562,1745],[1468,1748],[1445,1728]],.03,0xa89a82)
+ // gable(): sadeltak med jämna gavlar
+ const shed=(S,L,W,eave,pitch,wall,roof,trim=0xffffff)=>{
+  const {b}=S,rise=W/2*Math.tan(pitch),len=hypot(W/2,rise)
+  b(0,0,eave/2,L,eave,W,wall)
+  for(const k of [-1,1]){b(0,k*W/4,eave+rise/2,L+.8,.25,len+.7,roof,k*pitch);b(0,k*(W/2+.3),eave-.1,L+.8,.18,.12,trim)}
+  for(let j=0;j<10;j++)b(0,0,eave+rise*(j+.5)/10,L,rise/10+.02,W*(1-(j+.85)/10),wall)
+  return rise
+ }
+ const place=(x,z,a,L,W)=>{const [lo,hi]=span(D,x,z,a,L,W),S=site(x,z,a,hi+.05,D);S.b(0,0,-.05-(hi-lo+.3)/2,L+.2,hi-lo+.3,W+.2,0xb9b5ad);D.fixtures.push([x,z,L,W,a]);return S}
+ // ladugården: betongsockel, ljusa vindnät på långsidorna, röda gavlar, rödbrunt tak med ljusinsläpp i nocken
+ {
+  const L=157.8,W=37.9,S=place(1475.59,1604.84,-1.7577,L,W),{b}=S
+  const rise=shed(S,L,W,4.3,15*PI/180,0xd8dad6,0x9e5440)
+  for(const k of [-1,1]){
+   b(0,k*(W/2+.02),.6,L,1.2,.06,0xb9b5ad)
+   for(let f=-L/2+3;f<L/2;f+=6)b(f,k*(W/2+.05),2.7,.25,3.2,.08,0x8d9093)
+   b(0,k*(W/2+.04),3.95,L,.3,.06,0x9b2e25)
+  }
+  for(const k of [-1,1]){
+   b(k*(L/2+.03),0,2.15,.06,4.3,W,0x9b2e25)
+   for(let r=-W/2+1;r<W/2;r+=.9)b(k*(L/2+.07),r,2.15,.04,4.3,.08,0x86271f)
+   for(let j=0;j<9;j++)b(k*(L/2+.03),0,4.3+rise*(j+.5)/9,.06,rise/9+.02,W*(1-(j+.85)/9),0x9b2e25)
+   for(const r of [-8,8]){b(k*(L/2+.1),r,2.1,.08,4.2,5,0xf2f0ea);b(k*(L/2+.13),r,2.1,.04,.15,5.2,0x9b2e25);b(k*(L/2+.13),r,2.1,.04,4.2,.15,0x9b2e25)}
+  }
+  b(0,0,4.3+rise+.08,L+.8,.12,1.6,0xe6e6df)
+  // solceller på östra takhalvan
+  const pitch=15*PI/180
+  for(let f=-72;f<62;f+=5.2)for(const r of [4.5,10.2]){
+   const h=4.3+rise*(1-r/(W/2))+.22
+   b(f,r,h,5,.08,5.4,0x1f2d4a,pitch);b(f,r,h+.05,.05,.02,5.4,0x6d7f99,pitch)
+  }
+  // annexet i norra änden med mörkt tak
+  const N=site(...pt(1475.59,1604.84,-1.7577,L/2+11.6,0),-1.7577,S.y0,D)
+  shed(N,23,38,5,12*PI/180,0xc9ccc8,0x3a3f45);D.fixtures.push([...pt(1475.59,1604.84,-1.7577,L/2+11.6,0),23,38,-1.7577])
+ }
+ // maskinhallen söder om gårdsplanen
+ {
+  const S=place(1495,1725,-.08,44,24),{b}=S
+  shed(S,44,24,6,14*PI/180,0xdedfda,0x3d4650)
+  for(const f of [-14,0,14])b(f,-12.05,2.6,8,5.2,.08,0x50565c)
+  for(const f of [-14,0,14])for(let h=.4;h<5.2;h+=.5)b(f,-12.1,h,8,.04,.04,0x60676e)
+ }
+ // hallen med solceller öster om ladugården
+ {
+  const S=place(1549.5,1630.4,1.48,39,21),{b}=S,rise=shed(S,39,21,5,14*PI/180,0x9b2e25,0x34383d)
+  for(let f=-17;f<17;f+=4.4)b(f,5.2,5+rise*.5+.22,4.2,.08,9,0x1f2d4a,14*PI/180)
+  b(0,-10.55,2.4,10,4.8,.08,0xf2f0ea)
+ }
+ // röd tillbyggnad och foderlada vid silorna
+ {const S=place(1538.6,1669.3,0,21,12);shed(S,21,12,4.2,22*PI/180,0x9b2e25,0xc0573b)}
+ {const S=place(1524,1655,-.17,18,14);shed(S,18,14,5,16*PI/180,0x8f9396,0x3a3f45)}
+ // tornsilo och en låg tank med kontak
+ {
+  const x=1522.8,z=1675,y=heightAt(D,x,z)
+  CYL.push([x,y+8,z,7,16,7,0xdcdedd,0,0,0]);BALL.push([x,y+16,z,7,3,7,0xc9cccb,0])
+  for(let h=1;h<16;h+=1.6)CYL.push([x,y+h,z,7.12,.12,7.12,0xb9bcbb,0,0,0])
+  BOX.push([x+3.6,y+8,z,.1,16,.4,0x8a8f93,0,0,0]);D.fixtures.push([x,z,6.6,6.6,0])
+ }
+ {
+  const x=1541,z=1684,y=heightAt(D,x,z)
+  CYL.push([x,y+2.5,z,12,5,12,0xcfd2d0,0,0,0]);CONE.push([x,y+6.2,z,12.6,2.4,12.6,0xe3e5e3,0,0,0])
+  D.fixtures.push([x,z,11,11,0])
+ }
+ // gödselbrunnen vid vägen
+ {
+  const x=1411.4,z=1731,y=heightAt(D,x,z)
+  CYL.push([x,y+1.5,z,13,3,13,0xa9a59d,0,0,0]);CYL.push([x,y+2.8,z,12.4,.1,12.4,0x5b4a33,0,0,0])
+  D.fixtures.push([x,z,12,12,0])
+ }
+ // sandhögen och rundbalar i vitt plast längs ladugårdens östsida
+ {const x=1520.4,z=1621.4,y=heightAt(D,x,z);BALL.push([x,y+1.2,z,14,5.5,11,0xd2b07a,.4])}
+ for(let i=0;i<10;i++){
+  const t=i/9,x=1498.5+6.1*t,z=1586+35*t,y=heightAt(D,x,z),a=atan2(35,6.1)
+  for(const k of [0,1])CYL.push([x+cos(a+PI/2)*k*1.3,y+.65,z+sin(a+PI/2)*k*1.3,1.3,1.2,1.3,0xf1f2ee,-a,0,PI/2])
+ }
+ labels.push(['Watts gård',1490,1650])
+}
+
+// ---------------------------------------------------------------- OL:s hus
+// Oskars hus finns redan på Kevins karta. Här får det en brevlåda med OL på och en plats på kartan,
+// så att uppdrag (till exempel "Kör OL till KSK") kan starta här senare.
+function olsHus(D){
+ const [x,z]=[1122.99,2891.97]
+ let best=null,dist=70
+ for(const r of D.roads){const p=r[0];for(let i=1;i<p.length;i++){
+  const [u,v]=p[i-1],du=p[i][0]-u,dv=p[i][1]-v,L=du*du+dv*dv||1,t=max(0,min(1,((x-u)*du+(z-v)*dv)/L)),X=u+du*t,Z=v+dv*t,d=hypot(X-x,Z-z)-r[1]/2
+  if(d<dist){dist=d;best=[X+(x-X)/hypot(x-X,z-Z)*r[1]/2,Z+(z-Z)/hypot(x-X,z-Z)*r[1]/2]}}}
+ const a=best?atan2(z-best[1],x-best[0]):0,[mx,mz]=best?[best[0]+cos(a)*1.5,best[1]+sin(a)*1.5]:[x+9,z]
+ const y=heightAt(D,mx,mz)
+ BOX.push([mx,y+.6,mz,.1,1.2,.1,0x3a3c3f,0,0,0]);BOX.push([mx,y+1.3,mz,.5,.35,.3,0x2f5ea8,-a,0,0])
+ for(const k of [-1,1])SIGNS.push(['OL',mx+k*cos(a)*.16,y+1.3,mz+k*sin(a)*.16,k*PI/2-a,.42,.22,'#2f5ea8','#ffffff'])
+ labels.push(['OL:s hus',x,z])
+ SPOTS.ol=[mx,mz]
+}
+
 // ---------------------------------------------------------------- Tumbo vägskäl
 function busStops(D){
  for(const [x,z,a,shelter] of [[1170,2956,1.62,true],[1158,3004,1.62+PI,false]]){
@@ -580,7 +699,7 @@ function busStops(D){
 const RIDES=[
  {kind:1,name:'golfbilen',x:1601,z:638,a:1.27},
  {kind:2,name:'mopeden',x:54,z:-158,a:-.37},
- {kind:3,name:'traktorn',x:1086,z:2668,a:.04}
+ {kind:3,name:'traktorn',x:1486,z:1693,a:PI}
 ]
 
 // ---------------------------------------------------------------- körs från game.js
@@ -592,19 +711,19 @@ export function prepare(D,{wet}){
  G.cottages.forEach((c,i)=>cottage(c,i,D))
  labels.push(['Gåsholmen',-1010,-640])
  piers(D,wet)
- ksk(D);kullen(D);kullenBuild(D);busStops(D)
+ ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
   [-1167.5,-1359.84,2.353,24,18],[-1152.63,-1353.55,3.956,13,15],[-1181.63,-1370.39,.343,8,10],[-1140.5,-1323.5,.814,16,9],
   [1018,265,.15,24,18],[1456,509,-.35,28,16]
  ]
- const sl=[KULLE[0]+cos(2.6)*11,KULLE[1]+sin(2.6)*11]
- D.noTree=(x,z)=>hypot(x-sl[0],z-sl[1])<20||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
+ D.noTree=(x,z)=>hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
  D.trees=D.trees.filter(([x,z])=>!D.noTree(x,z))
- D.pads=(x,z,ground)=>{const h=padHit(x,z);if(!h)return null;return h.o.lift?max(h.y,ground):h.y}
+ // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
+ D.pads=(x,z,ground)=>{const k=hill(x,z),h=padHit(x,z);if(!h)return k?ground+k:null;return h.o.lift?max(h.y,ground+k):h.y}
  const PL=globalThis.PL={
-  rides:RIDES,labels,doors,G,
+  rides:RIDES,labels,doors,G,spots:SPOTS,
   railed:id=>id===G.walk||id===G.bridge,
   walk:(x,z)=>{const h=padHit(x,z);return !!h&&h.o.walk},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
@@ -661,6 +780,24 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  for(const b of BALL)obj(ball,...b)
  const cyl=new T.CylinderGeometry(.5,.5,1,14)
  for(const c of CYL)obj(cyl,...c)
+ const cone=new T.ConeGeometry(.5,1,16)
+ for(const c of CONE)obj(cone,...c)
+ // Stora Kullen: ett eget gräsnät som ligger ovanpå marken
+ {
+  const [cx,cz]=KULLE,N=16,M=48,pos=[],col=[],c=new T.Color()
+  const v=(k,s)=>{const r=KR*k/N,t=s/M*2*PI+(k%2)*PI/M,x=cx+cos(t)*r,z=cz+sin(t)*r,h=hill(x,z);return [x,heightAt(D,x,z)+h+.05,z,h]}
+  const tri=(p,q,r)=>{
+   pos.push(...p.slice(0,3),...q.slice(0,3),...r.slice(0,3))
+   const t=(p[3]+q[3]+r[3])/3/KH,w=(pos.length/9%3)*.012
+   c.setRGB(.533-t*.03+w,.667+t*.03+w,.325-t*.02,T.SRGBColorSpace);for(let m=0;m<3;m++)col.push(c.r,c.g,c.b)
+  }
+  for(let k=0;k<N;k++)for(let s=0;s<M;s++){
+   const A=v(k,s),B=v(k,s+1),C=v(k+1,s),E=v(k+1,s+1)
+   if(k===0)tri(A,E,C);else{tri(A,E,C);tri(A,B,E)}
+  }
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals()
+  const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.receiveShadow=true;scene.add(m)
+ }
  for(const [x,z,h,k] of TREES)tree(x,z,h,k)
  for(const s of SIGNS)label(...s)
  flush()
