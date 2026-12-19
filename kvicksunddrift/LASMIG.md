@@ -33,3 +33,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `life.js` – folk, trafik och fordonen man åker
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
+
+## Patch notes
+Vid varje ny version: skriv det nya i rutan Patch notes i index.html (`<aside id="patch">`) och byt versionen i `<span id="patchV">`.
+Då ser alla det nya när de startar spelet. Önskelistan och ordningen finns i PLAN.md.

@@ -1,5 +1,5 @@
 // Platser: detaljerade ställen på kartan.
-// Isaks hus på Blåsenbergsvägen 19 (går att gå in i), Gåsholmen med träbron, riktiga bryggor runt sjön,
+// Isaks hus på Blåsenbergsvägen 19 (går att gå in i), Gösholmen med träbron, riktiga bryggor runt sjön,
 // KSK:s fotbollsplaner, Stora Kullen med rutschkanan, Tegelvikens lekplats, busshållplatsen Tumbo vägskäl
 // och fordonen som står ute på kartan (golfbilen, mopeden, traktorn).
 //
@@ -389,9 +389,9 @@ function lot(D){
 function gasholmen(D){
  const roads=[]
  const road=(p,w,name,dirt,hide)=>{const r=[p,w,name,0,dirt,0,p.slice(1).map(()=>30)];r.hide=hide;D.roads.push(r);roads.push(D.roads.length-1);return D.roads.length-1}
- const walk=road(GAS_WALK,3.2,'Spången till Gåsholmen',1,true)
- const bridge=road(GAS_BRIDGE,3.0,'Gåsholmsbron',1,true)
- for(const p of GAS_PATHS)road(p,3.0,'Gåsholmen',1,false)
+ const walk=road(GAS_WALK,3.2,'Spången till Gösholmen',1,true)
+ const bridge=road(GAS_BRIDGE,3.0,'Gösholmsbron',1,true)
+ for(const p of GAS_PATHS)road(p,3.0,'Gösholmen',1,false)
  const deckY=.78,lifted=new Set([walk,bridge]),old=D.tun
  D.tun=(id,x,z)=>lifted.has(id)?max(0,deckY-heightAt(D,x,z)):old?old(id,x,z):0
  // träbron och spången: plankor tvärs över, räcken på båda sidor och pålar ner i vattnet
@@ -671,6 +671,41 @@ function farm(D){
  labels.push(['Watts gård',1490,1650])
 }
 
+// ---------------------------------------------------------------- grabbarnas hus
+// Läge från OpenStreetMap (gatan) eller exakt koordinat från Google Maps. Huset närmast punkten får skylt och brevlåda.
+// Har vi en exakt koordinat (lat, lon) från Google Maps: byt den här så hamnar skylten på rätt hus.
+// Omräkning: x = (lon − 16.319913) · 56620, z = −(lat − 59.450002) · 111320 (samma som OL:s hus och Watts gård).
+const FRIENDS=[
+ ['Tims hus','Rasholmsvägen 28','TIM',59.4612512,16.3238665],
+ ['Williams hus','Backastigen 4','WILLIAM',null,null,-474,-1400],
+ ['Willes hus','Sandbadsstigen 8','WILLE',59.4690600,16.2936200],
+ ['Olles lägenhet','Kvicksundsstigen 6','OLLE',59.4538706,16.3200682],
+ ['Anderssons hus','Sundbyviksvägen 19','ANDERSSON',59.4474800,16.3328300],
+ ['Kevins hus','Laxvägen 7','KEVIN',59.4446500,16.3178600],
+ ['Markus hus','Paradisvägen 18','MARKUS',59.4646945,16.3017866]]
+const FRIEND_STARTS=[]
+function friends(D){
+ for(const [name,addr,tag,lat,lon,gx,gz] of FRIENDS){
+  let x=gx??(lon-16.319913)*56620,z=gz??-(lat-59.450002)*111320
+  // närmaste bostadshus inom 70 m
+  let h=null,hd=70
+  for(const o of D.houses){if(o.gone||o[2]*o[3]>600)continue;const d=hypot(o[0]-x,o[1]-z);if(d<hd){hd=d;h=o}}
+  if(h){x=h[0];z=h[1]}
+  // brevlåda vid närmaste väg, med namnet på
+  let best=null,dist=60
+  for(const r of D.roads){const p=r[0];for(let i=1;i<p.length;i++){
+   const [u,v]=p[i-1],du=p[i][0]-u,dv=p[i][1]-v,L=du*du+dv*dv||1,t=max(0,min(1,((x-u)*du+(z-v)*dv)/L)),X=u+du*t,Z=v+dv*t,d=hypot(X-x,Z-z)-r[1]/2
+   if(d<dist){dist=d;best=[X+(x-X)/(hypot(x-X,z-Z)||1)*r[1]/2,Z+(z-Z)/(hypot(x-X,z-Z)||1)*r[1]/2]}}}
+  if(best){
+   const a=atan2(z-best[1],x-best[0]),mx=best[0]+cos(a)*1.5,mz=best[1]+sin(a)*1.5,y=heightAt(D,mx,mz),w=.22+tag.length*.09
+   BOX.push([mx,y+.6,mz,.1,1.2,.1,0x3a3c3f,0,0,0]);BOX.push([mx,y+1.3,mz,.5,.35,.3,0xc23b22,-a,0,0])
+   for(const k of [-1,1])SIGNS.push([tag,mx+k*cos(a)*.16,y+1.3,mz+k*sin(a)*.16,k*PI/2-a,w,.2,'#c23b22','#ffffff'])
+   FRIEND_STARTS.push([name,mx-cos(a)*4,mz-sin(a)*4,a+PI/2])   // bilen på vägen utanför, längs vägen
+  }else FRIEND_STARTS.push([name,x,z,0])
+  labels.push([name,x,z])
+ }
+}
+
 // ---------------------------------------------------------------- OL:s hus
 // Oskars hus finns redan på Kevins karta. Här får det en brevlåda med OL på och en plats på kartan,
 // så att uppdrag (till exempel "Kör OL till KSK") kan starta här senare.
@@ -719,9 +754,9 @@ export function prepare(D,{wet}){
  for(const h of D.houses)for(const [x,z] of [[-1167.5,-1359.84],[-1152.63,-1353.55],[-1181.63,-1370.39]])if(abs(h[0]-x)<.2&&abs(h[1]-z)<.2)h.gone=true
  const G=gasholmen(D)
  G.cottages.forEach((c,i)=>cottage(c,i,D))
- labels.push(['Gåsholmen',-1010,-640])
+ labels.push(['Gösholmen',-1010,-640])
  piers(D,wet)
- ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D)
+ ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
@@ -735,7 +770,7 @@ export function prepare(D,{wet}){
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
  D.pads=(x,z,ground)=>{const k=hill(x,z),h=padHit(x,z);if(!h)return k?ground+k:null;return h.o.lift?max(h.y,ground+k):h.y}
  const PL=globalThis.PL={
-  rides:RIDES,labels,doors,G,spots:SPOTS,
+  rides:RIDES,labels,doors,G,spots:SPOTS,friendStarts:FRIEND_STARTS,
   railed:id=>id===G.walk||id===G.bridge,
   walk:(x,z)=>{const h=padHit(x,z);return !!h&&h.o.walk},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},

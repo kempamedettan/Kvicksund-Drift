@@ -590,9 +590,10 @@ P.cars=cars;P.traffic=traffic;P.humps=humps;P.day=0;P.nextBird=38
 const grid=new Map()
 function cell(x,z){return Math.floor(x/64)*1000+Math.floor(z/64)}
 function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64);i++)for(let j=Math.floor((z-8)/64);j<=Math.floor((Z+8)/64);j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,{r:[],b:[],rail:[]});grid.get(k)[item.kind].push(item)}}
-// Platser: Isaks hus, Gåsholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
+// Platser: Isaks hus, Gösholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
 const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
 KM.labels=[...KM.labels,...PL.labels]
+
 let segments=[]
 for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries())for(let i=1;i<p.length;i++){
  let [x,z]=p[i-1],[X,Z]=p[i],u=X-x,v=Z-z,l=u*u+v*v
@@ -628,10 +629,11 @@ let starts=[['Kvicksundsbron',.05,-220,-1.928],['ICA Nära',54,-158,1.145],['Nyc
 starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-215,-1378,-1.89],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',145,-200.6,.155],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
 const ridge=starts.length
 starts.push(['Krönet på Nyckelövägen',-908.1,-1643.24,.645])
+starts.push(...PL.friendStarts)   // grabbarnas hus (platser.js)
 const trapStart=starts.length
 starts.push(['Fartkamera 56',-175.91,-715.11,-1.7695])
 const places=starts.length
-starts.push(['Pottskärs badplats',-567,-170.53,-3.11],['Sanda badplats',-1532,-2159,2.117],['Tegelviken',929,193,1.10],['Backastigen 4',-474,-1400,1.22],['Båt-Sam båtgård',-219,-1274,-.052])
+starts.push(['Pottskärs badplats',-567,-170.53,-3.11],['Sanda badplats',-1532,-2159,2.117],['Tegelviken',929,193,1.10],['Båt-Sam båtgård',-219,-1274,-.052])
 const newPlaces=starts.length
 starts.push(['Kvicksund station',15,-74,.59],['Tunneln under bron',46,-204,2.818],['Stensjöpärlan',-14.12,-455.38,.71],['Piren',65.6,-210,-2.137],['Heidelberg Materials',479,208,.51],['Sedenborgs',-791,-1564,-1.75],['Azitas salong',108,-54,-2.08])
 const extras=starts.length
@@ -1683,7 +1685,7 @@ function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('b
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 $('reset').onclick=reset
-function bridgeToggle(){let open=globalThis.KB?.toggle();if(open==='ship'){notify('Bron kan inte stängas – ett fartyg åker igenom');return}notify(open?'Kvicksundsbron öppnas – bommarna fälls':'Kvicksundsbron stängs')}
+function bridgeToggle(){let open=globalThis.KB?.toggle();if(globalThis.KB)KB.mineAt=performance.now();if(open==='ship'){notify('Bron kan inte stängas – ett fartyg åker igenom');return}notify(open?'Kvicksundsbron öppnas – bommarna fälls':'Kvicksundsbron stängs')}
 $('bro').onclick=bridgeToggle
 function menu(on){
  if(P.garage)$('done').click();home=on;keys={};$('home').hidden=!on;for(let n of ['hud','mapbtn','camera','reset','pause','bro'])$(n).hidden=on

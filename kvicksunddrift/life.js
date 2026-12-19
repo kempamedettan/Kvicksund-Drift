@@ -261,6 +261,28 @@ export function life(T,scene,D,cube,ball,heightAt){
    v.scale.set(.29+f*.42,.071+f*.17,(.77+sp*.076)*(1-.5*a))
   })
  }
+ // Andra spelares båt, vattenskoter och båttrailer i Spela tillsammans (world.js anropar set varje bildruta).
+ // s.rg = trailerns läge [x,z,a,höjd], s.cr = 1 motorbåt / 2 vattenskoter, båten ligger då vid s.px, s.pz.
+ globalThis.KVboat=()=>{
+  const R=rack.clone(true),B=hull.clone(true),J=ski.clone(true),sea=globalThis.KVrider?.()
+  for(const m of [R,B,J]){scene.add(m);m.visible=false}
+  return {set(s,t){
+    R.visible=B.visible=J.visible=false;if(sea)sea.g.visible=false
+    if(s.rg){const [x,z,a,lv]=s.rg,Y=heightAt(D,x,z)+lv
+     const pitch=-Math.atan2(heightAt(D,x+Math.cos(a),z+Math.sin(a))-heightAt(D,x-Math.cos(a),z-Math.sin(a)),2)
+     R.position.set(x,Y+.04,z);R.rotation.set(pitch,Math.PI/2-a,0,'YXZ');R.visible=true
+     if(s.cr!==1){B.position.copy(R.position);B.position.y+=.68;B.rotation.copy(R.rotation);B.visible=true}}
+    if(!s.cr)return null
+    const m=s.cr===2?J:B,sp=Math.hypot(s.vx,s.vz),jet=s.cr===2
+    m.visible=true;m.position.set(s.px,.07*Math.sin(t*(3+sp*.37))+.005*sp,s.pz)
+    m.rotation.set(-.013*Math.min(9,sp)+.022*Math.sin(t*4.5),Math.PI/2-s.a,0,'YXZ')
+    if(sea){const g=sea.g;sea.dress(s.ou);g.visible=true;g.position.copy(m.position);g.rotation.copy(m.rotation)
+     g.translateX(jet?0:.46);g.translateY(jet?-.13:.154);g.translateZ(jet?-.23:-.16);g.rotateX(jet?.22:.06)
+     for(let [hip,knee,k]of sea.legs){hip.rotation.x=-1.24;hip.rotation.z=k*.34;knee.rotation.x=1.42}
+     for(let [arm,k,e]of sea.arms){arm.rotation.x=-1.06;arm.rotation.z=.16*k;e.rotation.x=-.42}}
+    return m.position},
+   remove(){for(const m of [R,B,J])m.removeFromParent();sea?.g.removeFromParent()}}
+ }
  // Footpaths by the station, waterfront, shops and Stensjöpärlan.
  const paths=D.walks.concat([
   [[19.2,-103],[23,-92],[28,-79],[32,-68]],
@@ -357,14 +379,28 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(let f of front)f.rotation.y=-P.wheel
   for(let m of paints)m.material.color.set(P.tint)
   if(P.park||P.loan&&!ridden)return
-  const g=rider.g
+  seat(rider,body,P.small)
+ }
+ // Föraren på golfbil, moppe eller traktor: samma ställning för dig själv och för andra i Spela tillsammans
+ function seat(r,body,kind){
+  const g=r.g,bike=kind===2,trac=kind===3
   g.visible=true;g.rotation.copy(body.rotation);g.position.copy(body.position)
-  const trac=P.small===3
   g.translateX(bike||trac?0:-.24);g.translateY(bike?-.014:trac?.33:-.082);g.translateZ(bike?-.15:trac?-.5:-.16)
   if(bike)g.rotateX(.092)
-  for(let [hip,knee,k]of rider.legs){hip.rotation.x=-1.38;hip.rotation.z=k*(bike?.294:.12);knee.rotation.x=1.36}
-  for(let [arm,k,e]of rider.arms){arm.rotation.x=bike?-1.039:-.711;arm.rotation.z=-k*.13;e.rotation.x=-.58}
+  for(let [hip,knee,k]of r.legs){hip.rotation.x=-1.38;hip.rotation.z=k*(bike?.294:.12);knee.rotation.x=1.36}
+  for(let [arm,k,e]of r.arms){arm.rotation.x=bike?-1.039:-.711;arm.rotation.z=-k*.13;e.rotation.x=-.58}
  }
+ // en förare till en annan spelare (world.js): egna kläder, sätts på fordonet med seat
+ globalThis.KVrider=()=>{
+  const r=person(1,true),mats=[]
+  r.g.traverse(m=>{if(!m.isMesh)return
+   let i=[0x183757,0x222837,0xe8edeb,0xcff73b].indexOf(m.material.color.getHex());if(i<0)return
+   if(m.parent===r.head)i=3;else if(i===3)i=m.position.y<0&&m.scale.z>.2?2:0
+   m.material=m.material.clone();mats.push([m,i])})
+  r.g.visible=false
+  r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}}
+  r.seat=(body,kind)=>seat(r,body,kind)
+  return r}
  colorsFor(rider)
  globalThis.KVRIDEMODELS={cart,moped}
  const driver=person(4)

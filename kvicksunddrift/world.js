@@ -623,7 +623,19 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},T0=62   // hela öppningen tar ungefär en minut
  let time=0
  const local=(x,z)=>{let px=x-S[0],pz=z-S[1];return [px*ca+pz*sa,-px*sa+pz*ca]}
- const LEAFMAX=.45   // brantare än ca 26 grader: klaffen är en vägg, flackare: en ramp man kan köra upp på och hoppa från
+ const LEAFMAX=.45
+ // Tim (brovakten) skickar SMS till alla i rummet: varje spelare ser själv när bron eller fartyget ändras.
+ // Den som själv bad om det (B eller Tim-appen, KB.mineAt) får inget extra SMS.
+ function timSms(){
+  const sh=globalThis.KVS,act=!!sh?.active,ph=sh?.phase,say=t=>globalThis.KVP?.broSay?.(t)
+  if(KB._tg!==undefined){
+   if(act&&!KB._act)say('Ett stort fartyg är på väg mot bron, så jag öppnar den nu. Den förblir öppen tills fartyget har passerat.')
+   else if(KB._ph==='in'&&ph==='ut')say('Nu har fartyget passerat. Jag stänger bron igen.')
+   else if(KB.target!==KB._tg&&!act&&!KB._act&&performance.now()-(KB.mineAt||0)>4000)
+    say(KB.target?'Någon bad mig öppna bron. Bommarna fälls ner och bron går upp om en stund.':'Nu stänger jag bron igen. Bommarna går upp när den ligger ner.')
+  }
+  KB._act=act;KB._ph=ph;KB._tg=KB.target
+ }   // brantare än ca 26 grader: klaffen är en vägg, flackare: en ramp man kan köra upp på och hoppa från
  // Bommarna går att köra sönder: de lossnar och flyger iväg i bilens riktning, och sätts tillbaka när bron har stängts
  function breakBars(dt){
   const P=globalThis.KVPLAYER,sp=P?Math.hypot(P.vx||0,P.vz||0):0
@@ -658,6 +670,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    trussLeaf.rotation.z=KB.leaf*1.02
    for(let [h,sgn] of bars)h.rotation.x=sgn*KB.boom*Math.PI/2
    breakBars(dt)
+   timSms()
    let blink=KB.p>0&&Math.sin(time*7)>0
    matA.color.setHex(KB.p>0&&blink?on:off);matB.color.setHex(KB.p>0&&!blink?on:off)
    globalThis.KVS?.tick(dt)
@@ -993,7 +1006,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   start(dir){if(S.active)return false
    S.dir=dir||(Math.random()<.5?1:-1);S.u=S.dir>0?GAP-420:GAP+420;S.v=6.5;S.active=true;S.phase='in';KB.ship=true;KB.target=1
    globalThis.KVnote?.('Ett stort fartyg närmar sig Kvicksundsbron – bron öppnas')
-   globalThis.KVP?.broSay?.('Ett stort fartyg är på väg mot bron, så jag öppnar den nu. Den förblir öppen tills fartyget har passerat.')
+
    return true},
   tick(dt){
    S.schedule?.(dt)
@@ -1007,7 +1020,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
     const stern=S.u-S.dir*SL/2
     if(S.phase==='in'&&(stern-GAP)*S.dir>34){S.phase='ut';KB.ship=false;KB.target=0
      globalThis.KVnote?.('Fartyget har passerat – Kvicksundsbron stängs')
-     globalThis.KVP?.broSay?.('Nu har fartyget passerat. Jag stänger bron igen.')}
+}
     if(S.dir>0?S.u>LEN+OUT:S.u< -OUT){S.active=false;S.phase='';KB.ship=false}
    }else{S.u+=S.dir*S.v*dt}
    if(KB.ship)KB.target=1
@@ -3418,7 +3431,10 @@ const KVM=(()=>{
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
    g:!P.foot&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot?1:0,tp:Math.round(P.spec?.[3]||175),
-   f:foot,ts:Math.round(clock())}
+   f:foot,wh:ride===2?r3(P.wheelie||0):0,
+   cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
+   rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
+   ts:Math.round(clock())}
  }
  // allt från andra spelare tvättas: bara siffror inom rimliga gränser, färg som #rrggbb, skylt med tillåtna tecken
  function clean(s){
@@ -3429,7 +3445,8 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
+   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),
+   rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
    rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
@@ -3500,6 +3517,8 @@ const KVM=(()=>{
   const o=others.get(id);if(!o)return
   for(const v of globalThis.PL?.rides||[])if(v.remote===id)v.remote=null
   if(o.ride)scene.remove(o.ride)
+  if(o.rider)o.rider.g.removeFromParent()
+  o.boat?.remove()
   if(o.trl)scene.remove(o.trl);if(o.r)scene.remove(o.r.g);if(o.w)scene.remove(o.w.g);if(o.tag)scene.remove(o.tag)
   dropEngine(o)
   others.delete(id);roster()
@@ -3580,7 +3599,11 @@ const KVM=(()=>{
      o.trl.position.set(hv.x,gy,hv.z);o.trl.rotation.set(Math.atan2(gy-ay,L),-b-Math.PI/2,0,'YXZ');o.trl.visible=true}
    }else if(o.trl){o.trl.visible=false;if(o.tw)o.tw.ok=false}
    if(o.ride){const x=s.px+s.vx*age,z=s.pz+s.vz*age
-    o.ride.position.set(x,roadHeight(D,-1,x,z)+.079,z);o.ride.rotation.set(0,Math.PI/2-s.a,0,'YXZ')}
+    const wh=s.v===2?(o.wh=(o.wh||0)+((s.wh||0)-(o.wh||0))*(1-Math.exp(-dt*10))):0   // stegring på moppen, vrids kring bakhjulet
+    o.ride.position.set(x-Math.cos(s.a)*.66*(1-Math.cos(wh)),roadHeight(D,-1,x,z)+.079+.66*Math.sin(wh),z-Math.sin(s.a)*.66*(1-Math.cos(wh)));o.ride.rotation.set(-wh,Math.PI/2-s.a,0,'YXZ')}
+   // båten, vattenskotern och båttrailern
+   let boatAt=null
+   if(s.cr||s.rg||o.boat){if(!o.boat&&globalThis.KVboat)o.boat=globalThis.KVboat();boatAt=o.boat?.set(s,now/1000)}
    if(!o.w.dress){globalThis.KVdressable(o.w)}
    o.w.dress(s.ou||globalThis.KVOUTFIT);o.r.dp?.dress(s.ou||globalThis.KVOUTFIT)
    const fwd=s.vx*Math.cos(s.a)+s.vz*Math.sin(s.a)
@@ -3590,6 +3613,7 @@ const KVM=(()=>{
    if(o.r.driver)o.r.driver.visible=!s.f
    // gubben
    const W=o.w.g
+   if(o.rider)o.rider.g.visible=false
    if(s.f){
     const [fx,fy,fz,fa]=s.f
     if(!W.visible||o.fresh){W.position.set(fx,fy,fz);W.rotation.y=fa;W.visible=true}
@@ -3604,13 +3628,14 @@ const KVM=(()=>{
     for(const [arm,fore,kk] of o.w.arms){arm.rotation.set(-kk*st*.55*Math.sin(ph),0,-kk*.05);fore.rotation.x=-.25-st*.5}
     o.tag.position.set(W.position.x,W.position.y+2.15,W.position.z)
    }else if(o.ride){
-    // sitter på fordonet
-    W.visible=true;W.position.copy(o.ride.position);W.rotation.y=Math.PI/2-s.a
-    const up=s.v===3?1.05:s.v===2?.55:.42,back=s.v===3?-.5:s.v===2?-.2:-.15
-    W.position.x+=Math.cos(s.a)*back;W.position.z+=Math.sin(s.a)*back;W.position.y+=up-.874*.9
-    for(const [hip,knee] of o.w.legs){hip.rotation.x=-1.4;knee.rotation.x=1.3}
-    for(const [arm,fore] of o.w.arms){arm.rotation.set(-1,0,0);fore.rotation.x=-.5}
-    o.tag.position.set(W.position.x,W.position.y+2.3,W.position.z)
+    // sitter på fordonet: samma förare och ställning som man ser på sig själv (life.js)
+    W.visible=false
+    if(!o.rider&&globalThis.KVrider)o.rider=globalThis.KVrider()
+    if(o.rider){o.rider.dress(s.ou);o.rider.seat(o.ride,s.v)}
+    o.tag.position.set(o.ride.position.x,o.ride.position.y+2.3,o.ride.position.z)
+   }else if(boatAt){
+    W.visible=false
+    o.tag.position.set(boatAt.x,boatAt.y+2.4,boatAt.z)
    }else{
     W.visible=false
     o.tag.position.set(g.position.x,g.position.y+2.35,g.position.z)
@@ -3872,7 +3897,8 @@ const KVM=(()=>{
   return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=PEER_URL;sc.crossOrigin='anonymous'
    sc.onload=()=>window.Peer?ok():no(new Error('peer'));sc.onerror=()=>no(new Error('peer'));document.head.appendChild(sc)})
  }
- const newCode=()=>Array.from({length:5},()=>ABC[rnd(ABC.length)]).join('')
+ const newCode=()=>Array.from({length:2},   // två tecken räcker: det är bara kompisarna som går med
+ ()=>ABC[rnd(ABC.length)]).join('')
  const pid=code=>'kvicksund-drift-'+code.toLowerCase()
  function makeHost(code,tries=0){
   const peer=new Peer(pid(code)),conns=new Map()
@@ -3972,7 +3998,7 @@ const KVM=(()=>{
  }
  async function join(code){
   code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5)
-  if(code.length!==5){status('Koden har fem tecken');return}
+  if(code.length<2){status('Koden har två tecken');return}
   if(busy||net)return;saveName();busy=true;status('Ansluter till '+code+' …');ui()
   if(LOCAL){makeLocal(code,false);return}
   try{await loadPeer()}catch(e){busy=false;status('Kunde inte ladda kopplingen (PeerJS). Kolla internet.');ui();return}
@@ -4414,7 +4440,7 @@ const KVP=(()=>{
    else if(KB.ship)reply='Bron är redan uppe för fartyget som kommer.'
    else if(open&&KB.target)reply='Den är redan på väg upp!'
    else if(!open&&!KB.target)reply='Den är redan stängd.'
-   else{KB.target=open?1:0;reply=open?'Absolut! Bommarna fälls ner och bron öppnas om en stund.':'Okej, jag stänger bron. Bommarna går upp när den ligger ner.'
+   else{KB.target=open?1:0;KB.mineAt=performance.now();reply=open?'Absolut! Bommarna fälls ner och bron öppnas om en stund.':'Okej, jag stänger bron. Bommarna går upp när den ligger ner.'
     notify(open?'Tim öppnar Kvicksundsbron':'Tim stänger Kvicksundsbron')}
    broLog.push({me:false,text:reply,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2)
    if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+reply,()=>go('bro'));ping('msg')}
