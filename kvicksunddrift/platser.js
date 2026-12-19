@@ -676,16 +676,27 @@ function farm(D){
 // Har vi en exakt koordinat (lat, lon) från Google Maps: byt den här så hamnar skylten på rätt hus.
 // Omräkning: x = (lon − 16.319913) · 56620, z = −(lat − 59.450002) · 111320 (samma som OL:s hus och Watts gård).
 const FRIENDS=[
- ['Tims hus','Rasholmsvägen 28','TIM',59.4612512,16.3238665],
+ ['Tims hus','Rasholmsvägen 28','TIM',59.4614026,16.3265789],
  ['Williams hus','Backastigen 4','WILLIAM',null,null,-474,-1400],
  ['Willes hus','Sandbadsstigen 8','WILLE',59.4666863,16.2947662],
- ['Olles lägenhet','Kvicksundsstigen 6','OLLE',59.4538706,16.3200682],
+ ['Olles lägenhet','Kvicksundsstigen 6','OLLE',null,null,0,0,[6.74,-448.97,.9919,14.75,-6]],   // porten mitt på södra huset i Stensjöpärlan
  ['Anderssons hus','Sundbyviksvägen 19','ANDERSSON',59.4493144,16.3399888],
  ['Kevins hus','Laxvägen 7','KEVIN',59.4441114,16.3190689],
- ['Markus hus','Paradisvägen 18','MARKUS',59.4646945,16.3017866]]
+ ['Markus hus','Paradisvägen 18','MARKUS',59.4641279,16.3020532]]
 const FRIEND_STARTS=[]
+// Brevlåda på stolpe. a pekar från vägen mot huset; lådan ligger längs vägen och namnet står på båda långsidorna,
+// så att hela namnet syns när man kör förbi.
+function mailbox(mx,mz,y,a,tag,col,css){
+ BOX.push([mx,y+.6,mz,.1,1.2,.1,0x3a3c3f,0,0,0]);BOX.push([mx,y+1.32,mz,.3,.36,.82,col,-a,0,0])
+ for(const k of [-1,1])SIGNS.push([tag,mx+k*cos(a)*.155,y+1.32,mz+k*sin(a)*.155,k*PI/2-a,.78,.24,css,'#ffffff'])
+}
 function friends(D){
- for(const [name,addr,tag,lat,lon,gx,gz] of FRIENDS){
+ for(const [name,addr,tag,lat,lon,gx,gz,door] of FRIENDS){
+  if(door){   // lägenhet: namnskylt bredvid porten (huset från kartdata [x,z,vinkel,djup,porten längs huset])
+   const [hx,hz,ha,hd,f]=door,at=(F,R)=>[hx+cos(ha)*F-sin(ha)*R,hz+sin(ha)*F+cos(ha)*R]
+   const [px,pz]=at(f,hd/2+.24),[sx,sz]=at(f+2.35,hd/2+.3),[cx,cz]=at(f+2,hd/2+9)
+   SIGNS.push([tag,sx,heightAt(D,sx,sz)+1.75,sz,-ha,.9,.26,'#c23b22','#ffffff'])
+   FRIEND_STARTS.push([name,cx,cz,ha+PI]);labels.push([name,px,pz]);SPOTS[tag.toLowerCase()]=[px,pz];continue}
   let x=gx??(lon-16.319913)*56620,z=gz??-(lat-59.450002)*111320
   // närmaste bostadshus inom 70 m
   let h=null,hd=70
@@ -697,9 +708,8 @@ function friends(D){
    const [u,v]=p[i-1],du=p[i][0]-u,dv=p[i][1]-v,L=du*du+dv*dv||1,t=max(0,min(1,((x-u)*du+(z-v)*dv)/L)),X=u+du*t,Z=v+dv*t,d=hypot(X-x,Z-z)-r[1]/2
    if(d<dist){dist=d;best=[X+(x-X)/(hypot(x-X,z-Z)||1)*r[1]/2,Z+(z-Z)/(hypot(x-X,z-Z)||1)*r[1]/2]}}}
   if(best){
-   const a=atan2(z-best[1],x-best[0]),mx=best[0]+cos(a)*1.5,mz=best[1]+sin(a)*1.5,y=heightAt(D,mx,mz),w=.22+tag.length*.09
-   BOX.push([mx,y+.6,mz,.1,1.2,.1,0x3a3c3f,0,0,0]);BOX.push([mx,y+1.3,mz,.5,.35,.3,0xc23b22,-a,0,0])
-   for(const k of [-1,1])SIGNS.push([tag,mx+k*cos(a)*.16,y+1.3,mz+k*sin(a)*.16,k*PI/2-a,w,.2,'#c23b22','#ffffff'])
+   const a=atan2(z-best[1],x-best[0]),mx=best[0]+cos(a)*1.5,mz=best[1]+sin(a)*1.5,y=heightAt(D,mx,mz)
+   mailbox(mx,mz,y,a,tag,0xc23b22,'#c23b22')
    FRIEND_STARTS.push([name,mx-cos(a)*4,mz-sin(a)*4,a+PI/2])   // bilen på vägen utanför, längs vägen
   }else FRIEND_STARTS.push([name,x,z,0])
   labels.push([name,x,z])
@@ -717,8 +727,7 @@ function olsHus(D){
   if(d<dist){dist=d;best=[X+(x-X)/hypot(x-X,z-Z)*r[1]/2,Z+(z-Z)/hypot(x-X,z-Z)*r[1]/2]}}}
  const a=best?atan2(z-best[1],x-best[0]):0,[mx,mz]=best?[best[0]+cos(a)*1.5,best[1]+sin(a)*1.5]:[x+9,z]
  const y=heightAt(D,mx,mz)
- BOX.push([mx,y+.6,mz,.1,1.2,.1,0x3a3c3f,0,0,0]);BOX.push([mx,y+1.3,mz,.5,.35,.3,0x2f5ea8,-a,0,0])
- for(const k of [-1,1])SIGNS.push(['OL',mx+k*cos(a)*.16,y+1.3,mz+k*sin(a)*.16,k*PI/2-a,.42,.22,'#2f5ea8','#ffffff'])
+ mailbox(mx,mz,y,a,'OL',0x2f5ea8,'#2f5ea8')
  labels.push(['OL:s hus',x,z])
  SPOTS.ol=[mx,mz]
 }
