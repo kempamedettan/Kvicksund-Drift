@@ -1,5 +1,5 @@
 import {golfControls} from './golf.js'
-import {flight,controls,suspension,hit,fleet,advanceTraffic} from './drive.js'
+import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling} from './drive.js'
 import {garage,points} from './garage.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
@@ -1438,7 +1438,10 @@ function update(dt){
   Object.assign(P,{x:oldX,z:oldZ,a:oldA,vx:0,vz:0,yaw:0})
  }
  P.rig.level=deck(D,P.rig.id,P.rig.x,P.rig.z)
- flight(P,dt,Y)
+ flight(P,dt,Y);tumbling(P,dt)
+ // Stegring på moppen: håll in vänster Shift i fart så lyfter framhjulet (Ctrl går inte, Ctrl+W stänger fliken)
+ {const want=P.small===2&&!P.park&&!P.airTime&&keys.ShiftLeft&&speed>1.5?Math.min(1.05,.5+speed*.045):0,w=P.wheelie||0
+  P.wheelie=w+(want-w)*(1-Math.exp(-dt*(want>w?2.6:4.5)));if(P.wheelie<.002)P.wheelie=0}
  radarCheck(oldX,oldZ,dt)
  score.tick(P,traffic?cars:[],dt,track&&!P.airTime&&!r.s.dirt,D)
  if(P.bird>0){

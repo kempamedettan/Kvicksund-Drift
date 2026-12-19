@@ -88,6 +88,31 @@ export function hit(P,force,nx,nz,arm=0){
  P.leanRate-=side*Math.min(1.5,force*.095)
  P.diveRate+=Math.cos(P.a-Math.atan2(nz,nx))*Math.min(1.25,force*.086)
  P.heaveRate+=Math.min(1.45,force*.087)
+ tumble(P,force,nx,nz,side)
+}
+// Lekbil: en riktigt hård krasch (eller ibland en olycklig studs) kastar upp bilen i luften.
+// Hårt: bakdelen lyfter. Väldigt hårt: en hel volt framåt eller rullning åt sidan, och den landar på hjulen.
+function tumble(P,force,nx,nz,side){
+ if(P.small||P.craft||P.park||P.splash||P.under||P.airTime>0||P.tumble)return
+ const unlucky=force>9&&Math.random()<.18
+ if(force<16&&!unlucky)return
+ const k=Math.max(0,Math.min(1,(force-16)/20)),head=-(Math.cos(P.a)*nx+Math.sin(P.a)*nz)   // 1 = rakt framifrån
+ const v0=unlucky&&force<16?2.6+Math.random()*1.5:4+k*7+Math.random()*1.5,T=2*v0/9.81
+ const flip=force>24&&Math.random()<.35+k*.6,sideways=Math.abs(side)>.6
+ P.airTime=.001;P.vertical=v0;P.peak=0;P.launchPitch=0
+ P.tumble={t:0,T,p:0,r:0,
+  np:flip&&!sideways?(head>0?-1:1):0,nr:flip&&sideways?(side>0?1:-1):0,
+  ap:sideways?0:(head>0?-1:1)*(.35+.5*k),ar:sideways?(side>0?.4:-.4):(Math.random()-.5)*.3}
+}
+// Kör varje bildruta: vinklarna under luftfärden, och sedan tillbaka på hjulen efter landningen
+export function tumbling(P,dt){
+ const T=P.tumble;if(!T)return
+ T.t+=dt
+ if(P.airTime>0&&T.t<T.T*1.6){const f=Math.min(1,T.t/T.T),e=f*f*(3-2*f)
+  T.p=T.np*2*Math.PI*e+T.ap*Math.sin(Math.PI*f);T.r=T.nr*2*Math.PI*e+T.ar*Math.sin(Math.PI*f);return}
+ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
+ T.p=wrap(T.p)*Math.exp(-dt*9);T.r=wrap(T.r)*Math.exp(-dt*9)
+ if(Math.abs(T.p)<.01&&Math.abs(T.r)<.01)P.tumble=null
 }
 // Length-parametrised traffic. Speeds are taken from the matched road segments.
 export function fleet(D){

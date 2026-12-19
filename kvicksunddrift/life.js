@@ -351,8 +351,9 @@ export function life(T,scene,D,cube,ball,heightAt){
   let {x,z,a,level}=spot
   const y=heightAt(D,x,z)+level+(P.clearance||0)+.079
   const tilt=bike?Math.min(1,Math.hypot(P.vx,P.vz)*.2)*P.steer*.31:0
-  body.visible=true;body.position.set(x,P.splash?Math.max(-2.6,P.entry+.08-P.splash*2.7):y,z)
-  body.rotation.set(-Math.atan(P.grade||0)-P.dive,Math.PI/2-a,tilt-P.lean,'YXZ')
+  const wh=bike?P.wheelie||0:0   // stegring: moppen vrids upp kring bakhjulet
+  body.visible=true;body.position.set(x-Math.cos(a)*.66*(1-Math.cos(wh)),(P.splash?Math.max(-2.6,P.entry+.08-P.splash*2.7):y)+.66*Math.sin(wh),z-Math.sin(a)*.66*(1-Math.cos(wh)))
+  body.rotation.set(-Math.atan(P.grade||0)-P.dive-wh,Math.PI/2-a,tilt-P.lean,'YXZ')
   for(let f of front)f.rotation.y=-P.wheel
   for(let m of paints)m.material.color.set(P.tint)
   if(P.park||P.loan&&!ridden)return

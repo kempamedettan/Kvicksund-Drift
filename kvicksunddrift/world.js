@@ -4491,6 +4491,7 @@ if(free){
  pitch+=(Math.max(-.28,P.launchPitch-.164*free)-pitch)*mix
  roll*=1-mix
 }
+if(P.tumble){pitch+=P.tumble.p;roll+=P.tumble.r}   // krasch-volt
 shade.position.y=(.009-air)/P.spec[9]
 shade.rotation.x=-Math.PI/2+surfacePitch-pitch
 shade.material.opacity=.52/(1+air*.78)
