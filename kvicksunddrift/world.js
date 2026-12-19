@@ -3900,7 +3900,7 @@ const KVM=(()=>{
  const newCode=()=>Array.from({length:2},   // två tecken räcker: det är bara kompisarna som går med
  ()=>ABC[rnd(ABC.length)]).join('')
  const pid=code=>'kvicksund-drift-'+code.toLowerCase()
- function makeHost(code,tries=0){
+ function makeHost(code,tries=0,fixed=false){
   const peer=new Peer(pid(code)),conns=new Map()
   peer.on('open',id=>{
    net={host:true,code,me:id,peer,conns,
@@ -3909,7 +3909,7 @@ const KVM=(()=>{
     world(m){for(const c of conns.values())if(c.open)c.send(m)},
     x(m,skip){for(const [k,c] of conns)if(k!==skip&&c.open&&(m.to==='*'||m.to===k))c.send(m)},
     close(){for(const c of conns.values())try{c.close()}catch(e){};peer.destroy()}}
-   busy=false;status('');notify('Rum '+code+' skapat – ge koden till dina kompisar');ui()
+   busy=false;status('');if(!fixed)notify('Rum '+code+' skapat – ge koden till dina kompisar');ui()
   })
   let rosterAt=0
   const roster4=()=>[{id:net.me,n:myName},...[...others].map(([k,o])=>({id:k,n:o.name}))]
@@ -3933,17 +3933,18 @@ const KVM=(()=>{
    conn.on('close',()=>{conns.delete(conn.peer);const o=others.get(conn.peer);if(o)notify(o.name+' lämnade rummet');remove(conn.peer)})
   })
   peer.on('error',e=>{
+   if(e.type==='unavailable-id'&&fixed){peer.destroy();busy=false;again(300+rnd(900));return}   // någon annan hann bli värd: gå med hos den
    if(e.type==='unavailable-id'&&tries<4){peer.destroy();makeHost(newCode(),tries+1);return}
-   if(!net){busy=false;peer.destroy();status(netError(e));ui()}
+   if(!net){busy=false;peer.destroy();status(netError(e));ui();if(fixed)again(8000)}
   })
   peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}})
  }
- function makeGuest(code){
+ function makeGuest(code,fixed=false){
   const peer=new Peer()
   let ok=false
   peer.on('open',me=>{
    const conn=peer.connect(pid(code),{serialization:'json',reliable:false})   // oordnad: ett borttappat paket stoppar inte nästa
-   const t=setTimeout(()=>{if(!ok){status('Fick ingen kontakt med rum '+code+'. Kolla koden och att värden är kvar.');busy=false;peer.destroy();ui()}},15000)
+   const t=setTimeout(()=>{if(!ok){busy=false;peer.destroy();if(fixed){again(1000);return}status('Fick ingen kontakt med rum '+code+'. Kolla koden och att värden är kvar.');ui()}},15000)
    conn.on('open',()=>{
     ok=true;clearTimeout(t)
     net={host:false,code,me,peer,conn,
@@ -3953,7 +3954,7 @@ const KVM=(()=>{
      x(m){if(conn.open)conn.send(m)},
      close(){try{conn.close()}catch(e){};peer.destroy()}}
     conn.send({t:'hi',n:myName,s:myState()})
-    busy=false;status('');notify('Du är med i rum '+code);ui()
+    busy=false;status('');notify(fixed?'Du är online i Kvicksund':'Du är med i rum '+code);ui()
    })
    conn.on('data',d=>{
     if(!d||typeof d!=='object')return
@@ -3968,11 +3969,11 @@ const KVM=(()=>{
     for(const p of d.l.slice(0,MAX+1))if(p&&typeof p.id==='string'&&p.id.length<80)seen.add(p.id)
     for(const id of [...others.keys()])if(!seen.has(id)&&performance.now()-others.get(id).at>1500){const o=others.get(id);notify(o.name+' lämnade rummet');remove(id)}
    })
-   conn.on('close',()=>{if(net&&net.conn===conn){notify('Rummet stängdes av värden');leave(true)}})
+   conn.on('close',()=>{if(net&&net.conn===conn){if(fixed){leave(true);again(400+rnd(1600));return}notify('Rummet stängdes av värden');leave(true)}})   // värden försvann: någon av oss tar över
   })
   peer.on('error',e=>{
-   if(e.type==='peer-unavailable'){status('Hittade inget rum med koden '+code);busy=false;peer.destroy();ui();return}
-   if(!net){busy=false;peer.destroy();status(netError(e));ui()}
+   if(e.type==='peer-unavailable'){peer.destroy();if(fixed){makeHost(code,0,true);return}status('Hittade inget rum med koden '+code);busy=false;ui();return}   // ingen värd än: bli värd själv
+   if(!net){busy=false;peer.destroy();status(netError(e));ui();if(fixed)again(8000)}
   })
  }
  // flikar i samma webbläsare (felsökning med #lokal): alla skickar till alla på en BroadcastChannel
@@ -4004,6 +4005,21 @@ const KVM=(()=>{
   try{await loadPeer()}catch(e){busy=false;status('Kunde inte ladda kopplingen (PeerJS). Kolla internet.');ui();return}
   makeGuest(code)
  }
+ // Ett enda rum för alla: man kommer in automatiskt när spelet startar, utan rumskod.
+ // Finns ingen där blir man värd själv. Försvinner värden tar någon av de andra över, och resten går med hos den.
+ const ROOM=(location.hash.match(/rum=(\w+)/)||[])[1]||'Kvicksund'   // #rum=test ger ett eget testrum
+ let retry=0
+ function again(ms){clearTimeout(retry);retry=setTimeout(auto,ms)}
+ async function auto(){
+  if(busy||net)return
+  if(!myName){myName='Spelare '+(100+rnd(900))}
+  busy=true;ui()
+  if(LOCAL){makeLocal(ROOM,/host|värd/i.test(location.hash));return}
+  try{await loadPeer()}catch(e){busy=false;status('Ingen kontakt med nätet. Försöker igen …');ui();again(15000);return}
+  makeGuest(ROOM,true)
+ }
+ setTimeout(auto,800)
+ if(!localStorage.getItem('kvd.namn'))setTimeout(()=>{open();Q('kvm-name').value='';status('Skriv ditt namn så att kompisarna ser vem du är.')},1200)   // första gången
  function leave(quiet){
   if(net){try{net.close()}catch(e){}}
   net=null;busy=false;world=null;kbSeen=null;clearAll();lockSettings(false);if(!quiet)status('Du lämnade rummet');ui()
@@ -4032,53 +4048,45 @@ const KVM=(()=>{
 #kvm-watch[hidden]{display:none}`
  document.head.appendChild(st)
  const box=document.createElement('div');box.id='kvm';box.hidden=true
- box.innerHTML=`<div class="box"><h2>SPELA TILLSAMMANS</h2>
-<div id="kvm-out"><label for="kvm-name">Ditt namn</label><input id="kvm-name" maxlength="16" autocomplete="off" placeholder="Namn som syns ovanför bilen">
-<div style="height:10px"></div><button class="main" id="kvm-create">Skapa rum</button>
-<div style="height:6px"></div><label for="kvm-code">… eller gå med i en kompis rum</label>
-<div class="row"><input id="kvm-code" maxlength="5" autocomplete="off" placeholder="Rumskod" style="text-transform:uppercase;letter-spacing:.15em"><button id="kvm-join">Gå med</button></div></div>
-<div id="kvm-in" hidden><label>Rumskod – ge den till dina kompisar</label><div class="code" id="kvm-room"></div><label>I rummet</label><ul id="kvm-list"></ul>
-<button id="kvm-leave">Lämna rummet</button></div>
+ box.innerHTML=`<div class="box"><h2>ONLINE I KVICKSUND</h2>
+<label for="kvm-name">Ditt namn</label><div class="row"><input id="kvm-name" maxlength="16" autocomplete="off" placeholder="Namn som syns ovanför bilen"><button class="main" id="kvm-save">Spara</button></div>
+<label>Online just nu</label><ul id="kvm-list"></ul>
 <div class="msg" id="kvm-msg"></div>
 <button id="kvm-close">Stäng</button>
-<div class="small">Kopplingen går direkt mellan era webbläsare via den gratis tjänsten PeerJS (laddas från nätet när du skapar eller går med i ett rum). Upp till ${MAX} spelare. Fungerar inte på alla nätverk, t.ex. vissa skol- och jobbnät.</div></div>`
+<div class="small">Alla som spelar hamnar i samma rum automatiskt. Den som var först är värd; går värden tar någon annan över. Upp till ${MAX} spelare. Kopplingen går direkt mellan webbläsarna via den gratis tjänsten PeerJS och fungerar inte på alla nätverk, t.ex. vissa skol- och jobbnät.</div></div>`
  document.body.appendChild(box)
  const hudEl=document.createElement('div');hudEl.id='kvm-hud';hudEl.hidden=true;document.body.appendChild(hudEl)
  const Q=id=>document.getElementById(id)
  // tangenter i rutan ska inte styra spelet
- for(const ev of ['keydown','keyup','keypress'])box.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Escape')close();if(ev==='keydown'&&e.key==='Enter'){if(e.target.id==='kvm-code')join(Q('kvm-code').value);else if(e.target.id==='kvm-name')create()}})
+ for(const ev of ['keydown','keyup','keypress'])box.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Escape')close();if(ev==='keydown'&&e.key==='Enter'&&e.target.id==='kvm-name'){saveName();notify('Ditt namn är '+myName);close()}})
  function saveName(){myName=cleanName(Q('kvm-name').value);if(myName==='Spelare')myName='Spelare '+(100+rnd(900));Q('kvm-name').value=myName;try{localStorage.setItem('kvd.namn',myName)}catch(e){}}
  function status(t){Q('kvm-msg').textContent=t||''}
  function roster(){
   const ul=Q('kvm-list');if(!ul)return;ul.textContent=''
   const add=t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li)}
-  add(myName+' (du'+(net?.host?', värd':'')+')')
+  add(myName+' (du'+(net?.host?', värd':'')+')'+(net?'':' – inte ansluten än'))
   for(const o of others.values())add(o.name)
  }
  function ui(){
-  Q('kvm-out').hidden=!!net;Q('kvm-in').hidden=!net
-  Q('kvm-create').disabled=Q('kvm-join').disabled=busy
-  if(net)Q('kvm-room').textContent=net.code
+  if(!net)status(busy?'Ansluter …':Q('kvm-msg').textContent)
   roster();hud()
-  const b=Q('together');if(b)b.textContent=net?'Rum '+net.code+' · '+(others.size+1)+' spelare':'Spela tillsammans'
+  const b=Q('together');if(b)b.textContent=net?'Online · '+(others.size+1)+' spelare':busy?'Ansluter …':'Offline'
  }
  let hudSig=''
  function hud(){
   watchUi?.()
   let ms=0;for(const o of others.values())if(o.lat!=null)ms=Math.max(ms,o.lat)
   const ping=others.size&&ms?' · '+(ms<20?'<20':Math.round(ms/10)*10)+' ms':''
-  const t=net?'Rum '+net.code+' · '+(others.size+1)+(others.size?' spelare':' spelare – väntar på kompisar')+ping:''
-  if(t!==hudSig){hudSig=t;hudEl.textContent=t;hudEl.classList.toggle('slow',ms>150);const b=Q('together');if(b&&net)b.textContent='Rum '+net.code+' · '+(others.size+1)+' spelare'}
+  const t=net?'Online · '+(others.size+1)+(others.size?' spelare':' spelare – väntar på kompisar')+ping:''
+  if(t!==hudSig){hudSig=t;hudEl.textContent=t;hudEl.classList.toggle('slow',ms>150);const b=Q('together');if(b&&net)b.textContent='Online · '+(others.size+1)+' spelare'}
   hudEl.hidden=!net||home
  }
- function open(){Q('kvm-name').value=myName;status('');ui();box.hidden=false;setTimeout(()=>(net?Q('kvm-close'):myName?Q('kvm-create'):Q('kvm-name')).focus(),30)}
+ function open(){Q('kvm-name').value=myName;ui();box.hidden=false;setTimeout(()=>Q('kvm-name').focus(),30)}
  function close(){box.hidden=true}
- Q('kvm-create').onclick=create
- Q('kvm-join').onclick=()=>join(Q('kvm-code').value)
- Q('kvm-leave').onclick=()=>leave(false)
+ Q('kvm-save').onclick=()=>{saveName();notify('Ditt namn är '+myName);close()}
  Q('kvm-close').onclick=close
  box.addEventListener('pointerdown',e=>{if(e.target===box)close()})
- const btn=document.createElement('button');btn.id='together';btn.title='Kör med kompisar över nätet med en rumskod';btn.textContent='Spela tillsammans'
+ const btn=document.createElement('button');btn.id='together';btn.title='Vilka som är online, och ditt namn';btn.textContent='Ansluter …'
  btn.onclick=open
  const opts=Q('big2')||Q('options');if(opts)opts.insertBefore(btn,opts.firstChild)   // Kevin: stor knapp bredvid Garage
  // ---------- meddelanden mellan spelarna (telefonen: chatt och samtal). Skickas om tills mottagaren kvitterar,
