@@ -20,7 +20,19 @@ Skriv till din AI: **"Läs kvicksunddrift/ROADMAP.md och kvicksunddrift/LASMIG.m
    - Bocka av punkterna här (`- [x]`).
    - Skriv en rad under **Versioner**.
    - Uppdatera **Läget just nu**, så att nästa person vet var den ska fortsätta.
-5. Kommer det nya önskemål: lägg in dem i rätt omgång här, så att roadmapen alltid är hela listan.
+5. **Vem gjorde sist?** Det står i **Läget just nu** och på sista raden under **Versioner**. Se också `git log`.
+
+### Nya förslag
+Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
+- **Under den omgång där det passar bäst.** Liknar det något som redan kommer, till exempel race i Omgång 9, hamnar det där.
+- **Märk det** *(förslag från William)* eller *(förslag från Kevin)*. Lägg till "inte bestämt" om ni inte har bestämt er.
+- **Passar det ingenstans:** lägg det under **Förslag som inte passar någon omgång än** längst ned.
+- **Bestäms det att det ska göras:** ta bort "inte bestämt".
+
+### Filen eller tavlan i GitHub Projects?
+- **Den här filen är huvudlistan.** Den följer med koden, så båda AI:erna läser och skriver den direkt.
+- **Kevins tavla** (github.com/users/kempamedettan/projects/3) är privat. En AI ser den bara med inloggning, så den är en översikt för oss människor.
+- **Ändrar du tavlan:** skriv in samma sak här också.
 
 ### Så skriver vi roadmapen
 - William och Kevin pratar in sina önskemål med taligenkänning (Wispr Flow).
@@ -58,6 +70,25 @@ Skriv till din AI: **"Läs kvicksunddrift/ROADMAP.md och kvicksunddrift/LASMIG.m
 - Kartan (M): områdesnamnen syns utzoomat. Husen och landmärkena tonar in vid inzoomning.
 
 ## Versioner
+
+**Före 0.15** (från Kevins tavla i GitHub Projects):
+- **0.14, kompisens original:** Kvicksund, drift med poängkedja, garage.
+- **0.14, William:** golf, vattenskoter, båtsläp, gå ur bilen, tåget.
+- **Kevin:**
+  - Kvicksundsbron som går att öppna, tåg som väntar, brovakten Tim.
+  - Piren, stenstranden, huset vid Piren och cykeltunneln under bron.
+  - Stensjöpärlan, Tegelviken, padelbanan och golfrangen.
+  - Större karta från OpenStreetMap och höjddata, väg 252, avspärrningar.
+  - Stora kartan (M) med zoom, nordpil och egen startplats.
+  - Eskilstuna Track & Resort (racingbanan i Gröndal).
+  - ICA Nära Bron som på riktigt, Båt-Sams båtupplag.
+  - Sund 56 från Blender med dörr, kupé och tillval i garaget.
+  - Pilen RS med rollbur, 280 km/h och marktryck.
+  - Skador, nytt motorljud, muskamera, filmkamera och riktig tid.
+  - Trafik med ärenden till ICA och OKQ8, höger körfält och omkörning.
+  - Fartyget genom bron och knappen Slumphändelser.
+  - Spela tillsammans med rumskod, telefon med chatt, samtal och kamera.
+- **Ihopslagningen:** Isaks hus, Gösholmen, bryggor, KSK, Stora Kullen, Watts gård, OL:s hus.
 
 | Version | Av | Vad |
 |---|---|---|
@@ -180,6 +211,10 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 **Golfen**
 - [ ] Golfbanan fungerar inte längre, och det går inte att spela golf. Laga det.
 
+**Tekniskt**
+- [ ] Alltid senaste versionen: versionsnummer på filerna, så att ingen behöver trycka Ctrl+F5 för att få det nya. *(förslag från Kevin, inte bestämt)*
+- [ ] Prestandaläge för svaga datorer och mobil. *(förslag från Kevin, inte bestämt)*
+
 ### Omgång 4 – 0.29: alla fordon blir saker i världen
 **Fordon som saker**
 - [ ] Alla fordon är egna saker i världen. Man hoppar ur ett och tar ett annat.
@@ -192,6 +227,11 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 **Parkerade bilar**
 - [ ] Parkerade bilar lite överallt på parkeringsplatser. De är mest där för att se roliga ut, men går att ta.
 - [ ] Familjernas egna bilar står utanför grabbarnas hus och går att ta. Då får vi lite olika coola bilar.
+
+**Garaget och bilen**
+- [ ] Lackering och dekaler på alla bilar, och tillval även för Pilen och Gnistan. *(förslag från Kevin, inte bestämt)*
+- [ ] Tuning i garaget: däck, styrvinkel och fjädring som ändrar hur driften känns. *(förslag från Kevin, inte bestämt)*
+- [ ] Bilradio med kanaler. *(förslag från Kevin, inte bestämt)*
 
 ### Omgång 5 – 0.30: mer trafik
 - [ ] NPC-bilarna har hitboxar mot varandra.
@@ -229,7 +269,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Råna ICA.
 - [ ] Uppdrag från Olles mamma utanför Olles lägenhet.
 
-### Omgång 9 – 0.34: poäng och race
+### Omgång 9 – 0.34: poäng, race och lägen
 **Poängtavla**
 - [ ] Poängen syns på sidan av skärmen, i multiplayer och gärna även när man spelar ensam.
   - Den visar högsta poäng och rekord för alla i samma rum, så att man ser vem i rummet som har högst.
@@ -244,13 +284,27 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
   - **Checkpoints** längs vägen.
   - **Bara på väg:** kör man utanför vägen kommer "Håll dig på vägen" upp. Man åker inte ut ur racet.
 
+**Mer att tävla i**
+- [ ] Driftzoner med medaljer, till exempel bron, rondellen och racingbanan, och bästa poäng per zon. *(förslag från Kevin, inte bestämt)*
+- [ ] Lägen i Spela tillsammans: tandemdrift, följa John, kull. *(förslag från Kevin, inte bestämt)*
+- [ ] Fotoläge och repris av de bästa sladdarna. *(förslag från Kevin, inte bestämt)*
+
 ### Omgång 10 och framåt: snyggare Kvicksund
 **Tumbo Husvagnar**
 - [ ] Ligger vid Gröndalsrondellen. Det är jättestort i verkligheten, men nu står bara ett litet hus där. Bygg en stor fastighet.
 - [ ] Där finns ett hemligt fordon: en husvagn eller en husbil.
 
 **Motorbanan**
-- [ ] Motorparken i Gröndal ordentlig. William sa "GTR- eller ETR-motorpark". Kolla vilket namn som stämmer: kartan kallar den RACINGBANAN.
+- [ ] Eskilstuna Track & Resort, racingbanan i Gröndal, ordentlig. Kevin har byggt en första version. William: "GTR- eller ETR-motorpark".
+
+**Väder och årstider**
+- [ ] Väder: regn och blöt väg som glider mer, snö och vinterväg, dimma. *(förslag från Kevin, inte bestämt)*
+- [ ] Isbana på Mälaren på vintern: drifta på isen nedanför bron. *(förslag från Kevin, inte bestämt)*
 
 **Resten av husen**
 - [ ] Uppgradera resten av husen, en gata i taget.
+- [ ] Husen bakom ICA. Kevin har påbörjat dem, men de är pausade.
+
+### Förslag som inte passar någon omgång än
+Hit kommer idéer som inte liknar något i omgångarna ovan. Flytta upp dem till en omgång när ni bestämmer er.
+- (tomt just nu)
