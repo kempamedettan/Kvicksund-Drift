@@ -3425,7 +3425,9 @@ const KVM=(()=>{
   // Gubben man går med (P.park betyder att bilen står parkerad och man går), och fordonet man åker på
   const walk=!!P.park&&!P.craft&&!P.golf&&!P.shop,ride=P.small&&!P.park?P.small:0
   const foot=walk?[r3(P.x),r3(roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
-  const rd=[];(globalThis.PL?.rides||[]).forEach((v,i)=>{if(v.mine&&v.ts)rd.push([i,r3(v.x),r3(v.z),r3(v.a),P.loan?.ride===v&&!P.park?1:0,v.ts])})
+  // fordonen jag har tagit: där de faktiskt står (åker jag eller har ställt av den: min plats, inte där jag tog den)
+  const rd=[];(globalThis.PL?.rides||[]).forEach((v,i)=>{if(!v.mine||!v.ts)return
+   const q=P.loan?.ride===v?P.park||P:v;rd.push([i,r3(q.x),r3(q.z),r3(q.a),P.loan?.ride===v&&!P.park?1:0,v.ts])})
   return {v:ride,ou:P.style||globalThis.KVOUTFIT||null,   // Kevin: kläderna heter ou (sy är bilens höjd – samma namn gjorde andras bilar platta)
   rd,x:r3(car.position.x),y:r3(car.position.y),z:r3(car.position.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
@@ -3543,6 +3545,7 @@ const KVM=(()=>{
   if(R)for(const [i,x,z,a,riding,ts] of s.rd){const v=R[i];if(!v)continue
    if(ts<(v.ts||0)||ts===v.ts&&v.owner!==id)continue
    if(v.mine&&P.loan?.ride===v&&ts>v.ts&&!P.park)continue   // jag sitter på den just nu
+   if(P.loan?.ride===v&&ts>v.ts)globalThis.KVlostRide?.(v)   // någon annan tog fordonet jag hade ställt av
    Object.assign(v,{x,z,a,ts,owner:id,mine:false,remote:riding?id:null})}
  }
  // ---------- varje bildruta: skicka mitt läge, flytta de andra mjukt, krockar

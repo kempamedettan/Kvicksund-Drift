@@ -937,6 +937,14 @@ function originalCar(){
  if(P.loan.ride){const v=P.loan.ride,s=P.park||P;Object.assign(v,{x:s.x,z:s.z,a:s.a});P.small=0}
  P.spec=P.loan.spec;P.loan=null
 }
+// Spela tillsammans: någon annan tog golfbilen, moppen eller traktorn som jag hade ställt av. Då är jag till fots
+// vid min egen bil igen (den står kvar där jag lämnade den).
+globalThis.KVlostRide=v=>{
+ if(P.loan?.ride!==v)return
+ const L=P.loan;P.small=0;P.spec=L.spec;P.loan=null
+ if(L.park)P.park=L.park
+ notify('Någon tog '+(v.kind===1?'golfbilen':v.kind===3?'traktorn':'mopeden'))
+}
 function takeRide(v){
  Object.assign(v,{ts:Math.round(globalThis.KVM?.now?.()??Date.now()),mine:true,remote:null,owner:null})
  const spot={x:v.x,z:v.z,a:v.a,roadId:-1,level:0,under:false,far:0}

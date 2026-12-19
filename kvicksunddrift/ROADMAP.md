@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.28 (William): ett enda rum för alla. Inget i Omgång 2 är påbörjat.
+- **Senaste version:** 0.29 (William): moppen syns där den ställts. "Laga först" i Omgång 2 är klar, husen är inte påbörjade.
 - **Nästa steg:** Omgång 2, grabbarnas hus i detalj. Börja med Markus hus och fortsätt med Tims hus.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
 
@@ -108,6 +108,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.26 | William | Markus och Tims hus på rätt ställe, Olles lägenhet vid porten, hela namnet på brevlådorna |
 | 0.27 | Kevin | Kameran stannar där man tittar när bilen står still och glider tillbaka bakom bilen först när man börjar köra (`camGo` i `game.js`) |
 | 0.28 | William | Ett enda rum för alla som man kommer in i automatiskt, inga rumskoder, värden byts automatiskt |
+| 0.29 | William | Moppen (och golfbilen och traktorn) syns för alla där den ställts; tar någon annan den står man vid sin egen bil igen |
 
 ## Omgångar
 
@@ -117,7 +118,7 @@ Det här kom från testet med åtta spelare.
 **Moppen**
 - [x] Det finns en enda moppe, och den står vid ICA.
   - Den som har hoppat ur sin bil kan gå och ta den, åka runt och ställa av den någonstans. Då står moppen kvar där, för alla.
-  - **Bugg:** de andra ser inte moppen där man ställde den. Se "Laga först" i Omgång 2.
+  - Buggen där de andra inte såg moppen där man ställt den är lagad i 0.29.
 - [x] Andra spelare ser att man sitter rätt på moppen. Förut satt man konstigt hos de andra, fast det såg normalt ut för en själv.
 - [x] Andra ser när man stegrar moppen.
 
@@ -164,12 +165,14 @@ Det här kom från testet med åtta spelare.
 ### Omgång 2 – 0.29: grabbarnas hus och gator (viktigast nu)
 
 **Laga först**
-- [ ] **Moppen syns inte där den ställts.** *(förslag från William)*
+- [x] **Moppen syns inte där den ställts.** *(förslag från William)* Lagad i 0.29.
   - Det som fungerar nu:
     - De andra ser att jag åker moppen.
     - De ser när jag stiger av.
   - Felet: när jag har ställt ifrån mig moppen ser de inte moppen där jag ställde den.
   - Den parkerade moppen ska synas på rätt ställe för alla i rummet, och de ska kunna gå dit och ta den.
+  - Orsaken: spelet skickade platsen där man tog moppen, inte där den stod. Nu skickas den riktiga platsen (`myState` i `world.js`).
+  - Tar någon annan moppen medan man är borta från den, står man till fots vid sin egen bil igen (`KVlostRide` i `game.js`).
 
 William: "jag vill ha uppgraderade hus av alla grabbarna".
 
