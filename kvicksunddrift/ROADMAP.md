@@ -201,10 +201,14 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Man ska kunna köra bil på tågbron.
 - [ ] Man ska kunna köra bil på gång- och cykelbanan. Nu åker bilen bara igenom den.
 
-**Vägräcken**
+**Vägräcken och hus: inga oändligt höga väggar**
 - [ ] Vägräckena ska vara lika låga som de är på riktigt.
-  - Nu har de en osynlig vägg som är oändligt hög. Man kommer inte över ett vägräcke ens när man är i luften ovanför det.
-  - Är man i luften ska man kunna hoppa över.
+  - Nu har de en osynlig vägg som är oändligt hög. Man kommer aldrig över ett vägräcke, inte ens i luften ovanför det.
+  - William, igen: det gäller fortfarande och måste ändras.
+  - Man ska kunna komma över vägräcken. Vägräcket ska bara stoppa bilen upp till sin riktiga höjd.
+- [ ] Husen ska inte heller ha oändligt höga hitboxar. *(förslag från William)*
+  - Hitboxen ska vara själva huset: väggarna upp till taket, och taket.
+  - Får man upp så mycket fart att bilen flyger över ett hus, ska man kunna landa på hustaket.
 
 **Tunnlarna**
 - [ ] Kör man i hög fart upp ur en tunnel under en väg, till exempel den vid Kvicksundsvägen, ska bilen kunna ta luft.
