@@ -1374,8 +1374,10 @@ function update(dt){
   if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}}
   P.day+=dt;P.gas=false;P.slip=false;return
  }
- if(!P.dragging){
-  const k=Math.exp(-dt*(far===2?6.6:5.7));P.look*=k;P.orbit*=k
+ // Kevin: kameran stannar där man tittade tills man börjar köra, sedan glider den mjukt tillbaka bakom bilen
+ const camGo=clamp((Math.hypot(P.vx||0,P.vz||0)-1.2)/4,0,1)
+ if(!P.dragging&&camGo>0){
+  const k=Math.exp(-dt*(far===2?6.6:5.7)*camGo);P.look*=k;P.orbit*=k
  }
  if(P.doorSeq)return doorTick(dt)
  if(P.craft)return sail(dt)

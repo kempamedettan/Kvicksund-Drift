@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.26 (William).
+- **Senaste version:** 0.27 (Kevin): kamerafix, inget i Omgång 2 är påbörjat.
 - **Nästa steg:** Omgång 2, grabbarnas hus i detalj. Börja med Markus hus och fortsätt med Tims hus.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
 
@@ -104,6 +104,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.24 | William | En moppe vid ICA, båt och båttrailer syns hos andra, Tims SMS till alla, rumskoder med två tecken, Gösholmen, patch notes, grabbarnas hus |
 | 0.25 | William | Rätt läge för Kevins, Anderssons och Willes hus, kartnamnen tonar in vid zoom |
 | 0.26 | William | Markus och Tims hus på rätt ställe, Olles lägenhet vid porten, hela namnet på brevlådorna |
+| 0.27 | Kevin | Kameran stannar där man tittar när bilen står still och glider tillbaka bakom bilen först när man börjar köra (`camGo` i `game.js`) |
 
 ## Omgångar
 
@@ -152,7 +153,7 @@ Det här kom från testet med åtta spelare.
 - [x] Olles lägenhet är vid den port i Stensjöpärlan som William visade på bild: porten mitt på det södra huset, med tak över.
 - [x] Hela namnet syns på brevlådorna. Förut kom inte hela namnet med.
 
-### Omgång 2 – 0.27: grabbarnas hus och gator (viktigast nu)
+### Omgång 2 – 0.28: grabbarnas hus och gator (viktigast nu)
 
 **Laga först**
 - [ ] **Moppen syns inte där den ställts.** *(förslag från William)*
