@@ -1,6 +1,7 @@
 # Kvicksund Drift – finalen
 
 Det här är **den gemensamma versionen** som William och Kevin båda jobbar i.
+**Vad som är gjort och vad som är nästa steg: [ROADMAP.md](ROADMAP.md).** Säg till din AI: "Läs ROADMAP.md och fortsätt där William/Kevin slutade."
 Spela: https://kempamedettan.github.io/Kvicksund-Drift/kvicksunddrift/
 
 De andra mapparna är gamla grunder och tester. De ändras inte längre för spelets skull:
@@ -29,11 +30,11 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `index.html` – startskärmen, menyerna och versionsnumret
 - `game.js` – körningen, bilarna och knapparna
 - `world.js` – kartan, vägarna, husen och träden
-- `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gåsholmen, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl och fordonen ute på kartan
+- `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
 
 ## Patch notes
 Vid varje ny version: skriv det nya i rutan Patch notes i index.html (`<aside id="patch">`) och byt versionen i `<span id="patchV">`.
-Då ser alla det nya när de startar spelet. Önskelistan och ordningen finns i PLAN.md.
+Då ser alla det nya när de startar spelet. 
