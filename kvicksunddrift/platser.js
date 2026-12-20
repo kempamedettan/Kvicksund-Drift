@@ -37,7 +37,7 @@ function padHit(x,z){
  let best=null
  for(const o of L){
   const dx=x-o.x,dz=z-o.z,f=dx*o.c+dz*o.s,r=dz*o.c-dx*o.s
-  if(abs(f)>o.w||abs(r)>o.d||o.poly&&!inPoly(x,z,o.poly))continue
+  if(abs(f)>o.w||abs(r)>o.d||o.poly&&!inPoly(x,z,o.poly)||o.on&&!o.on())continue
   const y=o.y+(o.y1-o.y)*(f/o.w+1)/2
   if(!best||y>best.y)best={y,o}
  }
@@ -1134,6 +1134,21 @@ function piren(D){
   D.fixtures.push([(x+X)/2-sin(a)*.3,(z+Z)/2+cos(a)*.3,l+.3,.3,a])}
 }
 
+// ---------------------------------------------------------------- Tågbron
+// Järnvägsbron bredvid Kvicksundsbron (ritas i world.js) går att köra och gå på: ett golv på brons höjd
+// längs hela spåret, och kanter som håller kvar bilen ute över vattnet. Klaffen i mitten är bara golv
+// när den ligger nere; fälls den upp ramlar man ner. Samma mått som i world.js: s längs bron, r åt öster.
+function tagbron(D){
+ const S=[9.79,-187.56],A=-1.92865,Y=4.85,ca=cos(A),sa=sin(A),rr=s=>-11.14+.00146*s,L=194.5,RAIL=[79,148.2]
+ const at=(s,r)=>[S[0]+ca*s-sa*r,S[1]+sa*s+ca*r]
+ const deck=(s0,s1,on)=>{const m=(s0+s1)/2,o=addPad(...at(m,rr(m)),A,s1-s0,4.5,Y-.03);if(on)o.on=on}
+ // över cykeltunneln (s 2,5–8) är golvet bara på för den som redan är uppe på banvallen
+ deck(-2,10.6,()=>(globalThis.KVPLAYER?.alt??0)>3);deck(10.6,RAIL[0]);deck(RAIL[0],RAIL[1],()=>!(globalThis.KB?.leaf>.02));deck(RAIL[1],L+2)
+ // kanterna börjar efter cykeltunneln under brons södra ände
+ for(let s0=12;s0<L-4;s0+=12){const s1=min(s0+12,L-4),m=(s0+s1)/2
+  for(const k of [-2.35,2.35])D.fixtures.push([...at(m,rr(m)+k),s1-s0,.25,A])}
+}
+
 // ---------------------------------------------------------------- körs från game.js
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
@@ -1143,7 +1158,7 @@ export function prepare(D,{wet}){
  G.cottages.forEach((c,i)=>cottage(c,i,D))
  labels.push(['Gösholmen',-1010,-640])
  piers(D,wet)
- piren(D)
+ piren(D);tagbron(D)
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[

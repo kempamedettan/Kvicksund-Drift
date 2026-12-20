@@ -1537,7 +1537,8 @@ function update(dt){
   P.splash=.001;P.entry=Y(x,z);P.gas=P.slip=false;score.crash();notify('Plask! Bron var öppen')
  }
  // Strandkanten är fast sand: hjulen får doppas i vattnet, plask först när hela bilen är ute i vattnet
- else if(!track&&!(P.clearance>.4)&&KM.wet(x,z)&&[[2.2,0],[-2.2,0],[0,1.6],[0,-1.6]].every(([f,r])=>KM.wet(x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r))){
+ // golv ovanför vattnet (piren, tågbron, bryggor) räknas inte som vatten
+ else if(!track&&!(P.clearance>.4)&&KM.wet(x,z)&&!PL.walk(x,z)&&[[2.2,0],[-2.2,0],[0,1.6],[0,-1.6]].every(([f,r])=>{const u=x+cos(a)*f-sin(a)*r,v=z+sin(a)*f+cos(a)*r;return KM.wet(u,v)&&!PL.walk(u,v)})){
   P.splash=.001;P.entry=Y(x,z)+P.clearance;P.gas=P.slip=false;score.crash();notify('Plask!')
  }
 }
@@ -2161,6 +2162,8 @@ function loop(t){
  }
  $('loc').textContent=P.craft||P.under?(P.craft||'Grilltunneln'):place?.[0]||(limit&&road?.s.name)|| (parking(P.x,P.z)?(P.z< -1300?(P.z< -1385?'Båt-Sam':'OKQ8'):P.x>1580&&P.z>580&&P.z<690?'Kvicksund Golf':Math.abs(P.x-60)<55?(P.z< -95?'ICA Nära':'Gym 1337'):'Parkering'):P.z< -340?'Nyckelön':'Södra Kvicksund')
  let grade=Math.round((P.grade||0)*100)
+ // höjden sparas: tågbrons golv över cykeltunneln gäller bara den som kommer uppifrån (platser.js)
+ P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
  $('hint').style.opacity=clock<8?1:0
