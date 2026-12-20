@@ -1149,6 +1149,300 @@ function tagbron(D){
   for(const k of [-2.35,2.35])D.fixtures.push([...at(m,rr(m)+k),s1-s0,.25,A])}
 }
 
+// ---------------------------------------------------------------- Grillen / Kvicksunds Restaurang (Nyckelövägen)
+// Oskarversion: man kan gå in. Utsidan efter Street View: grå liggande panel, rött tegeltak, vita knutar, två vita dörrar
+// mot altanen och skylten på taket. Insidan efter två foton inifrån (från högra dörren):
+//  - åt vänster en gång med stendisk (vit skiva, blå LED nertill), barbänk med röda barstolar vid fönstret,
+//    glaskyl, Coca-Cola-kyl och glassfrys mot den lila väggen längst in;
+//  - åt höger matsalen: vit buffé längs vänstra väggen, mörka bord med svarta stolar vid fönstren, kaffebord längst in.
+// Köket bakom disken är gjort efter ett foto från disken. Förrådet bakom köket, och exakt var väggarna står, är gissat.
+// f går längs fasaden (åt höger sett utifrån), r ut mot altanen. Golvet ligger i höjd med altanen.
+// Stången i husvagnen: var figuren som dansar runt den ska stå (sätts i grillen, ritas i build).
+let POLE=null
+function grillen(D){
+ const x=-268.99,z=-1061.89,a=-.124,hl=5.7,hw=5.2,H1=2.75,CH=2.55
+ const y0=heightAt(D,x,z)+.38
+ const S=site(x,z,a,y0,D),{b,s,cyl,glass,wall,door,solid,pad,room,light,sign,ground,roof}=S
+ const GREY=0x6e7479,GROOVE=0x596065,WH=0xf6f5f1,RED=0xa5432c,INTW=0xe6e2f3,PURPLE=0x7f6fe0,PLANK=0x4f4547,PLANK2=0x5f5457
+ const STONE=0x57514c,STEEL=0xb9bdc0,BLK=0x1d1d1f,LED=0x45d3ff,COKE=0xc8102e,TABLE=0x3b3537,WOOD=0x8a5a36
+ // grund, golv och innertak
+ b(0,0,-.24,2*hl+.1,.42,2*hw+.1,0x5f5b57)
+ b(0,0,-.03,2*hl-.1,.06,2*hw-.1,PLANK)
+ b(0,0,CH+.03,2*hl-.1,.06,2*hw-.1,0xf3f1f8)
+ pad(0,0,2*hl,2*hw,0);room(0,0,2*hl-.2,2*hw-.2)
+ // ytterväggar: grå panel ute, ljus vägg inne. Hål: [från,till,underkant,överkant]
+ const LD=[-3.35,-2.3,0,2.1],RD=[2.6,3.65,0,2.1],FW=[0,1.5,.95,2.05]
+ const ext=(f0,r0,f1,r1,holes,side)=>{wall(f0,r0,f1,r1,H1,GREY,holes,INTW,side,.2,WH);boards(f0,r0,f1,r1,side,holes)}
+ ext(-hl,hw,hl,hw,[LD,FW,RD],1)
+ ext(-hl,-hw,hl,-hw,[[-2.6,-1.4,1.05,1.85]],-1)
+ ext(-hl,-hw,-hl,hw,[[.8,1.7,1.25,1.9]],-1)
+ ext(hl,-hw,hl,hw,[[-.6,.9,.9,2.1],[1.1,2.6,.9,2.1]],1)
+ // liggande panel: mörka spår var 20:e cm, inte över dörrar och fönster
+ function boards(f0,r0,f1,r1,side,holes){
+  const along=r0===r1,a0=along?min(f0,f1):min(r0,r1),a1=along?max(f0,f1):max(r0,r1),k=(along?r0:f0)+side*.105
+  const put=(s0,s1,y)=>{if(s1-s0<.05)return;const m=(s0+s1)/2,len=s1-s0;along?b(m,k,y,len,.025,.012,GROOVE):b(k,m,y,.012,.025,len,GROOVE)}
+  for(let y=.2;y<H1-.05;y+=.2){
+   let at=a0
+   for(const [h0,h1,u0,u1] of [...holes].sort((p,q)=>p[0]-q[0]))if(y>u0-.12&&y<u1+.12){put(at,h0-.1,y);at=h1+.1}
+   put(at,a1,y)
+  }
+ }
+ // vita knutar, vindskivor och takfot
+ for(const f of [-1,1])for(const r of [-1,1])b(f*(hl+.07),r*(hw+.07),H1/2-.2,.17,H1+.4,.17,WH)
+ const rise=2.1,run=hw+.45,slope=hypot(run,rise),tilt=atan2(rise,run)
+ roof(0,0,H1,2*hl+.7,2*run,rise,0,0,RED,GREY)
+ for(const r of [-1,1])b(0,r*run,H1-.07,2*hl+.78,.2,.05,WH)
+ for(const f of [-1,1])for(const r of [-1,1])b(f*(hl+.37),r*run/2,H1+rise/2-.06,.06,.2,slope,WH,r*tilt)
+ // muntiner i fönstret mellan dörrarna, som på bilden
+ for(const y of [1.32,1.69])b(.75,hw+.12,y,1.5,.04,.04,WH)
+ // dörrarna står öppna utåt som på bilden (vänster gångjärn till vänster, höger till höger)
+ {const dl=door(LD[0],hw,true,1.05,2.1,0xf7f7f4,1,STEEL),dr=door(RD[1],hw,true,-1.05,2.1,0xf7f7f4,-1,STEEL)
+  dl.open=dl.target=1;dr.open=dr.target=2.05}   // högra dörren står uppslagen mot väggen (Street View från sidan)
+ // skylten på taket
+ b(.9,1.52,H1+1.75,4.5,.8,.06,WH);for(const f of [-.9,2.7])b(f,1.45,H1+1.3,.08,.9,.08,0x9a9ea2)
+ sign('Kvicksunds Restaurang',.9,1.57,H1+1.75,4.3,.62,0,'#ffffff','#2440a8')
+ // utanpå: gul brevlåda, röd soptunna, luftvärmepumpen på gaveln
+ b(-3.95,hw+.16,1.35,.36,.3,.22,0xe9c44a);cyl(-1.75,hw+.38,-.05,.22,.62,0xc8202a)
+ b(-hl-.28,1.6,-.06,.32,.6,.85,0xe8e8e6);b(-hl-.45,1.6,-.06,.02,.42,.42,0x9a9ea2)
+
+ // ---- altanen: trall, staket mot vägen, bord (vid staketet, så att vägen till dörrarna är fri) och ramperna ned (trallen och stolarna ritas i world.js)
+ //      Street View från sidan (juni 2026): ingen pergola, svarta parasoller, staket av stående plank med lyktor vid öppningen,
+ //      en ramp ned i östra hörnet och en altan till öster om huset med två vita partytält.
+ b(.35,hw+2,-.22,2*hl+1.1,.38,4,0xab8762)
+ // staket av stående plank från marken till en meter över trallen, med en överliggare
+ const fence=(f0,r0,f1,r1)=>{const along=r0===r1,a0=min(along?f0:r0,along?f1:r1),a1=max(along?f0:r0,along?f1:r1),k=along?r0:f0,L=a1-a0,n=Math.round(L/.11)
+  for(let i=0;i<n;i++){const m=a0+(i+.5)*L/n,c=i%2?0x8f6c48:0x9b7752;along?b(m,k,.29,L/n-.012,1.34,.03,c):b(k,m,.29,.03,1.34,L/n-.012,c)}
+  along?b((a0+a1)/2,k,.97,L+.06,.05,.11,0x7d5d3d):b(k,(a0+a1)/2,.97,.11,.05,L+.06,0x7d5d3d)
+  along?solid((a0+a1)/2,k,L,.14):solid(k,(a0+a1)/2,.14,L)}
+ fence(-3.2,hw+4,5.4,hw+4);fence(6.6,hw+2.4,6.6,hw+4)
+ for(const f of [0,3.3]){b(f,hw+2.8,.49,1.5,.16,1.12,0x403833);b(f,hw+2.8,.19,.17,.7,.17,0x293342);solid(f,hw+2.8,1.5,1.1)}
+ pad(.35,hw+2,2*hl+1.1,4,0)
+ pad(-4.31,hw+5.6,3.6,2.15,0,ground(-4.31,hw+7.4,-.02),PI/2)
+ pad(6.0,hw+5.6,3.6,1.2,0,ground(6.0,hw+7.4,-.02),PI/2)   // rampen i östra hörnet (själva rampen ritas i world.js)
+ // lyktor på stolpar vid öppningen och i hörnet
+ const lantern=(f,r)=>{const DK=0x3a3c3e;b(f,r,.41,.1,1.58,.1,0x55585b);b(f,r,1.22,.2,.04,.2,DK);b(f,r,1.4,.15,.32,.15,0xfff1c2)
+  for(const i of [-1,1])for(const j of [-1,1])b(f+i*.08,r+j*.08,1.4,.02,.32,.02,DK)
+  b(f,r,1.59,.24,.05,.24,DK);b(f,r,1.66,.1,.1,.1,DK)}
+ lantern(5.4,hw+4);lantern(6.6,hw+2.4)
+ // aluminiumstolar
+ const chair=(f,r,df,dr)=>{const C=0xc9cdd1;b(f,r,.45,.44,.03,.42,C);for(const i of [-1,1])for(const j of [-1,1])b(f+i*.19,r+j*.18,.22,.025,.45,.025,C)
+  df?b(f+df*.21,r,.72,.025,.5,.42,C):b(f,r+dr*.21,.72,.42,.5,.025,C)}
+ // litet bord med två stolar uppe vid rampen
+ cyl(5.2,hw+3.4,.72,.3,.03,0xc9cdd1);cyl(5.2,hw+3.4,.36,.03,.72,0xc9cdd1);chair(4.95,hw+2.95,0,-1);chair(5.5,hw+2.95,0,-1)
+ // svart Coca-Cola-parasoll över bordet närmast högra dörren
+ {const [u,v]=S.P(3.3,hw+2.8);cyl(3.3,hw+2.8,1.25,.025,2.5,0xdddddd);CONE.push([u,y0+2.47,v,2.4,.42,2.4,0x1d1d1f,-a]);cyl(3.3,hw+2.8,2.24,1.2,.14,0x1d1d1f)}
+ // långa lampor under takfoten ovanför högra dörren
+ for(const [f,w] of [[3.15,1.7],[4.8,1.4]]){b(f,hw+.2,H1-.15,w,.05,.08,0xfffbe6);b(f,hw+.15,H1-.11,w+.05,.03,.05,0x9a9ea2)}
+ // ---- altanen öster om huset: trall med staket runt om och två vita partytält med gröna ställningar
+ //      Tälten står en bit från gaveln, så att man kan gå mellan altanerna.
+ b(10.35,3.6,-.22,9.3,.38,8,0xab8762);for(let f=5.82;f<15;f+=.24)b(f,3.6,-.012,.222,.024,8,0xc2986e)
+ pad(10.35,3.6,9.3,8,0)
+ fence(6.6,hw+2.4,15,hw+2.4);fence(15,-.4,15,hw+2.4);fence(5.75,-.4,15,-.4)
+ {const GREEN=0x2f4a37,TENT=0xf3f3ee,S=1.8,gr=4.6
+  for(const gf of [8.9,12.6]){
+   for(const i of [-1,1])for(const j of [-1,1]){const pf=gf+i*S,pr=gr+j*S
+    b(pf,pr,1.15,.07,2.3,.07,GREEN);b(pf-i*.32,pr,1.15,.04,2.3,.04,GREEN);b(pf,pr-j*.32,1.15,.04,2.3,.04,GREEN)
+    for(let h=.3;h<2.3;h+=.35){b(pf-i*.16,pr,h,.32,.03,.03,GREEN);b(pf,pr-j*.16,h,.03,.03,.32,GREEN)}
+    solid(pf,pr,.12,.12)}
+   for(const j of [-1,1]){b(gf,gr+j*S,2.3,2*S,.06,.06,GREEN);b(gf+j*S,gr,2.3,.06,.06,2*S,GREEN)
+    b(gf,gr+j*(S+.05),2.22,2*S+.1,.22,.02,TENT);b(gf+j*(S+.05),gr,2.22,.02,.22,2*S+.1,TENT)}
+   roof(gf,gr,2.33,2*S+.1,2*S+.1,1.05,S+.05,S+.05,TENT)
+   b(gf,gr,.72,1.2,.04,.8,0x3b3b3b);b(gf,gr,.36,.08,.72,.08,0x3b3b3b);solid(gf,gr,1.2,.8)
+   for(const i of [-1,1])for(const j of [-1,1])chair(gf+i*.35,gr+j*.62,0,j)
+  }}
+
+ // ---- innerväggar (lila LED-ljus gör väggarna ljust lila)
+ const iw=(f0,r0,f1,r1,holes=[])=>wall(f0,r0,f1,r1,CH,INTW,holes,null,1,.1)
+ iw(-3.6,2.6,-3.6,hw-.1)          // gången går mellan de två dörrarna; den lila väggen är längst in, bortom vänstra dörren
+ iw(2.4,-hw+.1,2.4,2.6)           // mellan köket och matsalen
+ b(-3.54,3.85,CH/2,.01,CH,2.48,PURPLE)
+ // golvet: plankor längs gången och längs matsalen, klinker i köket
+ for(let r=2.7;r<hw;r+=.21)b(-.6,r,.002,5.9,.004,.015,PLANK2)
+ for(let f=2.55;f<hl;f+=.21)b(f,0,.002,.015,.004,2*hw-.2,PLANK2)
+ b(-1.6,-1.25,.003,7.9,.004,7.6,0x9a9892);b(-4.6,3.85,.003,1.95,.004,2.45,0x9a9892)
+
+ // ---- gången: stendisk i två delar med en lucka in till köket
+ function counter(f0,f1){
+  const m=(f0+f1)/2,len=f1-f0
+  b(m,2.9,.55,len,1.1,.55,STONE);b(m,2.9,1.125,len+.08,.05,.64,WH);solid(m,2.9,len,.6)
+  for(let h=.12;h<1.05;h+=.09)b(m,3.18,h,len-.04,.045,.012,[0x6b625a,0x48423e,0x60574f][Math.round(h*11)%3])
+  b(m,3.19,.03,len,.025,.02,LED)
+  for(const f of [f0,f1])b(f,3.0,.55,.05,1.1,.45,WH)
+ }
+ counter(-3.5,.1);counter(1.0,2.3)
+ b(-1.05,2.85,1.22,.38,.14,.32,BLK);b(-.6,2.95,1.17,.1,.04,.16,0x33373b)         // kassan
+ s(-.25,2.9,1.24,.32,.12,.32,0xe7a6c9);for(const [df,c] of [[-.07,0xffd24a],[.06,0x7bd36a],[0,0xff6b5a]])s(-.25+df,2.9,1.3,.1,.08,.1,c)
+ b(-3.53,3.0,2.0,.05,.5,.85,BLK)                                                   // tv:n uppe vid väggen
+ // mot fönstret: glaskyl, barbänk med röda barstolar, Coca-Cola-kylen och glassfrysen längst in
+ b(2.05,4.77,.975,.8,1.95,.62,0x2a2c2f);glass(2.05,4.45,.97,.68,1.72,.02);solid(2.05,4.77,.8,.64)
+ for(let i=0;i<4;i++)for(let j=0;j<4;j++)b(1.79+j*.17,4.6,.32+i*.42,.07,.26,.07,[COKE,0xf2a23a,0x2a7bd3,0x5fbf4a][(i+j)%4])
+ b(.75,4.85,1.05,1.6,.05,.45,0x2b2729);solid(.75,4.85,1.6,.45)
+ for(const f of [.35,1.15]){
+  cyl(f,4.3,.78,.2,.08,0x7a1f2a);cyl(f,4.3,.4,.03,.75,0x5a3a24);b(f,4.12,1.05,.34,.4,.04,0x5a3a24)
+  for(const k of [-1,1])b(f+k*.14,4.3,.38,.03,.76,.03,0x5a3a24)
+ }
+ b(-.6,4.77,1.0,.8,2.0,.62,COKE);glass(-.6,4.45,1.05,.66,1.6,.02);solid(-.6,4.77,.8,.64)
+ for(const k of [-1,1])b(-.6+k*.36,4.45,1.05,.03,1.7,.02,0xeaf6ff)
+ sign('Coca-Cola',-.6,4.44,1.62,.66,.24,2,'#c8102e','#ffffff')
+ b(-3.3,3.75,.42,.45,.84,.9,0xd22030);b(-3.3,3.75,.86,.48,.04,.93,0xf4f4f2);glass(-3.3,3.75,.89,.4,.02,.82);solid(-3.3,3.75,.48,.95)
+
+ // ---- matsalen
+ // buffén längs väggen: vitt skåp, stålkanter, kantiner med mat och en hylla ovanför
+ b(2.82,.3,.45,.66,.9,3.4,WH);b(2.82,.3,.92,.72,.04,3.46,STEEL);b(3.16,-.5,.35,.01,.45,.6,BLK);solid(2.82,.3,.68,3.4)
+ const food=[0xe4c56a,0x8a3b2b,0xd9a441,0xb3c56b,0x9f6aa8,0xe6d9b8]
+ for(let i=0;i<6;i++){const r=-1.05+i*.56;b(2.82,r,.95,.5,.03,.5,STEEL);b(2.82,r,.965,.42,.02,.42,food[i])}
+ b(2.62,.3,1.5,.36,.04,3.3,0x6b5a3e);for(const r of [-1.3,1.9])b(2.62,r,1.22,.03,.55,.03,0xc9a85a)
+ for(let i=0;i<3;i++)cyl(2.62,-1.0+i*.25,1.6,.06,.16,STEEL)
+ // mörka bord med svarta stolar vid fönstren
+ function table(r0){
+  b(4.95,r0,.74,1.1,.04,.8,TABLE);b(4.95,r0,.37,.08,.72,.08,BLK);b(4.95,r0,.02,.5,.03,.5,BLK);solid(4.95,r0,1.1,.8)
+  for(const f of [4.65,5.25])for(const k of [-1,1]){
+   const r=r0+k*.62
+   b(f,r,.47,.44,.1,.44,BLK);b(f,r+k*.22,.8,.44,.6,.07,BLK)
+   for(const df of [-.18,.18])for(const dr of [-.18,.18])b(f+df,r+dr,.21,.04,.42,.04,WOOD)
+  }
+ }
+ table(1.85);table(-.95)
+ // kaffebordet längst in, och dörren i bortre väggen
+ b(4.6,-4.78,1.0,1.4,.04,.5,0xc59a62);for(const f of [4.0,5.2])b(f,-4.78,.5,.05,1.0,.05,WH);solid(4.6,-4.78,1.4,.5)
+ cyl(4.25,-4.8,1.12,.07,.2,0x2a2c2f);for(let i=0;i<5;i++)cyl(4.55+i*.12,-4.75,1.07,.03,.1,0xdff1ff)
+ cyl(5.35,-4.65,.3,.17,.6,BLK)
+ b(3.2,-hw+.115,1.03,.88,2.05,.03,WH);b(3.2,-hw+.13,1.03,.98,2.13,.01,0xe9e9ef);b(3.55,-hw+.15,1.0,.12,.03,.04,STEEL)
+ // lila LED längs taket
+ for(const f of [2.47,hl-.12])b(f,0,CH-.05,.03,.03,2*hw-.3,0x9d8cff)
+
+ // ---- köket, efter fotot taget från disken in mot köket (ca 3,7 x 4,5 m): vitt kakel, köksö med träskiva
+ //      och kantiner, en hylla som hänger ovanför, och längs högra väggen kebabgrill, gasspis och stekbord
+ //      med lådor under en stålkåpa. Den mörka dörren i vänstra väggen går till förrådet.
+ const KX0=-1.4,KX1=2.35,KR0=-1.9,KR1=2.6,TILE2=0xf3f3f0,GROUT=0xc9c9c6
+ iw(KX0,KR0,2.4,KR0)                                   // köksväggen längst in
+ iw(KX0,KR0,KX0,KR1,[[-1.65,-.75,0,2.05]])             // vänstra köksväggen, med dörren till förrådet
+ iw(-3.6,KR1,KX0,KR1)                                  // bakom disken, mellan gången och förrådet
+ door(KX0,-.75,false,-.9,2.05,0x3a3a3c,-1,STEEL)
+ b((KX0+KX1)/2,(KR0+KR1)/2,.0045,KX1-KX0,.004,KR1-KR0,0x8e918f)
+ // vitt kakel (stora plattor) på väggarna i köket
+ const tiles=(f0,r0,f1,r1,face)=>{const along=r0===r1,m=along?(f0+f1)/2:(r0+r1)/2,len=along?f1-f0:r1-r0,k=(along?r0:f0)+face*.057
+  along?b(m,k,CH/2,len,CH,.01,TILE2):b(k,m,CH/2,.01,CH,len,TILE2)
+  for(let h=.3;h<CH;h+=.3)along?b(m,k+face*.006,h,len,.012,.004,GROUT):b(k+face*.006,m,h,.004,.012,len,GROUT)
+  for(let q=(along?f0:r0)+.6;q<(along?f1:r1);q+=.6)along?b(q,k+face*.006,CH/2,.012,CH,.004,GROUT):b(k+face*.006,q,CH/2,.004,CH,.012,GROUT)}
+ tiles(KX0,KR0,KX1,KR0,1);tiles(KX0,-.75,KX0,KR1,1);tiles(KX0,KR0,KX0,-1.65,1)
+ // köksön: rostfri underdel, träskiva, kantiner längst in och två bägare med bestick
+ b(-.2,-.75,.42,.8,.84,2.2,STEEL);b(-.2,-.75,.87,.92,.06,2.3,0xb7834f);solid(-.2,-.75,.92,2.3)
+ for(let i=0;i<2;i++)for(let j=0;j<3;j++){const f=-.4+i*.4,r=-1.68+j*.24;b(f,r,.905,.36,.03,.22,0xaab0b3);b(f,r,.915,.3,.01,.17,j%2?0x8fae5a:0xd9c27a)}
+ for(const f of [-.32,-.1])cyl(f,-.55,1.0,.08,.22,STEEL)
+ // hyllan som hänger från taket: vita formar och flaskor
+ for(const df of [-.2,.2])for(const dr of [-.43,.43])b(-.45+df,-1.3+dr,1.85,.025,.62,.025,STEEL)
+ for(const df of [-.2,.2])b(-.45+df,-1.3,2.35,.015,.4,.015,STEEL)
+ for(const h of [1.55,2.12])b(-.45,-1.3,h,.45,.03,.9,STEEL)
+ b(-.45,-1.3,1.67,.38,.2,.8,0xf4f4f0);b(-.45,-.98,2.22,.36,.16,.42,0xf4f4f0)
+ cyl(-.45,-1.62,2.27,.04,.3,0x5c1a1d);cyl(-.45,-1.48,2.25,.05,.26,0xc8933a);cyl(-.45,-1.35,2.26,.04,.28,0xdcdccc)
+ // högra väggen: mörk stänkskiva, stålkåpa, kebabgrill, gasspis och stekbord med lådor
+ b(KX1-.015,-.3,1.55,.02,1.3,3.1,0x3d4043);b(1.9,-.3,2.25,.95,.5,3.2,STEEL)
+ b(1.975,-1.5,.42,.7,.84,.62,STEEL);b(2.12,-1.5,1.4,.3,1.1,.5,0x9aa0a3);cyl(1.84,-1.5,1.32,.12,.6,0x8a5a3a)
+ cyl(1.84,-1.5,1.64,.05,.06,STEEL);for(const h of [1.15,1.35,1.55])b(1.96,-1.23,h,.08,.05,.03,BLK)
+ b(1.975,-.7,.42,.75,.84,.8,STEEL);b(1.975,-.7,.86,.7,.03,.75,BLK);cyl(1.85,-.6,.96,.18,.16,STEEL)
+ b(1.975,.45,.42,.75,.84,1.5,0x5f6366);b(1.975,.45,.865,.72,.04,1.45,BLK);b(1.61,.45,.78,.03,.12,1.45,0x8c9093)
+ for(const r of [.08,.82])for(const h of [.25,.55]){b(1.598,r,h,.02,.26,.68,0x6b6f72);b(1.585,r,h+.09,.03,.03,.5,STEEL)}
+ solid(1.975,-.32,.78,3.1)
+
+ // ---- förrådet bakom köket (gissat: inga bilder därifrån): hyllor med kartonger, kylar och frysbox
+ b(-5.2,-2,.45,.7,.9,2.4,STEEL);b(-5.2,-2,.92,.74,.04,2.44,0xd4d7d9);solid(-5.2,-2,.7,2.4)
+ b(-5.15,.3,1.0,.7,2.0,.8,0xe8eaec);b(-4.79,.3,1.0,.02,1.9,.02,0x9a9ea2);solid(-5.15,.3,.7,.8)
+ for(let i=0;i<8;i++)b(-4.7,4.6,.03+i*.05,.45,.05,.45,i%2?0xf2efe8:0xc44a35)
+ for(const f of [-4.0,-2.2])for(const k of [-1,1])b(f,-4.75+k*.22,1.0,.03,2.0,.03,0x8c9093)
+ for(const h of [.15,.8,1.45])b(-3.1,-4.75,h,1.85,.03,.5,0x8c9093)
+ for(const [f,h,c] of [[-3.6,.32,0xc9a46a],[-2.9,.32,0xb88e55],[-3.4,.97,0xd7b37a],[-2.6,.97,0xc9a46a],[-3.2,1.62,0xb88e55]])b(f,-4.75,h,.55,.3,.42,c)
+ solid(-3.1,-4.75,1.9,.5)
+ b(.8,-4.65,.42,1.5,.84,.7,0xf2f2f0);b(.8,-4.32,.7,1.3,.04,.02,0x9a9ea2);solid(.8,-4.65,1.5,.7)
+ for(let i=0;i<3;i++)b(-.6,-4.7,.15+i*.28,.6,.26,.4,0x2c5fa8)
+
+ // ---- husvagnen bakom västra gaveln (Street View): vit med orange-bruna ränder, dragstången åt väster.
+ //      Bredvid: blå tunna, Coca-Cola-parasoll med röd fot och ett litet bord, och det vita elskåpet vid husknuten.
+ //      Oskarversion: man kan gå in genom dörren på norra sidan. Inne: soffgrupp med bord längst fram,
+ //      stång med en figur som dansar runt den (sportig dräkt: linne och korta träningsbyxor), pentry och säng längst bak.
+ {
+  const [cx,cz]=pt(x,z,a,-9.4,-6.2),gy=heightAt(D,cx,cz),V=site(cx,cz,a,gy,D),I=site(cx,cz,a,gy+.55,D)
+  const CREAM=0xf2ecdc,BAND=0xd8794a,BAND2=0x9a4f2c,FRAME=0x5d5f5c,INC=0xf1ebdd,WOOD=0xc49a6c,LOCK=0xe2d3b8,CUSH=0x5b6f8a,CURT=0xc98b5a
+  // utsidan: chassi, golv, tak med takluckan, sned front nertill, ränder, hjul, stödben, baklyktor och dragstång
+  V.b(0,0,.4,4.3,.1,1.9,0x3a3a3a);V.b(0,0,.5,4.6,.1,2.2,CREAM)
+  V.b(0,0,2.6,4.66,.1,2.26,0xe6e0cf);V.b(.5,0,2.71,.42,.12,.42,0xdcd6c6)
+  V.b(-2.45,0,.92,.22,.95,2.16,CREAM,0,-.22)
+  for(const k of [-1,1]){
+   V.b(0,k*1.105,1.06,4.62,.15,.012,BAND);V.b(0,k*1.105,.94,4.62,.05,.012,BAND2)
+   V.cyl(0,k*1.02,.3,.3,.2,BLK,PI/2);V.b(0,k*1.112,.66,.9,.12,.02,0xbdb6a4)
+   for(const f of [-2,2])V.b(f,k*.9,.22,.06,.44,.06,0x555555)
+   V.b(2.31,k*.85,.75,.02,.12,.2,0xc8202a)
+   V.b(-2.95,k*.275,.45,1.4,.08,.08,0x5a5a5a,0,0,k*.4)
+  }
+  V.b(2.305,0,1.06,.012,.15,2.22,BAND)
+  V.b(-3.62,0,.45,.22,.12,.12,BLK);V.b(-2.7,0,.62,.4,.34,.75,CREAM)
+  V.cyl(-3.3,0,.24,.02,.42,0x777777);V.cyl(-3.3,0,.08,.08,.06,BLK,PI/2)
+  V.solid(-2.95,0,1.4,.9)
+  // trappsteget utanför dörren
+  V.b(.6,-1.4,.24,.7,.05,.44,0x8d8d8d);for(const f of [.32,.88])V.b(f,-1.4,.11,.04,.22,.4,0x6d6d6d)
+  V.pad(.6,-1.35,.8,.5,.27)
+  // väggarna (krämvita ute, ljusa inne) med fönster och dörrhål. Fönstren på södra sidan sitter där de är på bilden.
+  I.wall(-2.3,1.065,2.3,1.065,2,INC,[[-1.675,-.925,.95,1.45],[.45,1.75,.95,1.45]],CREAM,-1,.07,FRAME)
+  I.wall(-2.3,-1.065,2.3,-1.065,2,INC,[[-1.675,-.925,.95,1.45],[.2,1,0,1.8]],CREAM,1,.07,FRAME)
+  I.wall(-2.265,-1.03,-2.265,1.03,2,INC,[[-.75,.75,.9,1.45]],CREAM,1,.07,FRAME)
+  I.wall(2.265,-1.03,2.265,1.03,2,INC,[[-.55,.55,1,1.4]],CREAM,-1,.07,FRAME)
+  I.door(.2,-1.065,true,.8,1.8,0xe8e0cc,-1,0x9a9a9a,true)
+  I.pad(0,0,4.6,2.2,0);I.room(0,0,4.46,2.06)
+  I.b(0,0,.005,4.46,.01,2.06,0xa98a64);I.b(0,0,1.995,4.46,.01,2.06,0xf6f3ec);I.b(.5,0,1.985,.5,.02,.5,0xffffff)
+  I.b(.6,-.6,.012,.7,.01,.5,0x6a4b3a)
+  // gardiner vid fönstren
+  for(const [f0,f1,k] of [[-1.675,-.925,1],[.45,1.75,1],[-1.675,-.925,-1]])for(const f of [f0-.08,f1+.08])I.b(f,k*.99,1.18,.16,.62,.03,CURT)
+  for(const r of [-.83,.83])I.b(-2.21,r,1.16,.03,.62,.16,CURT)
+  for(const r of [-.63,.63])I.b(2.21,r,1.2,.03,.5,.16,CURT)
+  // längst fram: soffa runt bordet (U-form) och skåp ovanför
+  I.b(-2.0,0,.2,.46,.4,2.06,WOOD);I.b(-1.99,0,.46,.44,.12,2.0,CUSH);I.b(-2.17,0,.72,.1,.4,2.0,CUSH)
+  for(const k of [-1,1]){
+   I.b(-1.46,k*.8,.2,.62,.4,.46,WOOD);I.b(-1.46,k*.8,.46,.62,.12,.44,CUSH);I.b(-1.46,k*.975,.72,.62,.4,.1,CUSH)
+   I.b(-1.51,k*.85,1.75,.72,.4,.36,WOOD);I.b(-1.51,k*.665,1.75,.66,.34,.01,LOCK)
+  }
+  I.b(-2.05,0,1.75,.36,.4,2.06,WOOD);I.b(-1.865,0,1.75,.01,.34,1.96,LOCK)
+  I.b(-1.62,0,.72,.66,.04,1.0,0xd8cdb8);I.cyl(-1.62,0,.35,.04,.7,0x9a9a9a)
+  I.cyl(-1.48,.22,.79,.04,.1,0xd0453a);I.cyl(-1.72,-.18,.79,.04,.1,0xf2f2f2);I.b(-1.64,.05,.745,.3,.01,.22,0xf0e6c8)
+  I.solid(-1.69,0,1.08,2.06)
+  // stången mitt i vagnen med en rund matta under
+  const PF=-.55
+  I.cyl(PF,0,.007,.62,.01,0x3a3346);I.cyl(PF,0,.02,.16,.03,0xb8b8b8);I.cyl(PF,0,1.98,.07,.04,0xb8b8b8)
+  I.cyl(PF,0,1.0,.025,2.0,0xe2e2e2);I.solid(PF,0,1.24,1.24)
+  {const [u,v]=I.P(PF,0);POLE={x:u,z:v,y:I.y0,R:.4}}
+  // pentry mitt emot dörren: skåp, bänkskiva med diskho och tvåplattsspis, väggskåp
+  I.b(.6,.755,.43,1.1,.86,.55,0xf2eee6)
+  for(const i of [0,1,2]){I.b(.235+i*.365,.475,.47,.33,.7,.01,0xe8e2d6);I.b(.235+i*.365,.468,.76,.12,.02,.015,0x888888)}
+  I.b(.6,.75,.88,1.14,.04,.6,0xcfc6b6)
+  I.b(.32,.78,.9,.38,.012,.34,0xb8bec2);I.b(.32,.78,.903,.3,.01,.26,0x8f969a)
+  I.cyl(.32,.99,.98,.015,.16,0xc8c8c8);I.b(.32,.93,1.05,.03,.025,.14,0xc8c8c8)
+  I.b(.85,.76,.905,.42,.012,.42,0x1d1d1f);for(const f of [.75,.95])I.cyl(f,.76,.915,.07,.008,0x555555)
+  I.cyl(.95,.76,.99,.08,.14,0xc23b2b)
+  I.b(.6,.85,1.75,1.1,.4,.36,WOOD);for(const f of [.33,.87])I.b(f,.665,1.75,.52,.34,.01,LOCK)
+  I.solid(.6,.755,1.1,.6)
+  // sängen längst bak, tvärs över vagnen, med skåp ovanför
+  I.b(1.715,0,.22,1.03,.44,2.06,WOOD);I.b(1.715,0,.52,1.0,.16,2.0,0xf4f1ea)
+  I.b(1.715,-.25,.61,1.02,.05,1.5,0x6f8fb3);I.b(1.715,.47,.625,1.02,.07,.1,0x6f8fb3)
+  for(const f of [1.47,1.95])I.b(f,.78,.65,.42,.1,.36,0xffffff)
+  I.b(2.05,0,1.75,.36,.4,2.06,WOOD);I.b(1.865,0,1.75,.01,.34,1.96,LOCK)
+  I.solid(1.715,0,1.03,2.06)
+  I.light(-.3,0,1.85,0xffd2b0,.9)
+ }
+ cyl(-6.7,-4.6,ground(-6.7,-4.6,.45),.29,.9,0x1d5fc8);solid(-6.7,-4.6,.6,.6)
+ b(-6.05,-4.55,ground(-6.05,-4.55,.75),.32,1.5,.55,WH);solid(-6.05,-4.55,.35,.58)
+ {
+  const pf=-7.8,pr=-4.3,[u,v]=S.P(pf,pr)
+  cyl(pf,pr,ground(pf,pr,.05),.28,.1,0xd0202a);cyl(pf,pr,ground(pf,pr,1.15),.025,2.2,0xdddddd)
+  CONE.push([u,y0+ground(pf,pr,2.3),v,2.1,.45,2.1,0x1d1d1f,-a])
+  cyl(pf+.55,pr-.3,ground(pf+.55,pr-.3,.7),.3,.03,0x6f6f6f);cyl(pf+.55,pr-.3,ground(pf+.55,pr-.3,.35),.03,.7,0x6f6f6f)
+ }
+
+ // ---- innertaket: spotlights med lila ring, och en lampa i varje del
+ for(const [f,r] of [[3.3,-4],[4.8,-4],[3.3,-2],[4.8,-2],[3.3,0],[4.8,0],[3.3,2],[4.8,2],[3.3,4],[4.8,4],[-2.5,4],[-1,4],[.5,4],[2,4],[0,-.9],[1.5,-.9],[0,1.5],[1.5,1.5],[-3.5,-3],[-3.5,.5],[.5,-3.5]]){
+  cyl(f,r,CH-.005,.13,.01,0x8a78ff);cyl(f,r,CH-.012,.08,.012,0xffffff)
+ }
+ light(4,0,2.3,0xc4b5ff,1);light(-.6,3.9,2.3,0xb7c6ff,.9);light(.5,.3,2.3,0xffffff,1);light(-3.5,-2.5,2.3,0xffe8cc,.6)
+}
+
 // ---------------------------------------------------------------- körs från game.js
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
@@ -1159,12 +1453,16 @@ export function prepare(D,{wet}){
  labels.push(['Gösholmen',-1010,-640])
  piers(D,wet)
  piren(D);tagbron(D)
+ // Grillen (Kvicksunds Restaurang) går att gå in i: det gamla massiva huset ersätts
+ grillen(D)
+ for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
   [-1167.5,-1359.84,2.353,24,18],[-1152.63,-1353.55,3.956,13,15],[-1181.63,-1370.39,.343,8,10],[-1140.5,-1323.5,.814,16,9],
   [1018,265,.15,24,18],[1456,509,-.35,28,16],
+  [-268.99,-1061.89,-.124,14,22],   // Grillen med altanen
   [...pt(MK[0],MK[1],MK[2],0,-8.5),MK[2],34,52],   // Markus tomt och gräsmattan på hörnet
   [...pt(AN[0],AN[1],AN[2],.5,-.5),AN[2],25,27],   // Anderssons tomt
   [...pt(KV[0],KV[1],KV[2],0,0),KV[2],29,32]   // Kevins tomt
@@ -1216,6 +1514,8 @@ export function prepare(D,{wet}){
     o.open+=(o.target-o.open)*min(1,dt*5)
     if(o.mesh)o.mesh.rotation.y=-(o.th+o.swing*o.open*1.5)
    }
+   // figuren i husvagnen rör sig bara när man är i närheten
+   const Dn=PL.dancer;if(Dn&&abs(P.x-Dn.g.position.x)<40&&abs(P.z-Dn.g.position.z)<40)Dn.step(min(dt,.1))
    // inomhus byter kameran till förstaperson, och tillbaka när man går ut
    const inne=!!P.park&&PL.inside(P.x,P.z)
    if(inne&&PL.eye===null){PL.eye=!!P.eye;P.eye=true}
@@ -1291,4 +1591,40 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  part(cyl,.32,2.0,1.05,.12,1.5,.12,0x333333)
  part(cube,0,.9,2.15,.5,.25,.25,0x777777)
  tr.visible=false;scene.add(tr);globalThis.PL.tractor=tr
+ // Oskarversion: figuren som dansar runt stången i husvagnen. Sportig dräkt i starka färger: linne och korta träningsbyxor.
+ // Den går runt stången med ena handen på den, och ibland lyfter den fötterna och snurrar (som i pole fitness).
+ if(POLE){
+  const g=new T.Group(),body=new T.Group(),legs=[],arms=[]
+  const bx=(p,x,y,z,w,h,d,c)=>{const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;p.add(m);return m}
+  const SKIN=0xe0ac84,HAIR=0x3b2416,TOP=0xe8247c,SHORTS=0x6a2bc4
+  g.position.set(POLE.x,POLE.y,POLE.z);body.position.x=POLE.R;body.rotation.y=PI;g.add(body)
+  for(const k of [-1,1]){
+   const hip=new T.Group();hip.position.set(k*.09,.87,0);body.add(hip)
+   bx(hip,0,-.07,0,.16,.15,.18,SHORTS);bx(hip,0,-.27,0,.14,.29,.15,SKIN)
+   const knee=new T.Group();knee.position.y=-.42;hip.add(knee)
+   bx(knee,0,-.21,0,.12,.42,.13,SKIN);bx(knee,0,-.425,.04,.1,.05,.21,SKIN)
+   const arm=new T.Group();arm.position.set(k*.23,1.33,0);body.add(arm)
+   bx(arm,0,-.15,0,.1,.32,.11,SKIN)
+   const fore=new T.Group();fore.position.y=-.3;arm.add(fore)
+   bx(fore,0,-.13,0,.09,.26,.1,SKIN);bx(fore,0,-.29,0,.08,.08,.08,SKIN)
+   legs.push([hip,knee,k]);arms.push([arm,fore,k])
+  }
+  bx(body,0,.94,0,.34,.17,.22,SHORTS);bx(body,0,1.18,0,.36,.34,.22,TOP)
+  for(const k of [-1,1])bx(body,k*.12,1.37,0,.07,.05,.2,TOP)
+  bx(body,0,1.39,0,.1,.08,.1,SKIN)
+  bx(body,0,1.54,0,.25,.29,.26,SKIN);bx(body,0,1.67,-.02,.27,.08,.28,HAIR);bx(body,0,1.54,-.12,.26,.24,.05,HAIR);bx(body,0,1.46,-.18,.07,.24,.07,HAIR)
+  for(const k of [-1,1])bx(body,k*.06,1.56,.131,.035,.035,.01,0x15171c)
+  scene.add(g)
+  // ett varv på tio sekunder: sex sekunder går den runt stången, sedan lyfter den fötterna och snurrar en stund
+  const D0={g,body,legs,arms,t:0,th:0,ph:0,dx:.1}
+  const e=q=>q<0?0:q>1?1:q*q*(3-2*q)
+  D0.step=dt=>{
+   D0.t+=dt;const t=D0.t%10,s=e((t-6)/.6)*e((9.2-t)/.6)
+   D0.th+=dt*(1.1+2.6*s);D0.ph+=dt*(1-s)*3.3
+   g.rotation.y=D0.th;body.position.set(POLE.R-s*D0.dx,s*.08,0);body.rotation.set(0,PI,s*.18)   // lutar ut från stången, handen kvar på den
+   for(const [hip,knee,k] of legs){const w=sin(D0.ph+(k>0?0:PI));hip.rotation.x=-(1-s)*.42*w-s*(k>0?1.4:1.1);knee.rotation.x=(1-s)*max(0,-w)*.8+s*(k>0?1.9:1.5)}
+   for(const [arm,fore,k] of arms){if(k>0){arm.rotation.set(0,0,2.85-s*.2);fore.rotation.z=.05-s*.6}else{arm.rotation.set(s*.8,0,-(2.8+.06*sin(D0.t*1.3))*(1-s)-s*3.15);fore.rotation.z=-.2-s*.2}}
+  }
+  D0.step(0);globalThis.PL.dancer=D0
+ }
 }

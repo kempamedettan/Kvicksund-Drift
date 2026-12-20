@@ -2119,27 +2119,21 @@ function premises(x,z,w,d,a,type){
    bays(...m.pos(22,0),Math.PI/2-.35,8)
   }
   // Roadside restaurant, veranda, ramp and outdoor seating.
+  // Oskarversion: själva huset (väggar, knutar, fönster, dörrar och insidan) byggs nu i platser.js (grillen) och går att gå in i.
   {
    let m=frame(-268.99,-1061.89,-.124),{b,pos}=m
-   for(let j of [-1,1]){
-    for(let k of [-1,1])b(j*5.69,k*5.19,1.56,.19,3.21,.2,cream)
-    let side=frame(...pos(j*5.72,0),Math.PI/2-.124,H(-268.99,-1061.89))
-    for(let r of [-3,0,3])side.pane(r,-j*.08,1.66,1.77,1.66,-j)
-   }
-   for(let f=-5.4;f<=5.4;f+=.24)b(f,7.21,.363,.222,.036,4,0xc2986e)
-   for(let f of [-2.9,1.4,5.48]){
-    b(f,9.09,1.58,.093,2.52,.092,cream)
-    b(f,7.3,2.88,.094,.1,3.88,cream,.11)
-   }
-   b(1.28,9.1,2.73,8.52,.11,.12,cream)
-   for(let j=0;j<14;j++)b(-2.51+j*.585,7.57,2.955,.575,.059,3.13,j%2?0xe9dfca:cream,.11)
+   for(let f=-5.4;f<=6.5;f+=.24)b(f,7.21,.363,.222,.036,4,0xc2986e)
+   // Oskarversion: ingen pergola över altanen (Street View från sidan, juni 2026, visar svarta parasoller där).
+   // Altanen går till östra hörnet, där en ramp utan räcken går ned mot parkeringen.
    b(-4.31,10.96,.204,2.15,.17,3.67,0xad875f,.105)
+   b(6.0,10.9,.2,1.2,.17,3.4,0xad875f,.11)
    for(let k of [-1,1])b(-4.31+k,10.96,1.06,.08,.11,3.71,steel,.105)
+   // Oskarversion: borden står närmare staketet (som på Street View), så att vägen längs fasaden till dörrarna är fri
    for(let f of [0,3.3])for(let k of [-1,1]){
-    b(f+k*1.07,7.1,.64,.59,.56,.63,0x443832)
-    b(f+k*1.33,7.1,1.13,.09,.63,.61,steel)
+    b(f+k*1.07,8.0,.64,.59,.56,.63,0x443832)
+    b(f+k*1.33,8.0,1.13,.09,.63,.61,steel)
    }
-   notice(...pos(7.7,10.6),-.124,'Grillen',3.3)
+   notice(...pos(16.5,10.5),-.124,'Grillen',3.3)   // Oskarversion: flyttad, altanen öster om huset står där skylten stod
    bays(...pos(12,18),Math.PI/2-.124,5)
    tree(...pos(-8.6,6),7.8,2)
   }
@@ -2587,7 +2581,7 @@ for(let o of D.houses){
  let [x,z,w,d,a,type]=o
  if(type>=20||type!==1&&type<10)continue
  if(type===11){a=-.48;w=15;d=14}
- if(type===12){a=-.124;w=11.4;d=10.4}
+ if(type===12)continue   // Grillen: byggs i platser.js (grillen) så att man kan gå in
  let y=H(x,z)
  function block(f,r,h,W,L,B,c,rot=0){
   let [u,v]=point(x,z,a,f,r)
@@ -2653,16 +2647,6 @@ for(let o of D.houses){
   block(-9,-36,2.57,5,.18,2,0x273b42);block(-9,-36.8,1.24,5,2.52,.12,0x526771)
   for(let f of [-11.4,-6.6])block(f,-36,1.26,.15,2.52,1.75,0x2a373b)
   block(-9,-36,.54,4,.15,.57,0x886345)
- }else if(type===12){
-  block(0,0,1.56,w,3.12,d,0x9c382b)
-  roof(3.14,1.82,0x483e38,0x9c382b)
-  windows(1.7,1,3)
-  block(-4.3,d/2+.2,1.26,1.35,2.5,.22,0xfaf0dc)
-  block(-4.3,d/2+.35,1.18,1.15,2.3,.14,0x354956)
-  block(0,d/2+2,.16,w+.4,.38,4,0xab8762)
-  block(1.3,d/2+3.99,.75,w-2.4,.95,.18,0x846045)
-  textboard('Kvicksunds Restaurang',1.28,d/2+4.05,3.19,8.35,.9,'#fff9e9','#173d65')
-  for(let j of [0,3.3]){block(j,d/2+1.9,.87,1.5,.16,1.12,0x403833);block(j,d/2+1.9,.57,.17,.7,.17,0x293342)}
  }else if(type===11){
   block(0,0,1.65,w,3.3,d,0xf4eee1);block(0,0,4.92,w,3.26,d,0xac4936)
   roof(6.54,3.1,0x313d45,0xa44130)
