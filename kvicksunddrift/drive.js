@@ -26,7 +26,10 @@ export function controls(P,keys,dt,grade,drag,grass){
  if(Math.abs(f)>.7||brake||gas)acc-=9.81*grade
  f=Math.max(-11,Math.min(top/3.6,f+acc*dt))
  const abs=Math.abs(f),slow=Math.max(0,1-abs/6)
- spring(P,'steer',turn,turn?14:19,.87,dt)
+ // Gilliniels 0.50: Fördröjd styrning och sidodrift när bilen rullar.
+ const sway=P.small?0:(P.junSway||0)
+ const drift=sway?.23*sway*Math.min(1,speed/5)*Math.sin(P.junTime*2.35):0
+ spring(P,'steer',turn*(1-.18*sway)+drift,(turn?14:19)*(1-.55*sway),.87,dt)
  const delta=(P.steer+(P.dmg?(P.dmg.right-P.dmg.left)*.12:0))*turnRate*(.075+.49/(1+.012*speed*speed))*(speed>40?(40/speed)**2.6:1)
  P.wheel=delta
  P.grip=hand&&speed>3?Math.min(1,P.grip+dt*9):Math.max(0,P.grip-dt*1.12)

@@ -1069,9 +1069,14 @@ const harbor=[
  ...D.marina.boats.map(([x,z,a])=>[x,z,a,2.95,1.09]),
  ...[-1,1].flatMap(k=>[0,1,2].map(n=>[-133+k*3.55,-1234+n*4.9,0,.1,.1]))
 ].map(([x,z,a,w,d])=>({x,z,c:cos(a),s:sin(a),w,d}))
+// Gilliniels 0.50: Barkassan gäller en spelsession och påverkar inte driftpoängen.
+const junPrice=75,junOrder='Köp Kvicksundsraketen · '+junPrice+' kr'
+let junCash=300
+P.junTime=P.junSway=0
 function action(){
  if(P.aerial||P.splash||P.shop)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
+ if(PL.atJunBar(P))return !P.junTime&&junCash>=junPrice?junOrder:''
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
@@ -1154,6 +1159,11 @@ function interact(){
  if(P.craft){
   if(P.craft==='Vattenskoter')return moor()
   P.winch=.001;P.vx=P.vz=P.lean=P.throttle=P.steer=0
+  return
+ }
+ if(label===junOrder){
+  junCash-=junPrice;P.junTime=60
+  notify('Kvicksundsraketen · −'+junPrice+' kr');message=2.6
   return
  }
  if(label==='Spela golf')return openGolf()
@@ -1408,6 +1418,12 @@ timeSetting()
 function update(dt){
  globalThis.KB?.tick(dt)
  if(P.shop)return
+ // Gilliniels 0.50: Effekten följer spelaren även vid bilbyte och tonar ut på slutet.
+ if(P.junTime>0){
+  P.junTime=Math.max(0,P.junTime-dt)
+  P.junSway=Math.min(1,(60-P.junTime)/2,P.junTime/8)
+  if(!P.junTime)notify('Kvicksundsraketen har gått ur')
+ }
  if(P.splash){
   P.splash+=dt;P.day+=dt
   P.x+=P.vx*dt;P.z+=P.vz*dt;P.vx*=Math.exp(-dt*2.3);P.vz*=Math.exp(-dt*2.3)
@@ -2178,7 +2194,10 @@ function updateMode(speed){
  $('use').hidden=!label;$('use').textContent=label?'E · '+label:''
  $('hud').classList.toggle('onSea',!!P.craft)
  const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'  /  Lånebil':P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
- $('activity').hidden=!hint||!!P.aerial;$('activity').textContent=hint
+ const atBar=PL.atJunBar(P)
+ const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':''):''
+ const info=(P.junTime?'Kvicksundsraketen · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo)||hint
+ $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info
  $('hud').classList.toggle('walking',onFoot)
  doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)
  const close=nearDoor()
