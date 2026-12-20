@@ -2362,7 +2362,7 @@ function premises(x,z,w,d,a,type){
      }
     }
     railing(-4.75,3.47,5.45,0);railing(3.43,3.47,8.05,0)
-    for(let f of [-7.4,7.4])railing(f,1.8,3.32,Math.PI/2)
+    railing(7.4,1.8,3.32,Math.PI/2)
     for(let f of [-5.16,1.62,5.24]){
      // Gilliniels 0.48: Bord och stolar placeras relativt parasollet.
      const table=frame(...front.pos(f,1.85),a+Math.PI/2,H(x,z)+.17)
@@ -2716,9 +2716,7 @@ for(let o of D.houses){
    block(-10.87,-10.28+i*3.03,3.84,.15,1.3,.15,0xfffaeb)
    block(f,-10.28,1.61,.18,3.19,.18,0xfffaeb)
   }
-  block(-1,-8.7,.08,19.92,.16,3.4,0xad9480)
-  for(let h of [.31,1.04,1.34])block(-1,-10.28,h,19.8,.09,.13,0xfffaeb)
-  for(let i=0;i<105;i++)block(-10.8+i*.187,-10.28,.68,.095,.74,.075,0xfffaeb)
+  // Gilliniels 0.48: Uteserveringen och dess gångytor byggs ihop i platser.js.
   for(let f of [-6.4,0,6.4]){
    block(f,-8.72,.59,2.48,.2,.59,0x855536)
    block(f,-8.99,.98,2.48,.72,.11,0x79492c)
