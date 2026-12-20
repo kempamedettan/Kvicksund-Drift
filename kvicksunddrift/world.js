@@ -4173,7 +4173,9 @@ const KVM=(()=>{
   return true
  }
  function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
- return {now:clock,get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,get watching(){return !!watched()},get room(){return net?.code||null},get players(){return others.size+1},
+ return {now:clock,get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z])}return l},
+  // prickarna på kartorna: var de andra är, vad de heter och åt vilket håll de kör
+  get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,get watching(){return !!watched()},get room(){return net?.code||null},get players(){return others.size+1},
   get debug(){return {net,others,clockFix,bestRtt}}}   // för felsökning i konsolen
 })()
 globalThis.KVM=KVM

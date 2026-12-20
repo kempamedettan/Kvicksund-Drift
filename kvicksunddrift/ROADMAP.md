@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.35 (William): man kan köra bil på tågbron. I 0.34 blev Piren hård, och i 0.33 blev patch notes skrollbara.
+- **Senaste version:** 0.36 (William): de andra spelarna syns som prickar med namn på minikartan och stora kartan. I 0.35 gick tågbron att köra på, och i 0.34 blev Piren hård.
 - **Nästa steg:** Omgång 3, köra bil på gång- och cykelbanan (passagen under bron fungerar redan, William ska säga om något saknas där). William valde att gå vidare till Omgång 3 och hoppa över Tims hus. I Omgång 2 är gatorna (Rasholmsvägen, Sundbyviksvägen) och Stensjöpärlan och Olle inte gjorda än.
 - **Tims hus väntar:** Street View når inte ner till Tims hus. Bygg det när William har skickat en satellitbild och berättat hur huset ser ut.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
@@ -121,6 +121,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.33 | William | Patch notes-rutan i menyn går att skrolla och visar alla tidigare versioner (0.15–0.32) |
 | 0.34 | William | Piren är hård: man kan köra och gå ut på betongblocket, räcket mot vattnet stoppar bilen |
 | 0.35 | William | Man kan köra bil och gå på tågbron, bilen plaskar inte på golv ovanför vattnet |
+| 0.36 | William | De andra spelarna syns som prickar med namn på minikartan och stora kartan (M) |
 
 ## Omgångar
 
@@ -287,7 +288,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
   - Nu får skylten vara högst 7 tecken (`maxlength="7"` på `#plate` i `index.html`, till exempel "KVD 056"). Det ska gå att skriva ett tecken till.
 
 **Se varandra på kartan**
-- [ ] Live-pluppar för de andra spelarna i rummet, så att man ser var de befinner sig. *(förslag från William)*
+- [x] Live-pluppar för de andra spelarna i rummet, så att man ser var de befinner sig. *(förslag från William)* Klart i 0.36: `KVM.dots` i `world.js`, `dot()` i `game.js`. Färgen följer namnet, och den som är långt bort hamnar vid minikartans kant.
   - Plupparna syns både på minikartan nere i vänstra hörnet och på stora kartan (M).
 
 ### Omgång 5: mer trafik

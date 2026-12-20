@@ -1620,6 +1620,15 @@ function slipGuide(c){
  c.font='bold 24px Arial';c.fillText(ready?'E':dist.toFixed(1).replace('.',',')+' m',180,331);c.restore()
  return true
 }
+// De andra spelarna som prickar på minikartan och stora kartan, med namn. Färgen följer namnet.
+const DOTC=['#ff4fd8','#3ee0ff','#ffd23e','#9bff4a','#ff8a3e','#b98bff','#ff5050','#4affc3']
+function dotColor(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return DOTC[h%DOTC.length]}
+function dot(c,x,z,name,size){
+ c.save();c.shadowColor='#0b1a22';c.shadowBlur=size*.6
+ c.beginPath();c.arc(x,z,size,0,PI*2);c.fillStyle=dotColor(name);c.fill()
+ c.shadowBlur=0;c.lineWidth=size*.32;c.strokeStyle='#fff';c.stroke()
+ c.font='bold '+Math.round(size*1.5)+'px UI';c.textAlign='center';c.lineWidth=size*.45;c.strokeStyle='#0b1a22';c.lineJoin='round'
+ c.strokeText(name,x,z-size*1.6);c.fillStyle='#fff';c.fillText(name,x,z-size*1.6);c.restore()}
 function mini(){
  let c=$('mini').getContext('2d'),scale=P.craft?(P.z< -2760?2.16:1.04):.85
  if(slipGuide(c))return
@@ -1639,6 +1648,11 @@ function mini(){
   }
  }else if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc((x-P.x)*scale,(z-P.z)*scale,5,0,PI*2);c.fill()}}
  c.restore()
+ // de andra spelarna; den som är utanför minikartan hamnar vid kanten åt rätt håll
+ for(const [x,z,name] of globalThis.KVM?.dots||[]){
+  let dx=x-P.x,dz=z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=Math.min(scale*Math.hypot(dx,dz),150)
+  dot(c,180+r*cos(b),180+r*sin(b),name,11)
+ }
  for(let item of [trap,P.loan?.park,P.park||P.dock])if(item){
   let dx=item.x-P.x,dz=item.z-P.z,d=Math.hypot(dx,dz)
   if(item===trap&&(d>223||P.craft))continue
@@ -1677,6 +1691,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  mapSymbol(c,X(trap.x),Z(trap.z),false,21)
  if(P.loan)mapSymbol(c,X(P.loan.park.x),Z(P.loan.park.z),true,20)
  if(P.park||P.dock){let q=P.park||P.dock;mapSymbol(c,X(q.x),Z(q.z),true,20)}
+ for(const [x,z,name] of globalThis.KVM?.dots||[])dot(c,X(x),Z(z),name,13)
  pin(c,X(P.x),Z(P.z),P.a)
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
 KM.redraw=()=>pick(selected)
@@ -2129,6 +2144,7 @@ function openGolf(){
  golfUI.start()
 }
 let lastMenu=0,t0=performance.now()
+let mapT=0
 function loop(t){
  let dt=Math.min(.32,(t-t0)*.001);t0=t
  if(P.golf){
@@ -2136,6 +2152,8 @@ function loop(t){
   KVC.next(loop);return
  }
  if(home||!$('overlay').hidden)globalThis.KVM?.hostIdle(dt)
+ // stora kartan ritas om två gånger i sekunden när andra spelare är med, så att deras prickar rör sig
+ if(!$('overlay').hidden&&globalThis.KVM?.dots?.length&&t-mapT>500){mapT=t;bigRedraw()}
  if($('overlay').hidden){
  if(!home){clock+=dt
  for(let rem=dt;rem>0;rem-=.009)update(Math.min(.009,rem))
