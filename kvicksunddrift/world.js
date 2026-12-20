@@ -2347,7 +2347,7 @@ function premises(x,z,w,d,a,type){
     front.b(-1.3,.12,1.47,2.46,2.77,.25,cream)
     front.b(-1.3,.29,1.43,2.22,2.49,.12,steel)
     for(let k of [-1,1])front.b(-1.3+k*.54,.38,1.76,.85,1.41,.11,0x73949c)
-    // Papa Jun. Lokala mått längs entréfasaden och ut mot terrassens räcke.
+    // Gilliniels 0.48: Papa Jun mäts längs fasaden och ut mot räcket.
     const trim=0xfffaeb, charcoal=0x323234
     front.b(0,1.76,.085,14.95,.16,3.54,0xad9480)
     for(let i=0;i<30;i++)front.b(i*.5-7.25,1.8,.169,.018,.012,3.42,0x806c60)
@@ -2362,9 +2362,9 @@ function premises(x,z,w,d,a,type){
      }
     }
     railing(-4.75,3.47,5.45,0);railing(3.43,3.47,8.05,0)
-    for(let f of [-7.4,7.4])railing(f,1.8,3.32,Math.PI/2)
+    railing(7.4,1.8,3.32,Math.PI/2)
     for(let f of [-5.16,1.62,5.24]){
-     // Mörka korgstolar och rödvita dukar under grå parasoll.
+     // Gilliniels 0.48: Bord och stolar placeras relativt parasollet.
      const table=frame(...front.pos(f,1.85),a+Math.PI/2,H(x,z)+.17)
      table.b(0,0,.39,.13,.78,.13,charcoal)
      table.b(0,0,.79,1.18,.1,1.08,trim)
@@ -2703,7 +2703,7 @@ for(let o of D.houses){
   roof(6.54,3.1,0x313d45,0xa44130)
   windows(1.67,-1,5);windows(4.9,-1,4)
   block(-1,-1.3,3.22,w+5,.3,d+4.4,0xfaf6e7)
-  // Balkongens båda räcken följer plattans ytterkant.
+  // Gilliniels 0.48: Räckena följer balkongens ytterkant.
   for(let h of [3.47,4.14,4.39]){
    block(-1,-10.28,h,19.86,.095,.13,0xfffaeb)
    block(-10.87,-1.13,h,.13,.095,18.43,0xfffaeb)
@@ -2716,9 +2716,7 @@ for(let o of D.houses){
    block(-10.87,-10.28+i*3.03,3.84,.15,1.3,.15,0xfffaeb)
    block(f,-10.28,1.61,.18,3.19,.18,0xfffaeb)
   }
-  block(-1,-8.7,.08,19.92,.16,3.4,0xad9480)
-  for(let h of [.31,1.04,1.34])block(-1,-10.28,h,19.8,.09,.13,0xfffaeb)
-  for(let i=0;i<105;i++)block(-10.8+i*.187,-10.28,.68,.095,.74,.075,0xfffaeb)
+  // Gilliniels 0.48: Uteserveringen och dess gångytor byggs ihop i platser.js.
   for(let f of [-6.4,0,6.4]){
    block(f,-8.72,.59,2.48,.2,.59,0x855536)
    block(f,-8.99,.98,2.48,.72,.11,0x79492c)
@@ -2726,7 +2724,7 @@ for(let o of D.houses){
   }
   block(0,-7.95,2.74,14.9,.12,1.92,0x253d60,-.18)
   let m=textboard('PAPA  JUN',-11.14,-2,3.89,5,1.28,'#203570','#ffffff',-1);m.rotation.y=-Math.PI/2-a;m.userData.roadSign.a=a
-  // Stående panel, knutbrädor och ett smalt plåttak över entrén.
+  // Gilliniels 0.48: Panel, knutbrädor och entrétak.
   for(let i=-34;i<=34;i++)block(-7.52,i*.2,4.92,.057,3.16,.035,0x963c2e)
   for(let s of [-1,1]){
    block(-7.58,s*6.92,3.33,.17,6.44,.22,0xfffaeb)

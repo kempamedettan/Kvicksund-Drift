@@ -1490,7 +1490,7 @@ export function prepare(D,{wet}){
  piers(D,wet)
  piren(D);tagbron(D)
  // Grillen (Kvicksunds Restaurang) går att gå in i: det gamla massiva huset ersätts
- grillen(D)
+ grillen(D);papaJun(D)
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
@@ -1552,6 +1552,7 @@ export function prepare(D,{wet}){
     o.open+=(o.target-o.open)*min(1,dt*5)
     if(o.mesh)o.mesh.rotation.y=-(o.th+o.swing*o.open*1.5)
    }
+   if(PL.jun)PL.jun(P,dt)
    // figuren i husvagnen rör sig bara när man är i närheten
    const Dn=PL.dancer;if(Dn&&abs(P.x-Dn.g.position.x)<40&&abs(P.z-Dn.g.position.z)<40)Dn.step(min(dt,.1))
    // inomhus byter kameran till förstaperson, och tillbaka när man går ut
@@ -1570,6 +1571,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  for(const b of BOX)box(...b)
  for(const b of BALL)obj(ball,...b)
  const cyl=new T.CylinderGeometry(.5,.5,1,14)
+ if(junSite)globalThis.PL.jun=junBand(T,scene,cube,ball,cyl)
  for(const c of CYL)obj(cyl,...c)
  const cone=new T.ConeGeometry(.5,1,16)
  for(const c of CONE)obj(cone,...c)
@@ -1664,5 +1666,233 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
    for(const [arm,fore,k] of arms){if(k>0){arm.rotation.set(0,0,2.85-s*.2);fore.rotation.z=.05-s*.6}else{arm.rotation.set(s*.8,0,-(2.8+.06*sin(D0.t*1.3))*(1-s)-s*3.15);fore.rotation.z=-.2-s*.2}}
   }
   D0.step(0);globalThis.PL.dancer=D0
+ }
+}
+
+// Gilliniels 0.48: Papa Juns rundade terrass följer flygbilden ungefärligt.
+// Gilliniels 0.48: f längs fasaden, r mot vägen (negativt). Höjd från husets grund.
+let junSite
+function papaJun(D){
+ const house=D.houses.find(o=>o[5]===11)
+ if(!house)return
+ const [x,z]=house,a=-.48,y=heightAt(D,x,z)
+ house.splice(2,3,15,14,a)
+ const {P,b,s,cyl,sign,pad,ground,quad}=site(x,z,a,y,D)
+ const white=0xfffaeb,wood=0x875338,dark=0x262933,h=.32
+ junSite={x,z,a,y:y+h}
+ const stop=(f,r,w,d,l,angle=0)=>D.fixtures.push([...P(f,r),w,d,a+angle,l])
+ const edge=[[-14,-7],[-16.4,-8.9],[-17,-11],[-16.4,-13.5],[-14.6,-15.4],[-11.6,-16.2],[-5,-16],[2,-15.4],[9,-14],[9,-7]]
+ addPolyPad(edge.map(q=>P(...q)),y+h)
+ pad(-9.35,.24,3.54,14.5,.165)
+ stop(-11.06,-4.75,.12,5.45,1.5);stop(-11.06,3.43,.12,8.05,1.5)
+ for(let r of [-5.16,1.62,5.24])stop(-9.44,r,1.1,2.2,1.2)
+ for(let f of [-6.4,0,6.4])stop(f,-8.72,2.48,.78,1.3)
+ // Gilliniels 0.48: Samma kant för stenläggning, stödmur, häck och räcke.
+ for(let i=0;i<edge.length;i++){
+  const [u,v]=edge[i],[U,V]=edge[(i+1)%edge.length],l=hypot(U-u,V-v),angle=atan2(V-v,U-u)
+  quad([[u,v,h],[U,V,h],[0,-11,h],[0,-11,h]],0xc3a68a)
+  const E=site(...P(u,v),a+angle,y,D)
+  const bottom=min(E.ground(0,0),E.ground(l,0),-.4)-.45
+  E.b(l/2,0,(bottom+h)/2,l,h-bottom,.14,0x948677)
+  if(i===edge.length-1)continue
+  stop((u+U)/2,(v+V)/2,l,.14,1.58,angle)
+  for(const dh of [.14,.87,1.14])E.b(l/2,0,h+dh,l+.05,.09,.13,white)
+  for(let j=0;j<l;j+=.2)E.b(j,0,h+.5,.105,.7,.07,white)
+  const n=Math.ceil(l/2.1)
+  for(let j=0;j<=n;j++){
+   E.b(l*j/n,0,h+.62,.15,1.25,.15,white)
+   E.b(l*j/n,0,h+1.26,.2,.08,.2,white)
+  }
+  for(let j=.24;j<l;j+=.61){
+   const k=i*7+j,top=E.ground(j,-.57)
+   E.s(j,-.57,top+.48,1.28,1.33+.36*sin(k),1.2,sin(k*2)>0?0x466730:0x62823c)
+   E.s(j,-1,top+.27,.94,.86,.81,0x799446)
+  }
+ }
+ // Gilliniels 0.48: Trappan möter marken vid parkeringen utan att flytta vägen.
+ const base=ground(-12.52,-5.5)
+ for(let j=0;j<3;j++){
+  const level=base+(h-base)*(j+1)/4,r=-5.75-.5*j
+  b(-12.52,r,level-.14,2.94,.28,.5,0xa2998c)
+  pad(-12.52,r,2.94,.5,level)
+ }
+ for(let j=0;j<17;j++)b(-1,-7.4-j*.39,h+.003,19.7,.006,.014,0x987e69)
+ for(let j=0;j<31;j++)b(-10.68+j*.63,-10.51,h+.003,.013,.006,6.98,0x987e69)
+ for(let j=0;j<=6;j++)stop(-10.87+j*3.28,-10.28,.19,.19,3.2)
+ // Gilliniels 0.48: Två flaggstänger med svensk och dansk flagga.
+ for(const [f,r,sw] of [[-13.6,-15.32,true],[-6.3,-15.75,false]]){
+  cyl(f,r,h+3.86,.053,7.72,white);s(f,r,h+7.78,.17,.17,.17,0xe5b955)
+  const fabric=sw?0x0067a8:0xc42437,cross=sw?0xffcd14:white
+  b(f+1.07,r,h+6.84,2.1,1.32,.04,fabric)
+  b(f+.76,r,h+6.84,.24,1.32,.054,cross)
+  b(f+1.07,r,h+6.84,2.1,.24,.055,cross)
+ }
+ // Gilliniels 0.48: Vita solsegel och hängande ljusslingor över spelplatsen.
+ for(const f of [-15.35,-8.05]){
+  for(const r of [-14.14,-8.57])cyl(f,r,h+1.95,.045,3.9,white)
+  for(let i=0;i<13;i++){
+   const k=i/12
+   s(f,-14.14+k*5.57,h+3.51-.55*sin(k*PI),.105,.14,.105,0xffd686)
+  }
+ }
+ quad([[-15.35,-14.14,4.2],[-8.05,-14.14,3.69],[-15.35,-8.57,3.95],[-15.35,-8.57,3.95]],white)
+ quad([[-15.35,-8.57,3.73],[-8.05,-14.14,3.48],[-8.05,-8.57,4.04],[-8.05,-8.57,4.04]],0xfaf2d9)
+ for(let i=0;i<16;i++){
+  let t=i/16
+  b(-15.35+t*7.3+.228,-14.14,3.99-.63*sin((t+.03125)*PI),.47,.026,.026,dark,0,-.27*cos(t*PI))
+  s(-15.35+t*7.3,-14.14,3.91-.63*sin(t*PI),.13,.16,.13,0xffda86)
+ }
+ // Gilliniels 0.48: Lämna passagen från trappan öppen framför instrumenten.
+ stop(-14.55,-11.43,2.38,4.94,1.98)
+ stop(-11.98,-11.55,1.08,.91,2.05)
+ for(const f of [-15.35,-8.05])for(const r of [-14.14,-8.57])stop(f,r,.09,.09,4.1)
+ for(let r of [-13.84,-9.17]){
+  b(-12.73,r,h+.67,.69,1.34,.66,dark)
+  for(let u of [.43,.97])cyl(-12.37,r,h+u,.21,.05,0x11151c,0,PI/2)
+  stop(-12.73,r,.69,.66,1.68)
+ }
+ // Gilliniels 0.48: Gästbord med rutiga dukar och fria gångar.
+ for(const f of [-8.65,-4.65,-.7,3.25]){
+  const r=-12.37
+  b(f,r,h+.4,.12,.8,.12,dark);b(f,r,h+.8,1.26,.09,1.26,white)
+  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if((i+j)%2===0)b(f+i*.25,r+j*.25,h+.855,.25,.021,.25,0xad413a)
+  for(const k of [-1,1]){
+   b(f+k,r,h+.23,.46,.46,.52,0x41342d)
+   b(f+k*1.22,r,h+.69,.075,.65,.52,0x41342d)
+   cyl(f+k*.44,r,h+.98,.082,.23,0xe7a33f);cyl(f+k*.44,r,h+1.1,.085,.044,white)
+  }
+  stop(f,r,2.55,1.24,1.2)
+  if(f===-.7||f===-4.65){
+   cyl(f,r,h+1.34,.038,2.68,dark)
+   CONE.push([...junCone(f,r,h+2.86,3.46,.63),0x837f78,-a])
+   cyl(f,r,h+2.49,1.73,.14,0x746e68)
+  }
+ }
+ function junCone(f,r,level,w,l){const [u,v]=P(f,r);return [u,y+level,v,w,l,w]}
+ // Gilliniels 0.48: Liten tikibar mot östra kortsidan.
+ const bar=site(...P(6.93,-12.1),a+PI/2,y+h,D)
+ for(const k of [-1,1]){
+  bar.cyl(k*1.45,.8,1.25,.085,2.5,wood)
+  bar.cyl(k*1.45,-.79,1.25,.085,2.5,wood)
+ }
+ for(let j=-13;j<=13;j++)bar.cyl(j*.105,.76,.53,.056,1.06,j%2?0xa35e2c:0xc4813a)
+ bar.b(0,.76,1.08,3.05,.14,.6,0x583327)
+ bar.b(0,-.8,1.14,2.95,.09,.32,wood)
+ for(let j=-5;j<=5;j++){
+  bar.cyl(j*.22,-.8,1.33,.061,.29,[0x418573,0xc45d33,0x438ab1][(j+6)%3])
+  bar.cyl(j*.22,-.8,1.52,.028,.12,0x276045)
+ }
+ for(let k=0;k<8;k++)bar.b(0,0,2.4+k*.084,3.6-k*.28,.115,2.53-k*.29,k%2?0xc78632:0xe4ac51)
+ for(let j=-18;j<=18;j++)bar.b(j*.095,1.24,2.29,.073,.29+.1*cos(j*5),.09,0xeaba61)
+ bar.sign('TIKI BAR',0,1.32,2.22,1.87,.42,0,'#66361b','#ffea95')
+ stop(6.93,-12.1,2.17,3.04,3.3)
+}
+
+// Gilliniels 0.48: Figurerna delar tre instansgrupper. Uppdatera bara nära Papa Jun.
+function junBand(T,scene,cube,ball,cyl){
+ const {x,z,a,y}=junSite,root=new T.Group(),pieces=new Map(),beats=[]
+ root.position.set(x,y,z);root.rotation.y=-a
+ const pivot=(p,u,v,w,angle=0)=>{
+  const o=new T.Group();o.position.set(u,v,w);o.rotation.y=angle;p.add(o);return o
+ }
+ function piece(p,u,v,w,W,L,B,color,geo=cube,tilt=0){
+  const o=pivot(p,u,v,w);o.rotation.z=tilt;o.scale.set(W,L,B)
+  if(!pieces.has(geo))pieces.set(geo,[])
+  pieces.get(geo).push([o,color]);return o
+ }
+ const black=0x171822,denim=0x243b52,ivory=0xfff4da,brass=0xe6ae46
+ function person(f,r,dir,shirt,skin,hair,sitting=false){
+  const base=pivot(root,f,0,r,dir),body=pivot(base,0,sitting?.52:.89,0)
+  const head=pivot(body,0,.63,0),arms=[]
+  piece(body,0,.24,0,.44,.57,.29,shirt)
+  piece(head,0,.078,0,.32,.36,.33,skin)
+  piece(head,0,.235,-.024,.36,.135,.36,hair)
+  piece(head,0,.115,-.15,.33,.23,.09,hair)
+  for(const k of [-1,1]){
+   piece(head,k*.074,.094,.17,.032,.036,.018,black)
+   const arm=pivot(body,.278*k,.45,0)
+   arms.push(arm)
+   piece(arm,0,-.12,0,.144,.27,.15,shirt)
+   piece(arm,0,-.39,0,.12,.32,.13,skin)
+   piece(arm,0,-.54,.02,.14,.14,.15,skin,ball)
+   if(sitting)piece(base,k*.11,.52,.15,.18,.17,.42,denim)
+   const knee=sitting?.32:0
+   piece(base,k*.11,sitting?.29:.46,knee,.18,sitting?.45:.87,.2,denim)
+   piece(base,k*.11,.071,knee+.061,.19,.14,.31,black)
+  }
+  return {base,body,head,arms}
+ }
+ const host=person(6.99,-12.1,-PI/2,0x098e8a,0xc38960,0x31221c)
+ for(let i=0;i<5;i++)piece(host.body,(i%2?1:-1)*.12,.08+i*.087,.15,.065,.054,.014,ivory)
+ const shaker=piece(host.arms[1],0,-.55,.03,.107,.32,.107,0xb6ccd4,cyl)
+ shaker.rotation.x=1.12
+ const guest=person(.3,-12.37,-PI/2,0xd8603c,0xe6a375,0x907663,true)
+ piece(guest.head,0,.11,.178,.354,.035,.04,black)
+ for(let k of [-1,1])piece(guest.head,k*.089,.085,.19,.155,.112,.043,0x090b14)
+ guest.arms[0].rotation.x=-1.24;guest.arms[1].rotation.x=-.83
+ beats.push(t=>{
+  host.arms[1].rotation.x=-1.42+.41*sin(7*t);host.arms[0].rotation.x=-.95
+  host.head.rotation.y=.31*sin(1.7*t)
+  guest.body.rotation.z=.08+.27*sin(1.87*t);guest.body.rotation.x=.16+.14*sin(1.14*t)
+  guest.head.rotation.y=-.49;guest.head.rotation.x=.12+.36*sin(2.1*t);guest.head.rotation.z=.16*sin(1.4*t)
+ })
+ // Gilliniels 0.48: Några bordsgäster vänder sig mot musiken.
+ for(const [f,dir,shirt,hair] of [[-7.65,-1,0x557ca1,0x402c20],[-3.65,-1,0xe4b35a,0xbfb8aa],[-5.65,1,0x89b69c,0x744838],[4.25,-1,0x994668,0xd4a067]]){
+  const guest=person(f,-12.37,dir*PI/2,shirt,0xe1ac83,hair,true)
+  guest.arms[0].rotation.x=-1.24;guest.arms[1].rotation.x=-1.3
+  beats.push(t=>{guest.head.rotation.y=.27*sin(t+f);guest.head.rotation.x=.09*sin(3.3*t+f)})
+ }
+ // Gilliniels 0.48: Bandet spelar under solseglen med publiken mot öster.
+ const keys=person(-14.18,-13.19,PI/2,ivory,0xd5a47b,0x3c2b21)
+ piece(keys.base,0,.99,.54,1.52,.15,.41,black)
+ for(let i=-12;i<=12;i++)piece(keys.base,i*.054,1.075,.46,.05,.024,.185,ivory)
+ for(let k of [-1,1])piece(keys.base,0,.49,.5,.055,1.32,.08,black,cube,.76*k)
+ const drummer=person(-15.3,-11.27,PI/2,0xe2dacb,0xd89769,0xb7763b,true)
+ piece(drummer.base,0,.23,0,.4,.46,.4,black,cyl)
+ const bass=piece(drummer.base,0,.39,.87,.79,.64,.79,0x852f1c,cyl)
+ bass.rotation.x=PI/2
+ piece(drummer.base,0,.39,1.2,.72,.035,.72,ivory,cyl).rotation.x=PI/2
+ for(let k of [-1,1]){
+  piece(drummer.base,.42*k,.76,.62,.44,.31,.44,0xa44927,cyl)
+  piece(drummer.base,.42*k,.93,.62,.46,.043,.46,ivory,cyl)
+  piece(drummer.base,.73*k,.67,.53,.032,1.34,.032,black)
+  piece(drummer.base,.73*k,1.34,.53,.58,.04,.58,brass,cyl)
+  piece(drummer.arms[k===1?1:0],0,-.73,0,.026,.55,.026,0xd1a370)
+ }
+ beats.push(t=>{for(let k=0;k<2;k++){
+  drummer.arms[k].rotation.x=-1.45+.32*sin(13*t+k*PI)
+  keys.arms[k].rotation.x=-.95+.07*sin(10*t+k*PI)
+ }})
+ for(let i=0;i<2;i++){
+  const g=person(i?-13.86:-12.23,i?-9.62:-11.56,PI/2+i*.45,i?0xbfdecc:ivory,0xdfa882,i?0xdbb676:0x694021)
+  const guitar=pivot(g.body,0,.097,.285);guitar.rotation.z=.28
+  piece(guitar,-.14,0,0,.53,.45,.15,i?0xab5226:0x328fb6,ball)
+  piece(guitar,.42,.02,0,.86,.077,.055,0x5a3624)
+  piece(guitar,.88,.02,0,.18,.103,.08,0xcb9650)
+  piece(guitar,-.09,.02,.076,.18,.19,.023,ivory,ball)
+  g.arms[1].rotation.x=-1.21;g.arms[1].rotation.z=.34
+  beats.push(t=>{g.body.rotation.z=.076*sin(3.3*t+i);g.head.rotation.x=.15*sin(6.6*t+i);g.arms[0].rotation.x=-.85+.24*sin(13.2*t)})
+  if(!i){
+   piece(g.base,0,.79,.6,.026,1.58,.026,black)
+   piece(g.base,0,1.56,.43,.075,.075,.41,black)
+  }
+ }
+ const batches=[]
+ for(const [geo,list] of pieces){
+  const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({flatShading:true}),list.length)
+  list.forEach(([,color],i)=>mesh.setColorAt(i,new T.Color(color)))
+  mesh.castShadow=true;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);batches.push([mesh,list])
+ }
+ let t=0
+ return (P,dt)=>{
+  const near=hypot(P.x-x,P.z-z)<105
+  for(const [mesh] of batches)mesh.visible=near
+  if(!near)return
+  t+=min(dt,.1);for(const move of beats)move(t)
+  root.updateMatrixWorld(true)
+  for(const [mesh,list] of batches){
+   list.forEach(([o],i)=>mesh.setMatrixAt(i,o.matrixWorld))
+   mesh.instanceMatrix.needsUpdate=true
+  }
  }
 }
