@@ -339,6 +339,8 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Segelbåtarna kan inte åka under bron, eftersom masten är för hög. *(förslag från William)*
   - De stannar och ligger kvar utanför bron.
   - Gör det inte krångligare än så.
+- [ ] Fartyg ska ha hitbox. *(förslag från Kevin)*
+  - Oklart exakt vilka fartyg som menas (det stora fartyget som går under bron, NPC-båtarna eller alla). Kevin sa bara "gör så att fartyg har hitbox".
 
 ### Omgång 6: människor
 **Folk i stan**
