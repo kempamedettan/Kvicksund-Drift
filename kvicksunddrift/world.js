@@ -3304,7 +3304,7 @@ const look={top:0x2f7fd8,stripe:0xd6ff36,pants:0x2b2f3a,shoe:0xeeeae0,skin:0xe3a
 // delen, så de första gubbarna byts ut i frame() när KVrider finns. Armarna i life.js är [arm,k,armbåge].
 function lifeBody(p){
  const r=globalThis.KVrider();p.add(r.g);r.g.visible=true
- return {g:r.g,legs:r.legs,arms:r.arms.map(([arm,k,elbow])=>[arm,elbow,k]),head:[r.head],dress:r.dress,life:true}
+ return {g:r.g,legs:r.legs,arms:r.arms.map(([arm,k,elbow])=>[arm,elbow,k]),head:[r.head],dress:r.dress,emote:r.emote,life:true}
 }
 function person(p){
  if(globalThis.KVrider)return lifeBody(p)
@@ -3546,6 +3546,7 @@ const KVM=(()=>{
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
    g:!P.foot&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot?1:0,tp:Math.round(P.spec?.[3]||175),
    f:foot,wh:ride===2?r3(P.wheelie||0):0,ph:globalThis.KVP?.isOpen?1:0,   // Kevin 0.38: telefonen är uppe
+   em:P.emote&&walk?[P.emote.id,Math.round(clock()-(performance.now()-P.emote.t0))]:null,   // Kevin 0.49: emote (nummer, när den började)
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
    rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
    ts:Math.round(clock())}
@@ -3559,7 +3560,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,
+   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,9)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
    rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
@@ -3743,6 +3744,7 @@ const KVM=(()=>{
    if(s.f){
     const [fx,fy,fz,fa]=s.f
     if(!W.visible||o.fresh){W.position.set(fx,fy,fz);W.rotation.y=fa;W.visible=true}
+    W.position.y-=o.emDy||0;W.rotation.y-=o.emTurn||0;o.emDy=o.emTurn=0;W.rotation.x=W.rotation.z=0
     const ox=W.position.x,oz=W.position.z
     W.position.x+=(fx-W.position.x)*k;W.position.y+=(fy-W.position.y)*k;W.position.z+=(fz-W.position.z)*k
     let da=fa-W.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));W.rotation.y+=da*k
@@ -3752,7 +3754,10 @@ const KVM=(()=>{
     const st=o.stride,ph=o.ph
     for(const [hip,knee,kk] of o.w.legs){hip.rotation.x=st*(kk*.45*Math.sin(ph)-.05);knee.rotation.x=st*(.15+.65*Math.max(0,kk*Math.cos(ph)))}
     for(const [arm,fore,kk] of o.w.arms){arm.rotation.set(-kk*st*.55*Math.sin(ph),0,-kk*.05);fore.rotation.set(-.25-st*.5,0,0)}
-    {const [arm,fore]=globalThis.KVrightArm(o.w);globalThis.KVphoneHold(arm,fore,!!s.ph)}
+    {const [arm,fore]=globalThis.KVrightArm(o.w);globalThis.KVphoneHold(arm,fore,!!s.ph&&!s.em)}
+    // Kevin 0.49: andra spelares emote
+    if(s.em&&o.w.emote){const ry=W.rotation.y;o.emDy=o.w.emote(s.em[0],Math.max(0,(clock()-s.em[1])/1000));W.position.y+=o.emDy;o.emTurn=W.rotation.y-ry;o.emWas=true}
+    else if(o.emWas){o.emWas=false;o.w.head[0].rotation.set(0,0,0);for(const [hip] of o.w.legs){hip.rotation.y=hip.rotation.z=0}}
     o.tag.position.set(W.position.x,W.position.y+2.15,W.position.z)
    }else if(o.ride){
     // sitter på fordonet: samma förare och ställning som man ser på sig själv (life.js)

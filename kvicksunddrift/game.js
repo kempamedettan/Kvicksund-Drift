@@ -2089,6 +2089,12 @@ $('takeCart').onclick=()=>{
  const where=P.craft||P.splash||P.under||P.airTime?starts[1].slice(1):P.park?[P.park.x,P.park.z,P.park.a]:[P.x,P.z,P.a]
  $('done').click();warp(...where);ride(1);menu(false)
 }
+// Kevin 0.49: emotes till fots – X öppnar menyn, välj med 1–0 eller musen. Man slutar när man går.
+const canEmote=()=>!home&&!!P.park&&!P.craft&&!P.golf&&!P.shop&&!P.foot&&$('overlay').hidden
+function emoteMenu(on){const m=$('emotes');if(!m)return;m.hidden=!on;if(on)document.exitPointerLock?.()}
+function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:performance.now()};keys={};notify(globalThis.KVEMOTES?.[i]||'Emote')}
+{const m=$('emotes');(globalThis.KVEMOTES||['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']).forEach((n,i)=>{
+ const b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)%10+'</kbd>'+n;b.onclick=()=>startEmote(i);m.append(b)})}
 window.onkeydown=e=>{
  if(P.golf)return golfUI.key(e,true)
  if(P.shop){
@@ -2108,6 +2114,9 @@ window.onkeydown=e=>{
  if(k==='KeyM'){if($('overlay').hidden)show();else $('close').click();return}
  if(!$('overlay').hidden){if(k==='Enter'&&$('src').hidden)$('go').click();return}
  if(home&&['Enter','KeyW','ArrowUp','Space'].includes(k))menu(false)
+ if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){emoteMenu(canEmote()&&$('emotes').hidden);return}
+ if(!$('emotes').hidden&&/^Digit\d$/.test(k)){startEmote((+k.slice(5)+9)%10);return}
+ if(!$('emotes').hidden&&!canEmote())emoteMenu(false)
  if(!home&&k==='KeyE')interact()
  if(!home&&k==='KeyF')door()
  if(!home&&k==='KeyJ'&&trap.time>0)retryTrap()
@@ -2177,7 +2186,7 @@ function updateMode(speed){
  doorButton.onclick=onFoot&&!close?returnToCar:door
  $('doorKey').textContent=onFoot&&!close?'R':'F'
  $('footDist').textContent=onFoot?(P.small&&!(P.loan&&!P.loan.ride)?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
- $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · C Kamera · R Till bilen':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
+ $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · X Emotes · C Kamera · R Till bilen':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
  if($('run').textContent!==(onFoot?'Spring':'Sladd')){
   $('run').textContent=onFoot?'Spring':'Sladd'
   $('forward').textContent=onFoot?'Gå':'Gas';$('reverse').textContent=onFoot?'Backa':'Broms'

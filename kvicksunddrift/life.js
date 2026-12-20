@@ -160,6 +160,41 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   head.rotation.x=-lean*.73;head.rotation.y=.064*Math.sin(phase*.4)
  }
+ // Kevin 0.49: tio emotes (X till fots). Ställer om lederna efter pose(); t = sekunder sedan emoten började.
+ // Returnerar hur mycket kroppen ska lyftas/sänkas. Fungerar på alla gubbar från person() (egen gubbe och andra spelare).
+ const EMOTES=['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']
+ globalThis.KVEMOTES=EMOTES
+ function emote(body,id,t){
+  const {g,legs,arms,head}=body,S=Math.sin,PI=Math.PI
+  let dy=0,tiltX=0,tiltZ=0,turn=0
+  const A={},L={}
+  for(const [arm,k,elbow] of arms)A[k]={arm,elbow,x:.09,z:k*.09,ex:-.22,ez:0}
+  for(const [hip,knee,k] of legs)L[k]={hip,knee,x:0,kx:0,hz:0}
+  const R=A[-1],Lf=A[1]   // höger och vänster arm
+  let hx=0,hy=0,hz=0
+  switch(id){
+   case 0: R.z=-2.55;R.x=-.2;R.ex=-.15;R.ez=-.55-.45*S(t*9);hz=.08;break   // vinka
+   case 1:{const b=S(t*5.5);tiltZ=.13*b;turn=.18*S(t*2.75);dy=-.05*Math.abs(b)   // dansa
+    Lf.x=-1.1-.5*b;R.x=-1.1+.5*b;Lf.ex=R.ex=-1.3;Lf.z=.35;R.z=-.35
+    L[1].x=-.25*Math.max(0,b);L[1].kx=.5*Math.max(0,b);L[-1].x=-.25*Math.max(0,-b);L[-1].kx=.5*Math.max(0,-b);hx=-.1;hz=-.15*b;break}
+   case 2:{const j=Math.max(0,S(t*6.5));dy=.28*j;for(const k of [-1,1]){A[k].z=k*(2.7+.15*S(t*13));A[k].ex=-.1}   // jubla
+    for(const k of [-1,1]){L[k].x=-.35*(1-j);L[k].kx=.7*(1-j)}hx=-.25;break}
+   case 3:{const c=.5+.5*S(t*15);for(const k of [-1,1]){A[k].x=-1.25;A[k].z=-k*(.18+.22*c);A[k].ex=-.55}hx=.05;break}   // klappa
+   case 4: R.x=-1.3;R.z=-.25;R.ex=-1.1;hy=.15;break   // tumme upp
+   case 5: R.x=-1.55;R.z=.12;R.ex=0;hy=-.25;hx=-.05;break   // peka
+   case 6: dy=-.43;for(const k of [-1,1]){L[k].x=-1.55;L[k].kx=1.5;L[k].hz=k*.12;A[k].x=-.55;A[k].ex=-.6}hx=-.05;break   // sitta
+   case 7:{const p=.5+.5*S(t*4.5);tiltX=1.32-.1*p;dy=.04+.1*p   // armhävningar
+    for(const k of [-1,1]){A[k].x=-1.45+.1*p;A[k].z=k*.32;A[k].ex=-.95*(1-p)}hx=-.9;break}
+   case 8: R.x=-2.15;R.z=.45;R.ex=-1.95;hx=.35;hy=.1*S(t*3);break   // facepalm
+   case 9:{const f=S(t*8);tiltZ=-.1*f;turn=.1*f   // flossa
+    for(const k of [-1,1]){A[k].z=.75*f;A[k].x=(k>0?1:-1)*.45*Math.sign(Math.cos(t*8))*-.9;A[k].ex=-.05}hz=.1*f;break}
+  }
+  for(const k in A){const a=A[k];a.arm.rotation.set(a.x,0,a.z);a.arm.position.z=0;a.elbow.rotation.set(a.ex,0,a.ez)}
+  for(const k in L){const l=L[k];l.hip.rotation.set(l.x,0,l.hz);l.hip.position.z=0;l.knee.rotation.x=l.kx}
+  head.rotation.set(hx,hy,hz)
+  g.rotation.x=tiltX;g.rotation.z=tiltZ;g.rotation.y+=turn
+  return dy
+ }
  const player=person(1,true),room=group()
  const outfit=['#e3dfd1','#34383c','#e3dfd1',null],wardrobe=[]
  globalThis.KVOUTFIT=outfit
@@ -401,7 +436,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    m.material=m.material.clone();mats.push([m,i])})
   r.g.visible=false
   r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}}
-  r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on)
+  r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t)
   return r}
  colorsFor(rider)
  globalThis.KVRIDEMODELS={cart,moped}
@@ -446,7 +481,10 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>0?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
-   phone(player,!!globalThis.KVP?.isOpen)
+   // Kevin 0.49: emote – avbryts när man går eller hoppar
+   if(P.emote&&(v>.4||P.jumpY>0))P.emote=null
+   if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000)
+   else phone(player,!!globalThis.KVP?.isOpen)
   }
   for(let w of walkers){
    let {g,line,index,speed,t}=w,L=line.length,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t)
