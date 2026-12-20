@@ -37,4 +37,5 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 
 ## Patch notes
 Vid varje ny version: skriv det nya i rutan Patch notes i index.html (`<aside id="patch">`) och byt versionen i `<span id="patchV">`.
+Flytta först förra versionens punkter ner till `<div id="patchOld">`, överst under rubriken "Tidigare versioner", som `<h4>0.XX · Namn</h4><ul>…</ul>`. Då finns alla gamla patch notes kvar, och rutan går att skrolla.
 Då ser alla det nya när de startar spelet. 

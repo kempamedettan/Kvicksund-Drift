@@ -50,8 +50,8 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.32 (William): Kevins hus är klart. Markus hus blev klart i 0.30 och Anderssons i 0.31.
-- **Nästa steg:** Omgång 2, Willes hus på Sandbadsstigen 8 (nybyggt: fråga William hur det ser ut nu). Sedan Williams hus.
+- **Senaste version:** 0.33 (William): patch notes-rutan i menyn går att skrolla och visar alla tidigare versioner. Kevins hus blev klart i 0.32, Anderssons i 0.31 och Markus i 0.30.
+- **Nästa steg:** Omgång 2 är klar utom Tims hus, som väntar på bilder. Willes hus hoppas över (William bestämde det i 0.33) och Williams hus är redan klart. Gå vidare till Omgång 3.
 - **Tims hus väntar:** Street View når inte ner till Tims hus. Bygg det när William har skickat en satellitbild och berättat hur huset ser ut.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
 - **Hämta Street View själv:** öppna `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=GRADER`. Adressen byts till en med `panoid=...`. Öppna sedan `https://streetviewpixels-pa.clients6.google.com/v1/thumbnail?cb_client=maps_sv.tactile&w=1200&h=700&pitch=0&panoid=PANOID&yaw=GRADER` så får du en vanlig bild, även när Street View själv blir svart.
@@ -118,6 +118,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.30 | William | Markus hus i detalj efter Street View och satellit: huset, garaget, förrådet, uppfarten, häcken och hörnet. Nya byggverktyg `roof()`, `win()` och `quad()` i `platser.js` |
 | 0.31 | William | Anderssons hus i detalj efter Street View och satellit: huset, garaget, uppfarten med bilarna, häckarna och trädgården |
 | 0.32 | William | Kevins hus i detalj efter Street View och satellit: huset, flygeln, entrén, gången, rabatten, uppfarten och garaget |
+| 0.33 | William | Patch notes-rutan i menyn går att skrolla och visar alla tidigare versioner (0.15–0.32) |
 
 ## Omgångar
 
@@ -207,8 +208,8 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
   - grått enplanshus med stående panel, vita knutar och fönster, brungrått tak med svart skorsten, parabol och antenn;
   - lägre flygel mot söder med egen dörr, litet gaveltak på två vita stolpar över entrén, vit dörr, värmepump, uteplats med bord och stolar;
   - stenlagd gång med pollarlampor, svart brevlåda, upphöjd rabatt med stenar, buskar, uppfart längs häcken mot nummer 9 fram till garaget, trädäck på baksidan, skog bakom.
-- [ ] **Willes hus**, Sandbadsstigen 8. Det är nybyggt, så Google-bilderna kan vara gamla. Fråga William hur det ser ut nu.
-- [ ] **Williams hus**, Backastigen 4.
+- [~] **Willes hus**, Sandbadsstigen 8. Hoppas över (William bestämde det i 0.33). Det är nybyggt, så Google-bilderna kan vara gamla.
+- [x] **Williams hus**, Backastigen 4. Redan klart (William bekräftade det i 0.33).
 
 **Gatorna:**
 - [ ] **Rasholmsvägen** snyggare och med finare hus, hela biten ända bort till där Rasholmsvägen möter Maxtavägen. Tims hus ingår.
