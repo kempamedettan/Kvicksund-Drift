@@ -613,7 +613,7 @@ let traffic=true,humps=false,trafficTick=0
 P.cars=cars;P.traffic=traffic;P.humps=humps;P.day=0;P.nextBird=38
 const grid=new Map()
 function cell(x,z){return Math.floor(x/64)*1000+Math.floor(z/64)}
-function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64);i++)for(let j=Math.floor((z-8)/64);j<=Math.floor((Z+8)/64);j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,{r:[],b:[],rail:[]});grid.get(k)[item.kind].push(item)}}
+function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64);i++)for(let j=Math.floor((z-8)/64);j<=Math.floor((Z+8)/64);j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,{r:[],b:[],rail:[],c:[]});grid.get(k)[item.kind].push(item)}}
 // Platser: Isaks hus, Gösholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
 const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
 KM.labels=[...KM.labels,...PL.labels]
@@ -624,6 +624,19 @@ for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries())for(let i=1
  if(!l)continue
  let s={kind:'r',id,x,z,u,v,l,w,name,main,dirt,bridge,limit:limits[i-1]}
  segments.push(s);add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),s)}
+// Isak 0.50: gång- och cykelbanorna går att köra bil på. De ligger i en egen lista (c), så att trafiken och
+// startplatserna inte använder dem. Lagret är detsamma som när de ritas i world.js (-i-2), så cykelbroarna vid
+// Trafikplatsen och Tumbo (D.decks) bär bilen i stället för att den kör rakt igenom dem. Hoppas över: cykelväg 0
+// (Kevins tunnel vid Piren, lager -2 är Grilltunneln), 3 (samma sträcka som Grilltunneln), 29 (ritas inte) och
+// cykelfält som bara är målade på vägen.
+for(let [i,[p,lane,bridge,loose]] of D.cycles.entries()){
+ if(lane||i===0||i===3||i===29)continue
+ for(let j=1;j<p.length;j++){
+  let [x,z]=p[j-1],[X,Z]=p[j],u=X-x,v=Z-z,l=u*u+v*v
+  if(!l)continue
+  add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),{kind:'c',id:-i-2,x,z,u,v,l,w:2.75,name:'Gång- och cykelbana',main:false,dirt:!!loose,bridge:!!bridge,limit:0,cycle:true})
+ }
+}
 // Do not collide with the empty courtyard of a multi-wing house.
 const outlines=D.houses.flatMap((o,i)=>o.gone?[]:D.ny?.[i]?.parts||[o])
 // Hinder har en höjd (h): flyger bilen högre än så över marken krockar den inte. Hus är ca 6,5 m höga,
@@ -1251,7 +1264,7 @@ function warp(x,z,a){
  P.park=null;P.eye=false;trap.time=0;trap.armed=true
  Object.assign(P,{x,z,a,airTime:0,clearance:0,altitude:0,vertical:0,peak:0,landed:0,recover:0,aerial:null,vx:0,vz:0,steer:0,slip:false,stop:false,warp:true,yaw:0,grip:0,steerRate:0,wheel:0,shake:0,lean:0,leanRate:0,dive:0,diveRate:0,heave:0,heaveRate:0,bumpPitch:0,bumpPitchRate:0,distance:0,front:0,back:0,lift:0,gas:false,slide:0,grade:0})
  for(let o of cars)if(Math.hypot(o.x-x,o.z-z)<12){o.t=(o.t+65)%o.length;o.place(o)}
- P.under=false
+ P.under=false;P.onCycle=false
  if(Math.hypot(x-15,z+74)<1)P.arrival=P.day
  road=nearest(x,z,segments,a)
  P.roadId=road&&road.dist<=road.s.w/2+1.6?road.s.id:-1;P.level=deck(D,P.roadId,x,z);P.splash=P.bird=0;P.look=P.orbit=0;P.dragging=false
@@ -1454,6 +1467,11 @@ function update(dt){
  let oldX=P.x,oldZ=P.z,oldA=P.a
  let {x,z,a,vx,vz}=P,list=grid.get(cell(x,z)),r=nearest(x,z,list?.r||[],a,P.level)
  if(!r&&P.level<1.6)r=nearest(x,z,list?.r||[],a,0)
+ // Isak 0.50: gång- och cykelbanan. Bilen följer cykelbanan när den står på den och ingen väg på samma höjd är under
+ // bilen, när cykelbanan ligger högre än vägen (cykelbron går över vägen), eller när bilen redan kör på cykelbanan
+ // (så att den inte hoppar över till vägbron precis bredvid).
+ const cyc=nearest(x,z,list?.c||[],a,P.level)
+ if(cyc&&cyc.dist<cyc.s.w/2+1.2&&(!r||P.onCycle||r.dist>r.s.w/2+.3||deck(D,cyc.s.id,x,z)>deck(D,r.s.id,x,z)+.5))r=cyc
  let sub=passageHere(x,z)?subway(D,x,z):null
  if(!sub||sub.dist>4)P.under=false
  else if(sub.depth<.37&&sub.dist<2.8)P.under=true
@@ -1462,9 +1480,13 @@ function update(dt){
   r={...sub,a:dir,s:{id:-2,w:5.72,name:'Grilltunneln',limit:0}}
   if(sub.depth<.02&&sub.dist>2.3)P.under=false
  }
+ const wasCycle=P.onCycle,fallFrom=P.level
  if(r&&r.dist<r.s.w*.5+1.6)P.roadId=r.s.id
- else if(P.level<.4)P.roadId=-1
+ else if(P.level<.4||wasCycle)P.roadId=-1
+ P.onCycle=!!r?.s.cycle&&P.roadId===r.s.id
  P.level=deck(D,P.roadId,x,z)
+ // Isak 0.50: kör man av kanten på en upphöjd cykelbana faller bilen ner i stället för att sväva kvar
+ if(wasCycle&&!P.onCycle&&fallFrom-P.level>.6&&!P.airTime){P.airTime=.001;P.altitude=heightAt(D,x,z)+fallFrom;P.vertical=0;P.peak=0}
  // Klaffarna på Kvicksundsbron: ramp när de är lite uppe, vägg när de är helt uppe, vatten i öppningen
  const liftAt=(u,v)=>{const l=globalThis.KB?.lift(u,v);return l==null?0:typeof l==='number'?l:l.h}
  let Y=(u,v)=>roadHeight(D,P.roadId,u,v)+liftAt(u,v)
@@ -1504,10 +1526,14 @@ function update(dt){
  // Capsules against mapped rails. Height prevents collisions under bridges.
  // Vägräcken är bara ca 0,9 m höga: i luften ovanför dem flyger bilen över
  const over=P.clearance||0
+ const onPath=(u,v)=>(list?.c||[]).some(s=>{const t=clamp(((u-s.x)*s.u+(v-s.z)*s.v)/s.l,0,1);return Math.hypot(u-s.x-t*s.u,v-s.z-t*s.v)<1.6})
  for(let bar of list?.rail||[]){
   if(Math.abs(deck(D,bar.id,x,z)-P.level)>1.55||over>.9)continue
   for(let f of [-1.23,1.23,0]){
    let dx=x+f*cos(a)-bar.x,dz=z+f*sin(a)-bar.z,t=clamp((dx*bar.u+dz*bar.v)/bar.l,0,1)
+   // Isak 0.50: på cykelbanan krockar bilen inte med räcken som ligger mitt på cykelbanan
+   // (i kartdatan hör cykelbrons räcken ibland till vägen bredvid, till exempel vid Trafikplatsen)
+   if(P.onCycle&&onPath(bar.x+bar.u*t,bar.z+bar.v*t))continue
    dx-=bar.u*t;dz-=bar.v*t
    let d=Math.hypot(dx,dz),radius=.97*P.spec[10]+.105
    if(d<radius&&d>.0001)repel(dx/d,dz/d,radius-d,f)
