@@ -1531,6 +1531,13 @@ export function prepare(D,{wet}){
    return best
   },
   ride(P){for(const v of RIDES)if(!v.remote&&!(P.small===v.kind&&!P.park)&&hypot(P.x-v.x,P.z-v.z)<2.7)return v;return null},
+  // Gilliniels 0.50: Bara framför disken, aldrig genom barens baksida.
+  atJunBar(P){
+   if(!junSite||!P.park||P.doorSeq||P.jumpY>0)return false
+   const {x,z,a}=junSite,dx=P.x-x,dz=P.z-z
+   const f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a)
+   return f>4.56&&f<5.96&&abs(r+12.1)<1.56
+  },
   label(P){
    const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return 'Ta '+v.name
    const o=PL.near(P);if(o)return o.target?'Stäng dörren':'Öppna dörren'
@@ -1675,27 +1682,31 @@ let junSite
 function papaJun(D){
  const house=D.houses.find(o=>o[5]===11)
  if(!house)return
- const [x,z]=house,a=-.48,y=heightAt(D,x,z)
+ // Gilliniels 0.50: Hus och terrass delar sockel. Stegen anpassas till terrängen.
+ D.junLift=.82
+ const [x,z]=house,a=-.48,y=heightAt(D,x,z)+D.junLift
  house.splice(2,3,15,14,a)
  const {P,b,s,cyl,sign,pad,ground,quad}=site(x,z,a,y,D)
  const white=0xfffaeb,wood=0x875338,dark=0x262933,h=.32
  junSite={x,z,a,y:y+h}
  const stop=(f,r,w,d,l,angle=0)=>D.fixtures.push([...P(f,r),w,d,a+angle,l])
- const edge=[[-14,-7],[-16.4,-8.9],[-17,-11],[-16.4,-13.5],[-14.6,-15.4],[-11.6,-16.2],[-5,-16],[2,-15.4],[9,-14],[9,-7]]
+ const edge=[[-14,-7],[-16.4,-8.9],[-17,-11],[-16.4,-13.5],[-14.6,-15.4],[-11.6,-16.2],[-5,-16],[2,-15.4],[4,-15],[5.6,-14.68],[9,-14],[9,-7]]
  addPolyPad(edge.map(q=>P(...q)),y+h)
  pad(-9.35,.24,3.54,14.5,.165)
- stop(-11.06,-4.75,.12,5.45,1.5);stop(-11.06,3.43,.12,8.05,1.5)
- for(let r of [-5.16,1.62,5.24])stop(-9.44,r,1.1,2.2,1.2)
+ stop(-11.06,-5.18,.12,4.52,2.4);stop(-11.06,3.88,.12,7.14,2.4)
+ stop(-9.35,7.4,3.42,.12,2.4)
+ for(let r of [1.92,5.24])stop(-9.44,r,1.1,2.2,1.2)
  for(let f of [-6.4,0,6.4])stop(f,-8.72,2.48,.78,1.3)
  // Gilliniels 0.48: Samma kant för stenläggning, stödmur, häck och räcke.
  for(let i=0;i<edge.length;i++){
   const [u,v]=edge[i],[U,V]=edge[(i+1)%edge.length],l=hypot(U-u,V-v),angle=atan2(V-v,U-u)
   quad([[u,v,h],[U,V,h],[0,-11,h],[0,-11,h]],0xc3a68a)
+  if(u===4&&v===-15)continue
   const E=site(...P(u,v),a+angle,y,D)
-  const bottom=min(E.ground(0,0),E.ground(l,0),-.4)-.45
+  const bottom=min(E.ground(0,0),E.ground(l,0),-D.junLift)-.45
   E.b(l/2,0,(bottom+h)/2,l,h-bottom,.14,0x948677)
   if(i===edge.length-1)continue
-  stop((u+U)/2,(v+V)/2,l,.14,1.58,angle)
+  stop((u+U)/2,(v+V)/2,l,.14,h-bottom+1,angle)
   for(const dh of [.14,.87,1.14])E.b(l/2,0,h+dh,l+.05,.09,.13,white)
   for(let j=0;j<l;j+=.2)E.b(j,0,h+.5,.105,.7,.07,white)
   const n=Math.ceil(l/2.1)
@@ -1709,12 +1720,64 @@ function papaJun(D){
    E.s(j,-1,top+.27,.94,.86,.81,0x799446)
   }
  }
- // Gilliniels 0.48: Trappan möter marken vid parkeringen utan att flytta vägen.
- const base=ground(-12.52,-5.5)
- for(let j=0;j<3;j++){
-  const level=base+(h-base)*(j+1)/4,r=-5.75-.5*j
-  b(-12.52,r,level-.14,2.94,.28,.5,0xa2998c)
-  pad(-12.52,r,2.94,.5,level)
+ // Gilliniels 0.50: Varje trappsteg har sin egen gångyta. Lokalt f går uppför.
+ function approach(f,r,angle,width,length,top,count){
+  const A=site(...P(f,r),a+angle,y,D)
+  const low=A.ground(-length,0),rise=top-low,slope=atan2(rise,length)
+  const level=t=>low+rise*t
+  if(count){
+   for(let i=0;i<count;i++){
+    const run=length/count,mid=-length+(i+.5)*run,up=level((i+1)/count)
+    A.b(mid,0,(low+up)/2-.18,run,up-low+.36,width,0x998e82)
+    A.b(mid,0,up-.031,run+.012,.062,width+.04,0xd3c5ae)
+    A.pad(mid,0,run+.002,width,up)
+   }
+  }else{
+   A.pad(-length/2,0,length+.01,width,low,top)
+   A.quad([[-length,-width/2,low],[0,-width/2,top],[0,width/2,top],[-length,width/2,low]],0xbf9a78)
+   for(let i=1;i<20;i++)A.b(-length*(1-i/20),0,level(i/20)+.003,.016,.009,width,0x947257)
+   for(let i=1;i<8;i++)A.b(-length/2,width*(i/8-.5),level(.5)+.003,hypot(length,rise),.008,.012,0x947257,0,slope)
+  }
+  for(const k of [-1,1]){
+   const v=k*width/2
+   stop(f-length/2*cos(angle)-v*sin(angle),r-length/2*sin(angle)+v*cos(angle),length,.12,top-low+1.15,angle)
+   A.quad([[-length,v,low-.45],[0,v,low-.45],[0,v,top+.13],[-length,v,low+.13]],0xafa390)
+   if(count===9)continue
+   for(let dh of [.15,.98])A.b(-length/2,v,level(.5)+dh,hypot(length,rise),.095,.13,white,0,slope)
+   let n=Math.ceil(length/.175)
+   for(let i=0;i<=n;i++){
+    const post=i===0||i===n||i===floor(n/2)
+    A.b(length*(i/n-1),v,level(i/n)+.55,post?.15:.073,post?1.18:.82,post?.15:.07,white)
+   }
+  }
+ }
+ approach(-11.06,-1.3,0,3.2,6.6,.165,0)
+ approach(-12.52,-7,-PI/2,2.76,2.8,h,8)
+ // Gilliniels 0.50: Öppningen följer häckens vinkel. Avsatsen ligger innanför räcket.
+ const gate=atan2(.32,1.6),G=site(...P(4.8,-14.84),a+gate,y,D)
+ approach(4.8,-14.84,PI/2+gate,1.632,2.88,h,9)
+ b(-9.35,0,-.58,3.42,1.19,14.78,0x928576)
+ for(const k of [-1,1]){
+  const u=k*.816
+  G.b(u,.62,h+1.12,.1,.1,1.24,white)
+  G.b(u,.62,h+.17,.11,.09,1.24,white)
+  for(let i=1;i<8;i++)G.b(u,i*.155,h+.64,.067,.9,.085,white)
+  G.b(u,1.24,h+.62,.14,1.24,.14,white)
+  G.solid(u,.62,.12,1.24)
+  G.cyl(k*1.14,.36,h+.21,.21,.42,0x988772)
+  G.s(k*2.35,-1.19,G.ground(k*2.35,-1.19)+1.2,1.9,k>0?3.6:2.9,1.67,0x36592d)
+  G.s(k*2.1,-1.6,G.ground(k*2.1,-1.6)+.92,1.54,2.1,1.37,0x557735)
+  G.s(k*1.14,.36,h+.51,.55,.41,.5,0x477139)
+  for(let i=0;i<6;i++)G.s(k*1.14+.16*cos(i),.36+.14*sin(i),h+.67,.115,.11,.115,0xf7cd54)
+  for(let i=0;i<6;i++){
+   const r=-.6-i*.49,u=k*(1.59+.13*sin(i)),g=G.ground(u,r)
+   G.s(u,r,g+.52,1.29,1.57-i*.1,1.18,i%2?0x415e29:0x5e7935)
+   G.s(u*1.46,r,g+.38,1.8,1.18,1.43,0x385729)
+  }
+ }
+ for(let i=0;i<9;i++){
+  const r=-3.04-i*.33,u=.052*i*i
+  G.b(u,r,G.ground(u,r)+.008,2.24,.045,.58,0x827f78,0,0,.085*i)
  }
  for(let j=0;j<17;j++)b(-1,-7.4-j*.39,h+.003,19.7,.006,.014,0x987e69)
  for(let j=0;j<31;j++)b(-10.68+j*.63,-10.51,h+.003,.013,.006,6.98,0x987e69)
@@ -1752,7 +1815,7 @@ function papaJun(D){
   stop(-12.73,r,.69,.66,1.68)
  }
  // Gilliniels 0.48: Gästbord med rutiga dukar och fria gångar.
- for(const f of [-8.65,-4.65,-.7,3.25]){
+ for(const f of [-8.65,-4.65,-.7,2.92]){
   const r=-12.37
   b(f,r,h+.4,.12,.8,.12,dark);b(f,r,h+.8,1.26,.09,1.26,white)
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)if((i+j)%2===0)b(f+i*.25,r+j*.25,h+.855,.25,.021,.25,0xad413a)
@@ -1777,6 +1840,12 @@ function papaJun(D){
  }
  for(let j=-13;j<=13;j++)bar.cyl(j*.105,.76,.53,.056,1.06,j%2?0xa35e2c:0xc4813a)
  bar.b(0,.76,1.08,3.05,.14,.6,0x583327)
+ // Gilliniels 0.50: Kvicksundsraketen på disken med lime och sugrör.
+ bar.cyl(-.68,.78,1.29,.085,.28,0xff7846)
+ bar.cyl(-.68,.78,1.415,.087,.055,0xffcb43)
+ bar.cyl(-.62,.78,1.45,.058,.022,0xaed845,PI/2)
+ bar.b(-.73,.78,1.49,.018,.22,.018,white,0,.23)
+ bar.sign('KVICKSUNDSRAKETEN',0,.84,.69,1.84,.39,'#173b38','#ffdf77')
  bar.b(0,-.8,1.14,2.95,.09,.32,wood)
  for(let j=-5;j<=5;j++){
   bar.cyl(j*.22,-.8,1.33,.061,.29,[0x418573,0xc45d33,0x438ab1][(j+6)%3])
@@ -1788,8 +1857,9 @@ function papaJun(D){
  stop(6.93,-12.1,2.17,3.04,3.3)
 }
 
-// Gilliniels 0.48: Figurerna delar tre instansgrupper. Uppdatera bara nära Papa Jun.
+// Gilliniels 0.48: Figurerna delar instansgrupper. Uppdatera bara nära Papa Jun.
 function junBand(T,scene,cube,ball,cyl){
+ const haze=ball.clone(),lenses=cube.clone()
  const {x,z,a,y}=junSite,root=new T.Group(),pieces=new Map(),beats=[]
  root.position.set(x,y,z);root.rotation.y=-a
  const pivot=(p,u,v,w,angle=0)=>{
@@ -1813,8 +1883,9 @@ function junBand(T,scene,cube,ball,cyl){
    const arm=pivot(body,.278*k,.45,0)
    arms.push(arm)
    piece(arm,0,-.12,0,.144,.27,.15,shirt)
-   piece(arm,0,-.39,0,.12,.32,.13,skin)
-   piece(arm,0,-.54,.02,.14,.14,.15,skin,ball)
+   const elbow=pivot(arm,0,-.26,0);arm.userData.elbow=elbow
+   piece(elbow,0,-.13,0,.12,.32,.13,skin)
+   piece(elbow,0,-.28,.02,.14,.14,.15,skin,ball)
    if(sitting)piece(base,k*.11,.52,.15,.18,.17,.42,denim)
    const knee=sitting?.32:0
    piece(base,k*.11,sitting?.29:.46,knee,.18,sitting?.45:.87,.2,denim)
@@ -1827,8 +1898,17 @@ function junBand(T,scene,cube,ball,cyl){
  const shaker=piece(host.arms[1],0,-.55,.03,.107,.32,.107,0xb6ccd4,cyl)
  shaker.rotation.x=1.12
  const guest=person(.3,-12.37,-PI/2,0xd8603c,0xe6a375,0x907663,true)
- piece(guest.head,0,.11,.178,.354,.035,.04,black)
- for(let k of [-1,1])piece(guest.head,k*.089,.085,.19,.155,.112,.043,0x090b14)
+ // Gilliniels 0.50: Genomskinliga glas med svart brygga, bågar och skalmar.
+ piece(guest.head,0,.112,.204,.049,.015,.015,black)
+ for(const k of [-1,1]){
+  const u=k*.087
+  piece(guest.head,u,.095,.196,.134,.09,.009,0xc3eeff,lenses)
+  for(const side of [-1,1]){
+   piece(guest.head,u,.095+side*.05,.2,.153,.015,.015,black)
+   piece(guest.head,u+side*.07,.095,.2,.014,.1,.015,black)
+  }
+  piece(guest.head,k*.165,.124,.076,.014,.018,.261,black)
+ }
  guest.arms[0].rotation.x=-1.24;guest.arms[1].rotation.x=-.83
  beats.push(t=>{
   host.arms[1].rotation.x=-1.42+.41*sin(7*t);host.arms[0].rotation.x=-.95
@@ -1837,9 +1917,30 @@ function junBand(T,scene,cube,ball,cyl){
   guest.head.rotation.y=-.49;guest.head.rotation.x=.12+.36*sin(2.1*t);guest.head.rotation.z=.16*sin(1.4*t)
  })
  // Gilliniels 0.48: Några bordsgäster vänder sig mot musiken.
- for(const [f,dir,shirt,hair] of [[-7.65,-1,0x557ca1,0x402c20],[-3.65,-1,0xe4b35a,0xbfb8aa],[-5.65,1,0x89b69c,0x744838],[4.25,-1,0x994668,0xd4a067]]){
+ for(const [f,dir,shirt,hair] of [[-7.65,-1,0x557ca1,0x402c20],[-3.65,-1,0xe4b35a,0xbfb8aa],[-5.65,1,0x89b69c,0x744838],[3.92,-1,0x994668,0xd4a067]]){
   const guest=person(f,-12.37,dir*PI/2,shirt,0xe1ac83,hair,true)
   guest.arms[0].rotation.x=-1.24;guest.arms[1].rotation.x=-1.3
+  // Gilliniels 0.50: Två gäster tar ett bloss. Röken stiger i världsplanet.
+  if(f===-7.65||f===3.92){
+   const arm=guest.arms[0],elbow=arm.userData.elbow,tip=pivot(elbow,0,-.32,.045)
+   piece(tip,0,-.066,0,.024,.15,.024,ivory)
+   piece(tip,0,-.15,0,.026,.024,.026,0xff682a)
+   const puffs=Array.from({length:6},()=>piece(root,0,0,0,.01,.01,.01,0xe1e5e7,haze))
+   const pos=new T.Vector3()
+   beats.push(t=>{
+    const draw=max(0,sin(t*1.08+f))**3
+    arm.rotation.x=-.83-.38*draw;arm.rotation.z=.45*draw
+    elbow.rotation.x=-.58-1.11*draw;elbow.rotation.z=.19*draw
+    tip.rotation.x=1.28*draw
+    tip.updateWorldMatrix(true,false)
+    pos.set(0,-.16,0).applyMatrix4(tip.matrixWorld);root.worldToLocal(pos)
+    puffs.forEach((p,i)=>{
+     const age=(t*.61+i/6+10+f)%1
+     p.position.copy(pos);p.position.y+=age*.82;p.position.x+=age*(.13+.055*sin(i+t*2));p.position.z+=.08*sin(i+t)*age
+     p.scale.setScalar(.032+.102*sin(age*PI))
+    })
+   })
+  }
   beats.push(t=>{guest.head.rotation.y=.27*sin(t+f);guest.head.rotation.x=.09*sin(3.3*t+f)})
  }
  // Gilliniels 0.48: Bandet spelar under solseglen med publiken mot öster.
@@ -1879,9 +1980,10 @@ function junBand(T,scene,cube,ball,cyl){
  }
  const batches=[]
  for(const [geo,list] of pieces){
-  const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({flatShading:true}),list.length)
+  const alpha=geo===haze?.24:geo===lenses?.13:1
+  const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({flatShading:true,opacity:alpha,transparent:alpha<1,depthWrite:alpha===1}),list.length)
   list.forEach(([,color],i)=>mesh.setColorAt(i,new T.Color(color)))
-  mesh.castShadow=true;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);batches.push([mesh,list])
+  mesh.castShadow=alpha===1;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);batches.push([mesh,list])
  }
  let t=0
  return (P,dt)=>{

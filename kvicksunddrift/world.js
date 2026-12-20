@@ -2322,7 +2322,7 @@ function premises(x,z,w,d,a,type){
   for(let [x,z,w,d,a,type] of D.houses){
    if(![11,20,21,40].includes(type))continue
    if(type===11){w=15;d=14;a=-.48}
-   let m=frame(x,z,a),top=type===11?6.54:type===20?4.12:type===21?6.42:6.1
+   let m=frame(x,z,a,H(x,z)+(type===11?D.junLift:0)),top=type===11?6.54:type===20?4.12:type===21?6.42:6.1
    for(let k of [-1,1]){
     for(let j of [-1,1])m.b(k*(w/2-.23),j*(d/2+.11),top/2,.095,top+.11,.11,steel)
     if(type===20||type===21){
@@ -2342,7 +2342,9 @@ function premises(x,z,w,d,a,type){
     m.b(-6,r+.99,-.48,3.48,1.22,2.53,0x8e8d85)
    }
    if(type===11){
-    let front=frame(...m.pos(-7.59,0),a+Math.PI/2,H(x,z))
+    // Gilliniels 0.50: Rampen ansluter mitt för entrédörren.
+    const junY=H(x,z)+D.junLift
+    let front=frame(...m.pos(-7.59,0),a+Math.PI/2,junY)
     for(let f of [-4.84,3.28,5.51])for(let h of [1.73,4.87])front.pane(f,.13,h,1.71,1.73,1)
     front.b(-1.3,.12,1.47,2.46,2.77,.25,cream)
     front.b(-1.3,.29,1.43,2.22,2.49,.12,steel)
@@ -2352,7 +2354,7 @@ function premises(x,z,w,d,a,type){
     front.b(0,1.76,.085,14.95,.16,3.54,0xad9480)
     for(let i=0;i<30;i++)front.b(i*.5-7.25,1.8,.169,.018,.012,3.42,0x806c60)
     function railing(f,r,n,angle){
-     const rail=frame(...front.pos(f,r),a+Math.PI/2+angle,H(x,z))
+     const rail=frame(...front.pos(f,r),a+Math.PI/2+angle,junY)
      for(let h of [.31,1.03,1.34])rail.b(0,0,h,n,.096,.14,trim)
      for(let i=1;i<n/.18;i++)rail.b(-n/2+i*.18,0,.66,.097,.71,.065,trim)
      for(let i=0;i<=3;i++){
@@ -2361,11 +2363,11 @@ function premises(x,z,w,d,a,type){
       rail.b(u,0,1.49,.21,.08,.2,trim)
      }
     }
-    railing(-4.75,3.47,5.45,0);railing(3.43,3.47,8.05,0)
+    railing(-5.18,3.47,4.52,0);railing(3.88,3.47,7.14,0)
     railing(7.4,1.8,3.32,Math.PI/2)
-    for(let f of [-5.16,1.62,5.24]){
+    for(let f of [1.92,5.24]){
      // Gilliniels 0.48: Bord och stolar placeras relativt parasollet.
-     const table=frame(...front.pos(f,1.85),a+Math.PI/2,H(x,z)+.17)
+     const table=frame(...front.pos(f,1.85),a+Math.PI/2,junY+.17)
      table.b(0,0,.39,.13,.78,.13,charcoal)
      table.b(0,0,.79,1.18,.1,1.08,trim)
      for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
@@ -2376,10 +2378,10 @@ function premises(x,z,w,d,a,type){
      }
      table.b(0,0,1.28,.052,2.56,.052,steel)
      let [u,v]=front.pos(f,1.85)
-     obj(cone,u,H(x,z)+2.79,v,3.24,.58,3.24,0x837f78,-a)
+     obj(cone,u,junY+2.79,v,3.24,.58,3.24,0x837f78,-a)
      table.s(0,0,2.93,.24,.1,.24,cream)
     }
-    for(let f of [-6.9,-2.36,.1,3.44,6.81]){
+    for(let f of [-6.9,-3.33,.75,3.44,6.81]){
      front.b(f,3.16,.45,.56,.58,.5,0x834b36)
      front.s(f,3.16,.97,.79,1.01,.71,0x466433)
     }
@@ -2633,7 +2635,7 @@ for(let o of D.houses){
  if(type>=20||type!==1&&type<10)continue
  if(type===11){a=-.48;w=15;d=14}
  if(type===12)continue   // Grillen: byggs i platser.js (grillen) så att man kan gå in
- let y=H(x,z)
+ let y=H(x,z)+(type===11?D.junLift:0)
  function block(f,r,h,W,L,B,c,rot=0){
   let [u,v]=point(x,z,a,f,r)
   box(u,y+h,v,W,L,B,c,-a,rot)
@@ -4909,6 +4911,11 @@ if(menu){
  if(P.golf){
   [x,z]=P.golf.ball;h=P.golf.y
   scene.fog.density=.0022
+ }
+ // Gilliniels 0.50: Gunga bara spelkameran, inte menyer och kartor.
+ if(P.junSway&&!menu&&!P.aerial&&!P.shop&&!P.golf&&!P.splash&&!globalThis.KVM?.watchAt()){
+  cam.rotateZ(.047*P.junSway*Math.sin(P.junTime*1.93))
+  cam.rotateY(.021*P.junSway*Math.sin(P.junTime*1.37))
  }
  cam.updateProjectionMatrix();sky.position.copy(cam.position);sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  ren.render(scene,cam,menu);globalThis.KVP?.frame(view)}
