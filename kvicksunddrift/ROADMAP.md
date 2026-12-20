@@ -50,8 +50,8 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.33 (William): patch notes-rutan i menyn går att skrolla och visar alla tidigare versioner. Kevins hus blev klart i 0.32, Anderssons i 0.31 och Markus i 0.30.
-- **Nästa steg:** Omgång 2 är klar utom Tims hus, som väntar på bilder. Willes hus hoppas över (William bestämde det i 0.33) och Williams hus är redan klart. Gå vidare till Omgång 3.
+- **Senaste version:** 0.34 (William): Piren är hård, man kan köra ut på den och räcket mot vattnet stoppar bilen. I 0.33 blev patch notes skrollbara med alla tidigare versioner.
+- **Nästa steg:** Omgång 3, passagen under tågstationen och bron. William valde att gå vidare till Omgång 3 och hoppa över Tims hus. I Omgång 2 är gatorna (Rasholmsvägen, Sundbyviksvägen) och Stensjöpärlan och Olle inte gjorda än.
 - **Tims hus väntar:** Street View når inte ner till Tims hus. Bygg det när William har skickat en satellitbild och berättat hur huset ser ut.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
 - **Hämta Street View själv:** öppna `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=GRADER`. Adressen byts till en med `panoid=...`. Öppna sedan `https://streetviewpixels-pa.clients6.google.com/v1/thumbnail?cb_client=maps_sv.tactile&w=1200&h=700&pitch=0&panoid=PANOID&yaw=GRADER` så får du en vanlig bild, även när Street View själv blir svart.
@@ -119,6 +119,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.31 | William | Anderssons hus i detalj efter Street View och satellit: huset, garaget, uppfarten med bilarna, häckarna och trädgården |
 | 0.32 | William | Kevins hus i detalj efter Street View och satellit: huset, flygeln, entrén, gången, rabatten, uppfarten och garaget |
 | 0.33 | William | Patch notes-rutan i menyn går att skrolla och visar alla tidigare versioner (0.15–0.32) |
+| 0.34 | William | Piren är hård: man kan köra och gå ut på betongblocket, räcket mot vattnet stoppar bilen |
 
 ## Omgångar
 
@@ -197,7 +198,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
   - ljusgult enplanshus med mörkt valmat tak, frontgavel med halvmånefönster, glasparti med markis, täckt veranda med vita stolpar;
   - stenlagd uppfart med stenmur och rabatt, gult dubbelgarage med vit port, förrådet med "18", svart brevlåda, soptunnor, flaggstång, bil på uppfarten;
   - hög klippt häck runt tomten, gräsmattan på hörnet mot Paradisvägen med stora runda träd och en släpvagn under presenning.
-- [ ] **Tims hus**, Rasholmsvägen 28. Väntar på bilder: Street View når inte ner dit.
+- [ ] **Tims hus**, Rasholmsvägen 28. Väntar på bilder: Street View når inte ner dit. Hoppas över tills vidare (William, 0.34).
   - Ska vara extra "pimpat", extra fixat.
   - Brevlådan ska stå tydligt vid vägen. Förut fanns ingen brevlåda där.
 - [x] **Anderssons hus**, Sundbyviksvägen 19. Klart i 0.31:
@@ -222,7 +223,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 
 ### Omgång 3: köra överallt där man ska kunna köra
 **Piren**
-- [ ] Piren, alltså betongblocket, ska vara hård, så att man kan köra ut på den med bilen.
+- [x] Piren, alltså betongblocket, ska vara hård, så att man kan köra ut på den med bilen. Klart i 0.34: `piren(D)` i `platser.js` lägger ett golv med pirens form på 2,7 m (`addPolyPad`, golv med valfri form), och räcket mot vattnet stoppar bilen.
 
 **Under stationen och bron**
 - [ ] Passagen under tågstationen och under bron ska fungera, så att man kan gå och köra under bron från båda sidorna.

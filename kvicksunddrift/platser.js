@@ -26,12 +26,18 @@ function addPad(x,z,a,w,d,y,y1=y,walk=true,lift=false){
   const k=i*100000+j;if(!cells.has(k))cells.set(k,[]);cells.get(k).push(o)}
  pads.push(o);return o
 }
+// Golv med valfri form (en lista hörn [x,z]) på höjden y, till exempel betongblocket vid Piren.
+function addPolyPad(poly,y,walk=true){
+ const xs=poly.map(p=>p[0]),zs=poly.map(p=>p[1]),x0=min(...xs),x1=max(...xs),z0=min(...zs),z1=max(...zs)
+ const o=addPad((x0+x1)/2,(z0+z1)/2,0,x1-x0,z1-z0,y,y,walk);o.poly=poly;return o
+}
+function inPoly(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [u,v]=p[i],[q,t]=p[j];if((v>z)!=(t>z)&&x<(q-u)*(z-v)/(t-v)+u)b=!b}return b}
 function padHit(x,z){
  const L=cells.get(floor(x/32)*100000+floor(z/32));if(!L)return null
  let best=null
  for(const o of L){
   const dx=x-o.x,dz=z-o.z,f=dx*o.c+dz*o.s,r=dz*o.c-dx*o.s
-  if(abs(f)>o.w||abs(r)>o.d)continue
+  if(abs(f)>o.w||abs(r)>o.d||o.poly&&!inPoly(x,z,o.poly))continue
   const y=o.y+(o.y1-o.y)*(f/o.w+1)/2
   if(!best||y>best.y)best={y,o}
  }
@@ -1118,6 +1124,16 @@ const RIDES=[
  {kind:3,name:'traktorn',x:1486,z:1693,a:PI}
 ]
 
+// ---------------------------------------------------------------- Piren
+// Betongblocket vid Piren (ritas i world.js, toppen 2,7 m över sjön) är hårt: man kan köra och gå ut på det.
+// Det blå räcket längs de tre sidorna mot vattnet stoppar bilen. Landsidan är öppen.
+function piren(D){
+ const P=[[33.5,-238.4],[40.4,-245.6],[52,-250.4],[57.2,-241],[48,-236.2]]
+ addPolyPad(P,2.7)
+ for(let i=0;i<3;i++){const [x,z]=P[i],[X,Z]=P[i+1],a=atan2(Z-z,X-x),l=hypot(X-x,Z-z)
+  D.fixtures.push([(x+X)/2-sin(a)*.3,(z+Z)/2+cos(a)*.3,l+.3,.3,a])}
+}
+
 // ---------------------------------------------------------------- körs från game.js
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
@@ -1127,6 +1143,7 @@ export function prepare(D,{wet}){
  G.cottages.forEach((c,i)=>cottage(c,i,D))
  labels.push(['Gösholmen',-1010,-640])
  piers(D,wet)
+ piren(D)
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
