@@ -3426,7 +3426,7 @@ globalThis.KVD=KVD
 const KVM=(()=>{
  const PK=KVD.parts
  const PEER_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
- const MAX=8,RATE=1/20,LOCAL=/lokal/i.test(location.hash)   // Kevin 0.41: 20 gånger i sekunden räcker (förutsägelsen fyller i), mindre att skicka
+ const MAX=10,RATE=1/20,LOCAL=/lokal/i.test(location.hash)   // Kevin 0.41: 20 gånger i sekunden räcker (förutsägelsen fyller i), mindre att skicka
  // Kevin 0.41: skicka inte mer till någon vars uppkoppling inte hinner med – annars växer kön och pingen blir hög hela tiden
  const free=c=>c.open&&(c.dataChannel?.bufferedAmount||0)<48000
  // Kevin 0.41: det som sällan ändras (kläder, färg, skylt, kit, bilmodell, fordon man tagit) skickas bara när det ändras och en gång i sekunden
