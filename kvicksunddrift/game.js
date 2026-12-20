@@ -1117,36 +1117,90 @@ addEventListener('keydown',e=>{
  e.preventDefault();e.stopImmediatePropagation()
  if(!e.repeat&&(e.code==='Enter'||e.code==='Space'))junRespawn()
 },true)
-// Isak 0.54: ICA Nära Bron. Man tar varor i butiken (korgen), betalar hos ICA-Jocke i kassan och har sedan sakerna i
-// påsen. Pengarna är samma plånbok som på Papa Jun (junCash). Paket från Ollkens Åkeri: en notis på telefonen, sedan
-// hämtar man paketet vid paketdisken. I paketet ligger något litet, till exempel en dricka. Drycker ger en sockerkick:
-// man springer lite fortare en halv minut (P.kick). Var man står i butiken: PL.ica(P) i platser.js.
-const ICAV={cola:['Coca-Cola',15,'Drick','en Coca-Cola'],pizza:['Fryspizza',45,'','en fryspizza'],bulle:['Kanelbulle',12,'Ät','en kanelbulle'],godis:['Lösgodis',25,'Ät','lösgodis'],
- troc:['Trocadero',0,'Drick'],energi:['Energidryck',0,'Drick'],choklad:['Chokladkaka',0,'Ät']}
+// ===== SAKER OCH HOTBAREN (Isak 0.56) =====
+// REGEL: allt man kan ha med sig (mat, dricka, Kvicksundsraketen, framöver t.ex. cigaretter) skrivs in HÄR i SAKER,
+// med en rad per sak. Ge saken till spelaren med giveItem('id'). Då hamnar den i hotbaren nere i mitten, och man
+// använder den med sifferknapparna 1–6 eller ett klick. Saken förbrukas (försvinner) när man använder den.
+//  n: namn  ·  k: kort namn i rutan (valfritt)  ·  i: ikon  ·  v: vad man gör (Drick, Ät, Rök …)  ·  use: vad som händer (valfritt)
+//  Utan use: drycker ger sockerkick (springa fortare i 30 s), annat säger bara "Mums!".
+// Exempel på en ny sak:  cigg:{n:'Cigarett',i:'🚬',v:'Rök',use:()=>notify('Hostar …')},
+const SAKER={
+ cola:{n:'Coca-Cola',i:'🥤',v:'Drick'},
+ troc:{n:'Trocadero',i:'🧃',v:'Drick'},
+ energi:{n:'Energidryck',k:'Energi',i:'⚡',v:'Drick'},
+ pizza:{n:'Fryspizza',i:'🍕',v:'Ät'},
+ bulle:{n:'Kanelbulle',k:'Bulle',i:'🥐',v:'Ät'},
+ godis:{n:'Lösgodis',i:'🍬',v:'Ät'},
+ choklad:{n:'Chokladkaka',k:'Choklad',i:'🍫',v:'Ät'},
+ raket:{n:'Kvicksundsraketen',k:'Raket',i:'🍹',v:'Drick',use:drinkRaket},
+}
+// Gilliniels regel från 0.52/0.53, nu när man dricker raketen ur hotbaren: tre inom 60 sekunder och man dör
+function drinkRaket(){
+ junDrinks.push(60)
+ if(junDrinks.length===3)return junFall()
+ P.junTime=60
+ notify('Kvicksundsraketen · skål!');message=2.6
+}
+const HOT=6,STACK=9,hotbar=Array(HOT).fill(null)   // varje ruta: {id,n} eller null
+// får sakerna i listan plats? (samma sak staplas upp till STACK i en ruta)
+function hotFits(ids){
+ const b=hotbar.map(s=>s&&{...s})
+ for(const id of ids){
+  const s=b.find(s=>s&&s.id===id&&s.n<STACK)
+  if(s){s.n++;continue}
+  const i=b.indexOf(null);if(i<0)return false
+  b[i]={id,n:1}
+ }
+ return true
+}
+function giveItem(id){
+ if(!SAKER[id]||!hotFits([id]))return -1
+ let i=hotbar.findIndex(s=>s&&s.id===id&&s.n<STACK)
+ if(i>=0)hotbar[i].n++;else{i=hotbar.indexOf(null);hotbar[i]={id,n:1}}
+ drawHotbar();return i
+}
+function useSlot(i){
+ const s=hotbar[i]
+ if(!s||home||P.junDown||!$('overlay').hidden)return
+ const t=SAKER[s.id]
+ if(--s.n<=0)hotbar[i]=null
+ drawHotbar()
+ if(t.use)return t.use()
+ if(t.v==='Drick'){P.kick=30;notify('Ahh! '+t.n+' · sockerkick, du springer fortare en stund')}else notify('Mums! '+t.n)
+ message=2.4
+}
+const hotEl=$('hotbar')
+for(let i=0;i<HOT;i++){const b=document.createElement('button');b.onclick=e=>{e.stopPropagation();useSlot(i)};hotEl.append(b)}
+function drawHotbar(){
+ hotbar.forEach((s,i)=>{
+  const b=hotEl.children[i],t=s&&SAKER[s.id]
+  b.className=t?'full':''
+  b.title=t?t.v+' '+t.n.toLowerCase()+' ('+(i+1)+')':''
+  b.innerHTML='<kbd>'+(i+1)+'</kbd>'+(t?'<i>'+t.i+'</i><span>'+(t.k||t.n)+'</span>'+(s.n>1?'<b>'+s.n+'</b>':''):'')
+ })
+}
+drawHotbar()
+// Isak 0.54: ICA Nära Bron. Man tar varor i butiken (korgen), betalar hos ICA-Jocke i kassan och då hamnar de i
+// hotbaren. Pengarna är samma plånbok som på Papa Jun (junCash). Paket från Ollkens Åkeri: en notis på telefonen, sedan
+// hämtar man paketet vid paketdisken. I paketet ligger något litet, till exempel en dricka. Var man står i butiken: PL.ica(P) i platser.js.
+// ICAV: pris och hur varan heter i knappen. Namn och ikon finns i SAKER.
+const ICAV={cola:[15,'en Coca-Cola'],pizza:[45,'en fryspizza'],bulle:[12,'en kanelbulle'],godis:[25,'lösgodis']}
 // t: egen speltid i sekunder (P.day följer värdens klocka online och kan hoppa), next: när nästa paket kommer
-const ica={korg:[],pase:[],parcel:null,t:0,last:0,next:150+Math.random()*120,was:false}
+const ica={korg:[],parcel:null,t:0,last:0,next:150+Math.random()*120,was:false}
 P.kick=0
-const korgSum=()=>ica.korg.reduce((s,k)=>s+ICAV[k][1],0)
-const bagItem=()=>ica.pase.find(k=>ICAV[k][2])
-const bagText=k=>ICAV[k][2]+' '+ICAV[k][0].toLowerCase()
+const korgSum=()=>ica.korg.reduce((s,k)=>s+ICAV[k][0],0)
 function icaLabel(){
  const q=PL.ica(P);if(!q)return ''
  const z=q.zone
- if(ICAV[z]&&ica.korg.length<4)return 'Ta '+ICAV[z][3]+' · '+ICAV[z][1]+' kr'
- if(z==='kassa'&&ica.korg.length&&junCash>=korgSum())return 'Betala '+korgSum()+' kr'
- if(z==='paket'&&ica.parcel)return 'Hämta paketet'
+ if(ICAV[z]&&ica.korg.length<4)return 'Ta '+ICAV[z][1]+' · '+ICAV[z][0]+' kr'
+ if(z==='kassa'&&ica.korg.length&&junCash>=korgSum()&&hotFits(ica.korg))return 'Betala '+korgSum()+' kr'
+ if(z==='paket'&&ica.parcel&&hotFits([ica.parcel.item]))return 'Hämta paketet'
  return ''
 }
 function icaUse(label){
- if(label.startsWith('Ta ')&&label.endsWith(' kr')){const z=PL.ica(P)?.zone;if(!ICAV[z])return false;ica.korg.push(z);notify(ICAV[z][0]+' i korgen · betala hos ICA-Jocke');return true}
- if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.pase.push(...ica.korg);ica.korg=[];notify('ICA-Jocke: Tack för handeln! −'+sum+' kr');message=2.6;return true}
- if(label==='Hämta paketet'){const p=ica.parcel;ica.parcel=null;ica.next=ica.t+480+Math.random()*240;ica.pase.push(p.item);notify('ICA-Jocke: Varsågod! I paketet från Ollkens Åkeri: '+ICAV[p.item][0]);message=3;return true}
- const k=bagItem()
- if(k&&label===bagText(k)){
-  ica.pase.splice(ica.pase.indexOf(k),1)
-  if(ICAV[k][2]==='Drick'){P.kick=30;notify('Ahh! '+ICAV[k][0]+' · sockerkick, du springer fortare en stund')}else notify('Mums! '+ICAV[k][0])
-  message=2.4;return true
- }
+ if(label.startsWith('Ta ')&&label.endsWith(' kr')){const z=PL.ica(P)?.zone;if(!ICAV[z])return false;ica.korg.push(z);notify(SAKER[z].n+' i korgen · betala hos ICA-Jocke');return true}
+ if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.korg.forEach(giveItem);ica.korg=[];notify('ICA-Jocke: Tack för handeln! −'+sum+' kr · varorna ligger i hotbaren');message=2.6;return true}
+ if(label==='Hämta paketet'){const p=ica.parcel;ica.parcel=null;ica.next=ica.t+480+Math.random()*240;giveItem(p.item);notify('ICA-Jocke: Varsågod! I paketet från Ollkens Åkeri: '+SAKER[p.item].n);message=3;return true}
  return false
 }
 function icaTick(){
@@ -1165,15 +1219,17 @@ function icaTick(){
 function icaInfo(){
  if(P.kick>0&&P.park)return 'Sockerkick · '+Math.ceil(P.kick)+' s'
  const q=PL.ica(P);if(!q)return ''
- const names=ica.korg.map(k=>ICAV[k][0]).join(', ')
+ const names=ica.korg.map(k=>SAKER[k].n).join(', ')
  if(q.zone==='kassa'&&ica.korg.length&&junCash<korgSum())return 'Kassa · '+junCash+' kr · För lite pengar'
+ if(q.zone==='kassa'&&ica.korg.length&&!hotFits(ica.korg))return 'Kassa · Hotbaren är full · ät eller drick något först'
  if(q.zone==='paket'&&!ica.parcel)return 'Ollkens Åkeri · Inga paket till dig just nu'
+ if(q.zone==='paket'&&!hotFits([ica.parcel.item]))return 'Ollkens Åkeri · Hotbaren är full · ät eller drick något först'
  return 'ICA Nära Bron · '+junCash+' kr'+(names?' · Korgen: '+names:'')
 }
 function action(){
  if(P.junDown||P.aerial||P.splash||P.shop)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
- if(PL.atJunBar(P))return junCash>=junPrice?junOrder:''
+ if(PL.atJunBar(P))return junCash>=junPrice&&hotFits(['raket'])?junOrder:''
  {const l=icaLabel();if(l)return l}
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
@@ -1181,7 +1237,6 @@ function action(){
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(nearbyCar())return 'Ta bilen'
- if(P.park&&!PL.ica(P)){const k=bagItem();if(k)return bagText(k)}   // Isak 0.54: dricka eller äta det man köpt
  if(P.park||Math.hypot(P.vx,P.vz)>1.1||P.airTime)return ''
  if(launchReady())return 'Sjösätt båten'
  if(P.small)return ''
@@ -1261,10 +1316,10 @@ function interact(){
   return
  }
  if(label===junOrder){
-  junCash-=junPrice;junDrinks.push(60)
-  if(junDrinks.length===3)return junFall()
-  P.junTime=60
-  notify('Kvicksundsraketen · −'+junPrice+' kr');message=2.6
+  // Isak 0.56: raketen hamnar i hotbaren, man dricker den med sifferknappen (drinkRaket)
+  const i=giveItem('raket');if(i<0)return
+  junCash-=junPrice
+  notify('Kvicksundsraketen · −'+junPrice+' kr · tryck '+(i+1)+' för att dricka');message=2.6
   return
  }
  if(icaUse(label))return
@@ -2258,6 +2313,7 @@ window.onkeydown=e=>{
  if(home&&['Enter','KeyW','ArrowUp','Space'].includes(k))menu(false)
  if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){emoteMenu(canEmote()&&$('emotes').hidden);return}
  if(!$('emotes').hidden&&/^Digit\d$/.test(k)){startEmote((+k.slice(5)+9)%10);return}
+ if(!home&&$('emotes').hidden&&/^Digit[1-6]$/.test(k)&&!e.target?.closest?.('input,textarea')){useSlot(+k.slice(5)-1);return}   // Isak 0.56: hotbaren
  if(!$('emotes').hidden&&!canEmote())emoteMenu(false)
  if(!home&&k==='KeyE')interact()
  if(!home&&k==='KeyF')door()
@@ -2321,8 +2377,8 @@ function updateMode(speed){
  $('hud').classList.toggle('onSea',!!P.craft)
  const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'  /  Lånebil':P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
  const atBar=PL.atJunBar(P)
- const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':''):''
- const warning=atBar&&junDrinks.length===2&&junCash>=junPrice
+ const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':!hotFits(['raket'])?' · Hotbaren är full':''):''
+ const warning=junDrinks.length===2&&hotbar.some(s=>s&&s.id==='raket')   // Isak 0.56: man kan dricka raketen var som helst
  icaTick()
  const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||icaInfo()||hint
  $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info

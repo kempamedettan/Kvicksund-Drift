@@ -35,6 +35,11 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
 
+## Saker man kan ha med sig (hotbaren)
+Allt man kan köpa, få eller bära med sig (mat, dricka, Kvicksundsraketen, och framöver till exempel cigaretter) ska finnas i **`SAKER` i `game.js`**, med en rad per sak: namn, ikon, vad man gör med den (Drick, Ät, Rök …) och vad som händer.
+Ge saken till spelaren med `giveItem('id')`. Då hamnar den i hotbaren nere i mitten, man använder den med 1–6 (eller klick), och den försvinner när den är förbrukad. Kolla först med `hotFits(['id'])` att det finns plats.
+Bygg aldrig en egen påse eller ett eget förråd för en ny sak. Lägg den i `SAKER`.
+
 ## Patch notes
 Vid varje ny version: skriv det nya i rutan Patch notes i index.html (`<aside id="patch">`) och byt versionen i `<span id="patchV">`.
 Flytta först förra versionens punkter ner till `<div id="patchOld">`, överst under rubriken "Tidigare versioner", som `<h4>0.XX · Namn</h4><ul>…</ul>`. Då finns alla gamla patch notes kvar, och rutan går att skrolla.
