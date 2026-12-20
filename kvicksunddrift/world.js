@@ -3436,7 +3436,14 @@ globalThis.KVD=KVD
 const KVM=(()=>{
  const PK=KVD.parts
  const PEER_URL='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
- const MAX=8,RATE=1/30,LOCAL=/lokal/i.test(location.hash)
+ const MAX=8,RATE=1/20,LOCAL=/lokal/i.test(location.hash)   // Kevin 0.41: 20 gånger i sekunden räcker (förutsägelsen fyller i), mindre att skicka
+ // Kevin 0.41: skicka inte mer till någon vars uppkoppling inte hinner med – annars växer kön och pingen blir hög hela tiden
+ const free=c=>c.open&&(c.dataChannel?.bufferedAmount||0)<48000
+ // Kevin 0.41: det som sällan ändras (kläder, färg, skylt, kit, bilmodell, fordon man tagit) skickas bara när det ändras och en gång i sekunden
+ const SLOW=['ou','c','r','k','m','tp','rd'];let slowSig='',slowAt=0
+ function slim(s){const sig=JSON.stringify(SLOW.map(k=>s[k])),now=performance.now()
+  if(sig!==slowSig||now-slowAt>1000){slowSig=sig;slowAt=now;return s}
+  const t={...s};for(const k of SLOW)delete t[k];return t}
  const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
  // riktig slump: spelet gör Math.random förutsägbar (samma värld varje gång), då skulle alla få samma rumskod
  const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
@@ -3561,6 +3568,8 @@ const KVM=(()=>{
  function clearAll(){for(const id of [...others.keys()])remove(id)}
  function upd(id,name,s){
   if(!id||id===net?.me)return
+  const raw=others.get(id)?.raw;if(raw&&s&&typeof s==='object'&&!('m' in s))s={...raw,...s}   // Kevin 0.41: det som inte kom med är som förra gången
+  const rs=s
   s=clean(s);if(!s)return
   let o=others.get(id)
   if(!o){if(others.size>=MAX)return;o={name:cleanName(name),fresh:true,ph:0};others.set(id,o);notify(o.name+' är med och kör');roster()}
@@ -3573,7 +3582,7 @@ const KVM=(()=>{
    // hur farten ändras (gasar/bromsar), så att förutsägelsen inte skjuter över när bilen bromsar
    const ax=num((s.vx-old.vx)/gap,-20,20),az=num((s.vz-old.vz)/gap,-20,20);o.ax=(o.ax||0)+(ax-(o.ax||0))*.4;o.az=(o.az||0)+(az-(o.az||0))*.4}
   if(s.ts){const lat=num(clock()-s.ts,0,2000);o.lat=o.lat==null?lat:o.lat+(lat-o.lat)*.1}   // nätets fördröjning (ms)
-  o.s=s;o.at=performance.now();o.newS=true;lastClean=s
+  if(!o.newS)o.prevS=o.s;o.s=s;o.raw=rs;o.at=performance.now();o.newS=true;lastClean=s
   const R=globalThis.PL?.rides
   if(R)for(const [i,x,z,a,riding,ts] of s.rd){const v=R[i];if(!v)continue
    if(ts<(v.ts||0)||ts===v.ts&&v.owner!==id)continue
@@ -3584,14 +3593,19 @@ const KVM=(()=>{
  // ---------- varje bildruta: skicka mitt läge, flytta de andra mjukt, krockar
  const tq=new T.Quaternion(),yq=new T.Quaternion(),upY=new T.Vector3(0,1,0)
  // hur gammalt senaste läget är i sekunder, med den gemensamma klockan (inklusive nätets fördröjning)
- function ageOf(o,now){const s=o.s;if(s.ts)return num((clock()-s.ts)/1000,0,.5);return Math.min(.3,(now-o.at)/1000)}
+ // Kevin 0.41: följ bilens sväng (kurva i stället för rak linje), och bara gas/broms längs färdriktningen
+ function guess(o,s,age){
+  const sp=Math.hypot(s.vx,s.vz),ux=sp>.5?s.vx/sp:0,uz=sp>.5?s.vz/sp:0,al=(o.ax||0)*ux+(o.az||0)*uz,ta=Math.min(age,.25)
+  const w=sp>2?num(o.yr||0,-3,3):0,th=w*age,cs=Math.abs(w)>1e-3?Math.sin(th)/w:age,cc=Math.abs(w)>1e-3?(1-Math.cos(th))/w:0
+  const ac=.5*ta*ta*al;return [s.x+cs*s.vx-cc*s.vz+ux*ac,s.y,s.z+cs*s.vz+cc*s.vx+uz*ac]}
+ function ageOf(o,now){const s=o.s;if(s.ts)return num((clock()-s.ts)/1000,0,1);return Math.min(.5,(now-o.at)/1000)}   // Kevin 0.41: räkna framåt upp till 1 s, så att bilen inte släpar efter vid hög ping
  let lastF=0
  function frame(P,dt,menu){
   if(!net)return
   // i menyn ritas spelet bara några gånger i sekunden: räkna med verklig tid, annars skickas läget för sällan och allt hackar
   const now=performance.now(),rdt=lastF?Math.min(.5,(now-lastF)/1000):dt;lastF=now
   dt=Math.min(Math.max(dt,rdt),.1)
-  sendT-=dt;if(sendT<=0){sendT=Math.max(RATE*.5,sendT+RATE);try{net.state(myState())}catch(e){}}
+  sendT-=dt;if(sendT<=0){sendT=Math.max(RATE*.5,sendT+RATE);try{net.state(slim(myState()))}catch(e){}}
   pingT-=dt;if(pingT<=0&&net.ping){pingT=bestRtt>5000?.25:2;try{net.ping()}catch(e){}}
   if(net.host&&net.world){worldT-=dt;if(worldT<=0){worldT=WRATE;try{net.world(worldState(P))}catch(e){}}}
   else followWorld(P,dt)
@@ -3602,15 +3616,17 @@ const KVM=(()=>{
    if(!o.tag)o.tag=tag(o.name)
    const age=ageOf(o,now),k=o.fresh?1:1-Math.exp(-dt*14),g=o.r.g
    // där bilen borde vara just nu: senaste läget + fart × hur gammalt det är
-   const ac=.5*Math.min(age,.25)**2,tx=s.x+s.vx*age+(o.ax||0)*ac,ty=s.y,tz=s.z+s.vz*age+(o.az||0)*ac
-   if(o.newS){   // nytt paket: behåll bilen där den syns och rätta skillnaden mjukt
+   const [tx,ty,tz]=guess(o,s,age)
+   if(o.newS){   // nytt paket: rätta skillnaden mjukt
     o.newS=false
-    if(o.fresh||!o.err){o.err=[0,0,0]}
-    else{o.err=[g.position.x-tx,g.position.y-ty,g.position.z-tz];if(Math.hypot(o.err[0],o.err[2])>8)o.err=[0,0,0]}
+    // Kevin 0.41: jämför med vad förra paketet förutsade för JUST NU (inte förra bildrutans läge) – annars stod bilen still en bildruta vid varje paket
+    if(o.fresh||!o.err||!o.prevS?.ts||!s.ts){o.err=[0,0,0]}
+    else{const q=guess(o,o.prevS,num((clock()-o.prevS.ts)/1000,0,1)),e0=o.err
+     o.err=[q[0]+e0[0]-tx,q[1]+e0[1]-ty,q[2]+e0[2]-tz];if(Math.hypot(o.err[0],o.err[2])>Math.max(8,Math.hypot(s.vx,s.vz)*.4))o.err=[0,0,0]}
    }
    const e=o.err||[0,0,0],em=Math.hypot(e[0],e[2]),fade=Math.exp(-dt*(em>2?10:em>.5?6:4));e[0]*=fade;e[1]*=fade;e[2]*=fade
    g.position.set(tx+e[0],ty+e[1],tz+e[2])
-   tq.set(s.qx,s.qy,s.qz,s.qw).normalize();yq.setFromAxisAngle(upY,-(o.yr||0)*Math.min(age,.25));tq.premultiply(yq)
+   tq.set(s.qx,s.qy,s.qz,s.qw).normalize();yq.setFromAxisAngle(upY,-(o.yr||0)*Math.min(age,.6));tq.premultiply(yq)
    if(o.fresh)g.quaternion.copy(tq);else g.quaternion.slerp(tq,1-Math.exp(-dt*18))
    g.scale.set(s.sx,s.sy,s.sz)
    look(o.r,s)
@@ -3942,9 +3958,9 @@ const KVM=(()=>{
   const peer=new Peer(pid(code)),conns=new Map()
   peer.on('open',id=>{
    net={host:true,code,me:id,peer,conns,
-    state(s){const msg={t:'f',id,n:myName,s};for(const c of conns.values())if(c.open)c.send(msg)
+    state(s){const msg={t:'f',id,n:myName,s};for(const c of conns.values())if(free(c))c.send(msg)
      if(clock()-rosterAt>1000){rosterAt=clock();const r={t:'w',l:roster4()};for(const c of conns.values())if(c.open)c.send(r)}},
-    world(m){for(const c of conns.values())if(c.open)c.send(m)},
+    world(m){for(const c of conns.values())if(free(c))c.send(m)},
     x(m,skip){for(const [k,c] of conns)if(k!==skip&&c.open&&(m.to==='*'||m.to===k))c.send(m)},
     close(){for(const c of conns.values())try{c.close()}catch(e){};peer.destroy()}}
    busy=false;status('');if(!fixed)notify('Rum '+code+' skapat – ge koden till dina kompisar');ui()
@@ -3962,7 +3978,7 @@ const KVM=(()=>{
      upd(conn.peer,d.n,d.s)
      // skicka vidare direkt till de andra (inte vänta på värdens nästa uppdatering)
      const o=others.get(conn.peer);if(!o||o.s!==lastClean)return
-     const f={t:'f',id:conn.peer,n:o.name,s:d.s};for(const [k,c] of conns)if(k!==conn.peer&&c.open)c.send(f)
+     const f={t:'f',id:conn.peer,n:o.name,s:d.s};for(const [k,c] of conns)if(k!==conn.peer&&free(c))c.send(f)
     }
     if(d.t==='p'&&typeof d.k==='number')conn.send({t:'q',k:d.k,h:clock()})
     if(d.t==='bt')hostAsk(d)
@@ -3986,7 +4002,7 @@ const KVM=(()=>{
    conn.on('open',()=>{
     ok=true;clearTimeout(t)
     net={host:false,code,me,peer,conn,
-     state(s){if(conn.open)conn.send({t:'s',n:myName,s})},
+     state(s){if(free(conn))conn.send({t:'s',n:myName,s})},
      ping(){if(conn.open)conn.send({t:'p',k:performance.timeOrigin+performance.now()})},
      ask(m){if(conn.open)conn.send(m)},
      x(m){if(conn.open)conn.send(m)},

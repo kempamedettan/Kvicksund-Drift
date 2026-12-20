@@ -1655,6 +1655,13 @@ function dot(c,x,z,name,size){
  c.shadowBlur=0;c.lineWidth=size*.32;c.strokeStyle='#fff';c.stroke()
  c.font='bold '+Math.round(size*1.5)+'px UI';c.textAlign='center';c.lineWidth=size*.45;c.strokeStyle='#0b1a22';c.lineJoin='round'
  c.strokeText(name,x,z-size*1.6);c.fillStyle='#fff';c.fillText(name,x,z-size*1.6);c.restore()}
+// Kevin 0.40: den som är utanför minikartan visas som en pil i cirkelns kant som pekar åt deras håll, med namnet innanför
+function arrow(c,x,z,b,name,size){
+ c.save();c.translate(x,z);c.rotate(b);c.shadowColor='#0b1a22';c.shadowBlur=size*.6
+ c.beginPath();c.moveTo(size*1.1,0);c.lineTo(-size*.8,-size*.85);c.lineTo(-size*.35,0);c.lineTo(-size*.8,size*.85);c.closePath()
+ c.fillStyle=dotColor(name);c.fill();c.shadowBlur=0;c.lineWidth=size*.25;c.lineJoin='round';c.strokeStyle='#fff';c.stroke();c.restore()
+ c.save();c.font='bold '+Math.round(size*1)+'px UI';c.textAlign='center';c.textBaseline='middle';c.lineWidth=size*.4;c.strokeStyle='#0b1a22';c.lineJoin='round'
+ const tx=x-Math.cos(b)*size*2.4,tz=z-Math.sin(b)*size*2.4;c.strokeText(name,tx,tz);c.fillStyle='#fff';c.fillText(name,tx,tz);c.restore()}
 function mini(){
  let c=$('mini').getContext('2d'),scale=P.craft?(P.z< -2760?2.16:1.04):.85
  if(slipGuide(c))return
@@ -1676,8 +1683,8 @@ function mini(){
  c.restore()
  // de andra spelarna; den som är utanför minikartan hamnar vid kanten åt rätt håll
  for(const [x,z,name] of globalThis.KVM?.dots||[]){
-  let dx=x-P.x,dz=z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=Math.min(scale*Math.hypot(dx,dz),150)
-  dot(c,180+r*cos(b),180+r*sin(b),name,11)
+  let dx=x-P.x,dz=z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=scale*Math.hypot(dx,dz)
+  if(r>150)arrow(c,180+154*cos(b),180+154*sin(b),b,name,16);else dot(c,180+r*cos(b),180+r*sin(b),name,11)
  }
  for(let item of [trap,P.loan?.park,P.park||P.dock])if(item){
   let dx=item.x-P.x,dz=item.z-P.z,d=Math.hypot(dx,dz)
