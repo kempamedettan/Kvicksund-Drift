@@ -14,7 +14,7 @@ const pt=(x,z,a,f,r)=>[x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r]
 function pip(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 
 // Det som ritas: lådor, klot, cylindrar, glas, skyltar, mark, träd och lampor.
-const BOX=[],BALL=[],CYL=[],CONE=[],SPOTS={},GLASS=[],SIGNS=[],GROUND=[],TREES=[],LIGHTS=[]
+const BOX=[],BALL=[],CYL=[],CONE=[],SPOTS={},GLASS=[],SIGNS=[],GROUND=[],TREES=[],LIGHTS=[],GLOW=[]
 // Sneda ytor (valmade tak och gavlar): [färg, trianglarnas hörn x,y,z efter varandra]
 const POLY=[]
 // Golv som man kan gå på (hus, altaner, bryggor) och dörrar.
@@ -115,7 +115,9 @@ function site(x,z,a,y0,D){
   if(w>1)B(o,T,m,.05,h1-h0,.05,0xffffff)
   for(let j=1;j<=bars;j++)B(o,T,h0+(h1-h0)*j/(bars+1),.05,.05,w,0xffffff)
  }
- return {P,b,s,cyl,glass,solid,pad,wall,door,room,light,sign,ground,roof,win,quad,x,z,a,y0}
+ // Isak 0.59: ytor som lyser av sig själva (lysrör, tak i butiker): ingen skugga, samma färg från alla håll
+ const glow=(f,r,h,w,l,d,c)=>{const [u,v]=P(f,r);GLOW.push([u,y0+h,v,w,l,d,c,-a])}
+ return {P,b,s,cyl,glass,solid,pad,wall,door,room,light,sign,ground,roof,win,quad,glow,x,z,a,y0}
 }
 // Lägsta och högsta marken under en rektangel (provas varje halvmeter, så att backen aldrig sticker upp genom golvet).
 function span(D,x,z,a,w,d){
@@ -1568,9 +1570,9 @@ function ica(D){
  const house=D.houses.find(o=>o[5]===1);if(!house)return
  house.open=true
  const [x,z,w,d,a]=house,hw=w/2,hd=d/2,y0=heightAt(D,x,z),FL=.32,CH=3.4,r0=-hd,mid=r0/2,depth=hd
- const S=site(x,z,a,y0,D),{b,glass,solid,pad,room,light,sign,quad}=S
+ const S=site(x,z,a,y0,D),{b,glass,solid,pad,room,light,sign,quad,glow}=S
  icaSite={x,z,a,y0,hw,hd}
- const WALL=0xf4f1ea,FLOOR=0xd9d6cf,GRID=0xc3c0b8,SHELF=0xe9e7e2,RED=0xe3000f,DARK=0x2e3236,CEIL=0xf7f6f2,BODY=0x3a3f44
+ const WALL=0xf4f1ea,FLOOR=0xd9d6cf,GRID=0xc3c0b8,SHELF=0xe9e7e2,RED=0xe3000f,DARK=0x2e3236,BODY=0x3a3f44
  const PROD=[0xe3000f,0xffc20e,0x2f7d32,0x1f5fa8,0xf28c28,0x7a3e9d,0xf4f4f0,0x8b5a2b]
  const twoSigns=(t,f,r,h,W,L,bg,fg)=>{sign(t,f,r-.012,h,W,L,2,bg,fg);sign(t,f,r+.012,h,W,L,0,bg,fg)}
  // ---- väggar som man krockar med: lagret, gavlarna och fasaden med öppning för entrén
@@ -1582,9 +1584,12 @@ function ica(D){
  for(let f=-hw+1.5;f<hw-.4;f+=1.2)b(f,mid,FL+.002,.02,.004,depth-.3,GRID)
  for(let r=r0+1.5;r<-.3;r+=1.2)b(0,r,FL+.002,w-.6,.004,.02,GRID)
  pad(0,mid,w-.6,depth-.3,FL);room(0,mid,w-.7,depth-.6)
- b(0,mid,CH,w-.6,.06,depth-.3,CEIL)
- for(let f=-12;f<=12;f+=6)for(const r of [-11.5,-7,-2.5])b(f,r,CH-.04,1.2,.03,.6,0xffffff)
- for(const f of [-9,0,9])light(f,-7,CH-.3,0xfff3dc,1.1)
+ // Isak 0.59 (bilder från butikens Instagram): vitt tak med synliga grå ventilationsrör och långa rader med lysrör
+ glow(0,mid,CH,w-.6,.06,depth-.3,0xdedcd6)
+ for(const f of [-12,-8,-1,7,12])glow(f,mid,CH-.05,.16,.05,depth-1.6,0xffffff)
+ for(const f of [-4.5,4]){for(const rz of [0,PI/4])b(f,mid,CH-.42,.4,.4,depth-1,0xb4b9be,0,rz)
+  for(let r=r0+2;r<-.5;r+=3)b(f,r,CH-.13,.04,.22,.04,0x8f9499)}
+ for(const f of [-9,0,9])light(f,-7,CH-.3,0xf4f7ff,1.15)
  // ---- väggarnas insida (ljus), fönstren i fasaden syns inifrån
  const IH=(FL+CH)/2,IL=CH-FL
  b(0,-.03,IH,w-.62,IL,.04,WALL)
@@ -1612,8 +1617,23 @@ function ica(D){
     b(f+k*.25,ra+.45+j*(L-.9)/(n-1||1)+(m-1)*.26,h+.015+hh/2,.32,hh,.22,PROD[(i*3+j+(k>0?2:0)+Math.round(f)+(m===1?4:0))&7])}}
   for(const s of [ra,rb])b(f,s,FL+.92,1.0,1.75,.05,RED)
   solid(f,rc,1.0,L+.1)}
- for(const f of [-13,-9.5,-6,-2.5])gondola(f,-9.5,-2.8)
+ for(const f of [-13,-9.5,-6])gondola(f,-9.5,-2.8)
  twoSigns('Skafferi',-7.75,-6.2,2.8,2.2,.42,'#e3000f','#ffffff')
+ // Isak 0.59: dryckesgången, en högre hylla full med läskflaskor (som på bilderna), sex flaskor av samma sort i rad
+ {const f=-2.5,ra=-9.5,rb=-2.8,L=rb-ra,rc=(ra+rb)/2,H=2.2,BOT=[0xd8121f,0x2f7d32,0xf6d046,0x111111,0xf28c28,0x9fd0e8,0xd8121f,0x7a3e9d]
+  b(f,rc,FL+.06,.95,.12,L,DARK);b(f,rc,FL+H/2,.1,H,L,SHELF);b(f,rc,FL+H,1.0,.05,L+.04,SHELF)
+  for(const s of [ra,rb])b(f,s,FL+H/2,1.0,H,.05,RED)
+  for(const k of [-1,1])for(let i=0;i<5;i++){const h=FL+.2+i*.42
+   b(f+k*.25,rc,h,.42,.03,L,SHELF)
+   for(let j=0;j<48;j++){const c=BOT[(Math.floor(j/6)+i*3+(k>0?5:0))&7],big=i<2
+    b(f+k*.25,ra+.17+j*.1365,h+.015+(big?.17:.13),.3,big?.34:.26,.1,c);b(f+k*.4,ra+.17+j*.1365,h+.015+(big?.35:.27),.03,.03,.04,0xf4f4f0)}}
+  solid(f,rc,1.0,L+.1)
+  twoSigns('Läsk & vatten',f,-6.2,2.85,2.0,.42,'#d8121f','#ffffff')}
+ // vita pelare som går ner i hyllorna
+ for(const f of [-13,-6])b(f,-6.2,(FL+1.84+CH)/2,.36,CH-FL-1.84,.36,0xf4f4f2)
+ // skylt på hyllgaveln mot entrén
+ sign('Lågt pris varje dag',-6,-9.55,FL+1.25,.9,.5,2,'#ffffff','#e3000f')
+ sign('Veckans bästa klipp!',-9.5,-9.55,FL+1.25,.9,.5,2,'#ffd200','#e3000f')
  // ---- kylar längs bakväggen (sett från entrén): mejeri till höger, drycker till vänster, personaldörren i mitten
  const cooler=(f0,f1,cols)=>{const L=f1-f0,fc=(f0+f1)/2
   // öppen låda: bakvägg, tak, sockel och gavlar, hyllplan och varor bakom glaset
@@ -1623,6 +1643,9 @@ function ica(D){
   for(let i=0;i<5;i++){b(fc,-.5,FL+.16+i*.38,L-.1,.02,.7,0xc9ced2)
    // fyra flaskor eller paket per fack
    for(let j=0;j<Math.floor(L);j++)for(let m=0;m<4;m++)b(f0+.5+j+(m-1.5)*.21,-.55,FL+.3+i*.38,.17,.26,.4,cols[(i+j+(m>>1))%cols.length])}
+  // Isak 0.59: glasdörrar med ljusa ramar och handtag, och ljus inuti (som kylarna på bilderna)
+  for(let f=f0+.75;f<f1-.3;f+=.75){b(f,-.95,FL+1.08,.04,1.9,.04,0xdfe3e6);b(f-.08,-.98,FL+1.1,.025,.6,.03,0x9aa0a6)}
+  glow(fc,-.82,FL+1.98,L-.2,.025,.04,0xffffff)
   solid(fc,-.5,L,.86)}
  cooler(-15.6,-1.4,[0xf4f4f0,0x2a6fb5,0xf6d046,0xf4f4f0,0x8ab6d6])
  cooler(1.4,15.6,[0xd8121f,0xd8121f,0x2f7d32,0xf28c28,0x1f5fa8,0x111111])
@@ -1648,9 +1671,10 @@ function ica(D){
  b(6.05,-11.2,FL+.6,.4,1.2,.5,0xd8121f);for(let i=0;i<4;i++)b(6.05,-10.94,FL+.25+i*.28,.36,.18,.02,PROD[(i+3)&7]);solid(6.05,-11.2,.4,.5)
  b(8,r0+.6,FL+1.1,3.6,2.2,.5,0x40464c);for(let i=0;i<5;i++)b(8,r0+.84,FL+.3+i*.4,3.4,.22,.02,PROD[(i*3+1)&7])
  twoSigns('Kassa',8,-11.8,2.8,1.4,.42,'#e3000f','#ffffff')
- {const f=8,r=-12.9,SKIN=0xe0ac84
-  for(const k of [-1,1]){b(f+k*.11,r,FL+.45,.18,.9,.2,0x2b3440);b(f+k*.3,r,FL+1.18,.14,.58,.15,RED);b(f+k*.3,r+.02,FL+.84,.12,.14,.13,SKIN)}
-  b(f,r,FL+1.2,.46,.62,.28,RED);b(f,r,FL+1.58,.12,.1,.12,SKIN)
+ // Isak 0.59: personalen på bilderna har svarta kläder med ett litet rött ICA-märke
+ {const f=8,r=-12.9,SKIN=0xe0ac84,STAFF=0x1b1d20
+  for(const k of [-1,1]){b(f+k*.11,r,FL+.45,.18,.9,.2,0x2b3440);b(f+k*.3,r,FL+1.18,.14,.58,.15,STAFF);b(f+k*.3,r+.02,FL+.84,.12,.14,.13,SKIN)}
+  b(f,r,FL+1.2,.46,.62,.28,STAFF);b(f,r,FL+1.58,.12,.1,.12,SKIN);b(f-.12,r+.142,FL+1.38,.1,.06,.01,RED)
   b(f,r,FL+1.79,.3,.34,.3,SKIN);b(f,r-.02,FL+1.98,.32,.1,.33,0x5a3a22);b(f,r-.14,FL+1.85,.32,.22,.06,0x5a3a22)
   for(const k of [-1,1])b(f+k*.07,r+.151,FL+1.81,.035,.035,.01,0x15171c)
   b(f+.12,r+.142,FL+1.36,.15,.06,.01,0xffffff)
@@ -1660,6 +1684,28 @@ function ica(D){
  b(12.9,r0+.62,FL+1.05,3.6,2.1,.5,0x8a8f94)
  for(let i=0;i<4;i++){b(12.9,r0+.62,FL+.1+i*.55,3.6,.04,.5,0xb9bdc0);for(let j=0;j<6;j++)b(11.4+j*.6,r0+.62,FL+.3+i*.55,.42+(j%3)*.08,.3+(j%2)*.08,.36,j%3?0xa47648:0xc49a6c)}
  twoSigns('Ollkens Åkeri · Paket',12.8,-11.8,2.75,2.6,.42,'#1d3f6e','#ffffff')
+ // ---- Isak 0.59: kaffehörnet "coffee dreams" (från bilderna): vita skåp, svart kaffeautomat, skärm på väggen, kartonger
+ {const f=-hw+.68,rc=-4.7
+  b(f,rc,FL+.45,.6,.9,3,0xf6f6f4);b(f,rc,FL+.92,.66,.04,3.06,0xd9d4cc);solid(f,rc,.66,3.06)
+  for(let i=0;i<4;i++)b(f+.305,rc-1.125+i*.75,FL+.45,.01,.8,.72,0xeceae6)
+  for(const r of [rc-.6,rc+.35]){b(f-.08,r,FL+1.27,.46,.66,.5,0x1c1d20);b(f+.16,r,FL+1.36,.02,.34,.36,0x9aa0a6);b(f+.175,r,FL+1.47,.01,.1,.2,0x7fd3ff);b(f+.1,r,FL+.99,.2,.02,.2,0x3a3d41)}
+  for(let i=0;i<5;i++)b(f+.05,rc+1.1,FL+.97+i*.06,.09,.06,.09,0xffffff)
+  b(-hw+.36,rc,FL+2.05,.04,.62,1.05,0x111111);b(-hw+.39,rc,FL+2.05,.01,.54,.97,0x3b2a20)
+  sign('coffee dreams',-hw+.36,rc,FL+2.6,1.4,.26,1,'#1c1d20','#ffffff')
+  for(const [r,h,s] of [[rc-2,.25,.6],[rc-2,.7,.5],[rc-2.6,.25,.55]])b(-hw+.7,r,FL+h,s,.45,s,0xa47648)}
+ // ---- runt kampanjbord med rödrutig duk, ost, korv och flaskor, och gula skyltar "Veckans bästa klipp!"
+ {const f=11.3,r=-8.2
+  for(const yaw of [0,PI/4])b(f,r,FL+.4,1.25,.8,1.25,0xc4161c,0,0,yaw)
+  for(const yaw of [0,PI/4])b(f,r,FL+.82,1.3,.04,1.3,0xf4f1ea,0,0,yaw)
+  for(let i=0;i<6;i++){const v=i*PI/3,u=Math.cos(v)*.42,w=Math.sin(v)*.42
+   b(f+u,r+w,FL+.9,.2,.12,.2,i%2?0xf2c94c:0xe8b33a)
+   b(f+u*.5,r+w*.5,FL+.88,.24,.08,.08,0x7a2a22,0,0,v)}
+  for(let i=0;i<3;i++)b(f-.12+i*.12,r,FL+1.0,.07,.3,.07,0x2a1c14)
+  b(f,r,FL+1.15,.04,.6,.04,0x9aa0a6)
+  twoSigns('Veckans bästa klipp!',f,r,FL+1.55,1.3,.36,'#ffd200','#e3000f')
+  solid(f,r,1.35,1.35)}
+ // skylt vid entrén, som profilbilden på butikens Instagram
+ sign('★ Kvalitetscertifierad butik',-.4,r0+.36,FL+2.2,1.5,.4,0,'#0f2a2a','#d8b65a')
 }
 
 // ---------------------------------------------------------------- körs från game.js
@@ -1821,6 +1867,12 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   }}
  for(const s of SIGNS)label(...s)
  flush()
+ // Isak 0.59: lysande ytor (glow i site), en mesh för alla med färg per bit
+ if(GLOW.length){
+  const m=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),GLOW.length),o=new T.Object3D(),c=new T.Color()
+  GLOW.forEach(([x,y,z,w,h,d,col,r],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,r,0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(col))})
+  scene.add(m)
+ }
  // glasrutorna går att se igenom
  if(GLASS.length){
   const m=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color:0xa9d2e2,transparent:true,opacity:.28,depthWrite:false}),GLASS.length),o=new T.Object3D()
