@@ -50,13 +50,15 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.30 (William): Markus hus är klart, byggt efter Williams bilder från Street View och satellit.
-- **Nästa steg:** Omgång 2, Tims hus på Rasholmsvägen 28 (extra pimpat, brevlådan tydligt vid vägen). Sedan Anderssons, Kevins, Willes och Williams hus.
+- **Senaste version:** 0.31 (William): Anderssons hus är klart. Markus hus blev klart i 0.30.
+- **Nästa steg:** Omgång 2, Kevins hus på Laxvägen 7. Sedan Willes och Williams hus.
+- **Tims hus väntar:** Street View når inte ner till Tims hus. Bygg det när William har skickat en satellitbild och berättat hur huset ser ut.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
+- **Hämta Street View själv:** öppna `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=GRADER`. Adressen byts till en med `panoid=...`. Öppna sedan `https://streetviewpixels-pa.clients6.google.com/v1/thumbnail?cb_client=maps_sv.tactile&w=1200&h=700&pitch=0&panoid=PANOID&yaw=GRADER` så får du en vanlig bild, även när Street View själv blir svart.
 
 **Var husen finns i koden**
 - Husen står i `FRIENDS` i `platser.js`: namn, adress, koordinater och brevlådan.
-- Markus hus byggs i `markus(D)` i `platser.js`. Gör de andra husen på samma sätt:
+- Markus hus byggs i `markus(D)` och Anderssons i `andersson(D)` i `platser.js`. Lägg till nya hus i `BUILT` där. Gör de andra husen på samma sätt:
   - ett eget koordinatsystem från vägen in mot huset;
   - ta bort det gamla standardhuset och det som hör till det (`gone`);
   - bygg med `roof()` (valmat tak eller gavel), `win()` (fönster), `quad()` (sned platta) och vanliga lådor i `site()`.
@@ -114,6 +116,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.28 | William | Ett enda rum för alla som man kommer in i automatiskt, inga rumskoder, värden byts automatiskt |
 | 0.29 | William | Moppen (och golfbilen och traktorn) syns för alla där den ställts; tar någon annan den står man vid sin egen bil igen |
 | 0.30 | William | Markus hus i detalj efter Street View och satellit: huset, garaget, förrådet, uppfarten, häcken och hörnet. Nya byggverktyg `roof()`, `win()` och `quad()` i `platser.js` |
+| 0.31 | William | Anderssons hus i detalj efter Street View och satellit: huset, garaget, uppfarten med bilarna, häckarna och trädgården |
 
 ## Omgångar
 
@@ -192,10 +195,13 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
   - ljusgult enplanshus med mörkt valmat tak, frontgavel med halvmånefönster, glasparti med markis, täckt veranda med vita stolpar;
   - stenlagd uppfart med stenmur och rabatt, gult dubbelgarage med vit port, förrådet med "18", svart brevlåda, soptunnor, flaggstång, bil på uppfarten;
   - hög klippt häck runt tomten, gräsmattan på hörnet mot Paradisvägen med stora runda träd och en släpvagn under presenning.
-- [ ] **Tims hus**, Rasholmsvägen 28.
+- [ ] **Tims hus**, Rasholmsvägen 28. Väntar på bilder: Street View når inte ner dit.
   - Ska vara extra "pimpat", extra fixat.
   - Brevlådan ska stå tydligt vid vägen. Förut fanns ingen brevlåda där.
-- [ ] **Anderssons hus**, Sundbyviksvägen 19.
+- [x] **Anderssons hus**, Sundbyviksvägen 19. Klart i 0.31:
+  - vitt trähus i ett och ett halvt plan med rött tegeltak, frontkupa med balkong på vita stolpar och halvrunt fönster, veranda med räcke, svart dörr, lampor och "19";
+  - grusuppfart längs en hög tujahäck med två bilar, vitt garage med rött tak längst in, sidoingång med trappa, altan med glastak på baksidan;
+  - gräsmatta med stenkant, gång till entrén, runda buskar, rödbladig buske och häck mot norr.
 - [ ] **Kevins hus**, Laxvägen 7.
 - [ ] **Willes hus**, Sandbadsstigen 8. Det är nybyggt, så Google-bilderna kan vara gamla. Fråga William hur det ser ut nu.
 - [ ] **Williams hus**, Backastigen 4.

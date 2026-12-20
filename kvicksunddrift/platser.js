@@ -721,7 +721,7 @@ function friends(D){
   let x=gx??(lon-16.319913)*56620,z=gz??-(lat-59.450002)*111320
   // närmaste bostadshus inom 70 m
   let h=null,hd=70
-  if(tag==='MARKUS'){markus(D);continue}   // Markus hus är byggt i detalj, med egen brevlåda
+  if(BUILT[tag]){BUILT[tag](D);continue}   // hus som är byggda i detalj har egen brevlåda och start
   for(const o of D.houses){if(o.gone||o[2]*o[3]>600)continue;const d=hypot(o[0]-x,o[1]-z);if(d<hd){hd=d;h=o}}
   if(h){x=h[0];z=h[1]}
   // brevlåda vid närmaste väg, med namnet på
@@ -866,6 +866,128 @@ function markus(D){
  FRIEND_STARTS.push(['Markus hus',...pt(x,z,a,-19.8,2.5),a+PI/2])
 }
 
+// ---------------------------------------------------------------- Anderssons hus
+// Sundbyviksvägen 19, byggt efter Street View och satellitbilden. Vitt trähus i ett och ett halvt plan med rött
+// tegeltak, frontkupa med balkong på vita stolpar över entrén och ett halvrunt solfjädersfönster i gaveln, veranda
+// med vitt räcke och trappa, svart dörr med lampor och "19". Grusuppfart på södra sidan längs en hög tujahäck med två
+// bilar, vitt garage med rött tak längst in, gräsmatta med stenkant, runda buskar och en rödbladig buske, häck mot norr.
+// f går från Sundbyviksvägen in mot huset (västerut), r längs vägen (plus norrut, minus mot uppfarten).
+const AN=[1134.62,76.59,-3.1118]
+function andersson(D){
+ const [x,z,a]=AN,WH=0xf1f0e8,TW=0xffffff,RT=0xb8532e,SOCK=0x55585a,THUJA=0x3f6b33,THUJA2=0x4c7a3a
+ // det som fanns förut: standardhuset, staketet och gången mot vägen, altanen
+ for(const h of D.houses)if(abs(h[0]-1134.62)<.2&&abs(h[1]-76.59)<.2)h.gone=true
+ for(const e of D.entries)if(abs(e[0][0]-1139.14)<.2&&abs(e[0][1]-76.7)<.2)e.gone=true
+ for(let i=D.fences.length-1;i>=0;i--){const [u,v]=D.fences[i][0];if(abs(u-1143.9)<.2&&abs(v-74.74)<.2||abs(u-1143.78)<.2&&abs(v-78.94)<.2)D.fences.splice(i,1)}
+ for(let i=D.patios.length-1;i>=0;i--){const [u,v]=D.patios[i];if(abs(u-1127)<.2&&abs(v-76.41)<.2)D.patios.splice(i,1)}
+ const L=site(x,z,a,0,D),{b:lb,s:ls,solid:lsolid,cyl:lc}=L,g=(f,r)=>L.ground(f,r)
+ const flat=(f,r,w,d,y,c)=>area(rectP(...pt(x,z,a,f,r),a,w,d),y,c)
+ // vitt räcke med spjälor (längs f eller r)
+ const railing=(b,f0,r0,f1,r1,h,top=1)=>{
+  const along=abs(r1-r0)<1e-6,len=hypot(f1-f0,r1-r0),mf=(f0+f1)/2,mr=(r0+r1)/2
+  along?b(mf,mr,h+top,len,.07,.1,TW):b(mf,mr,h+top,.1,.07,len,TW)
+  along?b(mf,mr,h+.1,len,.06,.06,TW):b(mf,mr,h+.1,.06,.06,len,TW)
+  for(let t=0;t<=len+.01;t+=.15){const f=along?min(f0,f1)+t:f0,r=along?r0:min(r0,r1)+t;b(f,r,h+top/2+.05,.05,top-.05,.05,TW)}
+ }
+ // ---- huset
+ {
+  const [lo,hi]=span(D,x,z,a,10,14),y0=hi+.45,deep=y0-lo+.4,H=site(x,z,a,y0,D),{b,solid,roof,win,quad,sign}=H,W=3
+  b(0,0,-deep/2,9.1,deep,13.5,SOCK);b(0,0,W/2,9,W,13.4,WH);solid(0,0,9,13.4)
+  for(const [f,r] of [[-4.5,-6.7],[-4.5,6.7],[4.5,-6.7],[4.5,6.7]])b(f,r,W/2,.18,W,.18,TW)
+  // taket: rött tegel, åsen längs vägen, vita gavlar mot norr och söder
+  roof(0,0,W,14.6,10,4.2,0,0,RT,WH,PI/2)
+  for(const k of [-1,1])for(const e of [-7.32,7.32])b(-k*2.5,e,W+2.1,hypot(5,4.2)+.1,.2,.08,TW,0,k*atan2(4.2,5))
+  for(const [f,r,df,dr] of [[-5,0,.07,14.6],[5,0,.07,14.6]])b(f,r,W-.06,df,.2,dr,TW)
+  // frontkupan med balkongdörrar och halvrunt fönster
+  const R0=1.8,KW=5.4,KH=5.3,mainAt=f=>W+4.2*(5-abs(f))/5
+  b(-4.47,R0,(W+KH)/2,.14,KH-W,KW,WH);b(-4.47,R0-KW/2,(W+KH)/2,.16,KH-W,.16,TW);b(-4.47,R0+KW/2,(W+KH)/2,.16,KH-W,.16,TW)
+  const back=-(5-(KH-W)*5/4.2)
+  for(const k of [-1,1])quad([[-4.5,R0+k*KW/2,mainAt(-4.5)],[-4.5,R0+k*KW/2,KH],[back,R0+k*KW/2,KH],[back,R0+k*KW/2,KH]],WH)
+  roof(-2.375,R0,KH,4.75,KW+.6,1.7,0,0,RT,WH)
+  for(const k of [-1,1])b(-4.78,R0+k*1.5,KH+.85,.08,.2,hypot(3,1.7)+.1,TW,k*atan2(1.7,3))
+  {const R=.42,h=KH+.12
+   for(let i=0;i<5;i++){const y=(i+.5)/5*R;b(-4.77,R0,h+y,.04,R/5+.01,2*Math.sqrt(R*R-y*y),0x4f6b7a)}
+   b(-4.8,R0,h,.06,.07,2*R+.1,TW);for(const k of [-1,0,1])b(-4.8,R0+k*R*.38,h+R*.42,.05,R*.8,.05,TW,k?-k*.6:0)}
+  for(const r of [.8,2.8])win(true,-4.5,r,3.35,4.75,.8,-1,1)
+  b(-4.5,R0,4.1,.08,1.45,.85,0xe9e8e2);b(-4.54,R0,4.3,.04,.8,.5,0x4f6b7a)
+  // balkongen på två vita stolpar, som är tak över verandan
+  b(-5.4,R0,W-.05,1.85,.16,4.5,TW);railing(b,-6.28,R0-2.2,-6.28,R0+2.2,W+.03)
+  for(const k of [-1,1])railing(b,-6.28,R0+k*2.2,-4.55,R0+k*2.2,W+.03)
+  for(const k of [-1,1]){b(-6.2,R0+k*2.1,W/2,.2,W,.2,TW);solid(-6.2,R0+k*2.1,.3,.3)}
+  // verandan med räcke och trappa, dörren, lamporna och husnumret
+  b(-5.4,R0,-.08,1.8,.16,4.4,0xd9d6cc)
+  railing(b,-6.28,R0-2.2,-6.28,R0-.65,0,.9);railing(b,-6.28,R0+.65,-6.28,R0+2.2,0,.9)
+  for(let i=0;i<3;i++){const t=(i+.5)/3,h=-t*(y0-g(-7.2,R0)-.1);b(-6.45-i*.32,R0,h-.07,.34,.14,1.3,0x3a3c3e)}
+  b(-4.53,R0,1.05,.06,2.1,1,0x262b2a);b(-4.56,R0,1.6,.03,.45,.4,0x4f6b7a)
+  for(const k of [-1,1]){b(-4.55,R0+k*.75,1.25,.04,1.6,.35,0x4f6b7a);b(-4.6,R0+k*.75,1.25,.05,1.7,.45,TW)}
+  for(const k of [-1,1]){b(-4.62,R0+k*1.3,2.15,.12,.3,.14,0x1d1e20);H.s(-4.68,R0+k*1.3,2.08,.1,.12,.1,0xffe7b0)}
+  sign('19',-4.53,R0-1.8,2.2,.34,.3,3,'#f1f0e8','#222222')
+  // fönster med spröjs: två till vänster om entrén, ett till höger, två på varje gavel och på baksidan
+  for(const r of [-4.15,-1.6])win(true,-4.5,r,.95,2.15,1.1,-1,1)
+  win(true,-4.5,5.3,.95,2.15,1,-1,1)
+  for(const f of [-2.6,-.3])win(false,-6.7,f,.95,2.15,1.1,-1,1)
+  for(const f of [-2.2,1.2])win(false,6.7,f,.95,2.15,1.1,1,1)
+  for(const e of [-6.7,6.7])for(const f of [-1.1,1.1])win(false,e,f,3.5,4.6,.75,Math.sign(e),1)
+  for(const r of [-4.5,-1.8,3.6])win(true,4.5,r,.95,2.15,1.1,1,1)
+  win(true,4.5,1,0,2.15,1.6,1,1)
+  // sidoingången mot uppfarten: liten veranda med räcke och trappa
+  b(3.3,-7.33,-.08,2.2,.16,1.25,0xd9d6cc);railing(b,2.2,-7.9,3.9,-7.9,0,.9);railing(b,2.2,-6.75,2.2,-7.9,0,.9)
+  for(let i=0;i<3;i++){const t=(i+.5)/3,h=-t*(y0-g(4.9,-7.3)-.1);b(4.55+i*.32,-7.3,h-.07,.34,.14,1.1,0x3a3c3e)}
+  b(3.3,-6.73,1.05,.95,2.1,.06,0xf8f8f4)
+  // altanen på baksidan med glastak på vita stolpar
+  b(6.3,2,-.08,3.6,.16,6.5,DECK);for(let r=-1.15;r<5.2;r+=.22)b(6.3,r,.005,3.55,.012,.02,DECK2)
+  H.quad([[4.55,-1.25,2.85],[4.55,5.25,2.85],[8.1,5.25,2.45],[8.1,-1.25,2.45]],0xc9dde4)
+  for(const r of [-1.2,2,5.2]){b(8.05,r,1.22,.14,2.45,.14,TW);solid(8.05,r,.2,.2)}
+  b(8.05,2,2.47,.14,.12,6.5,TW)
+  b(6.5,2.6,.74,.9,.05,1.6,0x6b5643);for(const r of [2,3.2])b(6.5,r,.37,.06,.72,.06,0x6b5643)   // bordet på altanen
+ }
+ // ---- garaget längst in på uppfarten: vitt med rött tak och vit port, gaveln mot vägen
+ {
+  const [gx,gz]=pt(x,z,a,9.5,-8.8),[lo,hi]=span(D,gx,gz,a,5.8,4.4),y0=hi+.1,G=site(gx,gz,a,y0,D),{b,solid,roof}=G
+  b(0,0,-(y0-lo+.3)/2,5.9,y0-lo+.3,4.5,SOCK);b(0,0,1.2,5.8,2.4,4.2,WH);solid(0,0,5.8,4.2)
+  roof(0,0,2.4,6.4,4.9,1.5,0,0,RT,WH)
+  for(const [f,r] of [[-2.9,-2.1],[-2.9,2.1],[2.9,-2.1],[2.9,2.1]])b(f,r,1.2,.15,2.4,.15,TW)
+  for(const k of [-1,1])b(-3.22,k*1.22,2.4+.75,.08,.18,hypot(2.45,1.5)+.1,TW,k*atan2(1.5,2.45))
+  b(-2.93,0,1.05,.05,2.1,2.7,0xf6f6f2);for(let h=.3;h<2;h+=.28)b(-2.96,0,h,.02,.03,2.6,0xd8d8d2)
+  b(-2.95,0,2.15,.07,.1,2.9,TW);b(-2.98,1.75,1.9,.12,.26,.14,0x1d1e20)
+ }
+ // ---- uppfarten i grus, gången till entrén, gräsmattan med stenkant och rabatterna
+ flat(-2.2,-8.8,18,3.9,.05,0xaaa39a)
+ flat(-8.6,1.8,4.6,1.3,.045,0x9b968e)
+ flat(-10.9,4.4,1.3,4.6,.045,0x9b968e)
+ flat(-11.4,6.2,1.4,2.6,.045,0x9b968e)
+ for(let f=-11.2;f<-6.2;f+=.7){const y=g(f,-6.85);lb(f+.35,-6.85,y+.12,.68,.3,.34,0x8f8a82)}
+ for(let r=-6.6;r<1.2;r+=.7){const y=g(-11.2,r+.35);lb(-11.2,r+.35,y+.12,.34,.3,.68,0x8f8a82)}
+ lsolid(-8.7,-6.85,5,.34);lsolid(-11.2,-2.6,.34,8)
+ // bilarna på uppfarten: en grå kombi längst fram och en silverfärgad bakom
+ const car=(f,r,c,long)=>{const y=g(f,r)
+  lb(f,r,y+.6,long,.7,1.8,c);lb(f+.25,r,y+1.18,long-1.8,.55,1.62,0x2a3038);lb(f+.25,r,y+1.47,long-1.95,.06,1.5,c)
+  for(const k of [-1,1])for(const q of [-1,1])lc(f+q*(long/2-.8),r+k*.86,y+.33,.33,.22,0x1b1c1e,PI/2)
+  lsolid(f,r,long,1.8)}
+ car(.2,-9.25,0x6b6e72,4.7);car(5.4,-9.25,0xb9bcbf,4.3)
+ // brevlådan vid uppfarten
+ mailbox(...pt(x,z,a,-11.7,-6.2),g(-11.7,-6.2),a,'ANDERSSON',0xc23b22,'#c23b22')
+ // häckar: hög tujahäck mot söder längs uppfarten, lägre häck mot norr
+ const hedge=(f0,r0,f1,r1,h,w,c1,c2)=>{
+  const len=hypot(f1-f0,r1-r0),n=max(1,Math.ceil(len/3)),yaw=atan2(r1-r0,f1-f0),l=len/n
+  for(let i=0;i<n;i++){
+   const t=(i+.5)/n,f=f0+(f1-f0)*t,r=r0+(r1-r0)*t,y=g(f,r)
+   lb(f,r,y+h/2-.15,l+.1,h+.3,w,c1,0,0,yaw);lsolid(f,r,l,w,yaw)
+   for(let k=0;k<3;k++){const q=(i+(k+.5)/3)/n;ls(f0+(f1-f0)*q,r0+(r1-r0)*q,y+h,1.2,.7,w*1.1,k%2?c2:c1)}
+  }
+ }
+ hedge(-11,-11.4,12,-11.4,2.8,1.3,THUJA,THUJA2)
+ hedge(-11,12.2,12,12.2,1.8,1.1,0x4b7533,0x588a3b)
+ // buskar: stor rund buske framför fönstren, rödbladig buske och små buskar vid gången
+ const bush=(f,r,w,h,d,c)=>{const y=g(f,r);ls(f,r,y+h*.42,w,h,d,c)}
+ bush(-5.6,-2.9,3.2,1.3,1.5,0x3f6a34);bush(-7.4,9.3,2.2,1.9,2,0x6a2c34);bush(-8.2,7.6,1,1.4,1,0x4f7d36)
+ bush(-5.5,5.6,.8,.7,.8,0x4f7d36);bush(-6.9,1.8,.5,.4,.5,0xf2d36b)
+ for(const [f,r,h,k] of [[11,6,14,1],[10.5,-1,12,2],[13,10,16,0]])TREES.push([...pt(x,z,a,f,r),h,k])
+ labels.push(['Anderssons hus',x,z])
+ FRIEND_STARTS.push(['Anderssons hus',...pt(x,z,a,-13.6,-3),a+PI/2])
+}
+const BUILT={MARKUS:markus,ANDERSSON:andersson}
+
 // ---------------------------------------------------------------- OL:s hus
 // Oskars hus finns redan på Kevins karta. Här får det en brevlåda med OL på och en plats på kartan,
 // så att uppdrag (till exempel "Kör OL till KSK") kan starta här senare.
@@ -920,7 +1042,8 @@ export function prepare(D,{wet}){
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
   [-1167.5,-1359.84,2.353,24,18],[-1152.63,-1353.55,3.956,13,15],[-1181.63,-1370.39,.343,8,10],[-1140.5,-1323.5,.814,16,9],
   [1018,265,.15,24,18],[1456,509,-.35,28,16],
-  [...pt(MK[0],MK[1],MK[2],0,-8.5),MK[2],34,52]   // Markus tomt och gräsmattan på hörnet
+  [...pt(MK[0],MK[1],MK[2],0,-8.5),MK[2],34,52],   // Markus tomt och gräsmattan på hörnet
+  [...pt(AN[0],AN[1],AN[2],.5,-.5),AN[2],25,27]   // Anderssons tomt
  ]
  // Isaks tomt: gräsmattan mellan staketet mot vägen och berget
  const isak=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
