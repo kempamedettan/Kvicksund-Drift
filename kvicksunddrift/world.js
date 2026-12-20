@@ -3069,6 +3069,8 @@ const isBlender=m=>m===0||m===1||m===3||m===4||m===8
 // Delarna är modellerade i Blender (blender/build_car.py, objekten opt_<sort>_<nr>) och ligger som dolda grupper i bilen.
 // Valen sparas i localStorage (kvd.tillval) och skickas till andra spelare som en sifferkod (en siffra per sort).
 const KVKIT=(()=>{
+ // Kevin 0.52: tillvalen finns nu för Sund 56 (bil 0) och Pilen RS (bil 1). Samma sorter och antal val,
+ // men Pilen har egna namn (NAMES) och egna delar (PRS.opt). Var bil sparar sin egen kod.
  const SORTS=[
   ['spoiler','Spoiler',['Ingen','Läpp','Vinge'],1],
   ['huv','Huv',['Vanlig','Luftintag'],0],
@@ -3079,20 +3081,25 @@ const KVKIT=(()=>{
  const RIM=[silver,0x1b1d22,0xc9a24a,0xeeeeea]
  const DEF=SORTS.map(s=>s[3]).join('')
  const ok=c=>typeof c==='string'&&c.length===SORTS.length&&[...c].every((d,i)=>+d<SORTS[i][2].length)
- let mine=DEF
- try{const v=localStorage.getItem('kvd.tillval');if(ok(v))mine=v}catch{}
+ const CARS={0:S56.opt,1:PRS.opt},KEY={0:'kvd.tillval',1:'kvd.tillval.pilen'}
+ const NAMES={1:[['Spoiler',['Ingen','Vinge','Stor vinge']],['Huv',['Vanlig','Luftintag']],['Kanarder',['Nej','Ja']],['Ljusramp',['Nej','Ja']],['Ränder',['Inga','Vita','Svarta']],['Fälgar',['Silver','Svarta','Guld','Vita']]]}
+ const saved={0:DEF,1:DEF};let cur=0
+ for(const m in KEY)try{const v=localStorage.getItem(KEY[m]);if(ok(v))saved[m]=v}catch{}
+ let mine=saved[0]
  // fälgarna: spelets hjul, de silverfärgade delarna
  const rims=[];for(const w of wheels)w.traverse(m=>{if(m.isMesh&&m.material?.color?.getHex()===silver)rims.push(m)})
  // M: bilens del -> motsvarande del i en kopia (för andra spelares bilar), code: sifferkoden, model: bilmodellen
  function apply(M,code,model){
   if(!ok(code))code=DEF
-  SORTS.forEach(([key],i)=>{for(let n=1;n<9;n++){const g=S56.opt[key+'_'+n];if(!g)continue;const c=M(g);if(c)c.visible=model===0&&+code[i]===n}})
-  const rim=model===0?RIM[+code[5]]:silver
+  for(const m in CARS)SORTS.forEach(([key],i)=>{for(let n=1;n<9;n++){const g=CARS[m][key+'_'+n];if(!g)continue;const c=M(g);if(c)c.visible=model===+m&&+code[i]===n}})
+  const rim=model in CARS?RIM[+code[5]]:silver
   for(const m of rims){const c=M(m);if(c)c.material.color.set(rim)}
  }
  // ---- garaget: en rad knappar per sort, syns bara när Sund 56 är vald
  const box=document.createElement('div');box.id='tillval';box.hidden=true
- box.innerHTML='<div class="kvk-h">Tillval</div>'+SORTS.map(([key,label,names],i)=>'<div class="kvk-row"><span>'+label+'</span>'+names.map((n,j)=>'<button data-i="'+i+'" data-j="'+j+'">'+n+'</button>').join('')+'</div>').join('')
+ const fill=m=>box.innerHTML='<div class="kvk-h">Tillval</div>'+SORTS.map(([key,label,names],i)=>{if(NAMES[m])[label,names]=NAMES[m][i]
+  return '<div class="kvk-row"><span>'+label+'</span>'+names.map((n,j)=>'<button data-i="'+i+'" data-j="'+j+'">'+n+'</button>').join('')+'</div>'}).join('')
+ fill(0)
  const st=document.createElement('style')
  st.textContent='#tillval{margin:2px 0 14px}#tillval .kvk-h{margin-bottom:6px}#tillval .kvk-row{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0}'+
   '#tillval .kvk-row span{width:92px;font-size:14px;color:#d9e5e9}#tillval button{font-size:13px;padding:5px 9px;border:1px solid #ffffff3b;background:#0b1725ce;color:#fff;border-radius:3px;cursor:pointer}'+
@@ -3102,12 +3109,12 @@ const KVKIT=(()=>{
  function mark(){for(const b of box.querySelectorAll('button'))b.setAttribute('aria-pressed',+mine[+b.dataset.i]===+b.dataset.j)}
  box.onclick=e=>{const b=e.target.closest('button');if(!b)return
   const a=[...mine];a[+b.dataset.i]=b.dataset.j;mine=a.join('')
-  try{localStorage.setItem('kvd.tillval',mine)}catch{}
+  saved[cur]=mine;try{localStorage.setItem(KEY[cur],mine)}catch{}
   mark()}
  mark()
  return {code:()=>mine,ok,DEF,apply,
   // anropas av customize: visa delarna och raden i garaget
-  own(model){box.hidden=model!==0;apply(o=>o,mine,model)}}
+  own(model){box.hidden=!(model in CARS);if(model in CARS&&model!==cur){cur=model;mine=saved[cur];fill(cur);mark()}apply(o=>o,mine,model)}}
 })()
 globalThis.KVKIT=KVKIT
 
@@ -3562,7 +3569,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,10)),num(+s.em[1],0,1e14)]:null,
+   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,9)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
    rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
@@ -4854,12 +4861,6 @@ if(menu){
   }
   let focus=P.winch?P.winch*P.winch*(3-2*P.winch):0
   cam.lookAt(P.x+(P.rig.x-P.x)*focus+Math.cos(angle)*3*(1-focus),.77,P.z+(P.rig.z-P.z)*focus+Math.sin(angle)*3*(1-focus))
- }else if(P.junDown){
-  // Gilliniels 0.52: Visa fallet ovanifrån även om spelaren stod i förstaperson.
-  const c=Math.cos(personA),s=Math.sin(personA)
-  cam.fov=65
-  cam.position.set(personX+c*.64,personHeight+2.92,personZ+s*.64)
-  cam.lookAt(personX-c*.62,personHeight+.36,personZ-s*.62)
  }else if(P.park){
   const eye=P.eye||P.closeCam,dist=eye?0:P.chase||4.75
   let c=Math.cos(personA+(P.eye||P.closeCam?0:P.camA||0)),s=Math.sin(personA+(P.eye||P.closeCam?0:P.camA||0))   // Kevin 0.38: kameran kan snurra runt gubben
