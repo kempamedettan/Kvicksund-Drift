@@ -638,7 +638,8 @@ for(let [i,[p,lane,bridge,loose]] of D.cycles.entries()){
  }
 }
 // Do not collide with the empty courtyard of a multi-wing house.
-const outlines=D.houses.flatMap((o,i)=>o.gone?[]:D.ny?.[i]?.parts||[o])
+// Isak 0.54: hus man kan gå in i (open, till exempel ICA Nära Bron) ritas som vanligt men krockar via väggarna i platser.js
+const outlines=D.houses.flatMap((o,i)=>o.gone||o.open?[]:D.ny?.[i]?.parts||[o])
 // Hinder har en höjd (h): flyger bilen högre än så över marken krockar den inte. Hus är ca 6,5 m höga,
 // andra fasta saker 4 m om inget annat sägs (det sjätte talet i D.fixtures, till exempel räcken på 1,3 m).
 for(let [x,z,w,d,a] of outlines){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:6.5})}
@@ -943,7 +944,9 @@ function walkTick(dt){
  // Kevin 0.38: när man går vänder sig gubben mjukt mot kamerans håll (kameran står still under tiden)
  P.camA=Math.atan2(sin(P.camA||0),cos(P.camA||0))
  if(drive&&P.camA){const k=P.camA*(1-Math.exp(-dt*7));P.a+=k;P.camA-=k}
- const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight?5.3:2.06)
+ // Isak 0.54: sockerkick (dricka från ICA): springer 25 % fortare en stund
+ if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
+ const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight?5.3*(P.kick>0?1.25:1):2.06)
  // hopp: mellanslag när gubben står på marken
  if(keys.Space&&!(P.jumpY>0)&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=.001}
  P.jumpHeld=!!keys.Space
@@ -1112,16 +1115,71 @@ addEventListener('keydown',e=>{
  e.preventDefault();e.stopImmediatePropagation()
  if(!e.repeat&&(e.code==='Enter'||e.code==='Space'))junRespawn()
 },true)
+// Isak 0.54: ICA Nära Bron. Man tar varor i butiken (korgen), betalar hos ICA-Jocke i kassan och har sedan sakerna i
+// påsen. Pengarna är samma plånbok som på Papa Jun (junCash). Paket från Ollkens Åkeri: en notis på telefonen, sedan
+// hämtar man paketet vid paketdisken. I paketet ligger något litet, till exempel en dricka. Drycker ger en sockerkick:
+// man springer lite fortare en halv minut (P.kick). Var man står i butiken: PL.ica(P) i platser.js.
+const ICAV={cola:['Coca-Cola',15,'Drick','en Coca-Cola'],pizza:['Fryspizza',45,'','en fryspizza'],bulle:['Kanelbulle',12,'Ät','en kanelbulle'],godis:['Lösgodis',25,'Ät','lösgodis'],
+ troc:['Trocadero',0,'Drick'],energi:['Energidryck',0,'Drick'],choklad:['Chokladkaka',0,'Ät']}
+// t: egen speltid i sekunder (P.day följer värdens klocka online och kan hoppa), next: när nästa paket kommer
+const ica={korg:[],pase:[],parcel:null,t:0,last:0,next:150+Math.random()*120,was:false}
+P.kick=0
+const korgSum=()=>ica.korg.reduce((s,k)=>s+ICAV[k][1],0)
+const bagItem=()=>ica.pase.find(k=>ICAV[k][2])
+const bagText=k=>ICAV[k][2]+' '+ICAV[k][0].toLowerCase()
+function icaLabel(){
+ const q=PL.ica(P);if(!q)return ''
+ const z=q.zone
+ if(ICAV[z]&&ica.korg.length<4)return 'Ta '+ICAV[z][3]+' · '+ICAV[z][1]+' kr'
+ if(z==='kassa'&&ica.korg.length&&junCash>=korgSum())return 'Betala '+korgSum()+' kr'
+ if(z==='paket'&&ica.parcel)return 'Hämta paketet'
+ return ''
+}
+function icaUse(label){
+ if(label.startsWith('Ta ')&&label.endsWith(' kr')){const z=PL.ica(P)?.zone;if(!ICAV[z])return false;ica.korg.push(z);notify(ICAV[z][0]+' i korgen · betala hos ICA-Jocke');return true}
+ if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.pase.push(...ica.korg);ica.korg=[];notify('ICA-Jocke: Tack för handeln! −'+sum+' kr');message=2.6;return true}
+ if(label==='Hämta paketet'){const p=ica.parcel;ica.parcel=null;ica.next=ica.t+480+Math.random()*240;ica.pase.push(p.item);notify('ICA-Jocke: Varsågod! I paketet från Ollkens Åkeri: '+ICAV[p.item][0]);message=3;return true}
+ const k=bagItem()
+ if(k&&label===bagText(k)){
+  ica.pase.splice(ica.pase.indexOf(k),1)
+  if(ICAV[k][2]==='Drick'){P.kick=30;notify('Ahh! '+ICAV[k][0]+' · sockerkick, du springer fortare en stund')}else notify('Mums! '+ICAV[k][0])
+  message=2.4;return true
+ }
+ return false
+}
+function icaTick(){
+ const inne=!!PL.ica(P)
+ if(inne&&!ica.was)notify('ICA-Jocke: Hej och välkommen till ICA Nära Bron!')
+ if(!inne&&ica.was&&ica.korg.length){ica.korg=[];notify('Du ställde tillbaka varorna · betala hos ICA-Jocke först')}
+ ica.was=inne
+ const now=performance.now()/1000;ica.t+=Math.min(.5,ica.last?now-ica.last:0);ica.last=now
+ // paketet kommer: notis på telefonen från Ollkens Åkeri
+ if(!ica.parcel&&ica.t>ica.next){
+  ica.parcel={item:['troc','energi','choklad','cola'][Math.floor(Math.random()*4)],code:1000+Math.floor(Math.random()*9000)}
+  globalThis.KVP?.note?.('OLLKENS ÅKERI · nu','Ditt paket har kommit! Hämta det vid paketdisken på ICA Nära Bron. Kod '+ica.parcel.code)
+  notify('Paket från Ollkens Åkeri · hämta på ICA Nära Bron')
+ }
+}
+function icaInfo(){
+ if(P.kick>0&&P.park)return 'Sockerkick · '+Math.ceil(P.kick)+' s'
+ const q=PL.ica(P);if(!q)return ''
+ const names=ica.korg.map(k=>ICAV[k][0]).join(', ')
+ if(q.zone==='kassa'&&ica.korg.length&&junCash<korgSum())return 'Kassa · '+junCash+' kr · För lite pengar'
+ if(q.zone==='paket'&&!ica.parcel)return 'Ollkens Åkeri · Inga paket till dig just nu'
+ return 'ICA Nära Bron · '+junCash+' kr'+(names?' · Korgen: '+names:'')
+}
 function action(){
  if(P.junDown||P.aerial||P.splash||P.shop)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
  if(PL.atJunBar(P))return junCash>=junPrice?junOrder:''
+ {const l=icaLabel();if(l)return l}
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(nearbyCar())return 'Ta bilen'
+ if(P.park&&!PL.ica(P)){const k=bagItem();if(k)return bagText(k)}   // Isak 0.54: dricka eller äta det man köpt
  if(P.park||Math.hypot(P.vx,P.vz)>1.1||P.airTime)return ''
  if(launchReady())return 'Sjösätt båten'
  if(P.small)return ''
@@ -1207,6 +1265,7 @@ function interact(){
   notify('Kvicksundsraketen · −'+junPrice+' kr');message=2.6
   return
  }
+ if(icaUse(label))return
  if(label==='Spela golf')return openGolf()
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
@@ -1690,7 +1749,8 @@ for(let p of D.sand)path(p,'#f8d189')
 path(D.pier,'#e7ede3',3)
 for(let [x,z,X,Z] of D.marina.docks)path([[x,z],[X,Z]],'#f7e0b0',3)
 for(let p of D.parks)path(p,'#838f8b')
-for(let [x,z,w,d,a,type] of outlines){ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.fillStyle=type===1||type>=10?'#ffab54':'#597068';ctx.fillRect(-w/2,-d/2,w,d);ctx.restore()}
+// Isak 0.54: hus man kan gå in i (open) syns också på kartan
+for(let [x,z,w,d,a,type] of [...outlines,...D.houses.filter(o=>o.open&&!o.gone)]){ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.fillStyle=type===1||type>=10?'#ffab54':'#597068';ctx.fillRect(-w/2,-d/2,w,d);ctx.restore()}
 for(let p of D.rail)path(p,'#172728',6)
 for(let [p,w,n,m,d] of D.roads)path(p,m?'#ffcd6a':d?'#809285':'#d7e5df',m?16:d?5:9)
 function mapSymbol(c,x,z,kind,size){
@@ -2261,7 +2321,8 @@ function updateMode(speed){
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':''):''
  const warning=atBar&&junDrinks.length===2&&junCash>=junPrice
- const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||hint
+ icaTick()
+ const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||icaInfo()||hint
  $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info
  $('hud').classList.toggle('walking',onFoot)
  doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)

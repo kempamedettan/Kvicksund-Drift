@@ -2053,7 +2053,7 @@ function premises(x,z,w,d,a,type){
   ic.b(3,16.3,4.16,14,.32,3.43,ink)
   ic.sign('Varumottagning',3,18.07,4.23,6,.87,0,'#a11a1b')
   ic.sign('ICA Nära',16.43,0,3.12,8.33,2.07,1,'#fff9ee','#cc1725')
-  for(let f of [-12,-9,4,8,11])ic.b(f,-15.08,1.56,.075,1.84,.086,ivory)
+  for(let f of [-12,-9,8,11])ic.b(f,-15.08,1.56,.075,1.84,.086,ivory)   // Isak 0.54: inte f 4, där är entrén
   for(let j=0;j<10;j++)ic.b(-14.6+j*3.21,-21.55,.069,.089,.018,4.9,ivory)
  }
 
@@ -2109,12 +2109,13 @@ function premises(x,z,w,d,a,type){
   // ICA Bron. Board siding, canopy lights, red sliding frames and side returns.
   {
    let m=frame(70.52,-127.75,-.35),{b,sign}=m
-   for(let i=-16;i<=16;i+=.4)b(i,-14.83,2.38,.062,4.13,.052,0xb88135)
+   // Isak 0.54: entrén (f 1.1–5.3) är öppen, där sitter skjutdörrarna från platser.js
+   for(let i=-16;i<=16;i+=.4)if(i<.9||i>5.5)b(i,-14.83,2.38,.062,4.13,.052,0xb88135)
    for(let k of [-1,1]){
     for(let r=-14.4;r<14.5;r+=.71)b(k*16.31,r,2.37,.063,4.14,.084,0xc18939)
     for(let r of [-14.45,14.45])b(k*16.41,r,2.22,.16,4.54,.18,steel)
    }
-   for(let f of [-12,-9,4,8,11])for(let h of [.77,2.45])b(f,-15.04,h,2.68,.083,.086,cream)
+   for(let f of [-12,-9,8,11])for(let h of [.77,2.45])b(f,-15.04,h,2.68,.083,.086,cream)   // Isak 0.54: inte f 4, där är entrén
    for(let f of [-4.25,-2.14]){
     b(f,-15.22,.46,1.95,.58,.08,cream)
     for(let h of [1.03,1.19])b(f,-15.23,h,1.98,.06,.08,cream)
@@ -2662,15 +2663,21 @@ for(let o of D.houses){
   // Kevin: ICA Nära Bron som på Street View (juni 2026): låg byggnad med gula stående paneler och rosa hörnlister,
   // mörkt brutet tak runt om, rött band med öppettiderna över entrén och en ICA nära-skylt på taket. Inget skärmtak.
   const slate=0x3e4448,tilt=.9,end=(s,h,W,L,B,c)=>{let [u,v]=point(x,z,a,s*(w/2),0);box(u,y+h,v,W,L,B,c,-a,0,-s*tilt)}
-  block(0,0,1.8,w,3.6,d,0xe3b866)
-  for(let k=-w/2+1.1;k<w/2-.5;k+=1.1)for(let s of [-1,1])block(k,s*(d/2+.03),1.78,.07,3.46,.05,0xc99c4f)
+  // Isak 0.54: butiken går att gå in i (inredningen byggs i ica(D) i platser.js). Huset är ihåligt framtill:
+  // fasaden med en öppning för entrén (f 1.1–5.3, upp till 2,9 m), gavlarna och lagret bakom butiken (r 0 till d/2).
+  const YEL=0xe3b866,E0=1.1,E1=5.3
+  block(0,d/4,1.8,w,3.6,d/2,YEL)
+  for(let s of [-1,1])block(s*(w/2-.15),-d/4,1.8,.3,3.6,d/2,YEL)
+  block((-w/2+E0)/2,-d/2+.15,1.8,E0+w/2,3.6,.3,YEL);block((E1+w/2)/2,-d/2+.15,1.8,w/2-E1,3.6,.3,YEL)
+  block((E0+E1)/2,-d/2+.15,3.25,E1-E0,.7,.3,YEL)
+  for(let k=-w/2+1.1;k<w/2-.5;k+=1.1)for(let s of [-1,1])if(s>0||k<E0-.2||k>E1+.2)block(k,s*(d/2+.03),1.78,.07,3.46,.05,0xc99c4f)
   for(let k=-d/2+1.1;k<d/2-.5;k+=1.1)for(let s of [-1,1]){let [u,v]=point(x,z,a,s*(w/2+.03),k);box(u,y+1.78,v,.05,3.46,.07,0xc99c4f,-a)}
   for(let f of [-w/2,w/2])for(let r of [-d/2,d/2])block(f,r,1.8,.46,3.62,.46,0xd98a93)
   for(let s of [-1,1]){block(0,s*d/2,4.12,w+1.15,.14,1.62,slate,s*tilt);end(s,4.12,1.62,.14,d+1.15,slate)}
   block(0,0,4.7,w-.75,.14,d-.75,0x4d5357)
   for(let k of [12,9,-4,-8,-11])block(k,-d/2-.14,1.6,2.6,1.7,.1,0x345061)
-  block(3,-d/2-.17,1.54,5.5,3.12,.28,0xd98a93)
-  for(let k of [4.25,2.14])block(k,-d/2-.34,1.52,1.95,2.78,.11,0x365568)
+  // den rosa ramen runt entrén (skjutdörrarna av glas byggs i platser.js)
+  block(.8,-d/2-.17,1.54,.6,3.12,.28,0xd98a93);block(5.52,-d/2-.17,1.54,.45,3.12,.28,0xd98a93);block(3,-d/2-.17,3.0,5.5,.2,.28,0xd98a93)
   // rött band med öppettider och ICA-loggan, monterat på takkanten mot parkeringen
   block(6.5,-d/2-.62,3.9,19.6,.95,.12,0xd3121f)
   textboard('ICA',14.6,-d/2-.7,3.9,2.2,.9,'#e3000f','#ffffff',-1)
@@ -4730,7 +4737,9 @@ const KVP=(()=>{
  },500)
  // brovakten skriver själv (t.ex. när ett fartyg kommer)
  function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+text,()=>go('bro'));ping('msg')}}
- return {broSay,frame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
+ // Isak 0.54: notis på telefonen från något annat än en person, till exempel Ollkens Åkeri (paket på ICA)
+ function note(title,text){banner(title,text,null);ping('msg')}
+ return {broSay,note,frame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
 })()
 globalThis.KVP=KVP
 const animate=life(T,scene,D,cube,ball,heightAt)
