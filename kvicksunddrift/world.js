@@ -2347,8 +2347,46 @@ function premises(x,z,w,d,a,type){
     front.b(-1.3,.12,1.47,2.46,2.77,.25,cream)
     front.b(-1.3,.29,1.43,2.22,2.49,.12,steel)
     for(let k of [-1,1])front.b(-1.3+k*.54,.38,1.76,.85,1.41,.11,0x73949c)
-    for(let k of [-5,3])pots(front,k,3.71)
-    for(let k of [-6.4,1.71,5.19])cafe(...front.pos(k,2),a,true)
+    // Papa Jun. Lokala mått längs entréfasaden och ut mot terrassens räcke.
+    const trim=0xfffaeb, charcoal=0x323234
+    front.b(0,1.76,.085,14.95,.16,3.54,0xad9480)
+    for(let i=0;i<30;i++)front.b(i*.5-7.25,1.8,.169,.018,.012,3.42,0x806c60)
+    function railing(f,r,n,angle){
+     const rail=frame(...front.pos(f,r),a+Math.PI/2+angle,H(x,z))
+     for(let h of [.31,1.03,1.34])rail.b(0,0,h,n,.096,.14,trim)
+     for(let i=1;i<n/.18;i++)rail.b(-n/2+i*.18,0,.66,.097,.71,.065,trim)
+     for(let i=0;i<=3;i++){
+      let u=n*(i/3-.5)
+      rail.b(u,0,.81,.15,1.32,.15,trim)
+      rail.b(u,0,1.49,.21,.08,.2,trim)
+     }
+    }
+    railing(-4.75,3.47,5.45,0);railing(3.43,3.47,8.05,0)
+    for(let f of [-7.4,7.4])railing(f,1.8,3.32,Math.PI/2)
+    for(let f of [-5.16,1.62,5.24]){
+     // Mörka korgstolar och rödvita dukar under grå parasoll.
+     const table=frame(...front.pos(f,1.85),a+Math.PI/2,H(x,z)+.17)
+     table.b(0,0,.39,.13,.78,.13,charcoal)
+     table.b(0,0,.79,1.18,.1,1.08,trim)
+     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
+      if((i+j)%2===0)table.b(i*.234,j*.214,.846,.233,.014,.213,0xae3835)
+     for(let s of [-1,1]){
+      table.b(s*.86,0,.26,.45,.5,.5,charcoal)
+      table.b(s*1.07,0,.71,.09,.63,.52,charcoal)
+     }
+     table.b(0,0,1.28,.052,2.56,.052,steel)
+     let [u,v]=front.pos(f,1.85)
+     obj(cone,u,H(x,z)+2.79,v,3.24,.58,3.24,0x837f78,-a)
+     table.s(0,0,2.93,.24,.1,.24,cream)
+    }
+    for(let f of [-6.9,-2.36,.1,3.44,6.81]){
+     front.b(f,3.16,.45,.56,.58,.5,0x834b36)
+     front.s(f,3.16,.97,.79,1.01,.71,0x466433)
+    }
+    for(let f of [-2.84,.26]){
+     front.b(f,.37,2.31,.23,.47,.21,iron)
+     front.b(f,.43,2.31,.16,.31,.23,0xffdc92)
+    }
     front.sign('MENY',.61,.14,1.65,.91,1.21,0,'#1c3343')
    }
    if(type===20){
@@ -2665,13 +2703,46 @@ for(let o of D.houses){
   roof(6.54,3.1,0x313d45,0xa44130)
   windows(1.67,-1,5);windows(4.9,-1,4)
   block(-1,-1.3,3.22,w+5,.3,d+4.4,0xfaf6e7)
-  for(let k=-10;k<=8;k+=.57)block(k,-d/2-3.4,3.83,.08,1.1,.08,0xfff0df)
-  for(let k=-10;k<=7;k+=3)block(k,-d/2-3.4,1.68,.22,3.38,.22,0xf2f1e2)
-  block(-1,-d/2-3.4,4.35,w+5,.12,.17,0xfff8ec)
-  block(-10.8,-1,4.3,.16,.17,d+4,0xfff6eb)
-  for(let j=-9;j<7;j+=.55)block(-10.8,j,3.8,.1,1.1,.08,0xfff6eb)
+  // Balkongens båda räcken följer plattans ytterkant.
+  for(let h of [3.47,4.14,4.39]){
+   block(-1,-10.28,h,19.86,.095,.13,0xfffaeb)
+   block(-10.87,-1.13,h,.13,.095,18.43,0xfffaeb)
+  }
+  for(let i=0;i<80;i++)block(-10.8+i*.247,-10.28,3.8,.087,.67,.075,0xfffaeb)
+  for(let i=0;i<76;i++)block(-10.87,-10.28+i*.243,3.8,.075,.67,.087,0xfffaeb)
+  for(let i=0;i<=6;i++){
+   let f=-10.87+i*3.28
+   block(f,-10.28,3.84,.15,1.3,.15,0xfffaeb)
+   block(-10.87,-10.28+i*3.03,3.84,.15,1.3,.15,0xfffaeb)
+   block(f,-10.28,1.61,.18,3.19,.18,0xfffaeb)
+  }
+  block(-1,-8.7,.08,19.92,.16,3.4,0xad9480)
+  for(let h of [.31,1.04,1.34])block(-1,-10.28,h,19.8,.09,.13,0xfffaeb)
+  for(let i=0;i<105;i++)block(-10.8+i*.187,-10.28,.68,.095,.74,.075,0xfffaeb)
+  for(let f of [-6.4,0,6.4]){
+   block(f,-8.72,.59,2.48,.2,.59,0x855536)
+   block(f,-8.99,.98,2.48,.72,.11,0x79492c)
+   for(let s of [-1,1])block(f+s*.95,-8.72,.38,.14,.46,.41,0x333837)
+  }
+  block(0,-7.95,2.74,14.9,.12,1.92,0x253d60,-.18)
   let m=textboard('PAPA  JUN',-11.14,-2,3.89,5,1.28,'#203570','#ffffff',-1);m.rotation.y=-Math.PI/2-a;m.userData.roadSign.a=a
-  block(-w/2-.12,0,1.36,.3,2.75,2.8,0x3c5960)
+  // Stående panel, knutbrädor och ett smalt plåttak över entrén.
+  for(let i=-34;i<=34;i++)block(-7.52,i*.2,4.92,.057,3.16,.035,0x963c2e)
+  for(let s of [-1,1]){
+   block(-7.58,s*6.92,3.33,.17,6.44,.22,0xfffaeb)
+   block(0,s*7.22,6.54,15.7,.24,.16,0xfffaeb)
+  }
+  block(0,0,9.67,15.7,.17,.24,0x252e34)
+  block(3,1.6,9.19,1,2.5,.87,0x723e34)
+  block(3,1.6,10.48,1.15,.18,1.02,0x373a3d)
+  block(-8.18,-1.3,2.97,1.17,.12,3.15,0x293f5d)
+  block(-8.76,-1.3,2.86,.07,.17,3.15,0x22334b)
+  for(let i=0;i<9;i++){
+   let f=-6.66+i*1.66
+   block(f,-10.51,3.21,1.63,.18,.11,0xf5eddb)
+   block(f,-10.55,3.03,.095,.2,.1,0x343c42)
+   block(f,-10.55,2.88,.115,.14,.12,0xffda86)
+  }
  }else if(type===13){
   block(0,0,3.65,w,7.3,d,0x463d3a);roof(7.31,2,0x30353b,0x53463f)
   for(let j=-22;j<=22;j+=7.3){
