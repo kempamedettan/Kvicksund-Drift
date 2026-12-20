@@ -4057,7 +4057,7 @@ const KVM=(()=>{
   makeGuest(ROOM,true)
  }
  setTimeout(auto,800)
- if(!localStorage.getItem('kvd.namn'))setTimeout(()=>{open();Q('kvm-name').value='';status('Skriv ditt namn så att kompisarna ser vem du är.')},1200)   // första gången
+ // Kevin 0.39: rutan öppnas inte längre av sig själv när man inte har sparat ett namn – man öppnar den med Online-knappen
  function leave(quiet){
   if(net){try{net.close()}catch(e){}}
   net=null;busy=false;world=null;kbSeen=null;clearAll();lockSettings(false);if(!quiet)status('Du lämnade rummet');ui()
