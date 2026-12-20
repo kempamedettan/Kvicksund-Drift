@@ -1526,12 +1526,21 @@ function scenery(x,z){
  if(o.gone||Math.abs(x+5.79)<.2&&Math.abs(z+275.3)<.2){rnd();rnd();continue}
  let c=store?0xeed6aa:[0xb33e2b,0x982e22,0xffdfa1,0xecdcb9,0xf3ebd8,0x546166][Math.floor(rnd()*6)],roof=rnd()>.46?0x383846:0x924337
  const b=(f,r,y,W,H,D,k)=>{let [u,v]=point(x,z,a,f,r);box(u,groundY+y,v,W,H,D,k,-a)}
- b(0,0,h/2,w,h,d,c);b(0,0,.16-(groundY-lower)/2,w+.08,.58+groundY-lower,d+.08,0x85807a)
+ // Kevin 0.61: det hemliga casinot (platser.js) – samma färger och mått, men väggarna har ett hål bakom garageporten
+ if(o.casino){
+  const ax=a+o[6]*Math.PI/2,L=o[6]%2?d:w,Wd=o[6]%2?w:d,t=.14,gw=Math.min(4.5,Wd-.45),side=(Wd-gw)/2
+  const q=(f,r,y,F,Hh,R)=>{let [u,v]=point(x,z,ax,f,r);box(u,groundY+y,v,F,Hh,R,c,-ax)}
+  q(-L/2+t/2,0,h/2,t,h,Wd);for(const s of [-1,1])q(0,s*(Wd/2-t/2),h/2,L-2*t,h,t)
+  for(const s of [-1,1])q(L/2-t/2,s*(gw/2+side/2),h/2,t,h,side)
+  q(L/2-t/2,0,2.52+(h-2.52)/2,t,h-2.52,gw)
+ }else b(0,0,h/2,w,h,d,c)
+ b(0,0,.16-(groundY-lower)/2,w+.08,.58+groundY-lower,d+.08,0x85807a)
  if(w>24||store)b(0,0,h,w+.6,.44,d+.6,store?0xbb2822:roof)
  else{let g=Math.min(2.9,d*.32);for(let s of [1,-1]){
  let [u,v]=point(x,z,a,0,s*d/4);obj(cube,u,groundY+h+g/2,v,w+.84,.24,Math.hypot(d/2,g)+.83,roof,-a,s*Math.atan2(g,d/2))}
  for(let i=0;i<4;i++)b(0,0,h+g*(i+.45)/4,w-.1,g/4+.06,d*(.76-i/4),c)
  b(w*.23,0,h+g,.65,1.4,.74,0x59453a)}
+ if(garage&&o.casino)continue   // porten ritas i platser.js (den går att öppna)
  if(garage){
  let axis=a+o[6]*Math.PI/2,hw=o[6]%2?d:w,gw=Math.min(4.5,(o[6]%2?w:d)-.45)
  let [u,v]=point(x,z,axis,hw/2+.065,0)
@@ -3581,6 +3590,7 @@ const KVM=(()=>{
    em:P.emote&&walk?[P.emote.id,Math.round(clock()-(performance.now()-P.emote.t0))]:null,   // Kevin 0.49: emote (nummer, när den började)
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
    rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
+   cs:globalThis.KVCASINO?.me()||0,   // Kevin 0.61: vid vilket casinobord (1 roulette, 2 lyckohjulet) och hur mycket man satsat
    ts:Math.round(clock())}
  }
  // allt från andra spelare tvättas: bara siffror inom rimliga gränser, färg som #rrggbb, skylt med tillåtna tecken
@@ -3594,6 +3604,7 @@ const KVM=(()=>{
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
    v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,10)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null).concat(typeof s.ou[4]==='string'&&/^[a-z.]{0,40}$/.test(s.ou[4])?[s.ou[4]]:[]):null,   // Isak 0.58: ou[4] = trycken på merch-kläderna
+   cs:Array.isArray(s.cs)&&s.cs.length===2?[Math.round(num(+s.cs[0],0,2)),Math.round(num(+s.cs[1],0,1e7))]:0,
    rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
@@ -3952,7 +3963,8 @@ const KVM=(()=>{
   return {t:'v',ts:Math.round(clock()),day:r2(P.day||0),on:P.traffic?1:0,
    kb:KB?[KB.target?1:0,Math.round(KB.p*1000)/1000,KB.stuck?1:0]:null,sh:globalThis.KVS?.pack()||0,
    rl:rail?.front?[r2(rail.front[0]),r2(rail.front[1]),r2(rail.v[0]),r2(rail.v[1])]:null,
-   c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet()}
+   c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet(),
+   ca:globalThis.KVCASINO?.pack()||0}   // Kevin 0.61: casinots roulette och lyckohjul (resultaten värden slumpat)
  }
  // bil utanför rutten (parkering, U-sväng): [x,z,a,gubbe|0]
  function cleanB(b){if(!Array.isArray(b))return 0;const w=Array.isArray(b[3])?[num(+b[3][0],-1e5,1e5),num(+b[3][1],-1e5,1e5),num(+b[3][2],-10,10),b[3][3]?1:0]:0;return [num(+b[0],-1e5,1e5),num(+b[1],-1e5,1e5),num(+b[2],-10,10),w]}
@@ -3965,6 +3977,7 @@ const KVM=(()=>{
    c:Array.isArray(d.c)?d.c.slice(0,600).map(a=>Array.isArray(a)?[num(+a[0],0,1e6),num(+a[1],0,80),num(+a[2],-6,6),a[3]?1:0,num(+a[4]||0,0,99)|0,num(+(a[5]??-1),-1,1e4)|0,cleanB(a[6])]:null):[]}
   if(world&&w.ts<world.ts)return
   world=w;world.at=performance.now()
+ globalThis.KVCASINO?.unpack(d.ca)   // Kevin 0.61: samma hjul för alla
   if(d.set&&typeof d.set==='object'){lockSettings(true);applySet({tr:d.set.tr?1:0,hu:d.set.hu?1:0,dm:d.set.dm?1:0,li:String(d.set.li||''),ev:d.set.ev==null?null:d.set.ev?1:0},setSeen);setSeen=true}
  }
  const wAge=()=>world?num((clock()-world.ts)/1000,0,1):0
@@ -4336,7 +4349,8 @@ const KVM=(()=>{
  function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
  return {now:clock,get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z])}return l},
   // prickarna på kartorna: var de andra är, vad de heter och åt vilket håll de kör
-  get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,get watching(){return !!watched()},get room(){return net?.code||null},get players(){return others.size+1},
+  get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,get watching(){return !!watched()},get room(){return net?.code||null},
+  get table(){const l=[];for(const o of others.values())if(o.s?.cs)l.push([o.name,o.s.cs[0],o.s.cs[1]]);return l},   // Kevin 0.61: vilka som sitter vid casinots bordget players(){return others.size+1},
   get debug(){return {net,others,clockFix,bestRtt}}}   // för felsökning i konsolen
 })()
 globalThis.KVM=KVM

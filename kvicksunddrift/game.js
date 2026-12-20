@@ -5,6 +5,7 @@ import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
+import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
 // söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
 // kx.json skrivs av Kevins karta/bygg_karta.py (OpenStreetMap, Microsofts byggnader, Copernicus-höjder). Ändra inte den för hand.
@@ -1090,6 +1091,9 @@ const harbor=[
 const junPrice=75,junOrder='Köp Kvicksundsraketen · '+junPrice+' kr'
 // Gilliniels 0.52: Varje köp har en egen minut kvar, även efter nästa beställning.
 let junCash=500
+// Kevin 0.61: pengarna sparas i webbläsaren (kvd.pengar), så att man inte får tillbaka det man spenderat när man laddar om.
+// 500 kr gäller bara första gången. Hotbaren sparas på samma sätt (kvd.hotbar), se saveWallet.
+try{const v=+localStorage.getItem('kvd.pengar');if(localStorage.getItem('kvd.pengar')!==null&&Number.isFinite(v)&&v>=0)junCash=Math.floor(v)}catch{}
 // Kevin 0.55: plånboken syns alltid (#cash) och man får 10 kr varannan minut man spelar
 let cashT=0,cashFlash=0
 const junDrinks=[],junDialog=$('junDeath')
@@ -1177,6 +1181,12 @@ function drawHotbar(){
   b.innerHTML='<kbd>'+(i+1)+'</kbd>'+(t?'<i>'+t.i+'</i><span>'+(t.k||t.n)+'</span>'+(s.n>1?'<b>'+s.n+'</b>':''):'')
  })
 }
+// Kevin 0.61: hotbaren sparas också, så att köpta saker finns kvar efter en omladdning
+try{const v=JSON.parse(localStorage.getItem('kvd.hotbar')||'null');if(Array.isArray(v))v.slice(0,HOT).forEach((s,i)=>{if(s&&SAKER[s.id]&&s.n>0)hotbar[i]={id:s.id,n:Math.min(STACK,Math.floor(s.n))}})}catch{}
+let savedWallet=''
+function saveWallet(){const v=junCash+'|'+JSON.stringify(hotbar);if(v===savedWallet)return;savedWallet=v
+ try{localStorage.setItem('kvd.pengar',String(junCash));localStorage.setItem('kvd.hotbar',JSON.stringify(hotbar))}catch{}}
+addEventListener('pagehide',saveWallet)
 drawHotbar()
 // Isak 0.54: ICA Nära Bron. Man tar varor i butiken (korgen), betalar hos ICA-Jocke i kassan och då hamnar de i
 // hotbaren. Pengarna är samma plånbok som på Papa Jun (junCash). Var man står i butiken: PL.ica(P) i platser.js.
@@ -1228,11 +1238,28 @@ function icaInfo(){
  if(q.zone==='paket'&&!ica.parcels.length)return ica.orders.length?'Ollkens Åkeri · Ditt paket är på väg':'Ollkens Åkeri · Inga paket · beställ i telefonens shop'
  return 'ICA Nära Bron · '+junCash+' kr'+(names?' · Korgen: '+names:'')
 }
+// Kevin 0.61: det hemliga casinot i det röda garaget (platser.js bygger det, casino.js har spelen).
+// Spelen använder samma plånbok (junCash) via KVCASH. Medan ett spel är öppet står man still (P.casino).
+globalThis.KVCASH={get:()=>junCash,add:n=>{junCash=Math.max(0,Math.round(junCash+n))}}
+const casino={was:false}
+function casinoLabel(){const q=PL.casino?.(P);return q?.zone?'Spela '+KVCASINO.names[q.zone].toLowerCase():''}
+function casinoUse(label){
+ const q=PL.casino?.(P);if(!q?.zone||label!==casinoLabel())return false
+ keys={};P.casino=true;P.vx=P.vz=P.walkV=0;unlockMouse();emoteMenu(false);globalThis.KVP?.close?.()
+ KVCASINO.onclose=()=>{P.casino=false;keys={};cursorState()}
+ KVCASINO.open(q.zone);cursorState();return true
+}
+function casinoTick(){
+ const inne=!!PL.casino?.(P)
+ if(inne&&!casino.was)notify('Välkommen till Kvicksunds hemliga casino · gå fram till ett bord och tryck E')
+ casino.was=inne
+}
 function action(){
- if(P.junDown||P.aerial||P.splash||P.shop)return ''
+ if(P.junDown||P.aerial||P.splash||P.shop||P.casino)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
  if(PL.atJunBar(P))return junCash>=junPrice&&hotFits(['raket'])?junOrder:''
  {const l=icaLabel();if(l)return l}
+ {const l=casinoLabel();if(l)return l}
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
@@ -1325,6 +1352,7 @@ function interact(){
   return
  }
  if(icaUse(label))return
+ if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
@@ -1584,7 +1612,7 @@ function update(dt){
   if($('junSeconds').textContent!==String(sec))$('junSeconds').textContent=sec
   return
  }
- if(P.shop)return
+ if(P.shop||P.casino)return
  // Gilliniels 0.50: Effekten följer spelaren även vid bilbyte och tonar ut på slutet.
  if(P.junTime>0){
   for(let i=0;i<junDrinks.length;i++)junDrinks[i]-=dt
@@ -2100,7 +2128,7 @@ function viewZoom(){
 let view=$('view'),anchor=null,lookIdle,lockTold=false,hoverTold=false,edge=0,lastMove=0,ctrl=false
 const mouseLocked=()=>document.pointerLockElement===view
 const bigMap=()=>{let b=$('big');return !!(b&&b.offsetParent)}
-const canLook=()=>!home&&!P.junDown&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
+const canLook=()=>!home&&!P.junDown&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&!P.casino&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
 {let st=document.createElement('style')
  st.textContent='body.kv-nocur,body.kv-nocur *{cursor:none!important}body.kv-ctrl #view{cursor:default!important}'
  document.head.appendChild(st)}
@@ -2350,6 +2378,7 @@ function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:p
  const b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)%10+'</kbd>'+n;b.onclick=()=>startEmote(i);m.append(b)})}
 window.onkeydown=e=>{
  if(P.golf)return golfUI.key(e,true)
+ if(P.casino){if(e.code==='Escape')KVCASINO.close();return}   // Kevin 0.61
  if(P.shop){
   if(e.code==='Escape')dress(false)
   if(e.code==='Enter'&&e.target.tagName!=='BUTTON')dress(false,true)
@@ -2435,7 +2464,7 @@ function updateMode(speed){
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':!hotFits(['raket'])?' · Hotbaren är full':''):''
  const warning=junDrinks.length===2&&hotbar.some(s=>s&&s.id==='raket')   // Isak 0.56: man kan dricka raketen var som helst
- icaTick()
+ icaTick();casinoTick()
  const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||icaInfo()||hint
  $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info
  $('hud').classList.toggle('walking',onFoot)
@@ -2516,6 +2545,7 @@ function loop(t){
  $('drive').classList.toggle('on',!!P.gas)
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
+ saveWallet()
  const cashTxt=junCash+' kr'+(cashFlash?'   +10':'')
  if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
  $('hint').style.opacity=clock<8?1:0

@@ -1709,6 +1709,66 @@ function ica(D){
 }
 
 // ---------------------------------------------------------------- körs från game.js
+// ---------------------------------------------------------------- Hemliga casinot (Kevin 0.61)
+// Det lilla röda garaget vid den långa byggnaden öster om ICA (huset vid x 270.23, z -70.11). Utifrån ser det ut som förut:
+// world.js ritar väggarna med ett hål bakom garageporten (house.casino), och porten här är en vipport som man öppnar med E.
+// Inne: mörkröd heltäckningsmatta, träpanel, grön tapet och sex spel. f går mot porten, r åt sidan. PL.casino(P) säger
+// vilket spel man står vid, casino.js ritar spelen och game.js öppnar dem.
+let casSite=null
+const CAS={door:null,parts:[]}
+function casino(D){
+ const house=D.houses.find(o=>abs(o[0]-270.23)<.2&&abs(o[1]+70.11)<.2&&o[6]>=0);if(!house)return
+ house.open=true;house.casino=true
+ const [x,z,w,d,a0,,turn]=house
+ // samma golvhöjd som world.js räknar ut för huset (mitten och högsta hörnet)
+ let up=heightAt(D,x,z);for(const f of [-w/2,w/2])for(const r of [-d/2,d/2])up=max(up,heightAt(D,...pt(x,z,a0,f,r)))
+ const y0=(heightAt(D,x,z)+up)/2,a=a0+turn*PI/2,L=turn%2?d:w,W=turn%2?w:d,gw=min(4.5,W-.45),FL=.47,CH=2.8
+ const S=site(x,z,a,y0,D),{b,solid,pad,room,light,sign,ground}=S
+ casSite={x,z,a,y0,L,W,gw,FL}
+ const IN=L/2-.15,IW=W/2-.15
+ // väggarna man krockar med (porten stoppar själv när den är stängd, se PL.blocked)
+ solid(-L/2+.07,0,.18,W);for(const s of [-1,1])solid(0,s*(W/2-.07),L,.18)
+ for(const s of [-1,1])solid(L/2-.07,s*(gw/2+(W-gw)/4),.18,(W-gw)/2)
+ pad(0,0,L-.1,W-.1,FL)
+ // en kort ramp från marken upp till golvet framför porten
+ {const g=ground(L/2+.7,0);pad(L/2+.35,0,.7,gw,FL,max(g,FL-.5))}
+ room(0,0,L-.3,W-.3)
+ const CARPET=0x5c1420,GOLD=0xc9a24a,WOOD=0x3b2418,PAPER=0x183528,CEIL=0x17110e,FELT=0x17643a,DARK=0x120d0b
+ // golv, väggar och tak
+ b(0,0,FL-.03,L-.2,.06,W-.2,CARPET)
+ for(const [f,r,ww,dd] of [[0,-IW+.35,L-.9,.05],[0,IW-.35,L-.9,.05],[-IN+.35,0,.05,W-.9],[IN-.35,0,.05,W-.9]])b(f,r,FL+.002,ww,.006,dd,GOLD)
+ const panel=(f,r,ww,dd)=>{b(f,r,FL+.5,ww,1.0,dd,WOOD);b(f,r,FL+1.01,ww+.01,.05,dd+.01,GOLD);b(f,r,FL+1.03+(CH-FL-1.03)/2,ww,CH-FL-1.03,dd,PAPER)}
+ panel(-IN+.01,0,.04,W-.3)
+ for(const s of [-1,1])panel(0,s*(IW-.01),L-.3,.04)
+ for(const s of [-1,1])panel(IN-.01,s*(gw/2+(IW-gw/2)/2),.04,IW-gw/2)
+ b(IN-.01,0,(2.52+CH)/2,.04,CH-2.52,gw,PAPER)
+ b(0,0,CH+.03,L-.2,.06,W-.2,CEIL)
+ // tre lampor i taket
+ for(const [f,r] of [[-1.6,.4],[.6,.6],[.8,-2.2]]){b(f,r,CH-.05,.5,.06,.5,GOLD);b(f,r,CH-.11,.38,.05,.38,0xfff1c4);light(f,r,CH-.3,0xffcf8a,1.1)}
+ // ---- spelen
+ // roulettebordet: bord i trä med grön filt, hjulet i ena änden (hjulet och filtens tryck ritas i build)
+ b(-.5,.5,FL+.37,1.7,.74,.75,WOOD);b(-.5,.5,FL+.77,2.0,.06,1.06,WOOD);b(-.5,.5,FL+.805,1.9,.012,.96,FELT);solid(-.5,.5,2.0,1.06)
+ // blackjack: halvrunt bord mot högra väggen (ritas i build), spelarnas pallar på den runda sidan
+ solid(1.0,2.85,2.0,1.0)
+ // baccarat
+ b(-2.2,2.6,FL+.37,1.1,.74,1.0,WOOD);b(-2.2,2.6,FL+.77,1.45,.06,1.32,WOOD);b(-2.2,2.6,FL+.805,1.35,.012,1.22,FELT);solid(-2.2,2.6,1.45,1.32)
+ // lyckohjulet på bakväggen (hjulet ritas i build), med en liten disk framför
+ b(-IN+.3,-.3,FL+.5,.4,1.0,1.4,WOOD);b(-IN+.3,-.3,FL+1.02,.46,.04,1.46,GOLD);solid(-IN+.3,-.3,.4,1.4)
+ // två enarmade banditer och en videopoker längs vänstra väggen (skärmarna ritas i build)
+ for(const [f,c] of [[-2.3,0x8c1222],[-1.4,0x8c1222],[-.5,0x1d2c66]]){
+  b(f,-IW+.3,FL+.55,.7,1.1,.55,c);b(f,-IW+.25,FL+1.45,.7,.7,.45,c);b(f,-IW+.3,FL+1.85,.72,.1,.57,GOLD)
+  b(f,-IW+.62,FL+.98,.66,.05,.25,DARK)
+  if(c!==0x1d2c66){b(f+.38,-IW+.45,FL+1.2,.05,.5,.05,0x9aa1aa)}
+  solid(f,-IW+.3,.7,.6)
+ }
+ // pallar vid borden
+ for(const [f,r] of [[-1.1,1.35],[-.3,1.35],[.5,1.35],[-1.1,-.35],[.2,-.35],[-2.7,1.65],[-1.7,1.65],[.2,1.9],[1.0,1.7],[1.8,1.9],[-2.6,-.9]]){b(f,r,FL+.33,.08,.66,.08,DARK);b(f,r,FL+.68,.4,.06,.4,0x7a1626)}
+ // en neonskylt på högra väggen och en palm i hörnet
+ sign('CASINO',-.4,IW-.05,FL+1.62,1.5,.38,2,'#16101a','#ff4fd8')
+ b(IN-.4,-IW+.4,FL+.25,.4,.5,.4,0x6b4a2e);for(let i=0;i<5;i++)b(IN-.4,-IW+.4,FL+.6+i*.25,.08,.3,.08,0x5b3b20)
+ for(let k=0;k<5;k++){const t=k*1.25;b(IN-.4+cos(t)*.35,-IW+.4+sin(t)*.35,FL+1.78,.65,.05,.2,0x2f7a3a,0,0,t)}
+ CAS.door={f:L/2+.065,gw,open:0,target:0}
+}
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
  // husen som fanns här förut ersätts av de nya
@@ -1719,7 +1779,7 @@ export function prepare(D,{wet}){
  piers(D,wet)
  piren(D);tagbron(D)
  // Grillen (Kvicksunds Restaurang) går att gå in i: det gamla massiva huset ersätts
- grillen(D);papaJun(D);ica(D)
+ grillen(D);papaJun(D);ica(D);casino(D)
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
@@ -1746,6 +1806,8 @@ export function prepare(D,{wet}){
   ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
   blocked(x,z){
+   // Kevin 0.61: casinots vipport stoppar när den är stängd
+   if(CAS.door&&CAS.door.open<.8){const {x:cx,z:cz,a}=casSite,dx=x-cx,dz=z-cz,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a);if(abs(f-CAS.door.f)<.3&&abs(r)<CAS.door.gw/2+.1)return true}
    // Isak 0.54: ICA:s skjutdörrar stoppar bara när de är stängda
    for(const o of SLIDES){
     if(o.open>.7)continue
@@ -1792,14 +1854,36 @@ export function prepare(D,{wet}){
    else if(f>10.8&&f<14.8&&r>-11.4&&r<-9.6)zone='paket'
    return {zone,f,r}
   },
+  // Kevin 0.61: var i casinot man står: zone = roulette, blackjack, baccarat, hjulet, bandit1, bandit2, poker eller ''
+  casino(P){
+   if(!casSite||!P.park||P.doorSeq)return null
+   const {x,z,a,L,W}=casSite,dx=P.x-x,dz=P.z-z,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a)
+   if(abs(f)>L/2-.15||abs(r)>W/2-.15)return null
+   let zone=''
+   if(r<-W/2+1.6&&abs(f+2.3)<.45)zone='bandit1'
+   else if(r<-W/2+1.6&&abs(f+1.4)<.45)zone='bandit2'
+   else if(r<-W/2+1.6&&abs(f+.5)<.45)zone='poker'
+   else if(f<-L/2+1.85&&abs(r+.3)<1.0)zone='hjulet'
+   else if(f>-1.75&&f<.75&&r>-.45&&r<1.75)zone='roulette'
+   else if(hypot(f-1.0,r-3.25)<1.85)zone='blackjack'
+   else if(f>-3.2&&f<-1.2&&r>1.55)zone='baccarat'
+   return {zone,f,r}
+  },
+  casinoDoor(P){
+   if(!casSite||!P.park)return null
+   const {x,z,a,L}=casSite,dx=P.x-x,dz=P.z-z,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a)
+   return abs(f-L/2)<1.7&&abs(r)<CAS.door.gw/2+.4?CAS.door:null
+  },
   label(P){
    const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return 'Ta '+v.name
+   {const o=PL.casinoDoor(P);if(o)return o.target?'Stäng porten':'Öppna porten'}
    const o=PL.near(P);if(o)return o.target?'Stäng dörren':'Öppna dörren'
    return ''
   },
   use(label,P,takeRide){
    if(label.startsWith('Ta ')){const v=PL.ride(P);if(v&&label==='Ta '+v.name){takeRide(v);return true}}
    if(label.endsWith('dörren')){const o=PL.near(P);if(o){o.target=o.target?0:1;return true}}
+   if(label.endsWith('porten')){const o=PL.casinoDoor(P);if(o){o.target=o.target?0:1;return true}}
    return false
   },
   eye:null,
@@ -1820,6 +1904,16 @@ export function prepare(D,{wet}){
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
    if(PL.jun)PL.jun(P,dt)
+   // Kevin 0.61: vipporten fäller ut och upp, och stänger sig själv när man har gått därifrån. Roulettehjulet snurrar sakta.
+   if(CAS.door){const o=CAS.door
+    if(o.target&&hypot(P.x-casSite.x,P.z-casSite.z)>14)o.target=0
+    o.open+=(o.target-o.open)*min(1,dt*2.2)
+    if(o.mesh)o.mesh.rotation.z=o.open*PI/2*.98
+    // Kevin 0.61: hjulen följer den gemensamma timern i casino.js, så att alla i rummet ser samma snurr
+    const g=globalThis.KVCASINO?.angles?.()
+    if(CAS.spin)CAS.spin.rotation.y=g?-g.rl:CAS.spin.rotation.y+dt*.6
+    if(CAS.wheel&&g)CAS.wheel.rotation.z=-g.wh
+   }
    // figuren i husvagnen rör sig bara när man är i närheten
    const Dn=PL.dancer;if(Dn&&abs(P.x-Dn.g.position.x)<40&&abs(P.z-Dn.g.position.z)<40)Dn.step(min(dt,.1))
    // inomhus byter kameran till förstaperson, och tillbaka när man går ut
@@ -1880,6 +1974,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   m.renderOrder=2;scene.add(m)
  }
  // dörrarna
+ if(casSite)casinoBuild(T,scene,cube,cyl)
  for(const o of doors){
   const g=new T.Group(),w=abs(o.w),k=Math.sign(o.w)
   g.position.set(o.x,o.y,o.z);g.rotation.y=-o.th
@@ -2132,6 +2227,82 @@ function papaJun(D){
 }
 
 // Gilliniels 0.48: Figurerna delar instansgrupper. Uppdatera bara nära Papa Jun.
+// Kevin 0.61: casinots rörliga och målade delar: vipporten, roulettehjulet, lyckohjulet, filtarna och skärmarna
+function casinoBuild(T,scene,cube,cyl){
+ const {x,z,a,y0,L,W,gw,FL}=casSite,IN=L/2-.15,IW=W/2-.15
+ const put=(m,f,r,h,yaw=0)=>{const [u,v]=pt(x,z,a,f,r);m.position.set(u,y0+h,v);m.rotation.y=-(a+yaw);scene.add(m);return m}
+ const tex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
+ const lam=c=>new T.MeshLambertMaterial(typeof c==='number'?{color:c}:{map:c})
+ const top=(tx,w,d,geo)=>{const m=new T.Mesh(geo||new T.PlaneGeometry(w,d),lam(tx));m.rotation.x=-PI/2;m.receiveShadow=true;const g=new T.Group();g.add(m);return g}
+ const felt=(g,w,h)=>{g.fillStyle='#17643a';g.fillRect(0,0,w,h);g.strokeStyle='#e9d48a';g.lineWidth=6;g.strokeRect(10,10,w-20,h-20)}
+ const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36])
+ // ---- roulettebordets filt (2.0 x 1.06 m): spelplanen med nummer, dussin och enkla chanser
+ put(top(tex(1024,544,(g,w,h)=>{
+  felt(g,w,h)
+  const X0=470,CW=40,RH=96,Y0=60
+  g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#f4ecd0'
+  g.fillStyle='#1d8a4a';g.fillRect(X0-50,Y0,48,RH*3);g.strokeRect(X0-50,Y0,48,RH*3);g.fillStyle='#fff';g.fillText('0',X0-26,Y0+RH*1.5)
+  for(let c=0;c<12;c++)for(let row=0;row<3;row++){const n=c*3+3-row,px=X0+c*CW,py=Y0+row*RH
+   g.strokeRect(px,py,CW,RH);g.fillStyle=RED.has(n)?'#c8202e':'#14171a';g.beginPath();g.ellipse(px+CW/2,py+RH/2,17,26,0,0,7);g.fill();g.fillStyle='#fff';g.font='bold 20px sans-serif';g.fillText(n,px+CW/2,py+RH/2)}
+  g.font='bold 22px sans-serif';g.fillStyle='#f4ecd0'
+  for(let k=0;k<3;k++){g.strokeRect(X0+k*4*CW,Y0+RH*3,CW*4,56);g.fillText(['1–12','13–24','25–36'][k],X0+k*4*CW+CW*2,Y0+RH*3+28)}
+  for(let k=0;k<6;k++){g.strokeRect(X0+k*2*CW,Y0+RH*3+56,CW*2,56);g.fillText(['1–18','JÄMN','RÖD','SVART','UDDA','19–36'][k],X0+k*2*CW+CW,Y0+RH*3+84)}
+  g.fillStyle='#d8b25a';g.font='bold 34px serif';g.fillText('KVICKSUND',240,470)
+ }),1.9,.96),-.5,.5,FL+.812)
+ // ---- roulettehjulet: skål i trä och en snurrande skiva med 37 fack
+ const order=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26]
+ const bowl=new T.Mesh(cyl,lam(0x3b2418));bowl.scale.set(.66,.12,.66);put(bowl,-1.12,.5,FL+.86)
+ const disc=new T.Mesh(new T.CircleGeometry(.29,37),lam(tex(512,512,(g,w)=>{
+  const c=w/2;for(let i=0;i<37;i++){const t0=i/37*2*PI-PI/2,t1=(i+1)/37*2*PI-PI/2,n=order[i]
+   g.fillStyle=n===0?'#1d8a4a':RED.has(n)?'#c8202e':'#14171a';g.beginPath();g.moveTo(c,c);g.arc(c,c,c,t0,t1);g.fill()
+   g.save();g.translate(c,c);g.rotate((t0+t1)/2+PI/2);g.fillStyle='#fff';g.font='bold 22px sans-serif';g.textAlign='center';g.fillText(n,0,-c+30);g.restore()}
+  g.fillStyle='#8a6a3a';g.beginPath();g.arc(c,c,c*.45,0,7);g.fill();g.fillStyle='#d8b25a';g.beginPath();g.arc(c,c,c*.12,0,7);g.fill()
+ })));disc.rotation.x=-PI/2
+ const spin=new T.Group();spin.add(disc);put(spin,-1.12,.5,FL+.925)
+ // ---- blackjackbordet: halvrunt, dealern står vid den raka sidan mot väggen
+ const half=(r,h,c)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,h,32,1,false,PI/2,PI),lam(c));m.castShadow=true;return m}
+ put(half(.85,.74,0x3b2418),1.0,3.25,FL+.37);put(half(1.0,.06,0x3b2418),1.0,3.25,FL+.77)
+ put(top(tex(1024,512,(g,w,h)=>{
+  g.fillStyle='#17643a';g.fillRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle'
+  g.strokeStyle='#e9d48a';g.lineWidth=5;g.beginPath();g.arc(w/2,h,h*.62,PI,2*PI);g.stroke()
+  g.fillStyle='#e9d48a';g.font='bold 38px serif';g.fillText('BLACKJACK BETALAR 3 TILL 2',w/2,h*.56)
+  g.font='24px sans-serif';g.fillText('Dealern måste stå på 17 och ta kort på 16',w/2,h*.68)
+  for(let k=0;k<5;k++){const t=PI+PI*(k+.5)/5,px=w/2+Math.cos(t)*h*.86,py=h+Math.sin(t)*h*.86;g.beginPath();g.arc(px,py,34,0,7);g.stroke()}
+ }),0,0,new T.CircleGeometry(.96,40,0,PI)),1.0,3.25,FL+.805)
+ // ---- baccaratbordets filt
+ put(top(tex(768,700,(g,w,h)=>{
+  felt(g,w,h);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#e9d48a';g.font='bold 64px serif';g.fillText('BACCARAT',w/2,110)
+  g.lineWidth=4;g.strokeStyle='#e9d48a'
+  for(const [t,y,c] of [['OAVGJORT · 8 TILL 1',300,'#e9d48a'],['BANK · 19 TILL 20',430,'#ff8a7a'],['SPELARE · 1 TILL 1',560,'#9fd3ff']]){g.strokeRect(90,y-50,w-180,100);g.fillStyle=c;g.font='bold 40px sans-serif';g.fillText(t,w/2,y)}
+ }),1.35,1.22),-2.2,2.6,FL+.812)
+ // ---- lyckohjulet på bakväggen: 54 fält, pekaren upptill
+ const WH=globalThis.KVWHEEL||[]
+ const wheel=new T.Mesh(new T.CircleGeometry(.62,54),lam(tex(1024,1024,(g,w)=>{
+  const c=w/2,n=WH.length||54
+  for(let i=0;i<n;i++){const s=WH[i]||{c:'#888',t:''},t0=i/n*2*PI-PI/2,t1=(i+1)/n*2*PI-PI/2
+   g.fillStyle=s.c;g.beginPath();g.moveTo(c,c);g.arc(c,c,c-14,t0,t1);g.fill();g.strokeStyle='#f4e3b0';g.lineWidth=2;g.stroke()
+   g.save();g.translate(c,c);g.rotate((t0+t1)/2+PI/2);g.fillStyle='#fff';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText(s.t,0,-c+70);g.restore()}
+  g.lineWidth=14;g.strokeStyle='#c9a24a';g.beginPath();g.arc(c,c,c-8,0,7);g.stroke()
+  g.fillStyle='#2a1a10';g.beginPath();g.arc(c,c,c*.2,0,7);g.fill();g.fillStyle='#c9a24a';g.font='bold 40px serif';g.textAlign='center';g.textBaseline='middle';g.fillText('KVICK',c,c)
+ })))
+ const hold=new T.Group(),face=new T.Group();face.rotation.y=PI/2;face.scale.x=-1;face.add(wheel);hold.add(face);put(hold,-IN+.06,-.3,FL+1.62)   // Kevin 0.61: rummet är spegelvänt, så texten blir rättvänd
+ const rim=new T.Mesh(cyl,lam(0x3b2418));rim.scale.set(1.36,.05,1.36);rim.rotation.z=PI/2;const rg=new T.Group();rg.add(rim);put(rg,-IN+.025,-.3,FL+1.62)
+ const pin=new T.Mesh(cube,lam(0xc9a24a));pin.scale.set(.05,.12,.12);pin.rotation.x=PI/4;const pg=new T.Group();pg.add(pin);put(pg,-IN+.1,-.3,FL+2.27)
+ // ---- skärmarna på banditerna och videopokern
+ const screen=(f,draw)=>{const m=new T.Mesh(new T.PlaneGeometry(.56,.44),new T.MeshBasicMaterial({map:tex(512,400,draw)}));put(m,f,-IW+.48,FL+1.45);return m}
+ const reels=(g,w,h)=>{g.fillStyle='#fff8e8';g.fillRect(0,0,w,h);g.fillStyle='#8c1222';g.fillRect(0,0,w,70);g.fillStyle='#ffd54a';g.font='bold 44px serif';g.textAlign='center';g.fillText('BANDITEN',w/2,52)
+  g.font='96px serif';g.textBaseline='middle';['🍒','7️⃣','🔔'].forEach((s,i)=>{g.strokeStyle='#333';g.lineWidth=3;g.strokeRect(20+i*162,100,148,260);g.fillStyle='#000';g.fillText(s,94+i*162,230)})}
+ screen(-2.3,reels);screen(-1.4,reels)
+ screen(-.5,(g,w,h)=>{g.fillStyle='#0b2a9c';g.fillRect(0,0,w,h);g.fillStyle='#ffe066';g.font='bold 40px sans-serif';g.textAlign='center';g.fillText('JACKS OR BETTER',w/2,56);
+  ['A♠','K♥','Q♦','J♣','10♠'].forEach((s,i)=>{g.fillStyle='#fff';g.fillRect(16+i*98,110,88,130);g.fillStyle=/[♥♦]/.test(s)?'#c8202e':'#111';g.font='bold 34px sans-serif';g.fillText(s,60+i*98,190)})
+  g.fillStyle='#fff';g.font='26px sans-serif';g.fillText('ROYAL FLUSH 250 · FYRTAL 25',w/2,320)})
+ // ---- vipporten: ser ut som förut när den är stängd, fäller ut och upp när man öppnar
+ const D0=CAS.door,pivot=new T.Group(),door=new T.Group()
+ const panel=new T.Mesh(cube,lam(0xebe9dc));panel.scale.set(.14,2.52,gw);panel.position.y=-1.26;panel.castShadow=true;door.add(panel)
+ for(let j=1;j<=5;j++){const m=new T.Mesh(cube,lam(0x53606b));m.scale.set(.02,.031,gw);m.position.set(.076,j*.45-2.52,0);door.add(m)}
+ pivot.add(door);put(pivot,D0.f,0,2.52)
+ D0.mesh=door;CAS.spin=spin;CAS.wheel=wheel
+}
 function junBand(T,scene,cube,ball,cyl){
  const haze=ball.clone(),lenses=cube.clone()
  const {x,z,a,y}=junSite,root=new T.Group(),pieces=new Map(),beats=[]
