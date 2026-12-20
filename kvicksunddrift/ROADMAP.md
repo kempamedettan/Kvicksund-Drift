@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.36 (William): de andra spelarna syns som prickar med namn på minikartan och stora kartan. I 0.35 gick tågbron att köra på, och i 0.34 blev Piren hård.
+- **Senaste version:** 0.37 (Kevin): trafikbilarna dyker inte ner i marken vid passagen under Kvicksundsbron, och passagen är slätad (jämn backe ner längs stranden, ingen djup fyrkantig vattengrop, jämn stödmur, mjuk strand vid Piren, inga svävande stenar). Gubben i bilen är samma modell som gubben man går med. Kameran som rycker till där är inte hittad än (Kevin ska berätta när det händer). Innan dess, 0.36 (William): de andra spelarna syns som prickar med namn på minikartan och stora kartan. I 0.35 gick tågbron att köra på, och i 0.34 blev Piren hård.
 - **Nästa steg:** Omgång 3, köra bil på gång- och cykelbanan (passagen under bron fungerar redan, William ska säga om något saknas där). William valde att gå vidare till Omgång 3 och hoppa över Tims hus. I Omgång 2 är gatorna (Rasholmsvägen, Sundbyviksvägen) och Stensjöpärlan och Olle inte gjorda än.
 - **Tims hus väntar:** Street View når inte ner till Tims hus. Bygg det när William har skickat en satellitbild och berättat hur huset ser ut.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
@@ -122,6 +122,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.34 | William | Piren är hård: man kan köra och gå ut på betongblocket, räcket mot vattnet stoppar bilen |
 | 0.35 | William | Man kan köra bil och gå på tågbron, bilen plaskar inte på golv ovanför vattnet |
 | 0.36 | William | De andra spelarna syns som prickar med namn på minikartan och stora kartan (M) |
+| 0.37 | Kevin | Trafikbilarna dyker inte ner i marken vid passagen under Kvicksundsbron (`KVTUN` i `game.js` räknar hela området ovanför tunneln som bron). Passagen slätad: cykelvägen (`PATH` i `game.js`) börjar vid järnvägen i norr och går i en jämn backe ner, och vattnet väster om järnvägen är en grund vik med mjuka kanter i stället för en 15 m djup grop. Östra sidan: höjdnätet vid Piren är finare (1,25 m), stödmurens överkant är utjämnad, Pirens vatten är grunt med mjuk strand och strandstenarna läggs bara där det finns strand. Föraren och gubben som kliver ur byggs nu av samma modell som gångaren (`KVrider` i `life.js`, används av `person()` i `world.js`) |
 
 ## Omgångar
 

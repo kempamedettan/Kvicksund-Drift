@@ -146,7 +146,7 @@ function canalGrade(x,z){
 function drape(p,y,k,stage=0,pir=false){
  if(p.length<3)return
  if(!pir&&p.every(([x,z])=>x>=-40.001&&x<=100.001&&z>=-290.001&&z<=-149.999)){pir=true;stage=0}
- let step=pir?2.5:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
+ let step=pir?1.25:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
  for(let axis=stage;axis<3;axis++){
   let min=Infinity,max=-Infinity
   for(let q of p){let t=axis===0?q[0]:axis===1?q[1]+4290:q[0]-q[1]-4290
@@ -180,7 +180,7 @@ const G=D.grid
 for(let j=0;j<G.nz;j++)for(let i=0;i<G.nx;i++){
  let n=j*G.nx+i;if(!G.solid[n])continue
  let x=i*20+G.x0,z=j*20+G.z0,a=[x,z],b=[x+20,z],c=[x+20,z+20],d=[x,z+20]
- let wood=G.wood[n],k=wood?0x4c723e:0x88aa53;const pir=x>=-40&&x<100&&z>=-290&&z<-150,st=pir?2.5:5;if(!pir&&(canalGrade(x+10,z+10)||x>=-160&&x< -100&&z>=-1270&&z< -1230)){
+ let wood=G.wood[n],k=wood?0x4c723e:0x88aa53;const pir=x>=-40&&x<100&&z>=-290&&z<-150,st=pir?1.25:5;if(!pir&&(canalGrade(x+10,z+10)||x>=-160&&x< -100&&z>=-1270&&z< -1230)){
  drape([a,d,c,b],0,k)
  }else if(pir||x>=-300&&x< -60&&z>=-910&&z< -510){
  for(let X=x;X<x+20;X+=st)for(let Z=z;Z<z+20;Z+=st){
@@ -797,12 +797,12 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  if(K){
  const hash=(x,z)=>{let h=Math.sin(x*12.9898+z*78.233)*43758.5453;return h-Math.floor(h)}
  // Marken ritas om med egna färger: stenstrand vid vattnet, grus, gårdens asfalt, gräs och slänter
- for(let X=-40;X<100;X+=2.5)for(let Z=-290;Z<-150;Z+=2.5){
-  const cx=X+1.25,cz=Z+1.25,u=[X,Z],v=[X+2.5,Z],w=[X+2.5,Z+2.5],q=[X,Z+2.5],zs=[u,v,w,q].map(p=>K.zone(...p)),zn=zs[0]
+ for(let X=-40;X<100;X+=1.25)for(let Z=-290;Z<-150;Z+=1.25){   // Kevin 0.37: 1,25 m rutor, samma som höjdnätet
+  const cx=X+.625,cz=Z+.625,u=[X,Z],v=[X+1.25,Z],w=[X+1.25,Z+1.25],q=[X,Z+1.25],zs=[u,v,w,q].map(p=>K.zone(...p)),zn=zs[0]
   if(!zn||zs.some(k=>k!==zn))continue
   const hs=[u,v,w,q].map(p=>H(...p))
   if(Math.max(...hs)<-.3)continue
-  const hc=H(cx,cz),slope=(Math.max(...hs)-Math.min(...hs))/2.5,r=hash(cx,cz),fd=K.polyDist(cx,cz,K.FENCE)
+  const hc=H(cx,cz),slope=(Math.max(...hs)-Math.min(...hs))/1.25,r=hash(cx,cz),fd=K.polyDist(cx,cz,K.FENCE)
   let c
   if(fd<0)c=0x9a968e
   else if(hc<1.15)c=[0x807d76,0x8b8780,0x75726c][r*3|0]
@@ -815,7 +815,9 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  // Stenar längs strandkanten
  link(K.SHORE.slice(0,9),(x,z,a,l)=>{
   for(let f=0;f<l;f+=.9)for(let n=0;n<2;n++){
-   const [u,v]=point(x,z,a,f+rnd()*.7,-1.4+rnd()*3.6),y=Math.max(-.35,H(u,v)),s=.45+rnd()*.75
+   const [u,v]=point(x,z,a,f+rnd()*.7,-1.4+rnd()*3.6),g=H(u,v),y=Math.max(-.35,g),s=.45+rnd()*.75
+   // Kevin 0.37: bara på stranden (inte under bron där marken är dold, inte uppe på land eller ute i vattnet) – annars svävade de
+   if(g>1.1||g<-.8||K.inF(...K.sr(u,v)))continue
    box(u,y+s*.22,v,s,s*.62,s*(.7+rnd()*.4),[0x7a776f,0x8c8880,0x6c6a64,0x9a968d][rnd()*4|0],rnd()*3,(rnd()-.5)*.5,(rnd()-.5)*.5)
   }
  })
@@ -859,13 +861,16 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  }
  // Stödmur längs cykelvägen där den går ner i marken mot tunneln (en sammanhängande mur, överkanten följer marken bakom)
  {const P=K.PATH,C=K.CUM,runs=[];let run=null
-  for(let t=1;t<C[9];t+=.8){
+  for(let t=1;t<C[K.WALL];t+=.8){
    let i=1;while(i<C.length-1&&C[i]<t)i++
    const [ax,az]=P[i-1],[bx,bz]=P[i],l=C[i]-C[i-1],f=(t-C[i-1])/l,x=ax+(bx-ax)*f,z=az+(bz-az)*f,ux=(bx-ax)/l,uz=(bz-az)/l
-   const nx=-uz,nz=ux,ox=x+nx*2.1,oz=z+nz*2.1,[s,r]=K.sr(ox,oz),top=K.pre(x+nx*3,z+nz*3)+.12,pt=K.prof(t)
+   const nx=-uz,nz=ux,ox=x+nx*2.1,oz=z+nz*2.1,[s,r]=K.sr(ox,oz),top=Math.max(H(x+nx*2.6,z+nz*2.6),H(x+nx*3.4,z+nz*3.4))+.15,pt=K.prof(t)   // Kevin 0.37: följer marken som ritas bakom muren
    if(K.inF(s,r)||top-pt<.6){run=null;continue}
    if(!run)runs.push(run=[]);run.push([ox,oz,nx,nz,pt-.45,top])
   }
+  // Kevin 0.37: jämn överkant – högsta punkten i närheten, sedan medelvärde, så att muren inte hackar och marken inte sticker över
+  for(const R of runs){const t0=R.map(p=>p[5]),mx=t0.map((_,i)=>Math.max(...t0.slice(Math.max(0,i-2),i+3)))
+   R.forEach((p,i)=>{const w=mx.slice(Math.max(0,i-1),i+2);p[5]=w.reduce((a,b)=>a+b,0)/w.length})}
   const pos=[],quad=(a,b,c,d)=>pos.push(...a,...b,...c,...a,...c,...d)
   for(const R of runs)for(let i=1;i<R.length;i++){
    const [x0,z0,nx0,nz0,b0,t0]=R[i-1],[x1,z1,nx1,nz1,b1,t1]=R[i],o=.35
@@ -3226,7 +3231,14 @@ const eye=new T.Object3D();eye.position.set(-.33,1.27,.13);cab.add(eye)
 
 // ---------- Gubben ----------
 const look={top:0x2f7fd8,stripe:0xd6ff36,pants:0x2b2f3a,shoe:0xeeeae0,skin:0xe3aa7c,hair:0x4a2f1f,cap:0xe23b24}
+// Kevin 0.37: gubben i bilen ska vara samma modell som gubben man går med (life.js). life.js byggs efter den här
+// delen, så de första gubbarna byts ut i frame() när KVrider finns. Armarna i life.js är [arm,k,armbåge].
+function lifeBody(p){
+ const r=globalThis.KVrider();p.add(r.g);r.g.visible=true
+ return {g:r.g,legs:r.legs,arms:r.arms.map(([arm,k,elbow])=>[arm,elbow,k]),head:[r.head],dress:r.dress,life:true}
+}
 function person(p){
+ if(globalThis.KVrider)return lifeBody(p)
  let g=new T.Group();p.add(g);let legs=[],arms=[],head=[]
  function joint(x,y){let j=new T.Group();j.position.set(x,y,0);g.add(j);return j}
  for(let k of [-1,1]){
@@ -3249,6 +3261,7 @@ function person(p){
 // Gubben i bilen och gubben man går med ska vara samma person: samma kläder (P.style eller standardkläderna),
 // hud och hår som gubben i life.js. Varje gubbe får egna material så att färgerna kan bytas.
 function dressable(p){
+ if(p.dress)return p
  const parts=[]
  p.g.traverse(m=>{if(!m.isMesh)return;const c=m.material.color.getHex(),i=c===look.top||c===look.stripe?0:c===look.pants?1:c===look.shoe?2:c===look.cap?3:c===look.skin?4:c===look.hair?5:-1
   if(i<0)return;m.material=m.material.clone();parts.push([m,i])})
@@ -3260,7 +3273,7 @@ globalThis.KVdressable=dressable
 const driver=dressable(person(cab))
 driver.g.scale.setScalar(.9);driver.g.position.set(-.33,.62-.874*.9,.24);driver.g.rotation.y=Math.PI
 for(let [hip,knee] of driver.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}
-const walker=dressable(person(scene));walker.g.scale.setScalar(.9);walker.g.visible=false
+const walker=dressable(person(scene));walker.g.scale.setScalar(1.035);walker.g.visible=false   // Kevin 0.37: samma storlek som när man går
 
 // ---------- Glas, skador ----------
 const glassy=[],big=[],dent=[],boxes=[]
@@ -3303,6 +3316,9 @@ function crumple(d){
 }
 const tmp=new T.Vector3(),stepDoor={v:0}
 function frame(P,far,dt,menu,t){
+ if(!driver.life&&globalThis.KVrider)for(const o of [driver,walker]){
+  const par=o.g.parent,n=lifeBody(par);n.g.position.copy(o.g.position);n.g.rotation.copy(o.g.rotation);n.g.scale.copy(o.g.scale);n.g.visible=o.g.visible
+  par.remove(o.g);Object.assign(o,n)}
  // film: den filmiska kameran (11-filmkamera.js) tittar utifrån, så då ska föraren och gubbens huvud synas
  let film=!!globalThis.KVC?.active,fp=far===2&&!P.foot&&!menu&&!P.aerial&&!P.splash&&!film,d=P.dmg||{front:0,rear:0,left:0,right:0}
  // dörren
@@ -3350,18 +3366,20 @@ function frame(P,far,dt,menu,t){
  if(F){
   if(F.anim!=null&&F.door){
    // kliva i/ur: från förarstolen, upp över tröskeln och ut genom dörren
-   let s=F.anim,k=cl((s-.12)/.78),HIP=.874*.9;k=k*k*(3-2*k)
+   let s=F.anim,k=cl((s-.12)/.78),HIP=.874*(.9+.135*k*k*(3-2*k));k=k*k*(3-2*k)
    tmp.set(-.33,.62,.24);cab.localToWorld(tmp)
    let [u,v]=F.door,gy=roadHeight(D,F.road,u,v)+HIP
    F.x=tmp.x+(u-tmp.x)*k;F.z=tmp.z+(v-tmp.z)*k
    F.y=tmp.y+(gy-tmp.y)*k+Math.sin(k*Math.PI)*.1-HIP
    let k2=cl((s-.04)/.55),fa=P.a+Math.atan2(Math.sin(F.a-P.a),Math.cos(F.a-P.a))*k2,sit=1-cl((s-.3)/.6)
+   walker.g.scale.setScalar(.9+.135*k)   // Kevin 0.37: lika stor som föraren i bilen och som gångaren ute, så att huvudet inte går genom taket
    walker.g.position.set(F.x,F.y,F.z);walker.g.rotation.y=Math.atan2(Math.cos(fa),Math.sin(fa))
    for(let [hip,knee,k3] of walker.legs){let b=Math.pow(sit,k3<0?1:.55);hip.rotation.x=-1.42*b-(k3<0?Math.sin(k*Math.PI)*.35:0);knee.rotation.x=1.2*b+(k3<0?Math.sin(k*Math.PI)*.5:0)}
    for(let [arm,fore,k3] of walker.arms){let r=Math.sin(k*Math.PI)*(k3>0?1:.35);arm.rotation.set(-.25-1.7*r,0,-k3*(.08+.25*r));fore.rotation.x=-.3-.3*r}
    for(let m of walker.head)m.visible=far!==2||film
   }else{
   F.y=roadHeight(D,F.road,F.x,F.z)+(F.jump||0)
+  walker.g.scale.setScalar(1.035)
   walker.g.position.set(F.x,F.y+.03,F.z);walker.g.rotation.y=Math.atan2(Math.cos(F.a),Math.sin(F.a))
   let stride=Math.min(1.25,F.v/2),ph=(F.dist||0)*(F.v>3?2.2:2.9),air=F.jump>0?1:0
   for(let [hip,knee,k] of walker.legs){hip.rotation.x=air?-.5+k*.2:stride*(k*.45*Math.sin(ph)-.05);knee.rotation.x=air?.9:stride*(.15+.65*Math.max(0,k*Math.cos(ph)))}

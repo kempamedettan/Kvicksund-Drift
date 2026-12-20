@@ -206,7 +206,8 @@ return KM
 // precis norr om brofästet (golvet ca 0,55 m över sjön). Vägen, cykelfältet på bron och järnvägen ligger kvar
 // på sin höjd ovanför tunneln (D.tun lägger tillbaka det som grävts bort, för väg 10, cykelfält 2 och spåret).
 ;(()=>{
- const X0=-40,Z0=-290,NX=56,NZ=56,ST=2.5
+ // Kevin 0.37: rutorna är 1,25 m (förut 2,5 m) så att slänter och kanter vid tunneln och stranden blir jämna
+ const X0=-40,Z0=-290,NX=112,NZ=112,ST=1.25
  const sm=(a,b,t)=>{t=Math.max(0,Math.min(1,(t-a)/(b-a)));return t*t*(3-2*t)}
  // Brons koordinater (samma som 01-kvicksundsbron.js): s längs bron från södra fästet, r åt öster
  const S0=[9.79,-187.56],A=-1.92865,ca=Math.cos(A),sa=Math.sin(A)
@@ -224,12 +225,18 @@ return KM
   return [best,bt,side]}
  const polyDist=(x,z,p)=>{const [d]=line(x,z,[...p,p[0]]);return inside(x,z,p)?-d:d}
  // Cykelvägen (D.cycles[0] från OpenStreetMap) med två extra punkter vid tunnelns mynningar
- const PATH=[[-10.23,-172.02],[-11.71,-176.94],[-11.87,-181.04],[-11.28,-182.5],[-8.71,-184.77],[-6.1,-185.79],[19.6,-195.87],[37.4,-202.85],[40.26,-203.5],[48.1,-204.2],[63.3,-206.2],[65.5,-205.9],[73.1,-204.9]]
- const HP=[null,1.5,1.0,.8,.65,.55,.55,2.5,2.75,3.3,4.2,4.35,null]
+ // Kevin 0.37: norra delen följer den ritade cykelvägen ända från järnvägen (z -150), så att backen ner mot tunneln
+ // blir lång och jämn (ca 11 %) i stället för att störta 3 m på de sista 5 metrarna.
+ const PATH=[[-0.3,-150.7],[-4.3,-159.8],[-8.29,-168.89],[-9.93,-173.58],[-10.73,-177.45],[-10.39,-180.38],[-8.94,-182.97],[-6.93,-185.17],[-5.24,-186.13],
+  [19.6,-195.87],[37.4,-202.85],[40.26,-203.5],[48.1,-204.2],[63.3,-206.2],[65.5,-205.9],[73.1,-204.9]]
+ const MOUTH=8,WALL=12                                     // tunnelns västra mynning, och där stödmuren slutar (vid 48.1,-204.2)
+ const HP=[...Array(MOUTH).fill(null),.55,.55,2.5,2.75,3.3,4.2,4.35,null]
  const CUM=[0];for(let i=1;i<PATH.length;i++)CUM.push(CUM[i-1]+Math.hypot(PATH[i][0]-PATH[i-1][0],PATH[i][1]-PATH[i-1][1]))
  const LEN=CUM.at(-1)
  const base=(x,z)=>heightAt(D,x,z)
  HP[0]=base(...PATH[0]);HP[HP.length-1]=base(...PATH.at(-1))
+ // jämn backe (mjuk i båda ändarna) från starten ner till mynningen
+ for(let i=1;i<MOUTH;i++){const f=1-CUM[i]/CUM[MOUTH];HP[i]=.55+(HP[0]-.55)*f*f*(3-2*f)}
  const prof=t=>{for(let i=1;i<CUM.length;i++)if(t<=CUM[i]){const f=(t-CUM[i-1])/(CUM[i]-CUM[i-1]);return HP[i-1]+(HP[i]-HP[i-1])*f}return HP.at(-1)}
  // Stängslet runt gården vid huset (OpenStreetMap), grinden är sträckan från sista till första punkten
  const FENCE=[[33.5,-211.4],[26.1,-227.5],[36.3,-231.9],[44.1,-216.3],[41.9,-215.3]]
@@ -246,21 +253,27 @@ return KM
   if(F){if(s>SLOT[0]&&s<SLOT[1])h=.55;return h}
   if(inBand(s,r))return h
   if(x>-40&&x<3&&z>-196&&z<-156){
+   // Kevin 0.37: sjön här är grund (högst 1,6 m) och botten går mjukt upp mot kanterna av området, där spelets
+   // vanliga mark tar vid. Förut var det en fyrkantig grop, 13–15 m djup, med lodräta väggar runt om.
    const [dr]=line(x,z,RAIL),[dw]=line(x,z,WSH),land=inside(x,z,LANDW)
-   let m=4.85-Math.max(0,dr-3.2)*.6;m=Math.min(m,land?-.9+.55*dw:-.9-.3*dw)
-   const wz=sm(-156,-163,z);h=h*(1-wz)+m*wz
+   let m=4.85-Math.max(0,dr-3.2)*.6;m=Math.min(m,land?-.9+.55*dw:Math.max(-1.6,-.9-.3*dw))
+   const wz=sm(-156,-170,z)*sm(-40,-24,x)*Math.max(sm(-196,-184,z),sm(-20,-10,x));h=h*(1-wz)+m*wz
   }
   if(x>12&&x<58&&z<-196&&z>-258){
    const wE=sm(38,48,x),T=2.55+2.25*sm(-201,-196,z)
    h=T*(1-wE)+h*wE
    const wC=1-sm(0,3.5,polyDist(x,z,FENCE));h=h*(1-wC)+1.15*wC
-   const [d]=line(x,z,SHORE),land=inside(x,z,LAND),hs=Math.min(h,land?-.9+.55*d:-.9-.3*d),ws=1-sm(50,57,x)
+   // Kevin 0.37: vattnet vid Piren är grunt (högst 1,6 m)
+   // och botten går mjukt upp mot norr,
+   // i stället för en 8 m djup grop med tvära kanter
+   const [d]=line(x,z,SHORE),land=inside(x,z,LAND),hs=Math.min(h,land?-.9+.55*d:Math.max(-1.6,-.9-.3*d)),ws=(1-sm(50,57,x))*sm(13,16.5,r)*sm(-258,-246,z)   // r: avstånd ut från brovallen, vattnet går in under bron
    h=h+(hs-h)*ws
   }
   if(noPath)return h
   const [d,t,side]=line(x,z,PATH)
-  if(d<16){const P=prof(t),w=sm(0,5,t)*sm(0,5,LEN-t),half=1.7,k=side>0?2.5:.7
-   const hn=d<half?P:h>P?Math.min(h,P+(d-half)*k):Math.max(h,P-(d-half)*k)
+  if(d<16){const P=prof(t),w=sm(0,5,t)*sm(0,5,LEN-t),half=1.7,k=side>0?2.5:t<CUM[MOUTH]?.3:.7   // Kevin 0.37: flack slänt på norra sidan (stödmuren står på den andra)
+   const flat=side>0?2.5:half   // Kevin 0.37: plant fram till stödmuren (som står 2,1–2,45 m ut), slänten börjar bakom den
+   const hn=d<flat?P:h>P?Math.min(h,P+(d-flat)*k):Math.max(h,P-(d-flat)*k)
    h+=(hn-h)*w}
   return h
  }
@@ -271,9 +284,17 @@ return KM
    const wR=sm(0,6,Math.min(x-X0,X0+NX*ST-x,z-Z0,Z0+NZ*ST-z))
    const h=b+(design(x,z)-b)*wR
    a.push(h*100);u.push(b*100)}}
+ // Kevin 0.37: jämna ut marken väster om bron (rännor och toppar mellan viken, cykelvägen och brofästet)
+ // och stranden vid Piren. Marken under broarna, cykelvägen, gården och huset rörs inte.
+ {const keep=(x,z)=>{const [s,r]=sr(x,z);return inF(s,r)||inBand(s,r)&&r>-14.5||line(x,z,PATH)[0]<2.4||polyDist(x,z,FENCE)<4}   // brovallens västra kant jämnas (inget trappsteg), vägen, cykelfältet och spåret ligger kvar
+  const west=(x,z)=>x<=5&&z>=-200,piren=(x,z,j,i)=>x>=8&&x<=58&&z>=-262&&z<=-194&&sr(x,z)[1]>19   // vid bron går vallen rakt ner i vattnet som förut
+  const zone=pf.map((row,j)=>row.map((v,i)=>{const x=X0+i*ST,z=Z0+j*ST;return (west(x,z)||piren(x,z,j,i))&&!keep(x,z)}))
+  for(let it=0;it<16;it++){const old=pf.map(r=>r.slice())
+   for(let j=1;j<NZ;j++)for(let i=1;i<NX;i++){if(!zone[j][i])continue
+    let sum=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++)sum+=old[j+dj][i+di];pf[j][i]=sum/9}}}
  const lerp=(G,x,z)=>{let u=(x-X0)/ST,v=(z-Z0)/ST,i=Math.min(u|0,NX-1),j=Math.min(v|0,NZ-1),row=G[j],next=G[j+1];u-=i;v-=j
   return .01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])}
- D.pf=pf
+ D.pf=pf;D.pfS=ST
  // golvet i tunneln är helt plant (räknas exakt, inte från rutnätet)
  D.pt=(x,z)=>{const [s,r]=sr(x,z);return s>SLOT[0]&&s<SLOT[1]&&r>-15.5&&r<12.5?.55:null}
  // spelets egen mark ritas inte i tunneln och mellan tunneln och vattnet under bron (03-piren.js lägger golvet)
@@ -284,7 +305,9 @@ return KM
   if(x<-22||x>30||z<-216||z>-168)return 0
   const [s,r]=sr(x,z);return inF(s,r)?Math.max(0,lerp(pb,x,z)-heightAt(D,x,z)):0}
  // trafikbilar som kör över tunneln ska ligga på bron
- globalThis.KVTUN=(x,z)=>x>-22&&x<30&&z>-216&&z<-168&&D.tun(10,x,z)>.05
+ // Kevin: hela området ovanför tunneln räknas som bron, inte bara där marken redan är bortgrävd under bilens mitt.
+ // Annars mättes höjden under nosen eller bakdelen från tunnelns golv vid kanterna och bilarna dök ner i marken.
+ globalThis.KVTUN=(x,z)=>{if(x<=-22||x>=30||z<=-216||z>=-168)return false;const [s,r]=sr(x,z);return inF(s,r)}
  // med i D.decks (utan lyft) så att spelet ritar väg 10 och cykelfält 2 på sin egen höjd
  D.decks.push([8,-192,0,1,40,[10],[2]])
  // huset vid Piren ritas om i 03-piren.js: ta bort kompisens och lägg till ett hinder i samma läge
@@ -304,7 +327,7 @@ return KM
  D.fixtures.push([36.75,-229.12,6.6,4.5,1.1105])
  for(let i=0;i<FENCE.length;i++){const [x,z]=FENCE[i],[X,Z]=FENCE[(i+1)%FENCE.length]
   D.fixtures.push([(x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.25,Math.atan2(Z-z,X-x)])}
- globalThis.KVPIR={sr,inF,SLOT,line,inside,polyDist,PATH,prof,LEN,CUM,FENCE,SHORE,LAND,
+ globalThis.KVPIR={sr,inF,SLOT,line,inside,polyDist,PATH,prof,LEN,CUM,WALL,FENCE,SHORE,LAND,
   // kameran stannar under taket när bilen är i tunneln
   under(x,z){const [s,r]=sr(x,z);return s>2&&s<8.6&&r>-19&&r<16},
   // rutor som 03-piren.js ritar mark på själv (med egna färger)
@@ -313,7 +336,7 @@ return KM
    if(inBand(s,r)||s>-3&&s<30&&r>-19&&r<16&&s>8)return 0
    if(x>=12&&x<=44&&z>=-248&&z<=-196)return 1
    if(x>=-15.5&&x<=3&&z>=-196&&z<=-158)return 1
-   const [d,t]=line(x,z,PATH);return d<9&&t>3&&t<CUM[9]?1:0}}
+   const [d,t]=line(x,z,PATH);return d<9&&t>3&&t<CUM[WALL]?1:0}}
 })()
 const H=(x,z)=>heightAt(D,x,z)
 let P={};globalThis.KVPLAYER=P;let home=true,paused=false,far=0,selected=0,save,road,clock=0,message=0,playing=false,keys={},sound=null

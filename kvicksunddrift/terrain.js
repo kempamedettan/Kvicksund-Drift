@@ -7,7 +7,7 @@ export function heightAt(D,x,z){
 export function groundAt(D,x,z){
  // Kevin: egna höjdnät vid Piren och cykeltunneln (D.pt, D.pf) och ett större rutnät för den större kartan (D.grid)
  if(D.pt&&x>-20&&x<30&&z>-205&&z<-175){const h=D.pt(x,z);if(h!=null)return h}
- if(D.pf&&x>=-40&&x<100&&z>=-290&&z<-150){let u=(x+40)/2.5,v=(z+290)/2.5,i=Math.min(u|0,55),j=Math.min(v|0,55),row=D.pf[j],next=D.pf[j+1];u-=i;v-=j;return .01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])}
+ if(D.pf&&x>=-40&&x<100&&z>=-290&&z<-150){const S=D.pfS||2.5,N=D.pf.length-2;let u=(x+40)/S,v=(z+290)/S,i=Math.min(u|0,N),j=Math.min(v|0,N),row=D.pf[j],next=D.pf[j+1];u-=i;v-=j;return .01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])}
  let fine=x>=-300&&x< -60&&z>=-910&&z< -510
  let G=D.grid||{x0:-3000,z0:-4290,nx:300,nz:346}
  let u=fine?(x+300)/5:Math.max(0,Math.min(G.nx-1e-6,(x-G.x0)/20))
