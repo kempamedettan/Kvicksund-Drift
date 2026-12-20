@@ -4,7 +4,7 @@ export const vehicles=[
  ['Pilen RS','Sportbil • 280 km/h, rollbur',19.5,280,.93,1.35,1.08,.72,1,1,1],
  ['Viken 4×4','Terräng • högt grepp på gräs',8.9,148,1.02,.16,.9,1.18,1.05,1.25,1.08],
  ['Gnistan','Drift • väldigt lätt att drifta',11.6,172,1.02,.82,1.34,.9,.93,1,.97],
- ['Sidvind GT','Drift • lätt att få ut bakänden',13.7,205,.87,1.06,1.17,.91,1.01,.92,1.02],
+ ['Sidvind GT','Elbil • snabbast från start, 240 km/h',24,240,.9,1.06,1.15,.88,1.01,.96,1.02],   // Kevin 0.43: elbil – starkast acceleration men lägre toppfart än Pilen RS
  ['Mälaren XL','Kombi • tung och stabil',9.5,162,1.15,.62,.83,.94,1.11,1.1,1.01],
  ['Sund WR','Rally • fyrhjulsdrift och grepp',15.8,218,1.19,.41,1.06,.81,1.012,.975,1.036],
  ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075],
@@ -19,10 +19,14 @@ export function garage(P,ui){
  P.reg=String(pref.reg||'KVD 056').slice(0,7)
  P.orbit=0;P.look=0
  const finishes=Object.assign({6:'#2055cd',7:'#d87632'},pref.finishes||{})
+ // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i 280 km/h i fartkameran (uppdraget på höger sida)
+ const open=i=>i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=280
+ if(!open(P.model))P.model=0
  let buttons=vehicles.map(([name,desc],i)=>{
   let b=document.createElement('button')
   b.innerHTML='<strong>'+name+'</strong><span>'+desc+'</span>'
   b.onclick=()=>{
+   if(!open(i))return
    finishes[P.model]=P.tint
    P.model=i;P.tint=finishes[i]||P.tint;change()
   }
@@ -48,6 +52,9 @@ export function garage(P,ui){
  ui('plate').value=P.reg
  ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7);P.reg=e.target.value.trim()||'KVD 056';change()}
  ui('garageBtn').onclick=()=>{ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
+ function locks(){buttons.forEach((b,i)=>{const l=!open(i);b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 280 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 280 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
+ globalThis.KVGARAGE={refresh:locks}
+ locks()
  ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
  change()
 }

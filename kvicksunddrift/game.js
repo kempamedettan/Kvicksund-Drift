@@ -770,9 +770,24 @@ function radarCheck(x,z,dt){
  trap.armed=false;trap.speed=Math.round(speed*3.6);trap.time=5.5
  trap.record=trap.speed>trap.best
  if(trap.record){
+  const was=trap.best>=MISSION
   trap.best=trap.speed
   try{localStorage.setItem('kvd.radar56',String(trap.best))}catch{}
+  if(!was&&trap.best>=MISSION){mission.done=8;notify('Uppdrag klart! Sidvind GT är upplåst i garaget');globalThis.KVGARAGE?.refresh()}
  }
+}
+// Kevin 0.43: uppdrag på höger sida – kom upp i 280 km/h i fartkameran så låses Sidvind GT (elbilen) upp
+const MISSION=280,mission={done:0}
+function missionUI(dt,hide){
+ const el=$('mission');if(!el)return
+ const ok=trap.best>=MISSION
+ if(mission.done>0)mission.done-=dt
+ el.hidden=hide||ok&&mission.done<=0
+ if(el.hidden)return
+ el.classList.toggle('done',ok)
+ $('missionText').textContent=ok?'Klart! Sidvind GT är upplåst':'Kom upp i '+MISSION+' km/h i fartkameran'
+ $('missionBar').style.width=Math.min(100,trap.best/MISSION*100)+'%'
+ $('missionInfo').textContent=ok?'Välj den i garaget':(trap.best?'Ditt rekord: '+trap.best+' km/h':'Inget rekord än')+' · Belöning: Sidvind GT'
 }
 function parkedDistance(){return P.park?Math.hypot(P.park.x-P.x,P.park.z-P.z):Infinity}
 function inBody(x,z,b,w,d){
@@ -1765,14 +1780,14 @@ $('pause').onclick=()=>menu(true)
 $('go').onclick=()=>{repair();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-// Kevin: nytt motorljud. Sund 56, Pilen RS och Sidvind GT har V8, Viken diesel, Gnistan trecylindrig och Mälaren rak sexa.
+// Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och Mälaren rak sexa.
 // Varvtalet räknas fram från farten och en femväxlad låda. Inget vindljud i förarplatsen eller till fots.
 const ENGINES=[
  {cyl:8,idle:820,red:6600,half:.5,sub:.55,lope:.5,drive:2.6,tone:240,toneRpm:.13,ex:.16,clat:0,vol:.13,pops:true},
  {cyl:8,idle:950,red:7400,half:.38,sub:.4,lope:.36,drive:3,tone:320,toneRpm:.16,ex:.18,clat:0,vol:.12,pops:true},
  {cyl:4,idle:760,red:4300,half:.18,sub:.35,lope:.14,drive:1.8,tone:170,toneRpm:.1,ex:.07,clat:.16,vol:.12,pops:false},
  {cyl:3,idle:980,red:6600,half:.42,sub:0,lope:.3,drive:3.4,tone:520,toneRpm:.24,ex:.08,clat:.03,vol:.09,pops:false},
- {cyl:8,idle:800,red:7000,half:.55,sub:.6,lope:.55,drive:3.2,tone:260,toneRpm:.15,ex:.2,clat:0,vol:.13,pops:true},
+ {cyl:16,idle:400,red:9000,half:.15,sub:.3,lope:0,drive:1.1,tone:1400,toneRpm:.25,ex:0,clat:0,vol:.07,pops:false,ev:true},   // Kevin 0.43: Sidvind GT – elmotor, ingen växellåda
  {cyl:6,idle:720,red:6000,half:.06,sub:.12,lope:.05,drive:1.7,tone:380,toneRpm:.2,ex:.07,clat:0,vol:.1,pops:false},
  // Backastigens bilar: Sund WR (rally, fyrcylindrig turbo) och Bryggan V8 (pickup)
  {cyl:4,idle:900,red:7600,half:.3,sub:.2,lope:.2,drive:3.2,tone:420,toneRpm:.2,ex:.12,clat:.02,vol:.11,pops:true},
@@ -1824,10 +1839,11 @@ function audio(s=0){if(!sound)return
  let g=S.gear
  while(g<4&&rpmAt(g)>E.red*.9)g++
  while(g>0&&rpmAt(g-1)<E.red*.68)g--
+ if(E.ev)g=4   // elbil: en enda utväxling, tonen stiger jämnt med farten
  if(g!==S.gear){S.shift=g>S.gear?.16:.08;S.gear=g}
- let want=Math.max(E.idle,rpmAt(g))
- if(gas&&g===0&&v<top*G[0]*.6)want=Math.max(want,E.idle+(E.red*.5-E.idle)*(.6+.4*Math.min(1,v/4)))
- if(gas&&P.slip)want=Math.min(E.red,want+E.red*.16)
+ let want=E.ev?E.idle+(E.red-E.idle)*Math.min(1,v/top):Math.max(E.idle,rpmAt(g))
+ if(!E.ev&&gas&&g===0&&v<top*G[0]*.6)want=Math.max(want,E.idle+(E.red*.5-E.idle)*(.6+.4*Math.min(1,v/4)))
+ if(gas&&P.slip&&!E.ev)want=Math.min(E.red,want+E.red*.16)
  if(P.splash)want=E.idle*.6
  S.rpm+=(want-S.rpm)*(1-Math.exp(-dt*(want>S.rpm?(gas?6:3):4)))
  if(S.shift>0)S.shift-=dt
@@ -1840,7 +1856,7 @@ function audio(s=0){if(!sound)return
  S.lfo.frequency.setTargetAtTime(S.rpm/120,T,.05);S.exBand.frequency.setTargetAtTime(fire*2.2,T,.05)
  let load=gas?(S.shift>0?.35:1):.32
  S.tone.frequency.setTargetAtTime(E.tone+S.rpm*E.toneRpm*(.55+load*.6),T,.05)
- let vol=E.vol*(.55+.45*load)*(.8+.4*S.rpm/E.red)*(S.miss>0?.25:1)
+ let vol=E.vol*(.55+.45*load)*(.8+.4*S.rpm/E.red)*(S.miss>0?.25:1)*(E.ev?Math.min(1,.15+v/12):1)   // elbilen är nästan tyst när den står still
  if(P.park||P.golf||P.shop)vol=0
  else if(P.foot){let r=Math.hypot(P.foot.x-P.x,P.foot.z-P.z);vol*=1.4/(1+r*r*.06)}
  S.eng.gain.setTargetAtTime(live?vol:0,T,.04)
@@ -2158,6 +2174,7 @@ function updateMode(speed){
  let remain=-radarPosition(P.x,P.z),result=trap.time>0
  let near=remain>=-6&&remain<315&&P.roadId===9&&cos(P.a-trap.a)>.4
  radarUI.hidden=onFoot||!!P.aerial||!!P.splash||!result&&!near
+ missionUI(Math.min(.1,Math.max(0,(performance.now()-(mission.t||performance.now()))/1000)),!!P.aerial||!!P.craft||!!P.golf);mission.t=performance.now()
  $('flash').style.opacity=trap.time>5.28?Math.max(0,(trap.time-5.28)*1.48):0
  if(radarUI.hidden)return
  radarUI.classList.toggle('record',result&&trap.record)
