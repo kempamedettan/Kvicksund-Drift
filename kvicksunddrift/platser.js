@@ -1127,11 +1127,47 @@ const RIDES=[
 // ---------------------------------------------------------------- Piren
 // Betongblocket vid Piren (ritas i world.js, toppen 2,7 m över sjön) är hårt: man kan köra och gå ut på det.
 // Det blå räcket längs de tre sidorna mot vattnet stoppar bilen. Landsidan är öppen.
+// Hopprampen på Piren: någon har lämnat en stålramp vid kanten och lastbilen som körde dit den står bredvid.
+// Rampen pekar ut över sundet mot Stensjöpärlan. Ta sats längs grusvägen, kör uppför och flyg över (ca 130 km/h behövs).
+const RAMPS=[]
 function piren(D){
  const P=[[33.5,-238.4],[40.4,-245.6],[52,-250.4],[57.2,-241],[48,-236.2]]
  addPolyPad(P,2.7)
+ // rampen: kanten mitt på norra sidan, rakt ut från piren
+ const th=-1.96,c=cos(th),s=sin(th),lip=[46.2,-248],len=7.5,rise=3.4,wd=4,top=2.7,ang=atan2(rise,len)
+ const at=(f,r)=>[lip[0]+c*f-s*r,lip[1]+s*f+c*r]
+ const [rx,rz]=at(-len/2,0),o=addPad(rx,rz,th,len,wd,top,top+rise)
+ RAMPS.push({o,c,s,ang})
  for(let i=0;i<3;i++){const [x,z]=P[i],[X,Z]=P[i+1],a=atan2(Z-z,X-x),l=hypot(X-x,Z-z)
-  D.fixtures.push([(x+X)/2-sin(a)*.3,(z+Z)/2+cos(a)*.3,l+.3,.3,a])}
+  // räcket mot norr har ett hål där rampen står (räcket är bara 1,3 m högt, så i luften flyger man över det)
+  const parts=i===1?[[0,l/2-wd/2-.4],[l/2+wd/2+.4,l]]:[[0,l]]
+  for(const [f0,f1] of parts){const m=(f0+f1)/2
+   D.fixtures.push([x+cos(a)*m-sin(a)*.3,z+sin(a)*m+cos(a)*.3,f1-f0+.3,.3,a,1.3])}}
+ const b=(f,r,h,w,l,d,col,rz=0,yaw=0)=>{const [u,v]=at(f,r);BOX.push([u,h,v,w,l,d,col,-(th+yaw),0,rz])}
+ // själva rampen: stålplåt, gula kanter och ben under den höga änden
+ const mid=-len/2,hy=top+rise/2,L=hypot(len,rise)
+ b(mid,0,hy-.07,L,.14,wd,0x7f8890,ang)
+ for(const r of [-wd/2,wd/2])b(mid,r,hy+.06,L,.26,.12,0xf2c230,ang)
+ for(let k=0;k<6;k++)b(mid-L/2+.6+k*1.25,0,hy+.005+(k*1.25+.6-L/2)*Math.sin(ang),.08,.02,wd-.3,0x5d656c,ang)
+ b(-.12,0,top+rise+.02,.22,.06,wd,0xf2c230)
+ for(const f of [-.35,-2.6])for(const r of [-1.5,1.5]){const h=rise*(len+f)/len;b(f,r,top+h/2,.16,h,.16,0x4b5258)}
+ b(-.35,0,top+rise*.5,.1,.1,3.1,0x4b5258);b(-2.6,0,top+rise*.33,.1,.1,3.1,0x4b5258)
+ // lastpall med spännband bakom rampen
+ b(-len-1.2,1.9,top+.07,1.2,.14,.8,0xb08a5a);b(-len-1.2,1.9,top+.2,1.2,.04,.8,0xc49c68)
+ // lastbilen som körde dit rampen: parkerad på gräset öster om grusvägen, hytten mot vattnet
+ {const [u,v]=at(-17,8.2),tc=cos(th),ts=sin(th),t=(f,r,h,w,l,d,col)=>BOX.push([u+tc*f-ts*r,h,v+ts*f+tc*r,w,l,d,col,-th,0,0]),g=heightAt(D,u,v)
+  t(0,0,g+.75,7.6,.35,2.3,0x2d3136)
+  t(2.7,0,g+2,2.2,2.3,2.4,0xe07b24);t(3.82,0,g+2.35,.04,1,2.1,0x334a5a);t(2.7,0,g+3.2,2.25,.12,2.45,0xc96a1c)
+  for(const r of [-1.21,1.21])t(2.95,r,g+2.35,1.1,.85,.03,0x334a5a)
+  t(4,0,g+1.05,.2,.5,2.35,0x9aa0a4);for(const r of [-.85,.85])t(3.92,r,g+1.5,.12,.22,.4,0xfff4d6)
+  t(-1.2,0,g+1.2,5,.2,2.45,0x6f767c);for(const r of [-1.2,1.2])t(-1.2,r,g+1.55,5,.5,.06,0x6f767c);t(-3.68,0,g+1.55,.06,.5,2.45,0x6f767c)
+  for(const f of [2.6,-1.4,-2.8])for(const r of [-1.05,1.05])t(f,r,g+.5,1,1,.45,0x1d1f21)
+  D.fixtures.push([u,v,7.8,2.6,th,3.4])}
+ // det trasiga picknickbordet: avbrutet på mitten, ena halvan ligger på sidan
+ {const x=41.5,z=-241.3,a=.6,t=(f,r,h,w,l,d,col,rz=0,rx=0)=>{const u=x+cos(a)*f-sin(a)*r,v=z+sin(a)*f+cos(a)*r;BOX.push([u,top+h,v,w,l,d,col,-a,rx,rz])}
+  t(-.45,0,.55,.9,.06,.8,0x9a6b45,-.55);t(-.45,.68,.3,.9,.05,.28,0x8f6340,-.3);t(-.82,0,.37,.08,.74,.1,0x6b4a31)
+  t(.75,.2,.42,.9,.06,.8,0x9a6b45,0,1.45);t(.75,-.5,.12,.9,.05,.28,0x8f6340);t(1.3,.5,.05,.08,.1,.74,0x6b4a31)
+  t(.15,.1,.06,.5,.04,.12,0x9a6b45);t(.3,-.2,.04,.35,.03,.1,0x9a6b45)}
 }
 
 // ---------------------------------------------------------------- Tågbron
@@ -1146,7 +1182,7 @@ function tagbron(D){
  deck(-2,10.6,()=>(globalThis.KVPLAYER?.alt??0)>3);deck(10.6,RAIL[0]);deck(RAIL[0],RAIL[1],()=>!(globalThis.KB?.leaf>.02));deck(RAIL[1],L+2)
  // kanterna börjar efter cykeltunneln under brons södra ände
  for(let s0=12;s0<L-4;s0+=12){const s1=min(s0+12,L-4),m=(s0+s1)/2
-  for(const k of [-2.35,2.35])D.fixtures.push([...at(m,rr(m)+k),s1-s0,.25,A])}
+  for(const k of [-2.35,2.35])D.fixtures.push([...at(m,rr(m)+k),s1-s0,.25,A,1.2])}
 }
 
 // ---------------------------------------------------------------- Grillen / Kvicksunds Restaurang (Nyckelövägen)
@@ -1477,6 +1513,8 @@ export function prepare(D,{wet}){
   rides:RIDES,labels,doors,G,spots:SPOTS,friendStarts:FRIEND_STARTS,
   railed:id=>id===G.walk||id===G.bridge,
   walk:(x,z)=>{const h=padHit(x,z);return !!h&&h.o.walk},
+  // hopprampen under (x,z): lutning och riktning, och hur långt upp på rampen man är (f från -w till w)
+  ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
   blocked(x,z){
    for(const o of doors){

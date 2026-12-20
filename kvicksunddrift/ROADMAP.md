@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.45 (Kevin): Sidvind GT accelererar snabbare och har mycket bättre grepp. Innan dess: 0.44 (William): upp till 10 spelare online (`MAX` i `KVM` i `world.js`). Innan dess: 0.43 (Kevin): uppdrag på höger sida (280 km/h i fartkameran) som låser upp Sidvind GT, som nu är en elbil från Blender. Innan dess, 0.42 (Andersson, inlagd av William): Grillen på Nyckelövägen går att gå in i, med kök, förråd och husvagnen bakom. Anderssons egen kopia ligger i `oskarversion/`, och hans kod finns nu i `grillen(D)` i `platser.js`. Innan dess, 0.41 (Kevin): online laggar mindre (jämnare bilar, klarar hög ping bättre, mindre data). Innan dess, 0.40 (Kevin): på minikartan visas spelare som är långt bort som en pil i kanten. Innan dess, 0.39 (Kevin): rutan Online i Kvicksund öppnas inte längre av sig själv vid start (bara med Online-knappen). Innan dess, 0.38 (Kevin): till fots snurrar musen bara kameran runt gubben (gubben vänder sig först när man går), och gubben håller telefonen i handen när den är uppe – även andra spelare syns göra det. Innan dess, 0.37 (Kevin): trafikbilarna dyker inte ner i marken vid passagen under Kvicksundsbron, och passagen är slätad (jämn backe ner längs stranden, ingen djup fyrkantig vattengrop, jämn stödmur, mjuk strand vid Piren, inga svävande stenar). Gubben i bilen är samma modell som gubben man går med. Kameran som rycker till där är inte hittad än (Kevin ska berätta när det händer). Innan dess, 0.36 (William): de andra spelarna syns som prickar med namn på minikartan och stora kartan. I 0.35 gick tågbron att köra på, och i 0.34 blev Piren hård.
+- **Senaste version:** 0.46 (William): bron kan fastna öppen som hoppramp (`KB.crash`/`KB.fix` i `world.js`, Tim-knappen och slumphändelsen), hopprampen på Piren (`piren(D)` och `PL.ramp` i `platser.js`, avfärden i `game.js`), och hinder med höjd så att man flyger över räcken och hus. Innan dess: 0.45 (Kevin): Sidvind GT accelererar snabbare och har mycket bättre grepp. Innan dess: 0.44 (William): upp till 10 spelare online (`MAX` i `KVM` i `world.js`). Innan dess: 0.43 (Kevin): uppdrag på höger sida (280 km/h i fartkameran) som låser upp Sidvind GT, som nu är en elbil från Blender. Innan dess, 0.42 (Andersson, inlagd av William): Grillen på Nyckelövägen går att gå in i, med kök, förråd och husvagnen bakom. Anderssons egen kopia ligger i `oskarversion/`, och hans kod finns nu i `grillen(D)` i `platser.js`. Innan dess, 0.41 (Kevin): online laggar mindre (jämnare bilar, klarar hög ping bättre, mindre data). Innan dess, 0.40 (Kevin): på minikartan visas spelare som är långt bort som en pil i kanten. Innan dess, 0.39 (Kevin): rutan Online i Kvicksund öppnas inte längre av sig själv vid start (bara med Online-knappen). Innan dess, 0.38 (Kevin): till fots snurrar musen bara kameran runt gubben (gubben vänder sig först när man går), och gubben håller telefonen i handen när den är uppe – även andra spelare syns göra det. Innan dess, 0.37 (Kevin): trafikbilarna dyker inte ner i marken vid passagen under Kvicksundsbron, och passagen är slätad (jämn backe ner längs stranden, ingen djup fyrkantig vattengrop, jämn stödmur, mjuk strand vid Piren, inga svävande stenar). Gubben i bilen är samma modell som gubben man går med. Kameran som rycker till där är inte hittad än (Kevin ska berätta när det händer). Innan dess, 0.36 (William): de andra spelarna syns som prickar med namn på minikartan och stora kartan. I 0.35 gick tågbron att köra på, och i 0.34 blev Piren hård.
 - **Nästa steg:** Omgång 3, köra bil på gång- och cykelbanan (passagen under bron fungerar redan, William ska säga om något saknas där). William valde att gå vidare till Omgång 3 och hoppa över Tims hus. I Omgång 2 är gatorna (Rasholmsvägen, Sundbyviksvägen) och Stensjöpärlan och Olle inte gjorda än.
 - **Tims hus väntar:** Street View når inte ner till Tims hus. Bygg det när William har skickat en satellitbild och berättat hur huset ser ut.
 - **Vad som behövs:** bilder från Google Maps, Street View och satellit på husen. William skickar skärmbilder. Använd dem som redan finns i chatten om det går.
@@ -131,6 +131,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 | 0.43 | Kevin | Uppdrag på höger sida (`missionUI` i `game.js`, `#mission` i `index.html`): 280 km/h i fartkameran låser upp Sidvind GT (`open` i `garage.js`, räknas från rekordet `kvd.radar56`). Sidvind GT är elbil: ny modell `SIDVIND` från `blender/build_sidvind.py`, 24 i effekt och 240 km/h, elmotorljud (`ev` i `ENGINES`) |
 | 0.44 | William | Upp till 10 spelare online samtidigt i stället för 8 (`MAX` i `world.js`) |
 | 0.45 | Kevin | Sidvind GT: effekt 24 → 31, grepp .9 → 1.3 (`garage.js`), greppet bak 0.76 → 1.12 (`drive.js`). 5–100 km/h på 0,92 s i stället för 1,20 s |
+| 0.46 | William | Bron kan fastna öppen som hoppramp (Tim: krascha bron, och slumphändelse), hopprampen på Piren med lastbil och trasigt bord, och man flyger över räcken och hus (hinder har höjd) |
 
 ## Omgångar
 
@@ -246,13 +247,20 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Man ska kunna köra bil på gång- och cykelbanan. Nu åker bilen bara igenom den.
 
 **Vägräcken och hus: inga oändligt höga väggar**
-- [ ] Vägräckena ska vara lika låga som de är på riktigt.
+- [x] Vägräckena ska vara lika låga som de är på riktigt. Klart i 0.46: i luften mer än 0,9 m över marken krockar bilen inte med vägräcken eller vägkanterna på broar (`over` i `game.js`).
   - Nu har de en osynlig vägg som är oändligt hög. Man kommer aldrig över ett vägräcke, inte ens i luften ovanför det.
   - William, igen: det gäller fortfarande och måste ändras.
   - Man ska kunna komma över vägräcken. Vägräcket ska bara stoppa bilen upp till sin riktiga höjd.
-- [ ] Husen ska inte heller ha oändligt höga hitboxar. *(förslag från William)*
+- [~] Husen ska inte heller ha oändligt höga hitboxar. *(förslag från William)* Delvis klart i 0.46: hus stoppar bara upp till 6,5 m, andra fasta saker upp till 4 m (eller sin egen höjd, det sjätte talet i `D.fixtures`; pirens räcke 1,3 m, tågbrons kanter 1,2 m). Kvar: landa på hustaket.
   - Hitboxen ska vara själva huset: väggarna upp till taket, och taket.
   - Får man upp så mycket fart att bilen flyger över ett hus, ska man kunna landa på hustaket.
+
+**Hopp: bron som fastnar och rampen på Piren** *(förslag från William, 0.46)*
+- [x] Kvicksundsbron kan fastna i öppet läge, så mycket öppet som det går utan att klaffen blir en vägg. Klaffarna stannar på ca 25 grader (precis under vägg-gränsen 26 grader), så att man kan köra upp och hoppa över glappet.
+  - Tim: man kan be honom öppna bron, stänga bron och ”krascha bron”. Stänga när den har fastnat = han lagar den.
+  - Slumphändelse: i stället för fartyget ibland (ungefär var tredje gång) fastnar bron. Tim skickar SMS till alla: bron har fastnat i öppet läge, akta er. Den lagas av sig själv efter 4 minuter.
+  - Online: värden bestämmer, och läget skickas till alla (`kb` har ett tredje tal, 1 = fastnat).
+- [x] Hoppramp på Piren, så att man kan hoppa över Mälaren mot Stensjöpärlan. Williams idé: ett trasigt bord eller en parkerad lastbil med ramp. Det blev en stålramp vid kanten, en orange lastbil parkerad bredvid och ett trasigt picknickbord. Ungefär 135 km/h vid rampen räcker till andra stranden.
 
 **Tunnlarna**
 - [ ] Kör man i hög fart upp ur en tunnel under en väg, till exempel den vid Kvicksundsvägen, ska bilen kunna ta luft.

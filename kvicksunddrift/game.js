@@ -626,7 +626,10 @@ for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries())for(let i=1
  segments.push(s);add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),s)}
 // Do not collide with the empty courtyard of a multi-wing house.
 const outlines=D.houses.flatMap((o,i)=>o.gone?[]:D.ny?.[i]?.parts||[o])
-for(let [x,z,w,d,a] of [...outlines,...D.fixtures]){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a)})}
+// Hinder har en höjd (h): flyger bilen högre än så över marken krockar den inte. Hus är ca 6,5 m höga,
+// andra fasta saker 4 m om inget annat sägs (det sjätte talet i D.fixtures, till exempel räcken på 1,3 m).
+for(let [x,z,w,d,a] of outlines){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:6.5})}
+for(let [x,z,w,d,a,h] of D.fixtures){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:h||4})}
 for(let [[x,z],[X,Z],id] of D.rails){
  let u=X-x,v=Z-z,l=u*u+v*v
  add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),{kind:'rail',x,z,u,v,l,id})
@@ -1483,8 +1486,10 @@ function update(dt){
   }
  }
  // Capsules against mapped rails. Height prevents collisions under bridges.
+ // Vägräcken är bara ca 0,9 m höga: i luften ovanför dem flyger bilen över
+ const over=P.clearance||0
  for(let bar of list?.rail||[]){
-  if(Math.abs(deck(D,bar.id,x,z)-P.level)>1.55)continue
+  if(Math.abs(deck(D,bar.id,x,z)-P.level)>1.55||over>.9)continue
   for(let f of [-1.23,1.23,0]){
    let dx=x+f*cos(a)-bar.x,dz=z+f*sin(a)-bar.z,t=clamp((dx*bar.u+dz*bar.v)/bar.l,0,1)
    dx-=bar.u*t;dz-=bar.v*t
@@ -1492,11 +1497,12 @@ function update(dt){
    if(d<radius&&d>.0001)repel(dx/d,dz/d,radius-d,f)
   }
  }
- if((P.level>.65||PL.railed(r?.s.id))&&r&&r.dist>r.s.w*.5-.91&&r.dist<r.s.w*.5+2&&!D.junctions.some(([X,Z,g])=>Math.hypot(X-x,Z-z)<g)){
+ if(over<=.9&&(P.level>.65||PL.railed(r?.s.id))&&r&&r.dist>r.s.w*.5-.91&&r.dist<r.s.w*.5+2&&!D.junctions.some(([X,Z,g])=>Math.hypot(X-x,Z-z)<g)){
   let dx=r.x-x,dz=r.z-z,d=Math.hypot(dx,dz)
   if(d>r.s.w*.5-.91)repel(dx/d,dz/d,d-r.s.w*.5+.91)
  }
  for(let b of list?.b||[]){
+ if(over>b.h)continue
  for(let i of [-1.23*P.spec[8],1.23*P.spec[8]]){
  let dx=x+i*cos(a)-b.x,dz=z+i*sin(a)-b.z,u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s
  let extra=.94*P.spec[10],du=b.w+extra-Math.abs(u),dv=b.d+extra-Math.abs(v)
@@ -1540,6 +1546,11 @@ function update(dt){
   if(sp>5||t.v>3){score.crash();hit(P,Math.max(sp,t.v)*.5,t.nx,t.nz,0)}
   x=oldX;z=oldZ;if(trainHit(x,z,1.1)){x+=t.nx*.6;z+=t.nz*.6}
   if(rel<0){vx-=rel*1.3*t.nx;vz-=rel*1.3*t.nz}vx+=t.cx*t.v*.35;vz+=t.cz*t.v*.35}}
+ // Hopprampen på Piren: ut över den höga kanten i fart så flyger bilen iväg med rampens lutning
+ {const was=PL.ramp?.(oldX,oldZ),sp=Math.hypot(vx,vz)
+  if(was&&!P.airTime&&sp>8&&was.f>was.w*.5&&vx*was.c+vz*was.s>sp*.6&&!PL.ramp(x,z)){
+   P.airTime=.001;P.altitude=Y(oldX,oldZ);P.vertical=Math.min(17,sp*Math.tan(was.ang));P.launchPitch=was.ang;P.peak=0
+  }}
  // Kvicksundsbrons klaffar
  {const KBb=globalThis.KB,was=KBb?.leafInfo?.(oldX,oldZ),now=KBb?.leafInfo?.(x,z),sp=Math.hypot(vx,vz)
   if(was&&!was.gap&&!was.wall&&!P.airTime&&sp>8&&(!now||now.gap)&&was.h>.05){

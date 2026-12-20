@@ -624,6 +624,9 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  let time=0
  const local=(x,z)=>{let px=x-S[0],pz=z-S[1];return [px*ca+pz*sa,-px*sa+pz*ca]}
  const LEAFMAX=.45
+ // Bron kan fastna i öppet läge (Tim: "krascha bron", eller en slumphändelse): klaffarna stannar precis under
+ // vägg-gränsen, ca 25 grader, så att de blir två hoppramper med ett glapp emellan. PSTUCK är KB.p för den vinkeln.
+ const PSTUCK=(()=>{const want=(LEAFMAX-.02)/1.22;let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(smooth(m)<want)lo=m;else hi=m}return (lo*50+12)/T0})()
  // Tim (brovakten) skickar SMS till alla i rummet: varje spelare ser själv när bron eller fartyget ändras.
  // Den som själv bad om det (B eller Tim-appen, KB.mineAt) får inget extra SMS.
  function timSms(){
@@ -634,7 +637,10 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    else if(KB.target!==KB._tg&&!act&&!KB._act&&performance.now()-(KB.mineAt||0)>4000)
     say(KB.target?'Någon bad mig öppna bron. Bommarna fälls ner och bron går upp om en stund.':'Nu stänger jag bron igen. Bommarna går upp när den ligger ner.')
   }
-  KB._act=act;KB._ph=ph;KB._tg=KB.target
+  // bron fastnar eller lagas: alla i rummet får veta (den som själv bad Tim får svaret i Tim-appen i stället)
+  if(KB._st!==undefined&&!!KB.stuck!==KB._st&&performance.now()-(KB.mineAt||0)>4000)
+   say(KB.stuck?'Bron har fastnat i öppet läge! Akta er – klaffarna står snett uppåt. Den som vågar kan nog hoppa över…':'Nu har jag lagat bron. Den stänger sig igen.')
+  KB._act=act;KB._ph=ph;KB._tg=KB.target;KB._st=!!KB.stuck
  }   // brantare än ca 26 grader: klaffen är en vägg, flackare: en ramp man kan köra upp på och hoppa från
  // Bommarna går att köra sönder: de lossnar och flyger iväg i bilens riktning, och sätts tillbaka när bron har stängts
  function breakBars(dt){
@@ -660,10 +666,16 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   }
  }
  const KB=globalThis.KB={p:0,target:0,leaf:0,boom:0,
-  toggle(){if(KB.ship&&KB.target)return 'ship';KB.target=KB.target?0:1;return KB.target},
+  toggle(){if(KB.stuck){KB.fix();return 0}if(KB.ship&&KB.target)return 'ship';KB.target=KB.target?0:1;return KB.target},
+  stuck:false,stuckT:0,
+  // bron fastnar i öppet läge i några minuter, sedan lagar Tim den (bara värden eller den som kör ensam räknar ner)
+  crash(sec=240){KB.stuck=true;KB.stuckT=sec;KB.target=1},
+  fix(){KB.stuck=false;KB.stuckT=0;KB.target=0},
   tick(dt){
    time+=dt
+   if(KB.stuck){KB.target=1;if(!globalThis.KVM?.isGuest&&(KB.stuckT-=dt)<=0)KB.fix()}
    KB.p+=Math.sign(KB.target-KB.p)*Math.min(Math.abs(KB.target-KB.p),dt/T0)
+   if(KB.stuck&&KB.p>PSTUCK)KB.p=Math.max(PSTUCK,KB.p-2*dt/T0)   // var den redan helt uppe sjunker klaffarna ner till rampläget
    if(KB.target&&KB.trainBusy)KB.p=Math.min(KB.p,Math.max(KB.leaf>0?KB.p:0,9.5/T0))
    KB.boom=smooth((KB.p*T0-2)/7);KB.leaf=smooth((KB.p*T0-12)/50)
    for(let [h,dir] of leaves)h.rotation.z=dir*KB.leaf*1.22
@@ -784,14 +796,14 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   strip(x,z,a,l+.4,2.3,0,.045,0xa7a196)
  })
  // Picknickbord (flygfoto/OpenStreetMap), och en lyktstolpe
- for(let [x,z,a] of [[45,-236.6,1.88],[54.1,-237.2,1.95],[57.2,-232.4,2.05],[47.8,-226.6,1.9],[50.6,-241.7,1.95]]){
+ for(let [x,z,a] of [[45,-236.6,1.88],[54.1,-237.2,1.95],[57.2,-232.4,2.05],[47.8,-226.6,1.9]]){
   let y=H(x,z)
   const b=(f,r,h,w,l,d,c)=>{let [u,v]=point(x,z,a,f,r);box(u,y+h,v,w,l,d,c,-a)}
   b(0,0,.74,1.8,.06,.8,0x9a6b45)
   for(let r of [-.68,.68])b(0,r,.44,1.8,.05,.28,0x8f6340)
   for(let f of [-.72,.72]){b(f,0,.37,.08,.74,.1,0x6b4a31);b(f,0,.3,.08,.07,1.62,0x6b4a31)}
  }
- {let x=48.8,z=-241.5;box(x,top+2,z,.13,4,.13,0x2b2f33);box(x,top+4.05,z,.5,.18,.5,0x2b2f33);box(x,top+3.94,z,.38,.05,.38,0xfff1c0)}
+ {let x=53.6,z=-246.2;box(x,top+2,z,.13,4,.13,0x2b2f33);box(x,top+4.05,z,.5,.18,.5,0x2b2f33);box(x,top+3.94,z,.38,.05,.38,0xfff1c0)}
  // ---- Marken runt Piren, huset, gården och cykeltunneln (höjderna räknas i 21-piren-mark.js) ----
  const K=globalThis.KVPIR
  if(K){
@@ -1040,10 +1052,11 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  // ---- slumpen: bara värden eller den som kör ensam, och bara när slumphändelser är på
  let next=150+Math.random()*150
  S.schedule=dt=>{
-  if(!globalThis.KVEV?.on||globalThis.KVM?.isGuest||S.active)return
+  if(!globalThis.KVEV?.on||globalThis.KVM?.isGuest||S.active||KB.stuck)return
   next-=dt;if(next>0)return
   next=360+Math.random()*420
-  S.start()}
+  // var tredje gång ungefär: ingen båt, bron fastnar i öppet läge i stället (Tim skickar SMS till alla)
+  if(Math.random()<.35&&!KB.target&&!KB.stuck&&!KB.trainBusy)KB.crash();else S.start()}
 })()
 // Kevin: Båt-Sams båtupplag: grusplan, gallerstängsel runt båtarna och båtar på bockar. Data från 14-storre-karta.js (KVBS).
 ;(()=>{
@@ -3794,7 +3807,7 @@ const KVM=(()=>{
 
  // ---------- gemensam värld: värden skickar trafik, tåg, bro och tid 10 gånger i sekunden
  const WRATE=1/10
- let worldT=0,world=null,kbSeen=null,kbHold=0
+ let worldT=0,world=null,kbSeen=null,kbHold=0,stSeen=false
  const r2=v=>Math.round(v*100)/100
  // ---------- inställningarna (trafik, fartgupp, skador, ljus): bara den som skapade rummet kan ändra dem,
  // och värdens val gäller för alla i rummet. Gästens egna val kommer tillbaka när den lämnar rummet.
@@ -3831,7 +3844,7 @@ const KVM=(()=>{
  function worldState(P){
   const KB=globalThis.KB,rail=KB?.rail
   return {t:'v',ts:Math.round(clock()),day:r2(P.day||0),on:P.traffic?1:0,
-   kb:KB?[KB.target?1:0,Math.round(KB.p*1000)/1000]:null,sh:globalThis.KVS?.pack()||0,
+   kb:KB?[KB.target?1:0,Math.round(KB.p*1000)/1000,KB.stuck?1:0]:null,sh:globalThis.KVS?.pack()||0,
    rl:rail?.front?[r2(rail.front[0]),r2(rail.front[1]),r2(rail.v[0]),r2(rail.v[1])]:null,
    c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet()}
  }
@@ -3840,7 +3853,7 @@ const KVM=(()=>{
  function gotWorld(d){
   if(!d||typeof d!=='object'||net?.host)return
   const w={ts:num(+d.ts,0,1e14),day:num(+d.day,0,1e9),on:!!d.on,
-   kb:Array.isArray(d.kb)?[d.kb[0]?1:0,num(+d.kb[1],0,1)]:null,
+   kb:Array.isArray(d.kb)?[d.kb[0]?1:0,num(+d.kb[1],0,1),d.kb[2]?1:0]:null,
    sh:Array.isArray(d.sh)?[d.sh[0]>0?1:-1,num(+d.sh[1],0,5000),num(+d.sh[2],0,20),d.sh[3]?1:0]:0,
    rl:Array.isArray(d.rl)&&d.rl.length===4?d.rl.map(v=>num(+v,0,1e7)):null,
    c:Array.isArray(d.c)?d.c.slice(0,600).map(a=>Array.isArray(a)?[num(+a[0],0,1e6),num(+a[1],0,80),num(+a[2],-6,6),a[3]?1:0,num(+a[4]||0,0,99)|0,num(+(a[5]??-1),-1,1e4)|0,cleanB(a[6])]:null):[]}
@@ -3893,9 +3906,9 @@ const KVM=(()=>{
   if(Math.abs(dd)>3)P.day=day;else P.day+=dd*Math.min(1,dt*2)
   globalThis.KVS?.unpack(world.sh,age)
   if(KB&&world.kb){
-   if(kbSeen!=null&&KB.target!==kbSeen){try{net.ask?.({t:'bt',v:KB.target?1:0})}catch(e){};kbHold=now+2500}   // gästen tryckte B: be värden
-   if(now>kbHold){KB.target=world.kb[0];const dp=world.kb[1]-KB.p;if(Math.abs(dp)>.02)KB.p+=dp*Math.min(1,dt*3)}
-   kbSeen=KB.target
+   if(kbSeen!=null&&(KB.target!==kbSeen||!!KB.stuck!==stSeen)){try{net.ask?.({t:'bt',v:KB.target?1:0,k:KB.stuck?1:0})}catch(e){};kbHold=now+2500}   // gästen tryckte B eller bad Tim: be värden
+   if(now>kbHold){KB.target=world.kb[0];KB.stuck=!!world.kb[2];const dp=world.kb[1]-KB.p;if(Math.abs(dp)>.02)KB.p+=dp*Math.min(1,dt*3)}
+   kbSeen=KB.target;stSeen=!!KB.stuck
   }
   const rail=KB?.rail
   if(rail?.front&&world.rl){
@@ -3909,7 +3922,7 @@ const KVM=(()=>{
  }
  function hostAsk(d){
   const KB=globalThis.KB
-  if(KB&&d&&d.t==='bt'){if(KB.ship&&!d.v)return;KB.target=d.v?1:0}
+  if(KB&&d&&d.t==='bt'){if(d.k&&!KB.stuck){KB.crash();return}if(!d.k&&KB.stuck){KB.fix();return}if(KB.ship&&!d.v)return;KB.target=d.v?1:0}
  }
  // två cirklar per bil (fram och bak) räcker för att bilarna ska studsa mot varandra i stället för att åka igenom
  function collide(P,now){
@@ -4315,6 +4328,7 @@ const KVP=(()=>{
 #kvp .broacts{display:flex;flex-direction:column;gap:6px;padding:8px 10px 14px;background:#f8f8fa;border-top:1px solid #0001}
 #kvp .broacts button{border:0;border-radius:12px;padding:9px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;background:#0a84ff}
 #kvp .broacts .bc{background:#ff3b30}
+#kvp .broacts .bk{background:#1c1c1e}
 #kvp .broacts button:disabled{opacity:.45;cursor:default}
 
 #kvp.lightbar .bar{color:#111}
@@ -4347,7 +4361,7 @@ const KVP=(()=>{
  <div class="page light" data-p="bro"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Tim</span></div>
   <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
-  <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button></div></div>
+  <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
  <div class="page call" data-p="call"><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
  <div class="page cam" data-p="cam"><div class="vf"><canvas width="360" height="640"></canvas><div class="flash"></div></div>
   <div class="camb"><div class="thumb" title="Bilder"></div><div class="shut" title="Ta bild"></div><span class="back" data-go="home" style="color:#ffd60a">Klar</span></div></div>
@@ -4471,6 +4485,7 @@ const KVP=(()=>{
  const broLog=[{me:false,text:'Hej! Det är Tim, brovakt på Kvicksundsbron. Ska jag öppna eller stänga bron åt dig?',ts:Date.now()}]
  function broState(){
   const KB=globalThis.KB;if(!KB)return 'Bron syns inte här'
+  if(KB.stuck)return 'Bron har fastnat i öppet läge'
   if(KB.target&&KB.p>=1)return 'Bron är öppen'
   if(KB.target)return 'Bron öppnas …'
   if(KB.p>0)return 'Bron stängs …'
@@ -4481,17 +4496,24 @@ const KVP=(()=>{
   const KB=globalThis.KB,st=broState(),sig=st+broLog.length
   if(!force&&sig===broSig)return;broSig=sig
   q('.bs').textContent='Kvicksundsbron · '+st
-  q('.broacts .bo').disabled=!KB||!!KB.target;q('.broacts .bc').disabled=!KB||!KB.target
+  q('.broacts .bo').disabled=!KB||!!KB.target;q('.broacts .bc').disabled=!KB||!KB.target;q('.broacts .bk').disabled=!KB||!!KB.stuck||!!KB.ship
   const box=q('.bromsgs');box.innerHTML=''
   for(const m of broLog){const b=document.createElement('div');b.className='msg '+(m.me?'me':'them');b.textContent=m.text;box.appendChild(b)}
   box.scrollTop=box.scrollHeight
  }
  function askBro(open){
   const KB=globalThis.KB;if(!KB)return
-  broLog.push({me:true,text:open?'Kan du öppna bron?':'Kan du stänga bron?',ts:Date.now()});broDraw(true)
+  const wreck=open==='crash'
+  broLog.push({me:true,text:wreck?'Kan du krascha bron? Så att den fastnar uppe …':open?'Kan du öppna bron?':'Kan du stänga bron?',ts:Date.now()});broDraw(true)
   setTimeout(()=>{
    let reply
-   if(KB.ship&&!open)reply='Nej, det går inte just nu – ett stort fartyg åker igenom bron. Jag stänger den så fort fartyget har passerat.'
+   if(wreck&&KB.stuck)reply='Den har redan fastnat!'
+   else if(wreck&&KB.ship)reply='Inte nu, ett stort fartyg åker igenom.'
+   else if(wreck){KB.crash();KB.mineAt=performance.now();reply='Haha, okej … *trycker på fel knapp* Oj. Nu har bron fastnat i öppet läge. Klaffarna står snett upp som två ramper – kör fort så kanske du kommer över. Jag lagar den om några minuter.'
+    notify('Kvicksundsbron har fastnat i öppet läge!')}
+   else if(!open&&KB.stuck){KB.fix();KB.mineAt=performance.now();reply='Okej, jag lagar bron. Den stänger sig nu.'}
+   else if(open&&KB.stuck)reply='Den har fastnat i öppet läge, mer än så går den inte upp.'
+   else if(KB.ship&&!open)reply='Nej, det går inte just nu – ett stort fartyg åker igenom bron. Jag stänger den så fort fartyget har passerat.'
    else if(KB.ship)reply='Bron är redan uppe för fartyget som kommer.'
    else if(open&&KB.target)reply='Den är redan på väg upp!'
    else if(!open&&!KB.target)reply='Den är redan stängd.'
@@ -4503,6 +4525,7 @@ const KVP=(()=>{
  }
  q('.broacts .bo').onclick=()=>askBro(true)
  q('.broacts .bc').onclick=()=>askBro(false)
+ q('.broacts .bk').onclick=()=>askBro('crash')
  // ---- notiser
  let bannerT=0,bannerGo=null
  function banner(title,text,goFn){
