@@ -1125,7 +1125,7 @@ addEventListener('keydown',e=>{
 //  Utan use: drycker ger sockerkick (springa fortare i 30 s), annat säger bara "Mums!".
 // Exempel på en ny sak:  cigg:{n:'Cigarett',i:'🚬',v:'Rök',use:()=>notify('Hostar …')},
 const SAKER={
- cola:{n:'Coca-Cola',i:'🥤',v:'Drick'},
+ cola:{n:'Coca-Cola',k:'Cola',i:'🥤',v:'Drick'},
  troc:{n:'Trocadero',i:'🧃',v:'Drick'},
  energi:{n:'Energidryck',k:'Energi',i:'⚡',v:'Drick'},
  pizza:{n:'Fryspizza',i:'🍕',v:'Ät'},
@@ -1172,6 +1172,7 @@ function useSlot(i){
 const hotEl=$('hotbar')
 for(let i=0;i<HOT;i++){const b=document.createElement('button');b.onclick=e=>{e.stopPropagation();useSlot(i)};hotEl.append(b)}
 function drawHotbar(){
+ hotEl.hidden=!hotbar.some(Boolean)   // Isak 0.57: hotbaren syns bara när man har något i den
  hotbar.forEach((s,i)=>{
   const b=hotEl.children[i],t=s&&SAKER[s.id]
   b.className=t?'full':''
