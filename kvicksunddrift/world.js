@@ -1557,10 +1557,10 @@ function scenery(x,z){
  active.set(id,{i,j,meshes})
  }
 }
-function label(t,x,y,z,a,w,h,bg,fg){
+function label(t,x,y,z,a,w,h,bg,fg,frame=true,size=124){
 let cv=document.createElement('canvas');cv.width=768;cv.height=192
-let c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,768,192);c.strokeStyle=fg;c.lineWidth=7;c.strokeRect(9,9,750,174)
-c.fillStyle=fg;c.font='bold 124px sans-serif';c.textAlign='center';c.fillText(t,384,139,710)
+let c=cv.getContext('2d');c.fillStyle=bg;c.fillRect(0,0,768,192);c.strokeStyle=fg;c.lineWidth=7;if(frame)c.strokeRect(9,9,750,174)   // Andersson 0.59: frame=false ger skylt utan ram
+c.fillStyle=fg;c.font='bold '+size+'px sans-serif';c.textAlign='center';c.fillText(t,384,96+size*.35,710)   // Andersson 0.59: size = textens storlek
 let tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace
 let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,side:T.FrontSide}));m.userData.roadSign={w,h};m.position.set(x,y,z);m.rotation.y=a;scene.add(m);return m}
 // Special premises. f follows the long axis, r points right along its normal.
@@ -2202,7 +2202,7 @@ function premises(x,z,w,d,a,type){
      m.b(0,k*(d/2+.065),.46,w,.16,.1,0x7d4833)
      if(i===0)for(let f=-13;f<=13;f+=4.3)m.b(f,k*(d/2+.14),1.57,.28,2.82,.34,0x984f35)
      let end=frame(...m.pos(k*w/2,0),a+Math.PI/2,H(x,z))
-     for(let r of [-d*.3,0,d*.3])end.pane(r,-k*.12,i?1.89:5.25,2.16,1.52,-k,steel)
+     for(let r of [-d*.3,0,d*.3]){if(k<0&&(i===0||i===3&&r>0))continue;end.pane(r,-k*.12,i?1.89:5.25,2.16,1.52,-k,steel)}   // Andersson 0.59: hallens nordvästgavel och kaféet har egna fasader (platser.js)
     }
    }
    for(let j=0;j<2;j++){
@@ -2478,25 +2478,41 @@ function premises(x,z,w,d,a,type){
  // Tegelviken: brick wings, gym hall, entry roofs and schoolyard.
  for(let [i,[x,z,w,d,a,h,rise]] of D.wings.entries()){
   let {b,pane,gable,sign}=frame(x,z,a),wall=i===14?0x775241:0xb76d50
-  b(0,0,-.55,w+.09,2.1,d+.08,0x848382);b(0,0,h/2+.11,w,h-.2,d,wall)
-  if(i===0||i===3||i===4){
+  b(0,0,-.55,w+.09,2.1,d+.08,0x848382);if(i!==2)b(0,0,h/2+.11,w,h-.2,d,wall)
+  if(i===0){   // Andersson 0.59: förut även längorna 3 och 4, men fotona visar tegel ända upp där
     b(0,0,(h+2.86)/2,w+.08,h-2.86,d+.09,0x30363b)
     for(let k of [-1,1])for(let f=-w/2+.24;f<w/2;f+=1.26)b(f,k*(d/2+.06),(h+2.86)/2,.046,h-2.86,.046,0x46494a)
    }
-   gable(w,d,h,rise,i===0?0x30363b:wall,i===14?ink:0xb95532)
+  if(i===2){
+   // Andersson 0.59: entréhuset efter Anderssons foto (dec 2026). Mot norr en hög del med pulpettak som stiger mot söder,
+   // mot söder en låg entrédel med platt tak. Entrén, skärmtaket och fönstren på västra gaveln byggs i platser.js (tegelviken).
+   const N=-d/2,M=1.1,S=d/2,lo=3.9,hi=6.6,ent=3.3,trim=0x5c6166,pitch=Math.atan2(hi-lo,M-N),len=Math.hypot(M-N,hi-lo)
+   b(0,(N+M)/2,lo/2+.11,w,lo-.2,M-N,wall)
+   for(let j=0;j<24;j++){const r0=N+(M-N)*(j+.5)/24;b(0,(r0+M)/2,lo+(hi-lo)*(j+.5)/24,w,(hi-lo)/24+.02,M-r0,wall)}
+   b(0,(N+M)/2,(lo+hi)/2+.15,w+.6,.2,len+.45,0xb95532,-pitch)
+   for(let k of [-1,1])b(k*(w/2+.31),(N+M)/2,(lo+hi)/2+.08,.1,.48,len+.47,trim,-pitch)
+   b(0,N-.25,lo-.08,w+.62,.15,.15,trim);b(0,M+.14,hi+.12,w+.62,.26,.14,trim)
+   b(0,(M+S)/2,ent/2+.11,w,ent-.2,S-M,wall);b(0,(M+S)/2,ent+.08,w+.4,.18,S-M+.35,0x3a3f44);b(0,S+.2,ent+.02,w+.42,.22,.06,trim)
+   // ventilationshuven på taken (svarta med galler, som på fotot)
+   for(const [f,r,y,W,L,Dd] of [[w/4,-1.2,lo+(hi-lo)*(-1.2-N)/(M-N),1.8,2.5,1.6],[-w*.12,3.3,ent,2.4,1.5,1.7]]){
+    b(f,r,y+L/2-.1,W,L,Dd,ink);b(f,r,y+L-.02,W+.18,.12,Dd+.18,iron)
+    for(let t=0;t<5;t++)for(const q of [-1,1])b(f,r+q*(Dd/2+.02),y+L*.35+t*L*.11,W-.24,.05,.04,0x59636a)
+   }
+  }else gable(w,d,h,rise,i===0?0x30363b:wall,i===14?ink:0xb95532)
   for(let k of [-1,1]){
    let n=Math.floor(w/4.55)
    for(let j=0;j<n;j++){
     let f=(j+.5-n/2)*w/n
     if(i===3&&k===1&&Math.abs(f)<5)continue
-    pane(f,k*(d/2+.07),i===0?5.4:2.33,i===0?2.45:2.02,i===0?1.37:1.88,k,0xe9e9d8)
+    pane(f,k*(d/2+.07),i===0?5.4:i===2&&k>0?1.95:2.33,i===0?2.45:2.02,i===0?1.37:i===2&&k>0?1.5:1.88,k,0xe9e9d8)
    }
-   for(let f of [-w/2+.33,w/2-.33])b(f,k*(d/2+.14),h*.5,.135,h,.16,iron)
+   {const hh=i===2?(k<0?3.9:3.3):h;for(let f of [-w/2+.33,w/2-.33])b(f,k*(d/2+.14),hh*.5,.135,hh,.16,iron)}
   }
   if(i===3||i===4||i===5||i===0||i===7||i===10){
    for(let j of [-1,1]){
     b(j*w*.29,-1.62,h+rise-.23,1.97,3.38,1.81,ink)
     b(j*w*.29,-1.62,h+rise+1.49,2.1,.19,2,iron)
+    for(let t=0;t<6;t++)for(const q of [-1,1])b(j*w*.29,-1.62+q*.93,h+rise+.35+t*.17,1.7,.055,.04,0x59636a)   // Andersson 0.59: galler som på fotona
    }
    b(0,0,h+rise+.48,w*.36,1.24,2.52,0x46525a)
    b(0,0,h+rise+1.08,w*.36+.41,.18,2.71,0x252f35)
@@ -2510,7 +2526,7 @@ function premises(x,z,w,d,a,type){
    for(let j of [-3.6,3.6])b(j,k*(d/2+3.26),1.58,.2,4.15,.22,0x765633)
    sign(i===0?'TEGELVIKEN  •  IDROTT':'TEGELVIKEN',0,k*(d/2+3.61),3.7,7.88,1,k>0?0:2,'#272e33','#f8c46b')
   }
-  if(i===2){b(-w/2-.15,0,1.72,.3,3.42,5.54,blue);sign('TEGELVIKEN',-w/2-.34,0,3.64,6.83,1.18,-1,'#272e33','#f8c46b')}
+  // Andersson 0.59: den blå porten och skylten TEGELVIKEN på entréhusets gavel är borttagna. Där sitter nu entrén från fotot (platser.js).
  }
  notice(941,170,1.34,'Tegelviken',5.28)
  for(let p of [[916,208],[951,229],[963,189],[982,244],[1010,260],[1061,257],[1095,262],[962,273],[905,270],[884,271],[885,162],[904,157],[920,153],[939,149]])tree(...p,7.8,1)

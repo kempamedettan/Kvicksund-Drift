@@ -609,6 +609,83 @@ function tegelviken(D){
   for(const p of [[-9,-6],[-9,6],[9,-6],[9,6.5]])TREES.push([...pt(x,z,a,...p),8.5,1])
   for(const p of [[0,-7.2,0],[4,7.2,PI]]){const [u,v]=pt(x,z,a,p[0],p[1]);BOX.push([u,heightAt(D,u,v)+.45,v,1.6,.08,.45,0x8a6b4c,-(a+p[2]),0,0])}
  }
+ // Andersson 0.59: Tegelviken efter Anderssons foton (dec 2026): entrén med "Välkommen"-taket, kaféet,
+ // idrottshallens gavel med loggan (Street View juni 2026) och flaggstången på gräsön.
+ // Varje gavel får en egen site: f går längs gaveln (åt höger sett utifrån), r ut från väggen.
+ const endSite=i=>{const [x,z,w,,a]=D.wings[i],[u,v]=pt(x,z,a,-w/2,0);return site(u,v,a+PI/2,heightAt(D,x,z),D)}
+ const PINE=0xd2a058,GLAS=0x45606f,VIT=0xf3f3f0
+ // skylt utan ram (label i world.js ritar annars en ram i textfärgen)
+ const plain=(S,t,f,r,h,w,l,bg,fg,size=124)=>{const [u,v]=S.P(f,r);SIGNS.push([t,u,S.y0+h,v,-S.a,w,l,bg,fg,false,size])}
+ // entréhusets västra gavel (huset byggs i world.js: hög del med pulpettak mot norr, låg entrédel mot söder)
+ {
+  const E=endSite(2),{b,s,cyl,solid}=E
+  // två fönster på den höga delen: persienner i det vänstra, gardiner i det högra
+  for(const [f,kind] of [[-3.5,0],[-1.05,1]]){
+   b(f,.03,1.85,1.22,1.46,.06,VIT);b(f,.07,1.85,1.06,1.3,.03,GLAS)
+   b(f,.09,1.85,.05,1.3,.02,VIT);b(f,.14,1.09,1.36,.05,.22,0x5d6166)
+   if(kind===0)for(let t=0;t<9;t++)b(f,.09,1.28+t*.14,1.02,.035,.015,0xd6d9db)
+   else for(const q of [-1,1])b(f+q*.36,.09,1.85,.3,1.26,.015,0xf1ece2)
+  }
+  // rabatt med kala buskar och två bänkar
+  b(-3.1,.75,.06,4.4,.12,1.3,0x5b4a3c)
+  // kala buskar: knippen av tunna kvistar
+  for(let k=0;k<8;k++)for(let q=0;q<7;q++){const t=q*2.4+k,lean=.18+.12*(q%3);b(-4.9+k*.55,.75,.45,.035,.95,.035,[0x6e5644,0x7d6150,0x5f4a3a][(k+q)%3],sin(t)*lean,cos(t)*lean)}
+  for(const f of [-4.2,-2.1]){b(f,2.05,.46,1.5,.06,.42,0x3d3631);for(const q of [-1,1])b(f+q*.62,2.05,.22,.06,.44,.38,0x1f2224)}
+  // dörrpartiet i furu: dubbeldörr med smala glas, sidoljus, lappar på högra sidoljuset, dörrmatta och stuprör
+  b(2.6,.04,1.27,2.56,2.54,.06,PINE)
+  for(const q of [-1,1]){for(const o of [-.2,0,.2])b(2.6+q*.36+o,.08,1.35,.09,1.5,.02,GLAS);b(2.6+q*.07,.09,1.05,.03,.3,.03,0x2f3336)}
+  b(2.6,.07,2.32,1.4,.06,.02,0xb88d3e)
+  for(const q of [-1,1])b(2.6+q*1.05,.08,1.3,.26,2.0,.02,GLAS)
+  b(3.65,.1,1.62,.17,.24,.01,0xffffff);b(3.65,.1,1.25,.17,.17,.01,0xe2e2e2)
+  b(2.6,.65,.012,2.0,.02,1.0,0x2e3133)
+  cyl(4.95,.12,1.65,.05,3.3,0xbfc3c6)
+  // skärmtaket: stolpar och bjälkar i furu, plåttak som lutar åt höger och den mörka skylten "Välkommen"
+  for(const [f,r] of [[1.0,3.3],[4.6,3.3],[4.6,.55]]){b(f,r,1.5,.18,3.0,.18,PINE);solid(f,r,.3,.3)}
+  b(2.8,3.3,3.08,3.9,.22,.16,PINE);for(const f of [1.0,4.6])b(f,1.75,3.08,.16,.22,3.3,PINE)
+  const tilt=-atan2(.45,4.3)
+  b(2.83,1.85,3.52,4.55,.1,3.95,0x7b8186,0,tilt)
+  for(let k=0;k<8;k++){const f=.75+k*.6;b(f,1.85,3.42+(2.83-f)*.105,.07,.12,3.95,0xc99a55,0,tilt)}
+  b(2.8,3.42,2.66,3.55,.86,.05,0x3c4146)
+  plain(E,'Välkommen',2.8,3.455,2.66,3.55,.86,'#3c4146','#ffffff',52)
+  b(1.35,3.465,2.92,.13,.16,.01,0xffffff)
+  // snedsträvan i trä till vänster om skärmtaket
+  b(.2,2.3,1.8,.2,3.85,.24,0xa37d4e,0,-.43)
+ }
+ // kaféet: glasparti med vita profiler på gaveln bakom entréhuset, stort B och vit skylt "café", planteringslåda i tegel
+ {
+  const E=endSite(3),{b,solid}=E,F0=5.2,n=5,bw=.92
+  for(let k=0;k<n;k++){
+   const f=F0+bw*(k+.5),door=k===2||k===3
+   b(f,.07,door?1.2:1.47,bw-.08,door?2.3:1.75,.04,GLAS)
+   if(!door)b(f,.07,.32,bw-.08,.5,.05,0xb8bdc2)
+   b(f,.07,2.58,bw-.08,.32,.04,GLAS)
+   if(door)b(f+(k===2?.32:-.32),.11,1.1,.04,.5,.04,0xd0d4d8)
+  }
+  for(let k=0;k<=n;k++)b(F0+bw*k,.1,1.38,.07,2.78,.08,VIT)
+  for(const y of [.03,.58,2.39,2.76])b(F0+bw*n/2,.1,y,bw*n+.07,.07,.08,VIT)
+  // stort B i blågrått: stapel, två bågar och en snirkel
+  {const BL=0x8ea3c6,bx=F0+.75,by=3.4
+   b(bx,.08,by,.13,1.15,.03,BL);b(bx-.25,.08,by-.62,.5,.08,.03,BL,0,-.35)
+   for(const [cy,rr] of [[by+.29,.27],[by-.27,.31]])for(let k=0;k<7;k++){const t=-PI/2+(k+.5)*PI/7;b(bx+.06+cos(t)*rr,.08,cy+sin(t)*rr,.12,.07+rr*PI/7,.03,BL,0,t)}}
+  b(F0+2.45,.06,3.38,1.9,.5,.04,0xffffff);plain(E,'café',F0+2.45,.09,3.38,1.8,.45,'#ffffff','#3d4a63')
+  b(8.8,1.6,.4,2.4,.8,.6,0xb76d50);b(8.8,1.6,.82,2.5,.06,.72,0x9d9a93);solid(8.8,1.6,2.4,.6)
+ }
+ // idrottshallens nordvästra gavel: ljusgrå paneler med mörka springor, mörkt fält med loggan och "Tegelviken" i guld
+ {
+  const E=endSite(0),{b}=E,DARK=0x2b3034,LJUS=0xe2e4e1,GOLD=0xc9a24f
+  b(6.7,.05,3.72,12.5,7.3,.04,DARK)
+  for(let f=1.2;f<12.7;f+=1.25){const top=f<4.3?3.75:7.3;b(f,.09,(top+.15)/2,.95,top-.15,.04,LJUS)}
+  b(2.3,.1,5.6,.22,3.0,.02,GOLD);b(2.3,.1,6.5,1.9,.2,.02,GOLD)
+  b(1.3,.1,5.15,.2,1.5,.02,GOLD);b(3.25,.1,5.05,.2,1.7,.02,GOLD,0,.35)
+  plain(E,'Tegelviken',2.4,.11,4.15,2.6,.45,'#2b3034','#c9a24f')
+ }
+ // flaggstången på den ovala gräsön mitt på planen (Street View juni 2026)
+ {
+  const cx=944,cz=199,a=1.25,ell=(rx,rz)=>{const p=[];for(let k=0;k<24;k++){const t=k/24*2*PI;p.push(pt(cx,cz,a,cos(t)*rx,sin(t)*rz))}return p}
+  area(ell(5.4,2.5),.04,0xb9b5ad);area(ell(5.1,2.2),.06,0x7fa14e)
+  const S=site(cx,cz,a,heightAt(D,cx,cz),D)
+  S.cyl(0,0,6.1,.075,12,0xf4f4f2);S.s(0,0,12.15,.2,.2,.2,0xd8b04a);S.solid(0,0,.3,.3)
+ }
 }
 
 // ---------------------------------------------------------------- Watts gård
