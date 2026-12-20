@@ -38,9 +38,10 @@ export function controls(P,keys,dt,grade,drag,grass){
  const frontSlip=lateral+P.yaw*1.44-f*Math.tan(delta)
  const rearSlip=lateral-P.yaw*1.46
  const front=off*8.9*Math.tanh(-frontSlip*.86)
+ // Kevin 0.45: Sidvind GT (elbil) har fått bra grepp bak – förut .76 som en driftbil
  // Kevin: Gnistan släpper bakdäcken lätt (mindre grepp bak, ännu mindre med gas och ratt)
  const gn=P.model===3,easy=gn?(gas&&turn&&abs>7?.52:.75):1
- const rear=easy*off*(P.model===4?.76:P.model===7?.82:P.model===6?1.09:1)*(9.6-7.5*slide)*Math.tanh(-rearSlip*(.87-.54*slide))
+ const rear=easy*off*(P.model===4?1.12:P.model===7?.82:P.model===6?1.09:1)*(9.6-7.5*slide)*Math.tanh(-rearSlip*(.87-.54*slide))
  let torque=(front*1.44-rear*1.46)/1.82-P.yaw*(.96+slide*.8)
  // Recovery torque pulls the nose toward the velocity vector as grip returns.
  torque+=Math.sign(f)*Math.atan2(lateral,abs+1)*6.8*(1-.83*slide)
