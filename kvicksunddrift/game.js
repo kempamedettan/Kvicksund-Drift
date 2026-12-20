@@ -1090,6 +1090,8 @@ const harbor=[
 const junPrice=75,junOrder='Köp Kvicksundsraketen · '+junPrice+' kr'
 // Gilliniels 0.52: Varje köp har en egen minut kvar, även efter nästa beställning.
 let junCash=500
+// Kevin 0.55: plånboken syns alltid (#cash) och man får 10 kr varannan minut man spelar
+let cashT=0,cashFlash=0
 const junDrinks=[],junDialog=$('junDeath')
 P.junTime=P.junSway=P.junDown=0
 function junFall(){
@@ -2400,6 +2402,10 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
+ if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
+ cashFlash=Math.max(0,cashFlash-dt)
+ const cashTxt=junCash+' kr'+(cashFlash?'   +10':'')
+ if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
  $('hint').style.opacity=clock<8?1:0
  message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
  mini()}
