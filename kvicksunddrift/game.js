@@ -1126,12 +1126,9 @@ addEventListener('keydown',e=>{
 // Exempel på en ny sak:  cigg:{n:'Cigarett',i:'🚬',v:'Rök',use:()=>notify('Hostar …')},
 const SAKER={
  cola:{n:'Coca-Cola',k:'Cola',i:'🥤',v:'Drick'},
- troc:{n:'Trocadero',i:'🧃',v:'Drick'},
- energi:{n:'Energidryck',k:'Energi',i:'⚡',v:'Drick'},
  pizza:{n:'Fryspizza',i:'🍕',v:'Ät'},
  bulle:{n:'Kanelbulle',k:'Bulle',i:'🥐',v:'Ät'},
  godis:{n:'Lösgodis',i:'🍬',v:'Ät'},
- choklad:{n:'Chokladkaka',k:'Choklad',i:'🍫',v:'Ät'},
  raket:{n:'Kvicksundsraketen',k:'Raket',i:'🍹',v:'Drick',use:drinkRaket},
 }
 // Gilliniels regel från 0.52/0.53, nu när man dricker raketen ur hotbaren: tre inom 60 sekunder och man dör
@@ -1182,12 +1179,14 @@ function drawHotbar(){
 }
 drawHotbar()
 // Isak 0.54: ICA Nära Bron. Man tar varor i butiken (korgen), betalar hos ICA-Jocke i kassan och då hamnar de i
-// hotbaren. Pengarna är samma plånbok som på Papa Jun (junCash). Paket från Ollkens Åkeri: en notis på telefonen, sedan
-// hämtar man paketet vid paketdisken. I paketet ligger något litet, till exempel en dricka. Var man står i butiken: PL.ica(P) i platser.js.
+// hotbaren. Pengarna är samma plånbok som på Papa Jun (junCash). Var man står i butiken: PL.ica(P) i platser.js.
+// Isak 0.58: paket kommer bara när man har beställt något i telefonens shop (MERCH längre ner). Ollkens Åkeri levererar
+// efter 1–2 minuter, telefonen plingar, och man hämtar paketet vid paketdisken. Då tar man på sig plagget direkt.
 // ICAV: pris och hur varan heter i knappen. Namn och ikon finns i SAKER.
 const ICAV={cola:[15,'en Coca-Cola'],pizza:[45,'en fryspizza'],bulle:[12,'en kanelbulle'],godis:[25,'lösgodis']}
-// t: egen speltid i sekunder (P.day följer värdens klocka online och kan hoppa), next: när nästa paket kommer
-const ica={korg:[],parcel:null,t:0,last:0,next:150+Math.random()*120,was:false}
+// t: egen speltid i sekunder (P.day följer värdens klocka online och kan hoppa). orders: beställt men inte framme,
+// parcels: framme på ICA och väntar på att hämtas. Varje paket: {id (i MERCH), color (i fabrics), due, code}
+const ica={korg:[],orders:[],parcels:[],t:0,last:0,was:false}
 P.kick=0
 const korgSum=()=>ica.korg.reduce((s,k)=>s+ICAV[k][0],0)
 function icaLabel(){
@@ -1195,13 +1194,16 @@ function icaLabel(){
  const z=q.zone
  if(ICAV[z]&&ica.korg.length<4)return 'Ta '+ICAV[z][1]+' · '+ICAV[z][0]+' kr'
  if(z==='kassa'&&ica.korg.length&&junCash>=korgSum()&&hotFits(ica.korg))return 'Betala '+korgSum()+' kr'
- if(z==='paket'&&ica.parcel&&hotFits([ica.parcel.item]))return 'Hämta paketet'
+ if(z==='paket'&&ica.parcels.length)return ica.parcels.length>1?'Hämta paketen ('+ica.parcels.length+')':'Hämta paketet'
  return ''
 }
 function icaUse(label){
  if(label.startsWith('Ta ')&&label.endsWith(' kr')){const z=PL.ica(P)?.zone;if(!ICAV[z])return false;ica.korg.push(z);notify(SAKER[z].n+' i korgen · betala hos ICA-Jocke');return true}
  if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.korg.forEach(giveItem);ica.korg=[];notify('ICA-Jocke: Tack för handeln! −'+sum+' kr · varorna ligger i hotbaren');message=2.6;return true}
- if(label==='Hämta paketet'){const p=ica.parcel;ica.parcel=null;ica.next=ica.t+480+Math.random()*240;giveItem(p.item);notify('ICA-Jocke: Varsågod! I paketet från Ollkens Åkeri: '+SAKER[p.item].n);message=3;return true}
+ if(label.startsWith('Hämta paket')){
+  const got=ica.parcels.splice(0)
+  for(const p of got)wearMerch(p.id,p.color)
+  notify('ICA-Jocke: Varsågod! Från Ollkens Åkeri: '+got.map(p=>MERCH.find(m=>m.id===p.id).n).join(', ')+' · du tog på dig det direkt');message=3.5;return true}
  return false
 }
 function icaTick(){
@@ -1210,10 +1212,10 @@ function icaTick(){
  if(!inne&&ica.was&&ica.korg.length){ica.korg=[];notify('Du ställde tillbaka varorna · betala hos ICA-Jocke först')}
  ica.was=inne
  const now=performance.now()/1000;ica.t+=Math.min(.5,ica.last?now-ica.last:0);ica.last=now
- // paketet kommer: notis på telefonen från Ollkens Åkeri
- if(!ica.parcel&&ica.t>ica.next){
-  ica.parcel={item:['troc','energi','choklad','cola'][Math.floor(Math.random()*4)],code:1000+Math.floor(Math.random()*9000)}
-  globalThis.KVP?.note?.('OLLKENS ÅKERI · nu','Ditt paket har kommit! Hämta det vid paketdisken på ICA Nära Bron. Kod '+ica.parcel.code)
+ // ett beställt paket är framme: notis på telefonen från Ollkens Åkeri
+ for(const o of ica.orders.filter(o=>ica.t>=o.due)){
+  ica.orders.splice(ica.orders.indexOf(o),1);ica.parcels.push(o)
+  globalThis.KVP?.note?.('OLLKENS ÅKERI · nu','Ditt paket har kommit! '+MERCH.find(m=>m.id===o.id).n+'. Hämta det vid paketdisken på ICA Nära Bron. Kod '+o.code)
   notify('Paket från Ollkens Åkeri · hämta på ICA Nära Bron')
  }
 }
@@ -1223,8 +1225,7 @@ function icaInfo(){
  const names=ica.korg.map(k=>SAKER[k].n).join(', ')
  if(q.zone==='kassa'&&ica.korg.length&&junCash<korgSum())return 'Kassa · '+junCash+' kr · För lite pengar'
  if(q.zone==='kassa'&&ica.korg.length&&!hotFits(ica.korg))return 'Kassa · Hotbaren är full · ät eller drick något först'
- if(q.zone==='paket'&&!ica.parcel)return 'Ollkens Åkeri · Inga paket till dig just nu'
- if(q.zone==='paket'&&!hotFits([ica.parcel.item]))return 'Ollkens Åkeri · Hotbaren är full · ät eller drick något först'
+ if(q.zone==='paket'&&!ica.parcels.length)return ica.orders.length?'Ollkens Åkeri · Ditt paket är på väg':'Ollkens Åkeri · Inga paket · beställ i telefonens shop'
  return 'ICA Nära Bron · '+junCash+' kr'+(names?' · Korgen: '+names:'')
 }
 function action(){
@@ -2256,9 +2257,62 @@ const fabrics=[['Benvit','#e3dfd1'],['Grafit','#34383c'],['Sand','#b39b7a'],['De
 const fields=['jumper','jeans','trainers','cap']
 let look=[0,1,0,8]
 try{let v=JSON.parse(localStorage.getItem('kvd.look'));if(Array.isArray(v)&&v.length===4&&v.every((n,i)=>Number.isInteger(n)&&n>=0&&n<(i===3?9:8)))look=v}catch{}
+// ===== MERCH-SHOPPEN I TELEFONEN (Isak 0.58) =====
+// Kläder man köper i telefonens app "Merch". part: 0 tröja, 1 byxor, 2 skor, 3 keps (samma ordning som fields).
+// id är också trycket (PRINTS i life.js). Man väljer färg bland fabrics. Ollkens Åkeri levererar till ICA (ica.orders).
+// Köpta plagg sparas i kvd.merch, trycken man har på sig i kvd.prints. Trycken skickas online som P.style[4].
+const MERCH=[
+ {id:'olken',part:0,n:'Tröja "I ❤️ Ollken"',pris:100,i:'👕'},
+ {id:'kv',part:0,n:'Tröja "I ❤️ Kvicksund"',pris:100,i:'👕'},
+ {id:'kvd',part:0,n:'Tröja "Jag ❤️ Kvicksund Drift"',pris:100,i:'👕'},
+ {id:'byx',part:1,n:'Byxor "Kvicksund"',pris:75,i:'👖'},
+ {id:'sko',part:2,n:'Driftskor',pris:75,i:'👟'},
+ {id:'keps',part:3,n:'Keps "KVD"',pris:75,i:'🧢'},
+]
+let owned=[],prints=['','','','']
+try{const o=JSON.parse(localStorage.getItem('kvd.merch'));if(Array.isArray(o))owned=o.filter(id=>MERCH.some(m=>m.id===id))}catch{}
+try{const p=JSON.parse(localStorage.getItem('kvd.prints'));if(Array.isArray(p)&&p.length===4)prints=p.map((id,i)=>owned.includes(id)&&MERCH.find(m=>m.id===id).part===i?id:'')}catch{}
+const partNames=['Tröjtryck','Byxtryck','Skotryck','Kepstryck']
+// provrummet på Navet: ett val per plagg man har köpt merch till
+function drawPrintPick(){
+ const box=$('printPick');if(!box)return
+ box.innerHTML=''
+ partNames.forEach((name,part)=>{
+  const mine=MERCH.filter(m=>m.part===part&&owned.includes(m.id));if(!mine.length)return
+  const l=document.createElement('label');l.textContent=name
+  const s=document.createElement('select');s.id='print'+part
+  s.innerHTML='<option value="">Inget tryck</option>'+mine.map(m=>'<option value="'+m.id+'">'+m.n.replace(/^\S+ /,'')+'</option>').join('')
+  s.value=prints[part];s.onchange=fit;l.append(s);box.append(l)
+ })
+}
+const printNow=()=>prints.map((id,i)=>$('print'+i)&&P.shop?$('print'+i).value:id)
 function fit(){
  P.style=fields.map(k=>fabrics[$(k).selectedIndex]?.[1]||null)
+ P.style.push(printNow().join('.'))
 }
+function saveMerch(){try{localStorage.setItem('kvd.merch',JSON.stringify(owned));localStorage.setItem('kvd.prints',JSON.stringify(prints));localStorage.setItem('kvd.look',JSON.stringify(look))}catch{}}
+// paketet är hämtat: ta på plagget direkt
+function wearMerch(id,color){
+ const m=MERCH.find(m=>m.id===id);if(!m)return
+ if(!owned.includes(id))owned.push(id)
+ look[m.part]=color;prints[m.part]=id;saveMerch()
+ fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();fit()
+}
+const shopColor={}
+globalThis.KVSHOP={draw(list){
+ const row=m=>{const c=shopColor[m.id]??0
+  return '<div class="mrow"><div class="mico" style="background:'+fabrics[c][1]+'">'+m.i+'</div><div class="minfo"><div class="n">'+m.n+'</div>'+
+   '<div class="dots">'+fabrics.map(([n,h],j)=>'<i title="'+n+'" data-m="'+m.id+'" data-c="'+j+'" style="background:'+h+'"'+(j===c?' class="on"':'')+'></i>').join('')+'</div></div>'+
+   '<button data-buy="'+m.id+'"'+(junCash<m.pris?' disabled':'')+'>'+m.pris+' kr</button></div>'}
+ const way=ica.orders.length?'<div class="mnote">📦 '+ica.orders.length+' på väg med Ollkens Åkeri</div>':ica.parcels.length?'<div class="mnote">📦 Hämta på ICA Nära Bron</div>':''
+ list.innerHTML='<div class="mtop">Plånbok: <b>'+junCash+' kr</b></div>'+way+MERCH.map(row).join('')+'<div class="mfoot">Levereras av Ollkens Åkeri till ICA Nära Bron, 1–2 min</div>'
+ for(const d of list.querySelectorAll('[data-c]'))d.onclick=()=>{shopColor[d.dataset.m]=+d.dataset.c;this.draw(list)}
+ for(const b of list.querySelectorAll('[data-buy]'))b.onclick=()=>{
+  const m=MERCH.find(m=>m.id===b.dataset.buy);if(junCash<m.pris)return
+  junCash-=m.pris
+  ica.orders.push({id:m.id,color:shopColor[m.id]??0,due:ica.t+60+Math.random()*60,code:1000+Math.floor(Math.random()*9000)})
+  notify('Beställt: '+m.n+' · −'+m.pris+' kr · Ollkens Åkeri levererar till ICA');this.draw(list)}
+}}
 for(let [i,k]of fields.entries()){
  $(k).innerHTML=fabrics.map(([n])=>'<option>'+n+'</option>').join('')+(i===3?'<option>Utan keps</option>':'')
  $(k).selectedIndex=look[i];$(k).onchange=fit
@@ -2267,11 +2321,12 @@ fit()
 function dress(open,saveLook=false){
  if(saveLook){
   look=fields.map(k=>$(k).selectedIndex)
-  try{localStorage.setItem('kvd.look',JSON.stringify(look))}catch{}
+  prints=printNow()   // Isak 0.58: trycken från merch-shoppen
+  saveMerch()
  }
  keys={};P.dragging=false;P.shop=open;P.turntable=-.16
  $('boutique').hidden=!open;$('hud').classList.toggle('shopOn',open)
- fields.forEach((k,i)=>$(k).selectedIndex=look[i]);fit()
+ fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();fit()
  if(!open)notify(saveLook?'Ny stil sparad':'Tillbaka utanför Navet')
 }
 $('outfitOK').onclick=()=>dress(false,true)

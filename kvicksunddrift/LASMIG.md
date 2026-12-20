@@ -39,6 +39,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 Allt man kan köpa, få eller bära med sig (mat, dricka, Kvicksundsraketen, och framöver till exempel cigaretter) ska finnas i **`SAKER` i `game.js`**, med en rad per sak: namn, ikon, vad man gör med den (Drick, Ät, Rök …) och vad som händer.
 Ge saken till spelaren med `giveItem('id')`. Då hamnar den i hotbaren nere i mitten, man använder den med 1–6 (eller klick), och den försvinner när den är förbrukad. Kolla först med `hotFits(['id'])` att det finns plats.
 Bygg aldrig en egen påse eller ett eget förråd för en ny sak. Lägg den i `SAKER`.
+Kläder man köper (merch i telefonens shop) är inget man förbrukar, så de ligger inte i `SAKER` utan i `MERCH` i `game.js`. Trycket ritas i `PRINTS` i `life.js`. Nya plagg: en rad i båda.
 
 ## Patch notes
 Vid varje ny version: skriv det nya i rutan Patch notes i index.html (`<aside id="patch">`) och byt versionen i `<span id="patchV">`.

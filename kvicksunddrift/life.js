@@ -136,6 +136,61 @@ export function life(T,scene,D,cube,ball,heightAt){
   g.scale.setScalar(player?1.035:.91+.034*(index%5))
   return {g,legs,arms,head,index}
  }
+ // Isak 0.58: tryck på merch-kläderna (köps i telefonens shop, se MERCH i game.js). Kläderna är st=[tröja,byxor,skor,keps]
+ // i färg, och st[4] är trycken som text: "tröja.byxor.skor.keps", till exempel "olken...keps". Trycken sitter som
+ // tunna skyltar med text framför bitarna på gubben, och ritas en gång per tryck på en canvas.
+ const PRINTS={
+  olken:{part:0,lines:['I ♥','OLLKEN']},
+  kv:{part:0,lines:['I ♥','KVICKSUND']},
+  kvd:{part:0,lines:['JAG ♥','KVICKSUND','DRIFT']},
+  byx:{part:1,lines:['KVICKSUND'],side:true},
+  sko:{part:2,stripe:true},
+  keps:{part:3,lines:['KVD']},
+ }
+ const printMats=new Map()
+ function printMat(id){
+  if(printMats.has(id))return printMats.get(id)
+  const p=PRINTS[id],c=document.createElement('canvas');c.width=256;c.height=p.part===3||p.side?96:256
+  const x=c.getContext('2d')
+  if(p.stripe){x.fillStyle='#d6ff36';x.beginPath();x.moveTo(10,170);x.quadraticCurveTo(140,200,246,60);x.lineTo(246,110);x.quadraticCurveTo(140,240,10,210);x.fill()}
+  else{
+   const n=p.lines.length,size=p.part===3?70:p.side?60:Math.min(64,210/n)
+   x.textAlign='center';x.textBaseline='middle';x.lineJoin='round'
+   p.lines.forEach((t,i)=>{
+    const y=c.height/2+(i-(n-1)/2)*size*1.08
+    x.font='900 '+size+'px Arial Black,Arial,sans-serif'
+    let w=x.measureText(t).width;if(w>240){x.font='900 '+Math.floor(size*240/w)+'px Arial Black,Arial,sans-serif'}
+    x.lineWidth=size*.16;x.strokeStyle='#14181d';x.strokeText(t,128,y)
+    // hjärtat blir rött, resten vitt
+    if(t.includes('♥')){const parts=t.split('♥'),ww=x.measureText(t).width;let cx=128-ww/2;x.textAlign='left'
+     for(const [j,s] of [parts[0],'♥',parts[1]].entries()){x.fillStyle=j===1?'#ff3355':'#ffffff';x.fillText(s,cx,y);cx+=x.measureText(s).width}
+     x.textAlign='center'}
+    else{x.fillStyle='#ffffff';x.fillText(t,128,y)}
+   })
+  }
+  const tex=new T.CanvasTexture(c);tex.anisotropy=4
+  const m=new T.MeshLambertMaterial({map:tex,transparent:true,alphaTest:.1,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})
+  printMats.set(id,m);return m
+ }
+ const plane=new T.PlaneGeometry(1,1)
+ function decal(parent,x,y,z,w,h,ry=0,rz=0){const m=new T.Mesh(plane);m.position.set(x,y,z);m.scale.set(w,h,1);m.rotation.set(0,ry,rz);m.visible=false;parent.add(m);return m}
+ function printOn(body,st){
+  const str=typeof st?.[4]==='string'?st[4]:'',cap=!!st?.[3]
+  if(body.printSig===str+cap)return
+  body.printSig=str+cap
+  if(!body.decals){
+   const L=body.legs,head=body.head
+   body.decals=[
+    [decal(body.g,0,1.1,.1395,.3,.3)],
+    L.map(([hip,,k])=>decal(hip,0,-.2,.0955,.32,.12,0,k<0?Math.PI/2:-Math.PI/2)).slice(0,1),   // längs ena låret
+    L.flatMap(([,knee,k])=>[decal(knee,k*.0815,-.378,.04,.29,.12,k*Math.PI/2)]),
+    [decal(head,0,.171,.177,.22,.055)],
+   ]
+  }
+  const ids=str.split('.')
+  body.decals.forEach((ms,part)=>{const id=ids[part],p=PRINTS[id]
+   for(const m of ms){m.visible=!!p&&p.part===part&&(part!==3||cap);if(m.visible)m.material=printMat(id)}})
+ }
  // Swing from the shoulders and hips, with knee recovery after toe-off.
  function pose(body,x,z,y,yaw,phase,stride,run,wave=0){
   let {g,legs,arms,head}=body
@@ -446,7 +501,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(m.parent===r.head)i=3;else if(i===3)i=m.position.y<0&&m.scale.z>.2?2:0
    m.material=m.material.clone();mats.push([m,i])})
   r.g.visible=false
-  r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}}
+  r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}printOn(r,st||outfit)}
   r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t)
   return r}
  colorsFor(rider)
@@ -481,6 +536,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     const c=(P.style||outfit)[i]
     m.visible=!!c;if(c)m.material.color.set(c)
    }
+   for(const b of [player,rider])printOn(b,P.style||outfit)   // Isak 0.58: trycken på merch-kläderna
    P.wardrobeChange=P.style
   }
   if(P.shop){

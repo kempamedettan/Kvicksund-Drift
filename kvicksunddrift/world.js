@@ -3577,7 +3577,7 @@ const KVM=(()=>{
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
    v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,10)),num(+s.em[1],0,1e14)]:null,
-   rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
+   rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null).concat(typeof s.ou[4]==='string'&&/^[a-z.]{0,40}$/.test(s.ou[4])?[s.ou[4]]:[]):null,   // Isak 0.58: ou[4] = trycken på merch-kläderna
    rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
@@ -4421,6 +4421,16 @@ const KVP=(()=>{
 #kvp .broacts .bk{background:#1c1c1e}
 #kvp .broacts button:disabled{opacity:.45;cursor:default}
 
+#kvp .mtop{padding:8px 12px;font-size:12px;background:#fff;border-bottom:1px solid #0000000f}#kvp .mtop b{color:#2b8a00}
+#kvp .mnote{padding:6px 12px;font-size:11px;background:#fff7d6;color:#6b5400}
+#kvp .mrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #0000000f;background:#fff}
+#kvp .mico{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;font-size:20px;flex:none;box-shadow:inset 0 0 0 1px #0002}
+#kvp .minfo{flex:1;min-width:0}#kvp .minfo .n{font-size:11.5px;font-weight:600;line-height:1.2}
+#kvp .dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}#kvp .dots i{width:11px;height:11px;border-radius:50%;cursor:pointer;box-shadow:0 0 0 1px #0003}
+#kvp .dots i.on{box-shadow:0 0 0 2px #0a84ff}
+#kvp .mrow button{border:0;border-radius:12px;padding:6px 8px;font-size:11px;font-weight:700;background:#0a84ff;color:#fff;cursor:pointer;flex:none}
+#kvp .mrow button:disabled{background:#c7c7cc;cursor:default}
+#kvp .mfoot{padding:10px 12px 18px;font-size:10px;color:#888;text-align:center}
 #kvp.lightbar .bar{color:#111}
 #kvp .light{padding-top:30px}
 #kvp .light .head{background:#f8f8fa}
@@ -4434,6 +4444,7 @@ const KVP=(()=>{
   <div class="grid">
    <div class="app" data-go="contacts"><div class="ico" style="background:linear-gradient(#b8bcc4,#8e939c)">👤</div>Kontakter</div>
    <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
+   <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   </div>
   <div class="dock">
    <div class="app" data-go="ring"><div class="ico" style="background:#34c759">📞</div>Ring<div class="badge" data-b="ring"></div></div>
@@ -4452,6 +4463,7 @@ const KVP=(()=>{
   <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
+ <div class="page light" data-p="shop"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kvicksund Merch</span></div><div class="list shoplist"></div></div>
  <div class="page call" data-p="call"><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
  <div class="page cam" data-p="cam"><div class="vf"><canvas width="360" height="640"></canvas><div class="flash"></div></div>
   <div class="camb"><div class="thumb" title="Bilder"></div><div class="shut" title="Ta bild"></div><span class="back" data-go="home" style="color:#ffd60a">Klar</span></div></div>
@@ -4486,7 +4498,9 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','sms','chat','gal','photo','contacts','card','bro'].includes(p);q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
+  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop'].includes(p)
+  q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
+  if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms')lists()
   if(p==='chat')drawChat(true)
   if(p==='gal')drawGal()
