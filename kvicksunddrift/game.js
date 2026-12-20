@@ -859,6 +859,7 @@ function walkSurface(x,z,exit=false){
  return {x,z,roadId:id,level,under:!!under}
 }
 function returnToCar(){
+ if(P.junDown)return
  let car=P.park
  if(!car)return
  far=car.far
@@ -1084,12 +1085,37 @@ const harbor=[
 ].map(([x,z,a,w,d])=>({x,z,c:cos(a),s:sin(a),w,d}))
 // Gilliniels 0.50: Barkassan gäller en spelsession och påverkar inte driftpoängen.
 const junPrice=75,junOrder='Köp Kvicksundsraketen · '+junPrice+' kr'
-let junCash=300
-P.junTime=P.junSway=0
+// Gilliniels 0.52: Varje köp har en egen minut kvar, även efter nästa beställning.
+let junCash=500
+const junDrinks=[],junDialog=$('junDeath')
+P.junTime=P.junSway=P.junDown=0
+function junFall(){
+ junDrinks.length=0
+ P.junTime=P.junSway=P.vx=P.vz=P.walkV=P.step=0
+ P.a=PL.junFallAngle(P);P.junDown=5;P.eye=false;P.chase=3
+ P.emote={id:10,t0:performance.now()}
+ keys={};message=0;$('note').textContent=''
+ emoteMenu(false);globalThis.KVP?.close();unlockMouse();cursorState()
+ $('junRespawn').disabled=true
+ junDialog.showModal()
+}
+function junRespawn(){
+ if(!P.junDown||P.junDown>4)return
+ P.junDown=0;P.emote=null
+ junDialog.close();returnToCar();cursorState()
+ notify('Tillbaka i spelet · '+junCash+' kr kvar')
+}
+junDialog.oncancel=e=>e.preventDefault()
+$('junRespawn').onclick=junRespawn
+addEventListener('keydown',e=>{
+ if(!P.junDown)return
+ e.preventDefault();e.stopImmediatePropagation()
+ if(!e.repeat&&(e.code==='Enter'||e.code==='Space'))junRespawn()
+},true)
 function action(){
- if(P.aerial||P.splash||P.shop)return ''
+ if(P.junDown||P.aerial||P.splash||P.shop)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
- if(PL.atJunBar(P))return !P.junTime&&junCash>=junPrice?junOrder:''
+ if(PL.atJunBar(P))return junCash>=junPrice?junOrder:''
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
@@ -1175,7 +1201,9 @@ function interact(){
   return
  }
  if(label===junOrder){
-  junCash-=junPrice;P.junTime=60
+  junCash-=junPrice;junDrinks.push(60)
+  if(junDrinks.length===3)return junFall()
+  P.junTime=60
   notify('Kvicksundsraketen · −'+junPrice+' kr');message=2.6
   return
  }
@@ -1430,11 +1458,21 @@ $('realtime').onclick=()=>{lightMode=lightModes[(lightModes.indexOf(lightMode)+1
 timeSetting()
 function update(dt){
  globalThis.KB?.tick(dt)
+ if(P.junDown){
+  if(P.junDown<=dt){junRespawn();return}
+  P.junDown-=dt
+  $('junRespawn').disabled=P.junDown>4
+  const sec=Math.ceil(P.junDown)
+  if($('junSeconds').textContent!==String(sec))$('junSeconds').textContent=sec
+  return
+ }
  if(P.shop)return
  // Gilliniels 0.50: Effekten följer spelaren även vid bilbyte och tonar ut på slutet.
  if(P.junTime>0){
-  P.junTime=Math.max(0,P.junTime-dt)
-  P.junSway=Math.min(1,(60-P.junTime)/2,P.junTime/8)
+  for(let i=0;i<junDrinks.length;i++)junDrinks[i]-=dt
+  while(junDrinks.length&&junDrinks[0]<=1e-8)junDrinks.shift()
+  P.junTime=junDrinks.at(-1)||0
+  P.junSway=P.junTime?Math.min(1,(60-junDrinks[0])/2,P.junTime/8):0
   if(!P.junTime)notify('Kvicksundsraketen har gått ur')
  }
  if(P.splash){
@@ -1943,7 +1981,7 @@ function viewZoom(){
 let view=$('view'),anchor=null,lookIdle,lockTold=false,hoverTold=false,edge=0,lastMove=0,ctrl=false
 const mouseLocked=()=>document.pointerLockElement===view
 const bigMap=()=>{let b=$('big');return !!(b&&b.offsetParent)}
-const canLook=()=>!home&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
+const canLook=()=>!home&&!P.junDown&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
 {let st=document.createElement('style')
  st.textContent='body.kv-nocur,body.kv-nocur *{cursor:none!important}body.kv-ctrl #view{cursor:default!important}'
  document.head.appendChild(st)}
@@ -2222,7 +2260,8 @@ function updateMode(speed){
  const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'  /  Lånebil':P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':''):''
- const info=(P.junTime?'Kvicksundsraketen · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo)||hint
+ const warning=atBar&&junDrinks.length===2&&junCash>=junPrice
+ const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||hint
  $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info
  $('hud').classList.toggle('walking',onFoot)
  doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)

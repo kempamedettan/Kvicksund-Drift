@@ -173,6 +173,17 @@ export function life(T,scene,D,cube,ball,heightAt){
   const R=A[-1],Lf=A[1]   // höger och vänster arm
   let hx=0,hy=0,hz=0
   switch(id){
+   // Gilliniels 0.52: Knäna viker sig först, sedan faller kroppen bakåt.
+   case 10:{
+    const u=Math.min(1,t/1.05),fall=u*u*(3-2*u),bend=S(PI*Math.sqrt(u))
+    tiltX=-PI/2*fall;dy=.18*fall
+    hx=.28*bend;hy=.3*fall
+    for(const k of [-1,1]){
+     L[k].x=-.73*bend-.14*fall;L[k].kx=1.38*bend+.24*fall
+     A[k].z=k*(.12+.55*bend+.22*fall);A[k].ex=-.48*bend-.12
+    }
+    break
+   }
    case 0: R.z=-2.55;R.x=-.2;R.ex=-.15;R.ez=-.55-.45*S(t*9);hz=.08;break   // vinka
    case 1:{const b=S(t*5.5);tiltZ=.13*b;turn=.18*S(t*2.75);dy=-.05*Math.abs(b)   // dansa
     Lf.x=-1.1-.5*b;R.x=-1.1+.5*b;Lf.ex=R.ex=-1.3;Lf.z=.35;R.z=-.35
@@ -477,7 +488,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    pose(player,0,0,400,P.turntable,0,0,0)
    return
   }
-  player.g.visible=!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial)
+  player.g.visible=!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>0?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))

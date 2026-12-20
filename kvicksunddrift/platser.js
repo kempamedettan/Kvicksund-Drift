@@ -1531,6 +1531,11 @@ export function prepare(D,{wet}){
    return best
   },
   ride(P){for(const v of RIDES)if(!v.remote&&!(P.small===v.kind&&!P.park)&&hypot(P.x-v.x,P.z-v.z)<2.7)return v;return null},
+  // Gilliniels 0.52: Fall längs bardisken mot mitten av gången.
+  junFallAngle(P){
+   const {x,z,a}=junSite,r=(P.z-z)*cos(a)-(P.x-x)*sin(a)
+   return a+(r< -12.1?-1:1)*Math.PI/2
+  },
   // Gilliniels 0.50: Bara framför disken, aldrig genom barens baksida.
   atJunBar(P){
    if(!junSite||!P.park||P.doorSeq||P.jumpY>0)return false
