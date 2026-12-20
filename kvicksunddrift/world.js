@@ -3270,6 +3270,19 @@ function dressable(p){
  return p
 }
 globalThis.KVdressable=dressable
+// Kevin 0.38: telefonen i handen. Höger arm (k<0) lyfts upp framför ansiktet och en telefon sitter i handen.
+// Används för en själv (i bilen, till fots, på fordon) och för andra spelare (de skickar ph=1 när telefonen är uppe).
+const phoneMat=[new T.MeshLambertMaterial({color:0x15181d}),new T.MeshBasicMaterial({color:0x9fd8ff})]
+function phoneHold(arm,fore,on){
+ let p=fore.userData.phone
+ if(!p){if(!on)return
+  p=new T.Group();const c=new T.Mesh(new T.BoxGeometry(.085,.17,.016),phoneMat[0]),sc=new T.Mesh(new T.BoxGeometry(.072,.148,.003),phoneMat[1])
+  sc.position.z=.009;p.add(c,sc);p.position.set(0,-.33,.08);fore.add(p);fore.userData.phone=p}
+ p.visible=on
+ if(on){arm.rotation.set(-.95,0,.3);fore.rotation.set(-1.45,0,0)}
+}
+globalThis.KVphoneHold=phoneHold
+const rightArm=b=>b.arms.find(a=>a[2]<0);globalThis.KVrightArm=rightArm
 const driver=dressable(person(cab))
 driver.g.scale.setScalar(.9);driver.g.position.set(-.33,.62-.874*.9,.24);driver.g.rotation.y=Math.PI
 for(let [hip,knee] of driver.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}
@@ -3345,6 +3358,7 @@ function frame(P,far,dt,menu,t){
  for(const m of truckGlass)m.material.opacity=fp&&P.model===8?.12:1
  spin.rotation.z=-(P.steer||0)*1.7
  for(let [arm,fore,k] of driver.arms){arm.rotation.set(-1.5+k*(P.steer||0)*.16,0,-k*.12);fore.rotation.x=-.12;arm.visible=!fp}
+ {const [arm,fore]=rightArm(driver);phoneHold(arm,fore,!!globalThis.KVP?.isOpen&&!fp)}
  for(let m of grip)m.visible=fp&&!P.foot
  let kmh=Math.hypot(P.vx,P.vz)*3.6*(globalThis.KVSPEED??1)
  gauges[0].rotation.z=2.3-Math.min(1,(P.rpm||800)/((P.rpmMax||7000)*1.1))*4.6
@@ -3384,6 +3398,7 @@ function frame(P,far,dt,menu,t){
   let stride=Math.min(1.25,F.v/2),ph=(F.dist||0)*(F.v>3?2.2:2.9),air=F.jump>0?1:0
   for(let [hip,knee,k] of walker.legs){hip.rotation.x=air?-.5+k*.2:stride*(k*.45*Math.sin(ph)-.05);knee.rotation.x=air?.9:stride*(.15+.65*Math.max(0,k*Math.cos(ph)))}
   for(let [arm,fore,k] of walker.arms){arm.rotation.set(air?-2.4:-k*stride*.55*Math.sin(ph),0,air?-k*.3:-k*.05);fore.rotation.x=-.25-stride*.5}
+  {const [arm,fore]=rightArm(walker);phoneHold(arm,fore,!!globalThis.KVP?.isOpen)}
   for(let m of walker.head)m.visible=far!==2||film
   }
  }
@@ -3451,7 +3466,7 @@ const KVM=(()=>{
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
    g:!P.foot&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot?1:0,tp:Math.round(P.spec?.[3]||175),
-   f:foot,wh:ride===2?r3(P.wheelie||0):0,
+   f:foot,wh:ride===2?r3(P.wheelie||0):0,ph:globalThis.KVP?.isOpen?1:0,   // Kevin 0.38: telefonen är uppe
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
    rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
    ts:Math.round(clock())}
@@ -3465,7 +3480,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),
+   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null):null,
    rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
@@ -3632,6 +3647,7 @@ const KVM=(()=>{
    o.r.door+=(s.d-o.r.door)*(1-Math.exp(-dt*10))
    {const v=o.r.door,sw=-1.1*v*v*(3-2*v);if(o.r.sundDoor)o.r.sundDoor.rotation.y=sw;if(o.r.pilenDoor)o.r.pilenDoor.rotation.y=sw;if(o.r.gnistanDoor)o.r.gnistanDoor.rotation.y=sw}
    if(o.r.driver)o.r.driver.visible=!s.f
+   if(o.r.dp){const [arm,fore]=globalThis.KVrightArm(o.r.dp);if(!s.ph){arm.rotation.set(-1.5,0,0);fore.rotation.set(-.12,0,0)};globalThis.KVphoneHold(arm,fore,!!s.ph)}
    // gubben
    const W=o.w.g
    if(o.rider)o.rider.g.visible=false
@@ -3646,13 +3662,14 @@ const KVM=(()=>{
     o.ph+=dt*Math.min(sp,9)*2.4
     const st=o.stride,ph=o.ph
     for(const [hip,knee,kk] of o.w.legs){hip.rotation.x=st*(kk*.45*Math.sin(ph)-.05);knee.rotation.x=st*(.15+.65*Math.max(0,kk*Math.cos(ph)))}
-    for(const [arm,fore,kk] of o.w.arms){arm.rotation.set(-kk*st*.55*Math.sin(ph),0,-kk*.05);fore.rotation.x=-.25-st*.5}
+    for(const [arm,fore,kk] of o.w.arms){arm.rotation.set(-kk*st*.55*Math.sin(ph),0,-kk*.05);fore.rotation.set(-.25-st*.5,0,0)}
+    {const [arm,fore]=globalThis.KVrightArm(o.w);globalThis.KVphoneHold(arm,fore,!!s.ph)}
     o.tag.position.set(W.position.x,W.position.y+2.15,W.position.z)
    }else if(o.ride){
     // sitter på fordonet: samma förare och ställning som man ser på sig själv (life.js)
     W.visible=false
     if(!o.rider&&globalThis.KVrider)o.rider=globalThis.KVrider()
-    if(o.rider){o.rider.dress(s.ou);o.rider.seat(o.ride,s.v)}
+    if(o.rider){o.rider.dress(s.ou);o.rider.seat(o.ride,s.v);o.rider.phone(!!s.ph)}
     o.tag.position.set(o.ride.position.x,o.ride.position.y+2.3,o.ride.position.z)
    }else if(boatAt){
     W.visible=false
@@ -4732,7 +4749,7 @@ if(menu){
   cam.lookAt(P.x+(P.rig.x-P.x)*focus+Math.cos(angle)*3*(1-focus),.77,P.z+(P.rig.z-P.z)*focus+Math.sin(angle)*3*(1-focus))
  }else if(P.park){
   const eye=P.eye||P.closeCam,dist=eye?0:P.chase||4.75
-  let c=Math.cos(personA),s=Math.sin(personA)
+  let c=Math.cos(personA+(P.eye||P.closeCam?0:P.camA||0)),s=Math.sin(personA+(P.eye||P.closeCam?0:P.camA||0))   // Kevin 0.38: kameran kan snurra runt gubben
   let cx=personX-c*dist,cz=personZ-s*dist
   cam.fov=eye?73:62
   const sway=eye?Math.sin(P.step*2)*.018:0

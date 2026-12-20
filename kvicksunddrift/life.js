@@ -379,7 +379,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(let f of front)f.rotation.y=-P.wheel
   for(let m of paints)m.material.color.set(P.tint)
   if(P.park||P.loan&&!ridden)return
-  seat(rider,body,P.small)
+  seat(rider,body,P.small);phone(rider,!!globalThis.KVP?.isOpen)
  }
  // Föraren på golfbil, moppe eller traktor: samma ställning för dig själv och för andra i Spela tillsammans
  function seat(r,body,kind){
@@ -390,6 +390,8 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(let [hip,knee,k]of r.legs){hip.rotation.x=-1.38;hip.rotation.z=k*(bike?.294:.12);knee.rotation.x=1.36}
   for(let [arm,k,e]of r.arms){arm.rotation.x=bike?-1.039:-.711;arm.rotation.z=-k*.13;e.rotation.x=-.58}
  }
+ // Kevin 0.38: telefonen i höger hand (world.js ritar telefonen och lyfter armen)
+ function phone(b,on){const r=b.arms.find(a=>a[1]<0);if(r)globalThis.KVphoneHold?.(r[0],r[2],on)}
  // en förare till en annan spelare (world.js): egna kläder, sätts på fordonet med seat
  globalThis.KVrider=()=>{
   const r=person(1,true),mats=[]
@@ -399,7 +401,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    m.material=m.material.clone();mats.push([m,i])})
   r.g.visible=false
   r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}}
-  r.seat=(body,kind)=>seat(r,body,kind)
+  r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on)
   return r}
  colorsFor(rider)
  globalThis.KVRIDEMODELS={cart,moped}
@@ -444,6 +446,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>0?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
+   phone(player,!!globalThis.KVP?.isOpen)
   }
   for(let w of walkers){
    let {g,line,index,speed,t}=w,L=line.length,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t)

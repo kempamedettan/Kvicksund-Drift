@@ -864,7 +864,7 @@ function stepOut(q,seat){
  let {x,z,a,roadId,level,under}=P
  {
   P.park={x,z,a,far:seat,roadId,level,under}
-  Object.assign(P,{...q,eye:false,step:0,walkV:0,warp:true,dragging:false,vx:0,vz:0,steer:0,wheel:0,yaw:0,lean:0,dive:0,heave:0,shake:0,front:0,back:0,bumpPitch:0,look:0,orbit:0,gas:false,stop:false,slip:false,bird:0,grade:0})
+  Object.assign(P,{...q,eye:false,camA:0,step:0,walkV:0,warp:true,dragging:false,vx:0,vz:0,steer:0,wheel:0,yaw:0,lean:0,dive:0,heave:0,shake:0,front:0,back:0,bumpPitch:0,look:0,orbit:0,gas:false,stop:false,slip:false,bird:0,grade:0})
   far=0;road=null;keys={};clock=0;trap.time=0
   notify('Till fots')
  }
@@ -908,6 +908,9 @@ function walkTick(dt){
  const drive=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
  const turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  P.a+=turn*dt*2.52
+ // Kevin 0.38: när man går vänder sig gubben mjukt mot kamerans håll (kameran står still under tiden)
+ P.camA=Math.atan2(sin(P.camA||0),cos(P.camA||0))
+ if(drive&&P.camA){const k=P.camA*(1-Math.exp(-dt*7));P.a+=k;P.camA-=k}
  const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight?5.3:2.06)
  // hopp: mellanslag när gubben står på marken
  if(keys.Space&&!(P.jumpY>0)&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=.001}
@@ -930,7 +933,7 @@ function walkTick(dt){
  // Keep the chase camera on the accessible side of walls.
  P.chase=4.75
  for(let t=.42;t<=4.75;t+=.28){
-  let X=P.x-t*cos(P.a),Z=P.z-t*sin(P.a)
+  let X=P.x-t*cos(P.a+(P.camA||0)),Z=P.z-t*sin(P.a+(P.camA||0))
   if(solidAt(X,Z,.13)||P.under&&subway(D,X,Z).dist>2.53){P.chase=Math.max(.16,t-.36);break}
  }
 }
@@ -1946,7 +1949,8 @@ function lookBy(dx,dy){
  P.dragging=true;clearTimeout(lookIdle)
  lookIdle=setTimeout(()=>{if(!anchor&&!edge)P.dragging=false},900)
  // Backastigen: till fots vrider musen gubben (och kameran bakom honom)
- if(P.park&&!P.aerial){P.a+=dx*.0042;P.look=clamp(P.look+dy*.0028,-.44,.44);return}
+ // Kevin 0.38: i följkameran snurrar musen bara kameran runt gubben (P.camA); i förstaperson vrids gubben som förut
+ if(P.park&&!P.aerial){if(P.eye||P.closeCam)P.a+=dx*.0042;else P.camA=(P.camA||0)+dx*.0042;P.look=clamp(P.look+dy*.0028,-.44,.44);return}
  P.orbit+=dx*.0042
  P.look=clamp(P.look+dy*.0028,-.32,.93)
  if(!P.aerial&&!P.foot&&far===2)P.orbit=clamp(P.orbit,-1.52,1.52)
@@ -1970,7 +1974,7 @@ function dragMove(e){
  if(!canLook()){edge=0;return}
  if(anchor){
   if(e.pointerType==='mouse'&&!(e.buttons&1)){endDrag();return}
-  if(P.park&&!P.aerial){P.a+=(e.clientX-anchor[0])*.005;P.look=clamp(P.look+(e.clientY-anchor[1])*.003,-.44,.44);anchor[0]=e.clientX;anchor[1]=e.clientY;return}
+  if(P.park&&!P.aerial){if(P.eye||P.closeCam)P.a+=(e.clientX-anchor[0])*.005;else P.camA=(P.camA||0)+(e.clientX-anchor[0])*.005;P.look=clamp(P.look+(e.clientY-anchor[1])*.003,-.44,.44);anchor[0]=e.clientX;anchor[1]=e.clientY;return}
   P.orbit=anchor[2]+(e.clientX-anchor[0])*.008
   P.look=clamp(anchor[3]+(e.clientY-anchor[1])*.005,-.32,.93)
   if(!P.aerial&&!P.foot&&far===2)P.orbit=clamp(P.orbit,-1.52,1.52)
