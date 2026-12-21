@@ -1105,7 +1105,10 @@ function walkSurface(x,z,exit=false){
   if(top>hg+level+.3&&cur>top-2.2)level=top-hg   // uppe: taket. Nere i tunneln (mer än 2 m under taket): golvet
   tunOK=Math.abs(hg+level-cur)<(exit?.85:.4)}}
  if(!tunOK&&Math.abs(level-P.level)>(exit?.85:.22))return null
- if(!under&&!on&&!land()&&!(tunOK&&level>.3))return null
+ if(!under&&!on&&!land()&&!(tunOK&&level>.3)){
+  // William 1.03: man kan gå ut i sjön och simma (inte kliva ur bilen rakt ner i vattnet)
+  if(!exit&&P.park&&!P.ship&&level<.3&&!P.jumpY)return {x,z,roadId:-1,level:0,under:false,swim:true}
+  return null}
  for(let b of list?.rail||[]){
   if(walkUp>.72||Math.abs(deck(D,b.id,x,z)-level)>1.25)continue   // William 0.79: man kan hoppa över vägräcket
   let dx=x-b.x,dz=z-b.z,u=clamp((dx*b.u+dz*b.v)/b.l,0,1)
@@ -1277,7 +1280,7 @@ function die(why){
 }
 function deadTick(){
  if(!deadUntil||performance.now()<deadUntil)return
- deadUntil=0;P.knock=0;P.emote=null;VIT.hp=hpMax();VIT.st=BASE.st;P.flat=0
+ deadUntil=0;P.knock=0;P.emote=null;VIT.hp=hpMax();VIT.st=BASE.st;P.flat=0;P.swim=false
  respawnAt(icaSpawn(),'Du vaknade på ICA-parkeringen')
 }
 // William 1.00: startplatsen är en slumpad ruta på ICA:s parkering, nosen mot bron
@@ -1289,6 +1292,7 @@ function vitalsTick(dt,running){
  const max=hpMax();VIT.hp=Math.min(VIT.hp,max)
  if(performance.now()-VIT.hurtAt>6000)VIT.hp=Math.min(max,VIT.hp+dt*2)
  if(running){VIT.st=Math.max(0,VIT.st-dt*10/fitness());if(VIT.st<=0)VIT.tired=true}
+ else if(P.swim&&P.park){}
  else VIT.st=Math.min(100,VIT.st+dt*(P.park?10:16)*Math.sqrt(fitness()))
  if(VIT.tired&&VIT.st>25)VIT.tired=false
 }
@@ -1312,7 +1316,7 @@ function walkTick(dt){
  if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
  const sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&!VIT.tired&&!down,running=sprint&&(drive>0||side!==0)   // William 0.93: springa tar stamina
  vitalsTick(dt,running)
- const target=drive<0?-1.63:drive*(sprint?5.3*(P.kick>0?1.25:1):2.06)
+ const swim=!!P.swim,target=swim?(drive<0?-.6:drive*1.25):drive<0?-1.63:drive*(sprint?5.3*(P.kick>0?1.25:1):2.06)   // William 1.03: simma långsamt
  // William 0.79: fordonen är lådor man kan hoppa upp på. Står man på ett tak åker man med fordonet.
  wb=walkBoxes()
  let roof=roofAt(P.x,P.z)
@@ -1321,12 +1325,12 @@ function walkTick(dt){
   if(mx||mz){const nx=P.x+mx*dt,nz=P.z+mz*dt;P.x=nx;P.z=nz}}
  const floor=roofAt(P.x,P.z).h
  // hopp: mellanslag när gubben står på marken eller på ett tak
- if(keys.Space&&!down&&(P.jumpY||0)<=floor+.02&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=floor+.001}
+ if(keys.Space&&!down&&!swim&&(P.jumpY||0)<=floor+.02&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=floor+.001}
  P.jumpHeld=!!keys.Space
  if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){P.jumpY=floor;P.jumpV=0}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
- const sideT=side*(sprint?4.2*(P.kick>0?1.25:1):1.9)*(drive?.75:1)
+ const sideT=side*(swim?.8:sprint?4.2*(P.kick>0?1.25:1):1.9)*(drive?.75:1)
  P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
  walkUp=P.jumpY||0
  let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)-P.sideV*sin(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+P.sideV*cos(P.a)+(P.kbz||0))*dt
@@ -1339,7 +1343,11 @@ function walkTick(dt){
   walkUp=99;const up=walkSurface(b.x+f*c-r*s,b.z+f*s+r*c);walkUp=P.jumpY
   if(up){Object.assign(P,up);P.jumpY=b.h;P.jumpV=0;next=up;break}
  }
- if(next)Object.assign(P,next)
+ if(next){Object.assign(P,next);P.swim=!!next.swim}
+ if(P.swim){P.swimPh=(P.swimPh||0)+dt*(Math.hypot(P.walkV,P.sideV||0)>.2?4.2:1.6)
+  // William 1.03: simma tar stamina hela tiden, oavsett fart. Tar den slut drunknar man.
+  VIT.st=Math.max(0,VIT.st-dt*100/40/Math.sqrt(fitness()));if(VIT.st<=0&&!deadUntil){P.swim=false;die('Du drunknade')}
+  if(!P.swimNote){P.swimNote=1;notify('Du simmar · staminan tar slut efter en stund');message=2.4}}else P.swimNote=0
  P.vx=(P.x-x)/dt;P.vz=(P.z-z)/dt
  const dist=Math.hypot(P.x-x,P.z-z)
  P.step+=dist*(P.walkV<0?-1:1)*(4.03-1.84*clamp((Math.hypot(P.walkV,P.sideV||0)-2)/3.3,0,1))

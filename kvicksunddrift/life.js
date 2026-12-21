@@ -1041,6 +1041,11 @@ export function life(T,scene,D,cube,ball,heightAt){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
+   // William 1.03: simmar: liggande i vattenytan, crawl med armarna och fladdrande ben
+   if(P.swim&&!(P.knock>0)){const g=player.g,ph=P.swimPh||0;g.rotation.set(1.38,Math.PI/2-P.a,0,'YXZ');g.position.y=-.06+Math.sin(ph*2)*.03
+    for(const [arm,k,elbow] of player.arms){arm.rotation.x=-((ph+(k>0?Math.PI:0))%(2*Math.PI));arm.rotation.z=k*.15;elbow.rotation.x=-.25}
+    for(const [hip,knee,k] of player.legs){hip.rotation.x=.25*Math.sin(ph*2.6+(k>0?Math.PI:0));knee.rotation.x=.15}
+    player.head.rotation.x=-.9}
    if(P.flat>performance.now()){const g=player.g;g.scale.set(1,.16,1.35);g.rotation.x=0}else if(player.g.scale.y<.9)player.g.scale.set(1,1,1)   // William 0.94: tillplattad
    if(P.bus||P.salon&&P.shop){const g=player.g;g.position.y+=.36;for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen

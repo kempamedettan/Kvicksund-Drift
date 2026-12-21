@@ -5320,7 +5320,7 @@ let altitude=phase<=.99?Math.sin(arc*Math.PI)*.77:-.09*Math.sin((phase-.99)*Math
 sunVector.set(Math.cos(bearing)*Math.cos(altitude),Math.sin(altitude),Math.sin(bearing)*Math.cos(altitude))
 sun.intensity=1.18+Math.max(0,sunVector.y)*1.95
 if(!P.golf)KVT.apply()
-const personX=x,personZ=z,personA=a,personHeight=P.park?heightAt(D,x,z)+(P.level||0)+(P.jumpY||0):H(x,z)
+const personX=x,personZ=z,personA=a,personHeight=P.park?(P.swim?-1.2:heightAt(D,x,z)+(P.level||0)+(P.jumpY||0)):H(x,z)   // William 1.03: simmar i ytan
 const parked=P.park||P.dock
 if(parked){x=parked.x;z=parked.z;a=parked.a;layer=parked.roadId}
 const HC=(u,v)=>{const l=globalThis.KB?.lift(u,v);return roadHeight(D,layer,u,v)+(l==null?0:typeof l==='number'?l:l.h)}
