@@ -1039,7 +1039,7 @@ function door(){
  if(home||P.doorSeq||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
  if(P.park){
   if(nearDoor())climbIn()
-  else notify('Gå närmare bilen eller tryck R')
+  else notify('Gå närmare bilen')
   return
  }
  if(Math.hypot(P.vx,P.vz)>.85||P.airTime){notify('Stanna bilen först');return}
@@ -1851,7 +1851,7 @@ function warp(x,z,a){
   P.level=0;P.roadId=-1;road=null;far=0;keys={}
  }
 }
-function reset(){if(P.waterStart){warp(...P.waterStart);notify('Tillbaka till startplatsen');return}if(P.craft)return moor();if(P.park)return returnToCar();let small=P.small;warp(save.x,save.z,save.a);if(small)ride(small);notify('Tillbaka på vägen')}
+function reset(){if(P.waterStart){warp(...P.waterStart);notify('Tillbaka till startplatsen');return}if(P.craft)return moor();if(P.park){if(P.small&&!(P.loan&&!P.loan.ride))return returnToCar();notify('Gå till en bil och kliv in med F');return}/* William 0.84: R tar dig inte till bilen */let small=P.small;warp(save.x,save.z,save.a);if(small)ride(small);notify('Tillbaka på vägen')}
 function notify(t){message=1.6;$('note').textContent=t}
 // Kevin: spelet fortsätter köras när man tabbar ut (bara pausknappen/Esc pausar), även när fliken är dold.
 // Rör man inte tangentbordet eller musen på 15 sekunder byter kameran till filmiska vinklar runt bilen
@@ -2447,6 +2447,7 @@ $('start').onclick=()=>menu(false)
 $('pause').onclick=()=>menu(true)
 // William 0.72 (Kevins lista): att byta startplats på kartan mitt i spelet kostar MOVE_COST. Från startmenyn är det gratis.
 $('go').onclick=()=>{
+ if(P.park){notify('Sätt dig i en bil först · du kan bara byta startplats när du sitter i en bil');return}   // William 0.84
  if(job.on&&!home){notify('Du har ett lastbilsjobb · startplatserna går inte att använda nu');return}
  if(!home){if(junCash<MOVE_COST){notify('Du har inte '+MOVE_COST+' kr för att byta startplats');return}
   junCash-=MOVE_COST;saveWallet();notify('Bytte startplats · −'+MOVE_COST+' kr')}
@@ -2806,7 +2807,7 @@ $('rotateLook').onclick=()=>P.turntable+=Math.PI/2
 
 $('use').onclick=interact
 const openGarage=$('garageBtn').onclick
-$('garageBtn').onclick=()=>{originalCar();leaveRide();openGarage()}
+$('garageBtn').onclick=()=>{if(P.park){notify('Sätt dig i en bil först · garaget går bara när du sitter i en bil');return}originalCar();leaveRide();openGarage()}   // William 0.84
 // Kevin: kugghjulet i startmenyn visar/döljer de mindre valen (trafik, spelgupp, skador, ljus, slumphändelser)
 $('gear').onclick=()=>{const o=$('options');o.hidden=!o.hidden;$('gear').setAttribute('aria-expanded',!o.hidden)}
 $('takeCart').onclick=()=>{
@@ -2969,11 +2970,13 @@ function updateMode(speed){
  $('hud').classList.toggle('walking',onFoot)
  doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)
  const close=nearDoor()
- $('doorLabel').textContent=onFoot?close?'Sätt dig':P.small&&!(P.loan&&!P.loan.ride)?'Tillbaka':'Till bilen':P.small&&!(P.loan&&!P.loan.ride)?'Kliv av':'Kliv ur'
+ const smallRide=P.small&&!(P.loan&&!P.loan.ride)
+ doorButton.hidden||=onFoot&&!close&&!smallRide   // William 0.84: ingen knapp tillbaka till bilen, man går dit
+ $('doorLabel').textContent=onFoot?close?'Sätt dig':smallRide?'Tillbaka':'Till bilen':P.small&&!(P.loan&&!P.loan.ride)?'Kliv av':'Kliv ur'
  doorButton.onclick=onFoot&&!close?returnToCar:door
  $('doorKey').textContent=onFoot&&!close?'R':'F'
  $('footDist').textContent=onFoot?(P.small&&!(P.loan&&!P.loan.ride)?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
- $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · X Emotes · Klick Slå · C Kamera · R Till bilen':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
+ $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · Mellanslag Hoppa · X Emotes · Klick Slå · C Kamera · F Kliv in':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
  if($('run').textContent!==(onFoot?'Spring':'Sladd')){
   $('run').textContent=onFoot?'Spring':'Sladd'
   $('forward').textContent=onFoot?'Gå':'Gas';$('reverse').textContent=onFoot?'Backa':'Broms'

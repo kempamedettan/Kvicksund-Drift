@@ -3064,8 +3064,8 @@ function trafficRig(kind,id){
    box(tr,s*1.275,1.25,0,.02,.18,9.2,0xd0402c)
    for(const f of [2.6,3.75])wheel(tr,s*1.05,.52,f,.52,.36)}
   // texten på släpets sidor (roadmapen: en lastbil där det står "Berglunds Åkeri")
-  if(!trafficRig.logo){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d')
-   c.fillStyle='#eceae4';c.fillRect(0,0,512,128);c.fillStyle='#1f4e8c';c.font='bold italic 64px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('BERGLUNDS ÅKERI',256,66)
+  if(!trafficRig.logo){const cv=document.createElement('canvas');cv.width=1024;cv.height=256;const c=cv.getContext('2d')
+   c.fillStyle='#eceae4';c.fillRect(0,0,1024,256);c.fillStyle='#1f4e8c';c.font='bold italic 104px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('BERGLUNDS ÅKERI',512,132,940)   // William 0.84: hela texten syns
    const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;trafficRig.logo=new T.MeshBasicMaterial({map:tx})}
   for(const s of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(7.2,1.8),trafficRig.logo);p.position.set(s*1.275,2.45,0);p.rotation.y=s*Math.PI/2;tr.add(p)}
   scene.add(tr)
@@ -3873,9 +3873,9 @@ const KVM=(()=>{
   const old=o.s
   if(old&&s.ts&&old.ts&&s.ts<=old.ts)return   // ett äldre paket som kom fram sent
   if(old&&s.ts>old.ts){const gap=(s.ts-old.ts)/1000
-   let da=s.a-old.a;da=Math.atan2(Math.sin(da),Math.cos(da));const yr=num(da/gap,-6,6);o.yr=(o.yr||0)+(yr-(o.yr||0))*.5
+   if(s.f||old.f)o.yr=0;else{let da=s.a-old.a;da=Math.atan2(Math.sin(da),Math.cos(da));const yr=num(da/gap,-6,6);o.yr=(o.yr||0)+(yr-(o.yr||0))*.5}
    // hur farten ändras (gasar/bromsar), så att förutsägelsen inte skjuter över när bilen bromsar
-   const ax=num((s.vx-old.vx)/gap,-20,20),az=num((s.vz-old.vz)/gap,-20,20);o.ax=(o.ax||0)+(ax-(o.ax||0))*.4;o.az=(o.az||0)+(az-(o.az||0))*.4}
+   if(s.f){o.ax=o.az=0}else{const ax=num((s.vx-old.vx)/gap,-20,20),az=num((s.vz-old.vz)/gap,-20,20);o.ax=(o.ax||0)+(ax-(o.ax||0))*.4;o.az=(o.az||0)+(az-(o.az||0))*.4}}
   if(s.ts){const lat=num(clock()-s.ts,0,2000);o.lat=o.lat==null?lat:o.lat+(lat-o.lat)*.1}   // nätets fördröjning (ms)
   if(!o.newS)o.prevS=o.s;o.s=s;o.raw=rs;o.at=performance.now();o.newS=true;lastClean=s
   const R=globalThis.PL?.rides
@@ -3890,6 +3890,7 @@ const KVM=(()=>{
  // hur gammalt senaste läget är i sekunder, med den gemensamma klockan (inklusive nätets fördröjning)
  // Kevin 0.41: följ bilens sväng (kurva i stället för rak linje), och bara gas/broms längs färdriktningen
  function guess(o,s,age){
+  if(s.f)return [s.x,s.y,s.z]   // William 0.84: personen går, bilen står still (annars flyttades den med gubbens fart)
   const sp=Math.hypot(s.vx,s.vz),ux=sp>.5?s.vx/sp:0,uz=sp>.5?s.vz/sp:0,al=(o.ax||0)*ux+(o.az||0)*uz,ta=Math.min(age,.25)
   const w=sp>2?num(o.yr||0,-3,3):0,th=w*age,cs=Math.abs(w)>1e-3?Math.sin(th)/w:age,cc=Math.abs(w)>1e-3?(1-Math.cos(th))/w:0
   const ac=.5*ta*ta*al;return [s.x+cs*s.vx-cc*s.vz+ux*ac,s.y,s.z+cs*s.vz+cc*s.vx+uz*ac]}
