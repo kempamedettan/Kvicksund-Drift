@@ -2214,7 +2214,14 @@ $('mute').onclick=()=>{
   let wLow=filter('lowpass',420,.6),gWind=amp(0);noise().connect(wLow).connect(gWind).connect(out)
   sound={ac,out,gain:eng,fire,half,sub,lfo,gHalf,gSub,lopeAmt,mix,exBand,gEx,gClat,clMod,shaper,tone,eng,cabin,gPop,gPopTone,gTyre,popAt:0,gWind,wLow,rpm:800,gear:0,model:-1,last:0,was:false,miss:0,shift:0}
  }
- playing=!playing;sound.ac.resume();$('mute').classList.toggle('on',playing)}
+ playing=!playing;sound.ac.resume();$('mute').classList.toggle('on',playing)
+ try{localStorage.setItem('kvd.ljud',playing?'1':'0')}catch(_){}}
+// Ljudet på eller av sparas (kvd.ljud). Var det på slås det på igen vid första klicket eller tangenten,
+// till exempel på "Kör nu" (webbläsaren tillåter inte ljud innan man har klickat eller tryckt på något).
+{let want=false;try{want=localStorage.getItem('kvd.ljud')==='1'}catch(_){}
+ if(want){const first=e=>{removeEventListener('pointerdown',first,true);removeEventListener('keydown',first,true)
+   if(!playing&&!$('mute').contains(e.target))$('mute').click()}
+  addEventListener('pointerdown',first,true);addEventListener('keydown',first,true)}}
 function shapeCurve(k){let c=new Float32Array(512);for(let i=0;i<512;i++){let x=i/255.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
 function audio(s=0){if(!sound)return
  let S=sound,ac=S.ac,T=ac.currentTime,dt=Math.min(.1,Math.max(0,T-S.last));S.last=T
