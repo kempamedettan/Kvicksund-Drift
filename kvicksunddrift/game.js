@@ -391,6 +391,8 @@ const KVTR=(()=>{
    r.lots=[]
    for(const L of LOTS){let best=null
     for(const [t,x,z,a] of r.samples){const d=hyp(x-L.gate[0],z-L.gate[1]);if(d<26&&(!best||d<best.d))best={L,t,d}}
+    // William 0.98: 56:an går förbi ICA:s västra infart. Bilar därifrån svänger också in (lite mer sällan, det är många).
+    if(!best&&L===ICA)for(const [t,x,z] of r.samples){const d=hyp(x-ICA.west[0],z-ICA.west[1]);if(d<16&&(!best||d<best.d))best={L,t,d,big:true}}
     if(best)r.lots.push(best)}
   }
   // utfarter från parkeringarna: punkter på rutter som går förbi
@@ -489,7 +491,11 @@ const KVTR=(()=>{
   o.speed=0;o.braking=false
   const W={x:o.x+lx*1.25,z:o.z+lz*1.25,a:o.a,walk:0,car:[o.x+lx*1.25,o.z+lz*1.25]}
   o.walker=W
-  if(L===ICA){W.plan=[{to:ICA.door},{inside:12+rnd()*22},{to:W.car}]}
+  // William 0.98: föraren går verkligen in i butiken: till en hylla, sedan till kassan, och ut igen
+  if(L===ICA){const h=ICA.house||(ICA.house=D.houses.find(o=>o[5]===1)),D2=(f,r)=>[h[0]+Math.cos(h[4])*f-Math.sin(h[4])*r,h[1]+Math.sin(h[4])*f+Math.cos(h[4])*r]
+   const shelf=[[1.6,-13.6],[-1.5,-12],[0,-9.6],[2.6,-8.2],[-3,-9]][Math.floor(rnd()*5)]
+   W.plan=h?[{to:ICA.door},{to:D2(3.2,-19)},{to:D2(3.2,-14.8)},{to:D2(...shelf)},{stand:6+rnd()*12,face:rnd()*6.28},{to:D2(4.6,-10.4)},{to:D2(6.6,-10.6)},{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(6.6,-10.6),D2(8,-12.9)))},{to:D2(3.2,-12.8)},{to:D2(3.2,-19)},{to:ICA.door},{to:W.car}]
+    :[{to:ICA.door},{inside:12+rnd()*22},{to:W.car}]}
   else{const pump=[o.x+lx*1.25+Math.cos(o.a)*-.9,o.z+lz*1.25+Math.sin(o.a)*-.9];W.plan=[{to:pump},{stand:10+rnd()*10,face:o.a+Math.PI/2},{to:W.car}]}
   o.busy={park:{L,i},k:0}
  }
@@ -527,7 +533,7 @@ const KVTR=(()=>{
   if(!R)init(cars)
   const b=o.busy
   if(!b){
-   if(o.kind&&o.kind!=='car')return false   // William 0.79: bara personbilar svänger in på parkeringarna
+   if(o.kind&&!['car','pickup','van'].includes(o.kind))return false   // William 0.79: bara personbilar svänger in (0.98: och pickuper och skåpbilar)
    // går rutten förbi en parkering? slå en gång per förbifart om bilen svänger in
    const r=R[o.index];if(!r)return false
    for(const p of r.lots){
@@ -535,7 +541,7 @@ const KVTR=(()=>{
      const key=p.L.name+o.index+Math.round(p.t)
      if(o.rolled===key)continue
      o.rolled=key
-     if(rnd()<(p.L===ICA?.22:.3)&&errand(o,p.L))return true
+     if(rnd()<(p.big?.1:p.L===ICA?.22:.3)&&errand(o,p.L))return true
     }
    }
    return false

@@ -588,6 +588,10 @@ export function life(T,scene,D,cube,ball,heightAt){
    walkers.push({...personOnPath,line,lane:j%2?-.27:.27,t:(.14+.37*j+.07*(i%4))*line.length%line.length,speed:1.04+.095*(index%5),wave:0})
   }
  }
+ // William 0.98: fler som går, framför allt på gång- och cykelbanorna (inte på broarna eller i tunnlarna, där höjden är en annan)
+ D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<60)return
+  const n=Math.min(4,1+Math.floor(line.length/180))
+  for(let j=0;j<n;j++){let p=person(walkers.length+40);walkers.push({...p,line,lane:j%2?-.9:.9,t:((j+.5)/n+.13*(i%5))*line.length%line.length,speed:1.0+.1*(p.index%5),wave:0})}})
  // William 0.91: cyklister på de längre cykelbanorna, fram och tillbaka. Kör man på dem ramlar de (eller blir legobitar i hög fart).
  const cyclists=globalThis.KVcyclists=[]
  D.cycles.forEach((c,i)=>{if(c.hide)return;const line=route(c[0]);if(line.length<150)return
@@ -596,6 +600,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   piece(bike,0,.62,0,.05,.05,1.0,col);piece(bike,0,.8,-.18,.04,.36,.04,col);piece(bike,0,.7,.46,.04,.6,.04,col)
   piece(bike,0,.98,-.2,.13,.05,.24,0x222222);piece(bike,0,1.02,.42,.5,.04,.04,0x333333)
   cyclists.push({body,bike,line,t:(i*53)%(2*line.length),speed:4+(i%3)*.7,ph:0})})
+ // William 0.98: en cyklist till på de längsta cykelbanorna
+ D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<400)return
+  const first=cyclists.find(q=>q.line.length===line.length&&q.body),body=person(340+i),bike=first?first.bike.clone():group()
+  if(first)first.bike.parent?.add(bike)
+  cyclists.push({body,bike,line,t:(i*53+line.length)%(2*line.length),speed:3.6+(i%4)*.6,ph:0})})
  function cyclistsTick(P,dt){
   const now=performance.now()
   for(const c of cyclists){const L=c.line.length
