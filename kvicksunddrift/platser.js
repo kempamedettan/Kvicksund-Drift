@@ -1785,6 +1785,79 @@ function sodra(D){
    if(far(x,z)<5)continue
    piece(x,z,a,2.25,.11,4.5,.11,0x5d6670);const [u,v]=pt(x,z,a,0,(x===A[0]?-1:1)*.35);piece(u,v,a,4.45,.42,.14,.24,0x3e4650);piece(u,v,a,4.37,.36,.03,.2,0xfff0c4)}}
 }
+// ---------------------------------------------------------------- Skjulet i skogen (Isak 0.67, "Tumbo-easteregg")
+// Det riktiga skjulet står vid väg 940 nära Tumbo kyrka (59.422806, 16.322039), 400 m söder om kartans kant. Här står det
+// i stället norr om väg 307 på samma x-led: vägen, en tät skogsremsa med en slingrig stig, och åkern bakom (som på riktigt).
+// Ingen skylt och inte på kartan, som casinot. Inne: säljaren (blå vinterjacka, svart keps, guldkedja), ett litet bord med
+// tre stolar, dricka och snacks, och en högtalare som spelar musik (game.js). f går mot dörren (söderut), r åt sidan.
+// PL.skjul(P) säger var i skjulet man står, PL.skjulSeat(i) var stol i är. Säljaren ritas och rör sig i build/frame.
+let skjSite=null
+const SKJ={seats:[],seller:null,speaker:null,path:[]}
+function skjul(D){
+ if(!D.roads[307])return
+ const x=112,z=2331,a=PI/2,L=3.6,W=4.8,H=2.25,FL=.14
+ const [lo,hi]=span(D,x,z,a,L+1.4,W+.6),y0=hi+.04
+ const S=site(x,z,a,y0,D),{b,cyl,solid,pad,wall,door,room,light,roof,glow,ground}=S
+ skjSite={x,z,a,y0,L,W,FL}
+ const RED=0x8e2a20,WHITE=0xece6da,WOOD=0x8a6a4a,DARK=0x1b1a1a
+ // grund, golv och trappsteg
+ b(0,0,(FL+lo-y0)/2,L+.12,FL-(lo-y0)+.02,W+.12,0x5a524b)
+ b(0,0,FL-.02,L-.12,.04,W-.12,0x6e5238)
+ pad(0,0,L-.1,W-.1,FL)
+ {const g=ground(L/2+.75,0);b(L/2+.32,0,(FL+g)/2,.62,max(.04,FL-g),1.3,0x6b5a48);pad(L/2+.35,0,.7,1.3,FL,max(g,FL-.4))}
+ // falurött med vita knutar, en liten mörk ruta på ena sidan och papptak
+ wall(L/2,-W/2,L/2,W/2,H,RED,[[-.45,.5,0,1.95]],WOOD,1,.12,WHITE)
+ wall(-L/2,-W/2,-L/2,W/2,H,RED,[],WOOD,-1,.12)
+ wall(-L/2,-W/2,L/2,-W/2,H,RED,[[-.9,-.1,1.05,1.6]],WOOD,-1,.12,WHITE)
+ wall(-L/2,W/2,L/2,W/2,H,RED,[],WOOD,1,.12)
+ for(const f of [-1,1])for(const r of [-1,1])b(f*(L/2+.02),r*(W/2+.02),H/2,.12,H,.12,WHITE)
+ roof(0,0,H,L+.5,W+.5,.85,0,0,0x2a2a2c,RED)
+ door(L/2,-.45,false,.95,1.95,0x7a2219,1,0x9a9a9a)
+ room(0,0,L-.25,W-.25)
+ light(0,.4,H-.35,0xffa860,.55)
+ glow(-L/2+.09,0,H-.12,.03,.04,W-.5,0x8f3dff);glow(0,W/2-.09,H-.12,L-.5,.04,.03,0x8f3dff)   // lila ledslinga
+ // matta, bordet och tre stolar
+ b(-.25,1.05,FL+.005,1.9,.01,1.75,0x3c2f4f)
+ const T0=[-.3,1.1]
+ b(T0[0],T0[1],FL+.72,.86,.05,.86,0x5d4330);for(const i of [-1,1])for(const j of [-1,1])b(T0[0]+i*.36,T0[1]+j*.36,FL+.36,.05,.7,.05,0x3b2b1e)
+ solid(T0[0],T0[1],.8,.8)
+ SKJ.seats=[]
+ for(const [f,r] of [[-.3,.28],[-.3,1.92],[.56,1.1]]){
+  const df=T0[0]-f,dr=T0[1]-r,n=hypot(df,dr),bf=-df/n*.2,br=-dr/n*.2
+  b(f,r,FL+.44,.4,.05,.4,0x2d3a46);for(const i of [-1,1])for(const j of [-1,1])b(f+i*.16,r+j*.16,FL+.21,.04,.42,.04,0x9aa0a6)
+  b(f+bf,r+br,FL+.72,abs(df)>abs(dr)?.04:.4,.5,abs(df)>abs(dr)?.4:.04,0x2d3a46)
+  const [u,v]=S.P(f,r),[tu,tv]=S.P(...T0)
+  SKJ.seats.push({x:u,z:v,a:atan2(tv-v,tu-u),y:y0+FL})
+ }
+ // på bordet: burkar, en chipspåse och en skål
+ for(const [f,r,c] of [[-.45,.85,0xd8232a],[-.1,1.3,0x1f8a3c],[-.5,1.35,0xf2c230],[-.05,.9,0x2a6fdb]])cyl(f,r,FL+.81,.033,.12,c)
+ b(-.25,1.1,FL+.8,.22,.06,.3,0xe8a21c,0,0,.4);cyl(-.55,1.08,FL+.78,.12,.05,0xc8c2b8)
+ for(let i=0;i<6;i++)S.s(-.55+cos(i)*.05,1.08+sin(i)*.05,FL+.82,.05,.03,.05,0xd9a640)
+ // kylbox med dricka vid väggen
+ b(-L/2+.4,W/2-.45,FL+.25,.5,.5,.4,0x2a62b8);b(-L/2+.4,W/2-.45,FL+.52,.52,.05,.42,0xf2f2f2);solid(-L/2+.4,W/2-.45,.5,.4)
+ // säljarens plats: en back att ställa saker på och en gammal fåtölj i hörnet
+ b(-1.35,-1.75,FL+.2,.5,.4,.4,0x2c6b3a);b(-1.35,-1.75,FL+.43,.3,.06,.2,0x6e8f2f);solid(-1.35,-1.75,.5,.4)
+ b(.95,-1.75,FL+.25,.8,.5,.75,0x4a2f2a);b(.95,-2.05,FL+.65,.8,.5,.15,0x4a2f2a);solid(.95,-1.75,.8,.75)
+ // högtalaren i hörnet, med baselement och diskant mot rummet
+ const sp=[-L/2+.32,-W/2+.45]
+ b(sp[0],sp[1],FL+.45,.42,.9,.42,0x121212);cyl(sp[0]+.215,sp[1],FL+.3,.14,.02,0x2c2c2c,0,PI/2);cyl(sp[0]+.215,sp[1],FL+.66,.06,.02,0x3a3a3a,0,PI/2)
+ glow(sp[0]+.215,sp[1],FL+.86,.01,.02,.06,0x47ff6a);solid(sp[0],sp[1],.42,.42)
+ {const [u,v]=S.P(...sp);SKJ.speaker=[u,y0+FL+.5,v]}
+ {const [u,v]=S.P(-.95,-1.15),[du,dv]=S.P(L/2,-.2);SKJ.seller={x:u,z:v,y:y0+FL,a:atan2(dv-v,du-u)};solid(-.95,-1.15,.55,.55)}
+ // stigen från vägen: lite slingrig, så att man knappt ser skjulet från vägen
+ const path=[[115.6,2371.5],[114.3,2364],[116.8,2356],[114.6,2348.5],[111.3,2341],[112,2335.8],[112,2333.9]]
+ SKJ.path=path
+ for(let i=1;i<path.length;i++){const [p,q]=path[i-1],[u,v]=path[i],l=hypot(u-p,v-q);decal((p+u)/2,(q+v)/2,atan2(v-q,u-p),l+.9,1.15,.03,0x7a6448)}
+ // skogen: täta granar och några lövträd mellan vägen och åkern, men inte på stigen eller vid skjulet
+ const road=D.roads[307][0],seg=(px,pz,p)=>{let m=1e9;for(let i=1;i<p.length;i++){const [x1,z1]=p[i-1],[x2,z2]=p[i],l2=(x2-x1)**2+(z2-z1)**2||1,t=max(0,min(1,((px-x1)*(x2-x1)+(pz-z1)*(z2-z1))/l2));m=min(m,hypot(px-x1-t*(x2-x1),pz-z1-t*(z2-z1)))}return m}
+ let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647
+ for(let gx=58;gx<=170;gx+=3.6)for(let gz=2300;gz<=2372;gz+=3.6){
+  const tx=gx+(rnd()-.5)*3,tz=gz+(rnd()-.5)*3,h=rnd(),k=rnd()
+  if(seg(tx,tz,road)<6.5||seg(tx,tz,path)<3.4||abs(tx-x)<6.5&&abs(tz-z)<6)continue
+  if(tz<2306&&rnd()<.5)continue   // glesare ut mot åkern
+  D.trees.push(k<.82?[tx,tz,9+h*9,1]:[tx,tz,6+h*5])
+ }
+}
 // ---------------------------------------------------------------- körs från game.js
 // ---------------------------------------------------------------- Hemliga casinot (Kevin 0.61)
 // Det lilla röda garaget vid den långa byggnaden öster om ICA (huset vid x 270.23, z -70.11). Utifrån ser det ut som förut:
@@ -1861,6 +1934,7 @@ export function prepare(D,{wet}){
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
  D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);D.allBumps=D.bumps.concat(D.realBumps)
+ skjul(D)   // Isak 0.67: skjulet i skogen vid väg 307
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
@@ -1934,6 +2008,18 @@ export function prepare(D,{wet}){
    else if(f>10.8&&f<14.8&&r>-11.4&&r<-9.6)zone='paket'
    return {zone,f,r}
   },
+  // Isak 0.67: var i skjulet man står: zone = saljare, stol0, stol1, stol2 eller ''
+  skjul(P){
+   if(!skjSite||!P.park||P.doorSeq)return null
+   const {x,z,a,L,W}=skjSite,dx=P.x-x,dz=P.z-z,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a)
+   if(abs(f)>L/2-.08||abs(r)>W/2-.08)return null
+   let zone='';const sl=SKJ.seller
+   if(sl&&hypot(P.x-sl.x,P.z-sl.z)<1.45)zone='saljare'
+   else SKJ.seats.forEach((s,i)=>{if(!zone&&hypot(P.x-s.x,P.z-s.z)<.75)zone='stol'+i})
+   return {zone,f,r}
+  },
+  skjulSeat:i=>SKJ.seats[i],
+  skjulSpeaker:()=>SKJ.speaker,
   // Kevin 0.61: var i casinot man står: zone = roulette, blackjack, baccarat, hjulet, bandit1, bandit2, poker eller ''
   casino(P){
    if(!casSite||!P.park||P.doorSeq)return null
@@ -2007,6 +2093,7 @@ export function prepare(D,{wet}){
     if(CAS.wheel&&g)CAS.wheel.rotation.z=-g.wh
    }
    // figuren i husvagnen rör sig bara när man är i närheten
+   if(PL.seller&&hypot(P.x-PL.seller.g.position.x,P.z-PL.seller.g.position.z)<45)PL.seller.step(min(dt,.1))   // Isak 0.67
    const Dn=PL.dancer;if(Dn&&abs(P.x-Dn.g.position.x)<40&&abs(P.z-Dn.g.position.z)<40)Dn.step(min(dt,.1))
    // inomhus byter kameran till förstaperson, och tillbaka när man går ut
    const inne=!!P.park&&PL.inside(P.x,P.z)
@@ -2135,8 +2222,58 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   }
   D0.step(0);globalThis.PL.dancer=D0
  }
+ if(SKJ.seller)globalThis.PL.seller=sellerBuild(T,scene,cube)   // Isak 0.67: säljaren i skjulet
 }
 
+// Isak 0.67: säljaren i skjulet. Blå vinterjacka (dunjacka med vaddering), svart keps, guldkedja, mörka jeans och vita skor.
+// Han gungar lätt i takt med musiken (86 bpm, samma som högtalaren i game.js), nickar och gestikulerar ibland med ena handen.
+function sellerBuild(T,scene,cube){
+ const {x,z,y,a}=SKJ.seller,mats=new Map()
+ const mat=c=>{if(!mats.has(c))mats.set(c,new T.MeshLambertMaterial({color:c}));return mats.get(c)}
+ const bx=(p,X,Y,Z,w,h,d,c)=>{const m=new T.Mesh(cube,mat(c));m.position.set(X,Y,Z);m.scale.set(w,h,d);m.castShadow=true;p.add(m);return m}
+ const joint=(p,X,Y,Z=0)=>{const g=new T.Group();g.position.set(X,Y,Z);p.add(g);return g}
+ const JACKET=0x1d4fa0,QUILT=0x163d7d,JEANS=0x222a38,SKIN=0x8d5a3b,CAP=0x111214,GOLD=0xd9b03c
+ const g=new T.Group();g.position.set(x,y,z);g.rotation.y=-a+PI/2;scene.add(g)
+ const body=joint(g,0,0),legs=[],arms=[]
+ for(const k of [-1,1]){
+  const hip=joint(body,k*.11,.86);bx(hip,0,-.22,0,.17,.44,.19,JEANS)
+  const knee=joint(hip,0,-.43);bx(knee,0,-.19,0,.15,.38,.16,JEANS);bx(knee,0,-.39,.04,.17,.09,.29,0xf2f2ee)
+  legs.push([hip,knee,k])
+ }
+ const chest=joint(body,0,.9)
+ bx(chest,0,.3,0,.5,.62,.33,JACKET)
+ for(let i=0;i<4;i++)bx(chest,0,.06+i*.15,0,.52,.025,.35,QUILT)   // vadderingen
+ bx(chest,0,.3,.167,.02,.6,.01,0xbfc4c8)                        // dragkedjan
+ bx(chest,0,.66,0,.36,.12,.3,JACKET)                            // kragen
+ bx(chest,0,.74,0,.12,.08,.12,SKIN)
+ // guldkedjan: en V-formad kedja över jackan och en hänge
+ for(const k of [-1,1])bx(chest,k*.075,.56,.175,.035,.17,.02,GOLD).rotation.z=k*.5
+ bx(chest,0,.46,.18,.07,.07,.02,GOLD)
+ for(const k of [-1,1]){
+  const arm=joint(chest,k*.3,.56);bx(arm,0,-.17,0,.17,.36,.19,JACKET);bx(arm,0,-.02,0,.18,.04,.2,QUILT)
+  const fore=joint(arm,0,-.34);bx(fore,0,-.13,0,.15,.28,.16,JACKET);bx(fore,0,-.31,0,.11,.11,.11,SKIN)
+  arms.push([arm,fore,k])
+ }
+ const head=joint(chest,0,.92)
+ bx(head,0,0,0,.27,.31,.28,SKIN)
+ bx(head,0,.13,-.01,.3,.1,.31,CAP);bx(head,0,.11,.2,.27,.03,.16,CAP)   // kepsen med skärm framåt
+ for(const k of [-1,1])bx(head,k*.06,.02,.141,.03,.03,.01,0x15171c)
+ g.scale.setScalar(1.02)
+ const S={g,t:0}
+ S.step=dt=>{
+  S.t+=dt;const t=S.t,beat=t*86/60*PI,sw=sin(beat),bob=abs(sin(beat))
+  const talk=max(0,sin(t*.7))**6   // då och då gestikulerar han med höger hand
+  body.position.y=-.035*bob;body.rotation.z=.05*sin(beat/2);body.rotation.y=.12*sin(t*.4)
+  chest.rotation.x=.04+.03*bob;chest.rotation.z=.03*sin(beat/2)
+  for(const [hip,knee,k] of legs){hip.rotation.x=-.08*bob*(k>0?1:.6);knee.rotation.x=.16*bob}
+  for(const [arm,fore,k] of arms){
+   if(k>0){arm.rotation.set(-.15-.9*talk,0,.12+.1*talk);fore.rotation.x=-.3-1.1*talk+.25*talk*sin(t*7)}
+   else{arm.rotation.set(-.05+.04*sw,0,-.12);fore.rotation.x=-.2}
+  }
+  head.rotation.x=-.04+.09*bob;head.rotation.y=.15*sin(t*.4+1)
+ }
+ S.step(0);return S
+}
 // Gilliniels 0.48: Papa Juns rundade terrass följer flygbilden ungefärligt.
 // Gilliniels 0.48: f längs fasaden, r mot vägen (negativt). Höjd från husets grund.
 let junSite

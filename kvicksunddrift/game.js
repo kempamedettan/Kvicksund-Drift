@@ -1180,6 +1180,7 @@ const SAKER={
  bulle:{n:'Kanelbulle',k:'Bulle',i:'🥐',v:'Ät'},
  godis:{n:'Lösgodis',i:'🍬',v:'Ät'},
  raket:{n:'Kvicksundsraketen',k:'Raket',i:'🍹',v:'Drick',use:drinkRaket},
+ weed:{n:'Weed',i:'🌿',v:'Rök',use:()=>smokeWeed()},   // Isak 0.67: köps i skjulet i skogen
 }
 // Gilliniels regel från 0.52/0.53, nu när man dricker raketen ur hotbaren: tre inom 60 sekunder och man dör
 function drinkRaket(){
@@ -1276,6 +1277,7 @@ function icaTick(){
  }
 }
 function icaInfo(){
+ if(P.high>0)return 'Hög · '+Math.ceil(P.high)+' s'   // Isak 0.67
  if(P.kick>0&&P.park)return 'Sockerkick · '+Math.ceil(P.kick)+' s'
  const q=PL.ica(P);if(!q)return ''
  const names=ica.korg.map(k=>SAKER[k].n).join(', ')
@@ -1283,6 +1285,80 @@ function icaInfo(){
  if(q.zone==='kassa'&&ica.korg.length&&!hotFits(ica.korg))return 'Kassa · Hotbaren är full · ät eller drick något först'
  if(q.zone==='paket'&&!ica.parcels.length)return ica.orders.length?'Ollkens Åkeri · Ditt paket är på väg':'Ollkens Åkeri · Inga paket · beställ i telefonens shop'
  return 'ICA Nära Bron · '+junCash+' kr'+(names?' · Korgen: '+names:'')
+}
+// ===== Isak 0.67: skjulet i skogen vid väg 307 ("Tumbo-easteregg" i patchnoterna, lowkey som casinot) =====
+// platser.js bygger skjulet och säljaren (PL.skjul säger var man står). Weed kostar 50 kr och hamnar i hotbaren.
+// Röker man blir man hög i 30 s: allt går i slowmotion bara för en själv (loop() kör spelet långsammare, P.highK tonar
+// in och ut), färgerna glöder lite och kameran gungar (world.js). Vid bordet kan man sätta sig, dricka och käka snacks.
+// Högtalaren spelar dov hiphop (skjulMusic) som bara hörs nära skjulet, dovare utanför väggarna.
+const WEED=50,DRINKS=['en Pucko','en Monster','en Loka','en burk Cola']
+const skj={was:false,sit:-1,snack:false,drink:0,filter:'',bus:null,next:0,step:0}
+P.high=P.highK=0
+function smokeWeed(){P.high=30;notify('Du röker … allt går så långsamt');message=2.8}
+function skjulLabel(){
+ if(skj.sit>=0)return skj.snack?'Käka lite snacks':'Ta en dricka'
+ const q=PL.skjul?.(P);if(!q?.zone)return ''
+ return q.zone==='saljare'?'Köp weed · '+WEED+' kr':'Sätt dig'
+}
+function skjulUse(label){
+ if(label==='Köp weed · '+WEED+' kr'){
+  if(junCash<WEED){notify('Snubben: "Femtio spänn, bror. Kom tillbaka när du har."');message=2.8;return true}
+  const i=giveItem('weed');if(i<0){notify('Snubben: "Dina fickor är fulla, bror."');message=2.4;return true}
+  junCash-=WEED;notify('Snubben: "Lugnt. Håll det lowkey." · −'+WEED+' kr · tryck '+(i+1)+' för att röka');message=3.2;return true}
+ if(label==='Sätt dig'){
+  const i=+(PL.skjul(P)?.zone||'').slice(4),s=PL.skjulSeat?.(i);if(!s)return false
+  P.x=s.x;P.z=s.z;P.a=s.a;P.vx=P.vz=P.walkV=0;P.camA=0;keys={};P.emote={id:6,t0:performance.now()};skj.sit=i
+  notify('Du satte dig vid bordet · W för att resa dig');message=2.4;return true}
+ if(label==='Ta en dricka'){notify('Du tog '+DRINKS[skj.drink++%DRINKS.length]+' ur kylboxen · ahh');skj.snack=true;message=2.4;return true}
+ if(label==='Käka lite snacks'){notify('Du käkade lite chips ur skålen · mums');skj.snack=false;message=2.4;return true}
+ return false
+}
+function skjulTick(dt){
+ // reser sig när man går eller när något annat tar över
+ if(skj.sit>=0&&(!P.park||P.emote?.id!==6||keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown||keys.Space)){skj.sit=-1;if(P.emote?.id===6)P.emote=null}
+ const inne=!!PL.skjul?.(P)
+ if(inne&&!skj.was)notify('Snubben: "Yo. Läget?"')
+ skj.was=inne
+ // hög: tonar in på 2 s och ut de sista 4 s
+ if(P.high>0){P.high=Math.max(0,P.high-dt);if(!P.high)notify('Ruset har gått över')}
+ P.highK+=((P.high>0?Math.min(1,P.high/4):0)-P.highK)*Math.min(1,dt*1.5)
+ if(P.highK<.002)P.highK=0
+ const k=P.highK,t=performance.now()/1000
+ const f=k?'saturate('+(1+.8*k).toFixed(2)+') contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*22*Math.sin(t*.35)).toFixed(1)+'deg)':''
+ if(f!==skj.filter){skj.filter=f;$('view').style.filter=f}
+ skjulMusic()
+}
+// dov hiphop i 86 bpm (långsammare när man är hög): bastrumma, virvel, hihat, mjuka ackord och bas, allt byggt med Web Audio
+const CHORDS=[[220,261.6,329.6,392,493.9],[174.6,220,261.6,329.6],[146.8,174.6,220,261.6,329.6],[164.8,207.7,246.9,293.7]],ROOTS=[110,87.3,73.4,82.4]
+function skjulMusic(){
+ const S=sound,sp=PL.skjulSpeaker?.();if(!S?.ac||!sp)return
+ const ac=S.ac,d=Math.hypot(P.x-sp[0],P.z-sp[2]),inne=!!PL.skjul?.(P)
+ const vol=!playing||home||d>26?0:Math.min(1,(26-d)/20)**2*(inne?1:.6)
+ if(!skj.bus){if(!vol)return
+  const g=ac.createGain(),lp=ac.createBiquadFilter();g.gain.value=0;lp.type='lowpass';lp.frequency.value=700;g.connect(lp).connect(S.out)
+  const N=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),c=N.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1
+  skj.bus={g,lp,N}}
+ const B=skj.bus,now=ac.currentTime
+ B.g.gain.setTargetAtTime(vol*.55,now,.2);B.lp.frequency.setTargetAtTime(inne?4800:620,now,.25)
+ if(!vol&&B.g.gain.value<.003){skj.next=0;return}
+ const spb=60/(86*(1-.3*P.highK))/4
+ if(skj.next<now)skj.next=now+.05
+ while(skj.next<now+.3){beatStep(B,skj.step,skj.next+(skj.step%2?spb*.18:0),spb);skj.next+=spb;skj.step=(skj.step+1)%64}
+}
+function beatStep(B,s,t,spb){
+ const ac=sound.ac,i=s%16,bar=s>>4
+ const env=(node,peak,len)=>{const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+.005);g.gain.exponentialRampToValueAtTime(.001,t+len);node.connect(g).connect(B.g);return g}
+ const osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;return o}
+ const noise=()=>{const n=ac.createBufferSource();n.buffer=B.N;return n}
+ const filt=(type,f)=>{const q=ac.createBiquadFilter();q.type=type;q.frequency.value=f;return q}
+ if(i===0||i===10||i===7&&bar%2){const o=osc('sine',120);o.frequency.exponentialRampToValueAtTime(42,t+.13);env(o,1,.4);o.start(t);o.stop(t+.45)}
+ if(i===4||i===12){const n=noise(),q=filt('bandpass',1700);n.connect(q);env(q,.45,.2);n.start(t,Math.random()*.5);n.stop(t+.22)
+  const o=osc('triangle',190);env(o,.25,.1);o.start(t);o.stop(t+.12)}
+ if(i%2===0){const n=noise(),q=filt('highpass',7000);n.connect(q);env(q,i%4?.08:.12,.045);n.start(t,Math.random()*.5);n.stop(t+.06)}
+ if(i===0){const L=spb*16*.95
+  for(const f of CHORDS[bar%4])for(const det of [-5,5]){const o=osc('triangle',f);o.detune.value=det;const q=filt('lowpass',1100);o.connect(q)
+   const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+L);q.connect(g).connect(B.g);o.start(t);o.stop(t+L+.05)}}
+ if(i===0||i===10){const o=osc('sine',ROOTS[bar%4]);env(o,.55,spb*5);o.start(t);o.stop(t+spb*5+.05)}
 }
 // Kevin 0.61: det hemliga casinot i det röda garaget (platser.js bygger det, casino.js har spelen).
 // Spelen använder samma plånbok (junCash) via KVCASH. Medan ett spel är öppet står man still (P.casino).
@@ -1306,6 +1382,7 @@ function action(){
  if(PL.atJunBar(P))return junCash>=junPrice&&hotFits(['raket'])?junOrder:''
  {const l=icaLabel();if(l)return l}
  {const l=casinoLabel();if(l)return l}
+ {const l=skjulLabel();if(l)return l}   // Isak 0.67
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if(P.park&&!P.foot&&globalThis.KVgang?.near(P))return 'Prata med kidsen'   // Isak 0.66
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
@@ -1399,6 +1476,7 @@ function interact(){
   return
  }
  if(icaUse(label))return
+ if(skjulUse(label))return   // Isak 0.67
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
@@ -2580,7 +2658,7 @@ function updateMode(speed){
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':!hotFits(['raket'])?' · Hotbaren är full':''):''
  const warning=junDrinks.length===2&&hotbar.some(s=>s&&s.id==='raket')   // Isak 0.56: man kan dricka raketen var som helst
- icaTick();casinoTick()
+ icaTick();casinoTick();skjulTick(Math.min(.25,(performance.now()-(skj.t||performance.now()))/1000));skj.t=performance.now()
  const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||icaInfo()||hint
  $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info
  $('hud').classList.toggle('walking',onFoot)
@@ -2632,7 +2710,9 @@ function loop(t){
  if(!$('overlay').hidden&&globalThis.KVM?.dots?.length&&t-mapT>500){mapT=t;bigRedraw()}
  if($('overlay').hidden){
  if(!home){clock+=dt
- for(let rem=dt;rem>0;rem-=.009)update(Math.min(.009,rem))
+ // Isak 0.67: hög = slowmotion bara för en själv (spelet räknar långsammare, upp till drygt halva farten)
+ const sdt=dt*(1-.55*(P.highK||0))
+ for(let rem=sdt;rem>0;rem-=.009)update(Math.min(.009,rem))
  let speed=Math.hypot(P.vx,P.vz)
  updateMode(speed)
  const limit=road&&road.dist<=road.s.w/2+1.6?road.s.limit:0
@@ -2668,6 +2748,6 @@ function loop(t){
  $('hint').style.opacity=clock<8?1:0
  message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
  mini()}
- if(!home||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
+ if(!home||t-lastMenu>67||P.warp){draw(P,home,home?dt:dt*(1-.55*(P.highK||0)),far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
 KVC.next(loop)
