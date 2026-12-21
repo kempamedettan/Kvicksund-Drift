@@ -3095,6 +3095,7 @@ function trafficRig(kind,id){
  scene.add(m);return {m,lamps,tr}
 }
 const borrowed=new Map()
+const lineBuses=[]
 function displayTraffic(P){
  for(let q of borrowed.values())q.m.visible=false
  let i=0
@@ -3112,6 +3113,18 @@ function displayTraffic(P){
   layer=-1;for(let b of lamps)b.material.color.set(o.braking?0xff6343:0xbc2018)
  }
  for(let o of commuters)if(o){o.m.visible=!!o.used;if(o.tr&&!o.used)o.tr.visible=false;o.used=false}
+ // William 0.86: länsbussen (linje 61) efter tidtabellen i game.js (KVBUS). Ritas för alla, även när trafiken är avstängd.
+ for(const b of lineBuses)b.used=false
+ for(const o of globalThis.KVBUS?.list()||[]){
+  if(Math.abs(o.x-P.x)>500||Math.abs(o.z-P.z)>500)continue
+  let s=lineBuses.find(b=>b.id===o.id);if(!s){s=trafficRig('bus',o.id);s.id=o.id;lineBuses.push(s)}
+  s.used=true;s.m.visible=!globalThis.KB?.gap(o.x,o.z);layer=o.road
+  let delta=(f,r)=>H(...point(o.x,o.z,o.a,f,r))
+  s.m.position.set(o.x,H(o.x,o.z)+.10,o.z)
+  s.m.rotation.set(Math.atan2(delta(1.34,0)-delta(-1.34,0),2.68),-o.a-Math.PI/2,0,'YXZ')
+  for(let b of s.lamps)b.material.color.set(o.v<3?0xff6343:0xbc2018)
+ }
+ for(let i=lineBuses.length-1;i>=0;i--)if(!lineBuses[i].used){scene.remove(lineBuses[i].m);lineBuses.splice(i,1)}
  layer=-1;globalThis.KVTRH??=(x,z)=>H(x,z);globalThis.KVTR?.draw(P,scene)
 }
 // Pilen RS: sportbil modellerad i Blender (blender/PilenRS.blend). Raden nedan skrivs av blender/build_pilen.py –
@@ -4788,6 +4801,7 @@ const KVP=(()=>{
    <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
+   <div class="app" data-go="sl"><div class="ico" style="background:linear-gradient(#4fb35a,#2a6c3a);font:900 15px Arial;color:#fff">SL</div>SL</div>
   </div>
   <div class="dock">
    <div class="app" data-go="ring"><div class="ico" style="background:#34c759">📞</div>Ring<div class="badge" data-b="ring"></div></div>
@@ -4806,6 +4820,7 @@ const KVP=(()=>{
   <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
+ <div class="page light" data-p="sl"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">SL · Sörmlands Länstrafik</span></div><div class="list sllist"></div></div>
  <div class="page light" data-p="shop"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kvicksund Merch</span></div><div class="list shoplist"></div></div>
  <div class="page light" data-p="swish"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Swish</span></div><div class="sw">
   <div class="top"><i>${SWLOGO}</i>Swisha<span class="sal"></span></div>
@@ -4846,7 +4861,7 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv'].includes(p)
+  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms')lists()
@@ -4856,6 +4871,18 @@ const KVP=(()=>{
   if(p==='cam')camLoop()
   if(p==='contacts')contacts()
   if(p==='bro')broDraw()
+  if(p==='sl')slDraw()
+ }
+ // William 0.86: SL-appen. Linje 61 Gröndal – Kvicksund ICA – Tegelviken – Tumbo, var 5:e minut. Tiderna kommer från KVBUS i game.js.
+ let slT=0
+ function slDraw(){
+  const B=globalThis.KVBUS,box=q('.sllist');if(!B||!box)return
+  const fmt=s=>s<45?'Nu':Math.ceil(s/60)+' min',hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')
+  const on=B.list(),near=globalThis.KVPLAYER
+  let h=`<div class="row" style="cursor:default"><div class="av" style="background:#2a6c3a">61</div><div><div class="n">Linje 61 · Gröndal – Tumbo</div><div class="l">Går var 5:e minut · ${on.length} buss${on.length===1?'':'ar'} ute nu</div></div></div>`
+  B.stops.forEach((s,i)=>{const n=B.next(i,3),here=on.find(o=>o.at===s.name)
+   h+=`<div class="row" style="cursor:default"><div class="av" style="background:#e7efe8;color:#2a6c3a">🚏</div><div style="flex:1"><div class="n">${esc(s.name)}</div><div class="l" style="white-space:normal;max-width:none">${here?'<b style="color:#2a6c3a">Bussen står här nu</b>':n.map(t=>fmt(t.in)+' ('+hm(t.at)+')').join(' · ')}</div></div></div>`})
+  box.innerHTML=h
  }
  q('.peek').onclick=()=>setOpen(!isOpen)
  q('.hb').onclick=()=>{if(page==='home')setOpen(false);else go('home')}
@@ -5120,6 +5147,7 @@ const KVP=(()=>{
  let shoot=false
  function camLoop(){}
  function frame(v){
+  if(isOpen&&page==='sl'&&performance.now()-slT>1000){slT=performance.now();slDraw()}
   if(!isOpen||!v||!v.width)return
   if(page==='cam'){
    const r=vf.width/vf.height,sw=Math.min(v.width,v.height*r),sh=sw/r

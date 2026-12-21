@@ -173,7 +173,9 @@ export function fleet(D){
   let origin=0
   if(index<2)origin=way.reduce((a,b)=>Math.hypot(a.x,a.z+220)<Math.hypot(b.x,b.z+220)?a:b).s
   for(let i=0;i<n;i++){
-   const kind=kindOf(cars.length),K=KINDS[kind]
+   // William 0.86: lastbilar och bussar kör bara på de stora vägarna (56:an och E20, rutt 0 och 1); på småvägarna blir de bilar
+   let kind=kindOf(cars.length);if(index>=2&&(kind==='truck'||kind==='bus'))kind='car'
+   const K=KINDS[kind]
    let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
     kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+2*TRAIL.L-K.L:0),vmax:K.vmax}
    place(o);o.speed=o.target;cars.push(o)
@@ -183,6 +185,7 @@ export function fleet(D){
 }
 export function advanceTraffic(cars,ME,dt,bumps){
  if(globalThis.KVM?.follow(cars,dt))return
+ const buses=globalThis.KVBUS?.list()||[]
  for(let o of cars){
   if(globalThis.KVTR?.busy(o,dt,ME,cars))continue
   let P=globalThis.KVM?.blocker(o,ME)||ME
@@ -191,6 +194,10 @@ export function advanceTraffic(cars,ME,dt,bumps){
   if(ME.park&&ME.roofOn!==o){   // William 0.79: står man på bilens tak kör den ändå
    let u=ME.x-o.x,v=ME.z-o.z,f=u*c+v*s,a=v*c-u*s
    if(Math.abs(a)<3.9&&f> -2.6&&f<16+o.front)wanted=Math.min(wanted,Math.max(0,(f-o.front-1.32)*.43))
+  }
+  for(const q of buses){   // William 0.86: länsbussen
+   const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
+   if(Math.abs(z*c-x*s)<2.1&&f>0&&f<45)wanted=Math.min(wanted,Math.max(0,(f-o.front-6.5)*.74))
   }
   for(const q of globalThis.KVCARS||[]){   // William 0.82: bilar som står kvar där man lämnade dem
    const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s

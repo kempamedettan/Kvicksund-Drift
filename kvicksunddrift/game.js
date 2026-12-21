@@ -866,6 +866,63 @@ const nav=globalThis.KVNAV=(()=>{
  }
  return {path,count:()=>xs.length}
 })()
+// William 0.86: länsbussen (linje 61). En buss går från rondellen vid Gröndal var 5:e minut: upp till ICA, in vid ICA,
+// till Tegelvikens skola, sedan genom Tumbo förbi Tumbo kyrka och tillbaka mot Eskilstuna, och ett varv i rondellen.
+// Var bussen är räknas fram ur klockan (Date.now), så den är på samma ställe hos alla utan att något skickas.
+const KVBUS=globalThis.KVBUS=(()=>{
+ const GR=[2921,4559,25.5],EVERY=300,V=15,ACC=1.1,DWELL=10,LANE=1.8
+ const STOPS=[['Gröndal',2898,4540],['Kvicksund ICA',60,-174],['Södra Kvicksundsvägen',369.6,2.6],['Tegelvikens skola',929,193],['Tumbo kyrka',1114,2602],['Tumbo vägskäl',1164,2980]]
+ const WAY=[[60,-174],[369.6,2.6],[929,193],[1114,2602],[1164,2980]]
+ let pts=null,cum=null,stops=null,legs=null,total=0
+ function build(){
+  // ett varv i rondellen (moturs), sedan vägnätet mellan hållplatserna och tillbaka till rondellen
+  const ring=[];for(let k=0;k<=24;k++){const t=-Math.PI/2+k/24*2*Math.PI;ring.push([GR[0]+GR[2]*Math.cos(t),GR[1]-GR[2]*Math.sin(t)])}
+  let p=[...ring],cur=ring.at(-1)
+  for(const [x,z] of [...WAY,[GR[0],GR[1]+GR[2]]]){const r=nav.path(cur[0],cur[1],x,z);if(r)p.push(...r.pts);cur=p.at(-1)}
+  p.push(...ring.slice(0,7))
+  // högra körfältet
+  const q=[];for(let i=0;i<p.length;i++){const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],h=Math.atan2(b[1]-a[1],b[0]-a[0]);q.push([p[i][0]-Math.sin(h)*LANE,p[i][1]+Math.cos(h)*LANE])}
+  pts=q.filter((v,i)=>!i||Math.hypot(v[0]-q[i-1][0],v[1]-q[i-1][1])>.5);cum=[0]
+  // vilken väg varje punkt ligger på (för broar och viadukter): närmaste väg som går åt samma håll
+  for(let i=0;i<pts.length;i++){const [x,z]=pts[i],b=pts[Math.min(pts.length-1,i+1)],a=pts[Math.max(0,i-1)],h=Math.atan2(b[1]-a[1],b[0]-a[0]);let best=-1,bs=1e9
+   D.roads.forEach(([p],id)=>{for(let j=1;j<p.length;j++){const [x1,z1]=p[j-1],[x2,z2]=p[j];if(Math.min(x1,x2)-12>x||Math.max(x1,x2)+12<x||Math.min(z1,z2)-12>z||Math.max(z1,z2)+12<z)continue
+     const L=Math.hypot(x2-x1,z2-z1)||1,t=Math.max(0,Math.min(1,((x-x1)*(x2-x1)+(z-z1)*(z2-z1))/L/L)),d=Math.hypot(x1+(x2-x1)*t-x,z1+(z2-z1)*t-z)+9*(1-Math.abs(Math.cos(Math.atan2(z2-z1,x2-x1)-h)))
+     if(d<bs){bs=d;best=id}}})
+   pts[i][2]=best};for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))
+  // hållplatserna i ordning längs vägen (första stället efter förra hållplatsen där bussen är närmast)
+  stops=[];let from=0
+  for(const [name,x,z] of STOPS){let best=-1,bd=40
+   for(let i=from;i<pts.length;i++){const d=Math.hypot(pts[i][0]-x,pts[i][1]-z);if(d<bd){bd=d;best=i}}
+   if(best>=0){stops.push({name,s:cum[best]});from=best}}
+  stops.push({name:'Gröndal',s:cum.at(-1),end:true})
+  // tiderna: kör med jämn fart V, accelererar och bromsar med ACC, står DWELL s vid varje hållplats
+  legs=[];let t=0,s0=0
+  for(const st of stops){const L=st.s-s0;if(L>1){const ta=V/ACC,da=V*V/ACC,T=L>=da?L/V+ta:2*Math.sqrt(L/ACC);legs.push({t0:t,T,s0,L});t+=T}
+   st.t=t;if(!st.end){legs.push({t0:t,T:DWELL,s0:st.s,L:0,dwell:st});t+=DWELL};s0=st.s}
+  total=t
+ }
+ function sAt(t){   // sträcka längs rutten efter t sekunder
+  for(const l of legs){if(t>l.t0+l.T)continue;const u=t-l.t0;if(!l.L)return l.s0
+   const ta=V/ACC,da=V*V/ACC
+   if(l.L>=da){if(u<ta)return l.s0+.5*ACC*u*u;if(u>l.T-ta){const w=l.T-u;return l.s0+l.L-.5*ACC*w*w}return l.s0+.5*V*ta+V*(u-ta)}
+   const h=l.T/2;return u<h?l.s0+.5*ACC*u*u:l.s0+l.L-.5*ACC*(l.T-u)**2}
+  return cum.at(-1)
+ }
+ function pose(s){let lo=0,hi=cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]>s)hi=m;else lo=m}
+  const a=pts[lo],b=pts[hi],f=(s-cum[lo])/Math.max(1e-6,cum[hi]-cum[lo]);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0]),f<.5?a[2]:b[2]]}
+ const now=()=>Date.now()/1000
+ // bussarna som är ute just nu: {id,x,z,a,v,at (hållplatsen den står vid)}
+ function list(){if(!pts)build();const T=now(),l=[]
+  for(let k=Math.floor((T-total)/EVERY);k<=Math.floor(T/EVERY);k++){const t=T-k*EVERY;if(t<0||t>=total)continue
+   const s=sAt(t),[x,z,,road]=pose(Math.min(s+1.5,cum.at(-1))),[x0,z0]=pose(Math.max(0,s-1.5)),v=(sAt(t+.2)-s)/.2
+   const at=legs.find(g=>g.dwell&&t>=g.t0&&t<g.t0+g.T)?.dwell?.name||null
+   l.push({id:k,x:(x+x0)/2,z:(z+z0)/2,a:Math.atan2(z-z0,x-x0),v,at,road})}
+  return l}
+ // nästa avgångar från en hållplats: sekunder kvar och klockslag
+ function next(i,n=3){if(!pts)build();const st=stops[i],T=now(),out=[];let k=Math.ceil((T-st.t)/EVERY)
+  while(out.length<n){const at=k*EVERY+st.t;if(at>=T)out.push({in:at-T,at:new Date(at*1000)});k++}return out}
+ return {list,next,get stops(){if(!pts)build();return stops.filter(s=>!s.end)},get total(){if(!pts)build();return total},get route(){if(!pts)build();return pts},LINE:'61'}
+})()
 const jobOffer=()=>!job.on&&P.model===8&&!P.park&&!P.loan&&!!globalThis.KVSLAP?.hooked&&Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35
 function jobPays(){
  if(job.pays)return job.pays
@@ -927,6 +984,7 @@ function rideBoxes(){
  const l=[]
  if(traffic)for(const o of cars){if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40)continue;for(const u of units(o))l.push(u)}
  for(const r of globalThis.KVM?.rides||[])if(Math.abs(r.x-P.x)<40&&Math.abs(r.z-P.z)<40)l.push(r)
+ for(const b of KVBUS.list())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push({x:b.x,z:b.z,a:b.a,L:6.1,W:1.28,h:3.2,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z)})   // William 0.86: länsbussen
  for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
   l.push({x:e.x,z:e.z,a:e.a,L:t?2.13:2.13*e.spec[8]+.05,W:t?.92:.95*e.spec[10],h:t?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e})}
  return l
@@ -934,7 +992,7 @@ function rideBoxes(){
 // till fots: alla fordon man kan gå in i eller stå på, med nivån de står på (null = samma som min)
 function walkBoxes(){
  const l=[]
- for(const u of rideBoxes())l.push({...u,level:u.o?deck(D,trafficRoad(u.o),u.x,u.z):u.left?u.left.level||0:null})
+ for(const u of rideBoxes())l.push({...u,level:u.o?deck(D,trafficRoad(u.o),u.x,u.z):u.left?u.left.level||0:u.bus!=null?u.bus:null})
  if(P.loan&&!P.loan.stolen&&!P.loan.ride)l.push({...P.loan.park,L:2.3,W:1.0,h:1.45*P.loan.spec[9]})
  if(P.park&&!P.loan?.ride&&!P.small)l.push({...P.park,L:2.13*P.spec[8]+.05,W:.95*P.spec[10],h:P.model===8?3.1:1.4*P.spec[9]})
  return l
@@ -2205,6 +2263,7 @@ function update(dt){
   const o=u.o||u
   if(Math.abs(x-u.x)>u.L+4||Math.abs(z-u.z)>u.L+4||P.clearance>u.h+.2)continue
   if(u.o&&Math.abs(deck(D,trafficRoad(u.o),x,z)-P.level)>1.65)continue
+  if(u.bus!=null&&Math.abs(u.bus-P.level)>1.65)continue
   let c=cos(u.a),s=sin(u.a),seg=Math.max(0,u.L-u.W),R=u.W+.95
   const ovx=u.o?u.o.speed*cos(u.o.a):u.vx||0,ovz=u.o?u.o.speed*sin(u.o.a):u.vz||0,heavy=u.h>2.5
   for(let arm of [-1.22,0,1.22]){
