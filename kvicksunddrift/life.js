@@ -637,6 +637,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   const lane=d<g.along?2.3:.6,[x,z]=g.line.at(d)
   return [x+lane*Math.cos(f),z-lane*Math.sin(f),f]
  }
+ // William 0.97: röda knappen bakom Papa Jun: alla fotgängare, cyklister, kidsen och Olle tillbaka på sina vägar
+ globalThis.KVlifeReset=()=>{for(const w of walkers){w.goneUntil=0;w.fly=null;w.mode=null;w.ox=w.oz=0;w.downAt=0}
+  for(const c of cyclists){c.goneUntil=0;c.downAt=0;c.fly=null}
+  for(const k of gang?.kids||[])k.pin=null;if(gang){gang.mode='walk';gang.calm=0}
+  if(tall)tall.pin=null}
  globalThis.KVgang=gang&&{
   near:P=>gang.mode==='walk'&&performance.now()>gang.calm&&gang.kids.some(k=>k.g.visible&&Math.hypot(k.g.position.x-P.x,k.g.position.z-P.z)<3.2),
   pins:()=>gang.kids.map(k=>[k.x,k.z,k.pin?.fly?'fly':k.pin?.lie>performance.now()?'lie':k.pin?.gone>performance.now()?'gone':'']),   // för test

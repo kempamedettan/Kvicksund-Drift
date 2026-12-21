@@ -1426,7 +1426,7 @@ function changeCar(o){
  const wagon=id%3===0,tall=id%4===2
  P.spec=[wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]
  P.park={x,z,a,roadId,level,under:false,far:0}
- stolenSlot(o)
+ stolenSlot(o);claim('t'+id)
  // William 0.88: spelar man ihop styr värden trafiken. Säg till alla att bilen är tagen, annars står den kvar hos värden (dubblett).
  globalThis.KVM?.x.send('*','steal',String(id));o.hideUntil=performance.now()+4000
  returnToCar();save={x,z,a}
@@ -1468,6 +1468,21 @@ function stolenSlot(o){
  o.place(o);o.speed=o.target;o.pass=null
 }
 const stolenAt=new Map()
+// William 0.97: tar två spelare samma bil samtidigt får bara den som hann först behålla den (förut fick båda en kopia).
+// Den som tar en bil säger till alla vilken bil och när. Kommer ett tidigare anspråk på samma bil åker man ut.
+const claims=new Map()
+function claim(key){const t=Math.round(globalThis.KVM?.now?.()??Date.now());claims.set(key,t);globalThis.KVM?.x.send('*','claim',JSON.stringify([key,t]))}
+globalThis.KVclaim=(text,name,from)=>{let k,t;try{[k,t]=JSON.parse(text)}catch{return}
+ const mine=claims.get(k);if(mine==null||Math.abs(t-mine)>8000)return
+ if(t<mine||t===mine&&String(from)<String(globalThis.KVM?.x.me)){claims.delete(k);globalThis.KVkicked('kick',name);notify((name||'Någon')+' hann före och tog bilen');message=2.5}}
+// William 0.97: röda knappen bakom Papa Jun. Tar bort alla lämnade bilar och ställer tillbaka trafiken och folket.
+// Level, pengar och XP rörs inte.
+globalThis.KVresetWorld=name=>{
+ KVCARS.length=0;saveCars();takenUids.clear();claims.clear();stolenAt.clear()
+ for(const o of cars){o.hideUntil=0;o.pass=null;delete o.look;o.place?.(o)}
+ globalThis.KVlifeReset?.()
+ notify((name?name+' tryckte på':'Du tryckte på')+' den röda knappen · bilar och NPC:er är återställda');message=3
+}
 globalThis.KVstolen=id=>{const o=cars[id];if(!o||performance.now()-(stolenAt.get(id)||-1e9)<5000)return;stolenAt.set(id,performance.now());stolenSlot(o)}
 // William 0.89: kör man på en fotgängare tappar bilen lite fart; över 60 km/h stänker det rött på rutan
 globalThis.KVhitPed=sp=>{const k=Math.max(.75,1-1.6/Math.max(sp,1));P.vx*=k;P.vz*=k;P.shake=Math.max(P.shake||0,.35)}
@@ -1587,7 +1602,7 @@ function enterLeft(e){
  if(!e)return
  const own=P.loan?P.loan.spec:P.spec   // min egen bils egenskaper (för garaget)
  leaveCar()
- if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);notify('Du tog '+(e.name||'någons')+' bil')}   // William 0.83: någon annans bil
+ if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);claim('u'+e.who+e.uid);notify('Du tog '+(e.name||'någons')+' bil')}   // William 0.83: någon annans bil
  else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars()}
  if(e.traffic!=null){P.loan={id:e.traffic,spec:own,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true};P.spec=e.spec}
  else{P.loan=null;P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}
@@ -1915,6 +1930,7 @@ function action(){
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
+ if(P.park&&globalThis.KVresetSpot&&marinaDistance(...KVresetSpot)<2.2)return 'Tryck på den röda knappen'   // William 0.97
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(P.passenger)return 'Kliv ur'
  if(P.bus)return KVBUS.list().find(q=>q.id===P.bus.id)?.v<.6?'Kliv av bussen':'Bussen kör'
@@ -2048,6 +2064,7 @@ function interact(){
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
+ if(label==='Tryck på den röda knappen'){globalThis.KVM?.x.send('*','reset','');return KVresetWorld()}   // William 0.97
  if(label==='Kliv in')return enterLeft(nearbyLeft())
  if(label==='Kliv ur'&&P.passenger)return getOut()
  if(label==='Gå på bussen'){const b=busNear();if(b)return boardBus(b)}

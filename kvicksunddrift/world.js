@@ -2371,6 +2371,12 @@ function premises(x,z,w,d,a,type){
    if(![11,20,21,40].includes(type))continue
    if(type===11){w=15;d=14;a=-.48}
    let m=frame(x,z,a,H(x,z)+(type===11?D.junLift:0)),top=type===11?6.54:type===20?4.12:type===21?6.42:6.1
+   // William 0.97: den hemliga röda knappen på baksidan av Papa Jun återställer bilar och NPC:er för alla i rummet
+   if(type===11&&!globalThis.KVresetSpot){const [bx,bz]=point(x,z,a,8.6,3.2),gy=H(bx,bz)
+    box(bx,gy+.55,bz,.14,1.1,.14,0x7a7f84,-a);box(bx,gy+1.12,bz,.42,.26,.42,0x2a2d31,-a);box(bx,gy+1.27,bz,.26,.09,.26,0xe0141e,-a)
+    const cv=document.createElement('canvas');cv.width=256;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#e0141e';c.fillRect(0,0,256,96);c.fillStyle='#fff';c.font='bold 30px Arial';c.textAlign='center';c.fillText('RESET',128,40);c.font='bold 19px Arial';c.fillText('NPC:er och bilar',128,74)
+    const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;const sg=new T.Mesh(new T.PlaneGeometry(.6,.225),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));sg.position.set(bx,gy+1.62,bz);sg.rotation.y=-a+Math.PI/2;scene.add(sg)
+    globalThis.KVresetSpot=[bx,bz]}
    for(let k of [-1,1]){
     for(let j of [-1,1])m.b(k*(w/2-.23),j*(d/2+.11),top/2,.095,top+.11,.11,steel)
     if(type===20||type===21){
@@ -3050,24 +3056,34 @@ function trafficRig(kind,id){
  const cols=[0xd9d4c4,0x1f4e8c,0xb83a2e,0x2a2f36,0xe0a526,0x3b6fb0]
  let tr=null
  if(kind==='truck'){   // dragbil med hytt framtill, släpet är en egen grupp
-  const cab=cols[id%cols.length]
-  box(m,0,.62,0,2.2,.42,6.0,0x23262d)
-  box(m,0,1.95,-1.95,2.46,2.3,2.0,cab);box(m,0,2.42,-2.97,2.2,.9,.05,0x1b3544)
-  box(m,0,3.2,-1.95,2.3,.12,1.9,cab);box(m,0,.95,-3.0,2.4,.5,.12,0x30343c)
-  for(const s of [-1,1]){lamps.push(box(m,s*.9,1.0,3.0,.3,.16,.05,0xb51d11,true));box(m,s*.92,1.1,-3.04,.38,.2,.04,0xfff7ce,true)
-   box(m,s*1.25,2.3,-2.4,.05,1.2,1.0,0x1b3544)
+  // William 0.97: Berglunds Åkeri: vit hytt och vitt släp, röd text i skrivstil, röd rand, krom, solskydd och takspoiler
+  const W=0xf4f4f1,RED=0xc8141e,CHR=0xc9ced3,DK=0x23262d,GL=0x1b3544
+  box(m,0,.62,0,2.2,.42,6.0,DK)
+  box(m,0,1.95,-1.95,2.46,2.3,2.0,W);box(m,0,2.47,-2.96,2.22,.95,.05,GL)
+  box(m,0,3.38,-1.85,2.36,.48,1.7,W);box(m,0,3.15,-2.86,2.3,.12,.3,W)   // hög hytt och solskydd
+  box(m,0,3.86,-1.2,2.3,.5,.9,W,false).rotation.x=-.35   // takspoiler upp mot släpet
+  box(m,0,1.35,-2.98,1.5,.7,.06,CHR);for(let y=1.1;y<=1.6;y+=.12)box(m,0,y,-3.0,1.42,.04,.03,0x8b9095)   // kylargrill
+  box(m,0,.88,-3.02,2.44,.4,.14,DK);box(m,0,1.82,-2.97,2.46,.07,.04,RED)
+  for(const s of [-1,1]){lamps.push(box(m,s*.9,1.0,3.0,.3,.16,.05,0xb51d11,true));box(m,s*.92,1.1,-3.06,.38,.2,.04,0xfff7ce,true)
+   box(m,s*1.25,2.3,-2.4,.05,1.2,1.0,GL);box(m,s*1.29,1.0,-.9,.06,.55,1.8,CHR)   // sidofönster och tank
+   box(m,s*1.42,2.4,-3.0,.06,.42,.18,DK);box(m,s*1.24,1.55,-1.95,.04,.1,2.0,RED)   // backspegel och röd rand
+   box(m,s*.95,3.66,-2.7,.12,.12,.12,0xffb020,true)
    for(const f of [-2.0,1.4,2.45])wheel(m,s*1.05,.52,f,.52,.36)}
   tr=new T.Group()
-  box(tr,0,2.25,0,2.54,2.6,9.6,0xeceae4);box(tr,0,.82,0,2.2,.34,9.2,0x23262d)
-  box(tr,0,2.25,-4.81,2.4,2.4,.04,0xd8d6d0)
+  box(tr,0,2.35,0,2.56,2.8,9.6,W);box(tr,0,.82,0,2.2,.34,9.2,DK)
+  box(tr,0,2.35,-4.81,2.42,2.6,.04,0xe4e4e0);box(tr,0,3.77,0,2.58,.06,9.62,0xdcdcd8)
   for(const s of [-1,1]){lamps.push(box(tr,s*1.0,1.0,4.82,.32,.17,.05,0xb51d11,true))
-   box(tr,s*1.275,1.25,0,.02,.18,9.2,0xd0402c)
-   for(const f of [2.6,3.75])wheel(tr,s*1.05,.52,f,.52,.36)}
-  // texten på släpets sidor (roadmapen: en lastbil där det står "Berglunds Åkeri")
+   box(tr,s*1.285,1.08,0,.03,.14,9.6,RED);box(tr,s*1.285,3.62,0,.03,.07,9.6,RED)
+   box(tr,s*1.12,.72,-.6,.04,.32,3.2,0xd6d6d2)   // sidoskydd
+   for(const f of [2.4,3.4,4.3-.1])wheel(tr,s*1.05,.52,f,.52,.36)}
+  // texten på släpets sidor: röd skrivstil på vitt
   if(!trafficRig.logo){const cv=document.createElement('canvas');cv.width=1024;cv.height=256;const c=cv.getContext('2d')
-   c.fillStyle='#eceae4';c.fillRect(0,0,1024,256);c.fillStyle='#1f4e8c';c.font='bold italic 104px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('BERGLUNDS ÅKERI',512,132,940)   // William 0.84: hela texten syns
+   c.fillStyle='#f4f4f1';c.fillRect(0,0,1024,256);c.fillStyle='#c8141e';c.textAlign='center';c.textBaseline='middle'
+   c.font='italic bold 128px "Brush Script MT","Segoe Script","Lucida Handwriting",cursive';c.fillText('Berglunds Åkeri',512,120,960)
+   c.fillRect(150,205,724,8)
    const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;trafficRig.logo=new T.MeshBasicMaterial({map:tx})}
-  for(const s of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(7.2,1.8),trafficRig.logo);p.position.set(s*1.275,2.45,0);p.rotation.y=s*Math.PI/2;tr.add(p)}
+  for(const s of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(7.6,1.9),trafficRig.logo);p.position.set(s*1.29,2.45,0);p.rotation.y=s*Math.PI/2;tr.add(p)}
+  {const p=new T.Mesh(new T.PlaneGeometry(2.2,.55),trafficRig.logo);p.position.set(0,2.85,4.82);tr.add(p)}
   scene.add(tr)
  }else if(kind==='bus'){   // grön länsbuss
   const g=0x2f8f46
@@ -4637,6 +4653,8 @@ const KVM=(()=>{
   if(d.k==='golf')notify(d.name+' spelar golf på Kvicksund Golf – gå dit och spela med')
   if(d.k==='bump'&&net&&d.to===net.me)globalThis.KVbumped?.(d.text,d.name)   // William 0.89: någon körde på mig
   if(d.k==='steal'&&net?.host)globalThis.KVstolen?.(+d.text)   // William 0.88: en gäst tog en trafikbil
+  if(d.k==='claim')globalThis.KVclaim?.(d.text,d.name,d.from)   // William 0.97: två tog samma bil samtidigt
+  if(d.k==='reset')globalThis.KVresetWorld?.(d.name)   // William 0.97: röda knappen bakom Papa Jun
   if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)
   if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name)   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
  })
