@@ -583,9 +583,41 @@ export function life(T,scene,D,cube,ball,heightAt){
  ])
  for(let [i,path]of paths.entries()){
   let line=route(path)
-  for(let j=0;j<(line.length>23?2:1);j++){
+  for(let j=0;j<(line.length>23?3:2);j++){   // William 0.91: mer liv i stan (fler som går)
    let personOnPath=person(walkers.length),index=personOnPath.index
-   walkers.push({...personOnPath,line,lane:j?-.27:.27,t:(.14+.52*j+.07*(i%4))*line.length,speed:1.04+.095*(index%5),wave:0})
+   walkers.push({...personOnPath,line,lane:j%2?-.27:.27,t:(.14+.37*j+.07*(i%4))*line.length%line.length,speed:1.04+.095*(index%5),wave:0})
+  }
+ }
+ // William 0.91: cyklister på de längre cykelbanorna, fram och tillbaka. Kör man på dem ramlar de (eller blir legobitar i hög fart).
+ const cyclists=globalThis.KVcyclists=[]
+ D.cycles.forEach((c,i)=>{if(c.hide)return;const line=route(c[0]);if(line.length<150)return
+  const body=person(300+i),bike=group(),col=[0x2a63b8,0xc8402c,0x2b2b2b,0x3a8a4a,0xe0a526][i%5]
+  for(const f of [-.52,.52])piece(bike,0,.34,f,.05,.66,.66,0x1c1c1c,true)
+  piece(bike,0,.62,0,.05,.05,1.0,col);piece(bike,0,.8,-.18,.04,.36,.04,col);piece(bike,0,.7,.46,.04,.6,.04,col)
+  piece(bike,0,.98,-.2,.13,.05,.24,0x222222);piece(bike,0,1.02,.42,.5,.04,.04,0x333333)
+  cyclists.push({body,bike,line,t:(i*53)%(2*line.length),speed:4+(i%3)*.7,ph:0})})
+ function cyclistsTick(P,dt){
+  const now=performance.now()
+  for(const c of cyclists){const L=c.line.length
+   if(c.goneUntil>now){c.body.g.visible=c.bike.visible=false;continue}
+   const fallen=c.downAt&&now-c.downAt<5000
+   if(!fallen)c.t=(c.t+dt*c.speed)%(2*L)
+   const back=c.t>L,d=back?2*L-c.t:c.t,[x0,z0]=c.line.at(d),[u,v]=c.line.at(Math.max(0,d-.5)),[a,b]=c.line.at(Math.min(L,d+.5))
+   let yaw=Math.atan2(a-u,b-v)+(back?Math.PI:0),x=x0+.5*Math.cos(yaw),z=z0-.5*Math.sin(yaw),y=heightAt(D,x,z)
+   const vis=Math.hypot(P.x-x,P.z-z)<155;c.body.g.visible=c.bike.visible=vis;if(!vis)continue
+   // påkörd?
+   if(!P.park&&!fallen&&!P.craft){const sp=Math.hypot(P.vx,P.vz),cc=Math.cos(P.a),ss=Math.sin(P.a),dx=x-P.x,dz=z-P.z
+    if(sp>2.2&&Math.abs(dx*cc+dz*ss)<2.4&&Math.abs(dz*cc-dx*ss)<1.2&&Math.abs(P.level||0)<1.5){
+     if(sp*3.6>60){splat({},x,y,z,P);c.goneUntil=now+30000;continue}
+     c.downAt=now;globalThis.KVhitPed?.(sp)}}
+   c.bike.position.set(x,y,z);c.bike.rotation.set(0,yaw,fallen?Math.PI/2.2:0,'YXZ')
+   c.ph+=fallen?0:dt*c.speed*1.9
+   pose(c.body,x,z,y+.14,yaw,0,0,0)
+   const g=c.body.g
+   if(fallen){g.rotation.z=1.35;g.position.y=y+.15;continue}
+   g.rotation.x=.28
+   for(const [hip,knee,k] of c.body.legs){hip.rotation.x=-1.2+.5*Math.sin(c.ph+(k>0?0:Math.PI));knee.rotation.x=1.25+.45*Math.cos(c.ph+(k>0?0:Math.PI))}
+   for(const [arm] of c.body.arms)arm.rotation.x=-1.1
   }
  }
  // Isak 0.66: kidsgänget. Ett enda gäng (tre kids) går fram och tillbaka mellan ICA och Tegelvikens skola, längs
@@ -953,7 +985,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(w.fly){g.position.y+=Math.max(0,w.fly.y)+.4;g.rotation.x+=w.fly.spin*w.fly.t}
    if(s.busy&&!rb&&brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox||0,w.oz||0,w.angle,stride,act?act.run:0,w.hitAt||0,w.hside||-1,w.pu?w.pu.t0:0,w.pu?w.pu.side:-1,w.downAt||0,w.gu||0])   // Andersson 0.63: till de andra
   }
-  bitsTick(dt)
+  bitsTick(dt);cyclistsTick(P,dt)
   gangTick(P,dt)   // Isak 0.66: kidsgänget
   tallTick(P)   // Kevin 0.81: den långa mannen
  }

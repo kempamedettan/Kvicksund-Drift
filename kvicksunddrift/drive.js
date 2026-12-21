@@ -125,9 +125,13 @@ export function tumbling(P,dt){
 // William 0.79: trafiken har olika fordon. L = halva längden, W = halva bredden, h = höjden (taket man kan stå på).
 // Lastbilen drar ett släp som är en egen del med egen hitbox (trailer). Varje del är en låda (units).
 export const KINDS={car:{L:2.13,W:.92,h:1.45},truck:{L:3.05,W:1.25,h:3.15,ratio:.84,vmax:80/3.6},bus:{L:6.1,W:1.28,h:3.2,ratio:.86,vmax:80/3.6},
- moped:{L:.95,W:.42,h:1.3,ratio:.9,vmax:45/3.6},quad:{L:1.08,W:.64,h:1.25,ratio:.9,vmax:60/3.6}}
+ moped:{L:.95,W:.42,h:1.3,ratio:.9,vmax:45/3.6},quad:{L:1.08,W:.64,h:1.25,ratio:.9,vmax:60/3.6},
+ pickup:{L:2.35,W:.95,h:1.62},van:{L:2.85,W:1.1,h:2.65,ratio:.86,vmax:90/3.6},golf:{L:1.3,W:.62,h:1.8,ratio:.9,vmax:24/3.6}}
 export const TRAIL={L:4.8,W:1.27,h:3.55,hitch:2.65}
-const kindOf=n=>{const k=n%12;return k===2||k===8?'truck':k===5?'bus':k===10?'moped':k===11?'quad':'car'}
+// William 0.91: på de stora vägarna (56:an och E20) personbilar, pickuper, lätta och stora lastbilar. På småvägarna
+// personbilar (sedan, SUV, kombi), och ibland en moppe, fyrhjuling eller golfbil. Inga bussar i trafiken: länsbussen är en egen sak (KVBUS).
+const kindOf=(n,big)=>{if(big){const k=n%10;return k===5||k===6?'pickup':k===7?'van':k===8||k===9?'truck':'car'}
+ return n%45===22?'golf':n%15===4?'moped':n%15===11?'quad':'car'}
 export function trailer(o){
  const c=Math.cos(o.a),s=Math.sin(o.a),hx=o.x-c*TRAIL.hitch,hz=o.z-s*TRAIL.hitch
  let T=o.tr
@@ -174,7 +178,7 @@ export function fleet(D){
   if(index<2)origin=way.reduce((a,b)=>Math.hypot(a.x,a.z+220)<Math.hypot(b.x,b.z+220)?a:b).s
   for(let i=0;i<n;i++){
    // William 0.86: lastbilar och bussar kör bara på de stora vägarna (56:an och E20, rutt 0 och 1); på småvägarna blir de bilar
-   let kind=kindOf(cars.length);if(index>=2&&(kind==='truck'||kind==='bus'))kind='car'
+   const kind=kindOf(cars.length,index<2)
    const K=KINDS[kind]
    let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
     kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+2*TRAIL.L-K.L:0),vmax:K.vmax}

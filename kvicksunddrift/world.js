@@ -3077,6 +3077,24 @@ function trafficRig(kind,id){
   box(m,0,3.16,1.5,2.2,.2,5.0,0x3aa055)
   for(const s of [-1,1]){lamps.push(box(m,s*1.05,.95,6.1,.3,.22,.05,0xb51d11,true));box(m,s*.95,.8,-6.11,.4,.2,.04,0xfff7ce,true)
    for(const f of [-3.9,3.4])wheel(m,s*1.08,.5,f,.5,.34)}
+ }else if(kind==='pickup'){   // William 0.91: pickup
+  const c=cols[(id+1)%cols.length]
+  box(m,0,.72,0,1.86,.55,4.62,c);box(m,0,1.36,-.6,1.76,.72,2.0,c);box(m,0,1.42,-.6,1.78,.4,1.7,0x16303c);box(m,0,1.42,-1.61,1.6,.42,.04,0x16303c)
+  for(const s of [-1,1]){box(m,s*.89,1.14,1.32,.08,.36,1.95,c);box(m,s*.7,.82,-2.32,.34,.16,.04,0xfff7ce,true);lamps.push(box(m,s*.75,1.05,2.33,.2,.26,.05,0xb51d11,true))
+   for(const f of [-1.45,1.45])wheel(m,s*.92,.4,f,.4,.28)}
+  box(m,0,1.14,2.28,1.8,.36,.06,c);box(m,0,.62,-2.33,1.7,.22,.06,0x2a2f36)
+ }else if(kind==='van'){   // William 0.91: lätt lastbil (skåpbil)
+  const c=cols[(id+3)%cols.length]
+  box(m,0,.5,0,1.9,.26,5.6,0x23262d);box(m,0,1.15,-2.15,1.96,1.35,1.36,0xecece6);box(m,0,1.55,-2.84,1.7,.62,.04,0x16303c)
+  box(m,0,1.72,.62,2.18,2.3,4.2,0xf3f3ef);box(m,0,1.05,.62,2.2,.2,4.2,c);box(m,0,2.25,.62,2.2,.14,4.2,c)
+  for(const s of [-1,1]){box(m,s*.99,1.6,-2.15,.02,.55,1.0,0x16303c);box(m,s*.72,.9,-2.84,.32,.18,.04,0xfff7ce,true);lamps.push(box(m,s*.9,1.0,2.73,.22,.3,.05,0xb51d11,true))
+   wheel(m,s*.95,.42,-1.95,.42,.3);wheel(m,s*.95,.42,1.75,.42,.3)}
+ }else if(kind==='golf'){   // William 0.91: golfbil
+  box(m,0,.48,0,1.16,.3,2.3,0xf3f1e8);box(m,0,.8,.25,1.0,.14,.62,0x2b2b2b);box(m,0,1.05,.55,1.0,.5,.12,0x2b2b2b)
+  box(m,0,1.82,0,1.22,.06,2.1,0xf3f1e8);box(m,0,1.25,-.95,1.0,.55,.03,0x9fc4d6)
+  for(const s of [-1,1]){for(const f of [-.9,.85])box(m,s*.54,1.28,f,.05,1.05,.05,0xd8d6cf);lamps.push(box(m,s*.38,.55,1.16,.16,.08,.04,0xb51d11,true))
+   for(const f of [-.78,.78])wheel(m,s*.52,.22,f,.22,.18)}
+  rider(m,.82,.22,cols[(id+5)%cols.length])
  }else if(kind==='moped'){
   const c=cols[(id+2)%cols.length]
   box(m,0,.55,.1,.36,.32,1.1,c);box(m,0,.72,.35,.3,.1,.62,0x1c1e24);box(m,0,.95,-.62,.08,.6,.08,0x2a2f36)
