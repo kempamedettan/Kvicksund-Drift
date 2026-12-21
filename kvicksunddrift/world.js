@@ -4456,6 +4456,8 @@ globalThis.KVM=KVM
 // Meddelanden och samtal går över Spela tillsammans (KVM.x i 12-tillsammans.js). När telefonen är uppe släpps
 // musen så att man kan klicka och skriva; tangenterna går då inte till spelet medan man skriver.
 const KVP=(()=>{
+ // Kevin 0.65: Swish-appens märke, egen ritning: två bågar i lila och grönt som möts
+ const SWLOGO='<svg viewBox="0 0 40 40" style="fill:none;stroke-width:6px;stroke-linecap:round"><path d="M8 24a12.5 12.5 0 0 1 19-13" stroke="#6d2e9e"/><path d="M32 16a12.5 12.5 0 0 1-19 13" stroke="#2fb36b"/></svg>'
  const X=()=>globalThis.KVM?.x
  const st=document.createElement('style')
  st.textContent=`
@@ -4559,6 +4561,34 @@ const KVP=(()=>{
 #kvp .mrow button:disabled{background:#c7c7cc;cursor:default}
 #kvp .mfoot{padding:10px 12px 18px;font-size:10px;color:#888;text-align:center}
 #kvp.lightbar .bar{color:#111}
+#kvp .grid{flex-wrap:wrap;row-gap:12px}
+#kvp .swlogo{width:100%;height:100%;border-radius:inherit;display:grid;place-items:center;background:#fff}#kvp .swlogo svg{width:72%;height:72%}
+#kvp .sw{background:#fff;color:#1d1230;flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:12px 14px 22px;gap:8px}
+#kvp .sw .top{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}#kvp .sw .top i{width:30px;height:30px;display:block}
+#kvp .sw .sal{margin-left:auto;font-size:12px;font-weight:600;color:#6b6078}
+#kvp .sw label{font-size:11px;font-weight:600;color:#6b6078;margin-bottom:-4px}
+#kvp .sw>*{flex:none}#kvp .sw .ppl{display:flex;overflow-y:hidden;gap:10px;overflow-x:auto;padding:3px 2px 5px}
+#kvp .sw .ppl>div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;cursor:pointer;width:50px;flex:none;text-align:center}
+#kvp .sw .ppl span{max-width:50px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kvp .sw .ppl .on .av{box-shadow:0 0 0 3px #fff,0 0 0 5px #6d2e9e}
+#kvp .sw .amt{display:flex;align-items:baseline;justify-content:center;gap:5px;border-bottom:2px solid #e6e0ee;font-size:15px;color:#6b6078}
+#kvp .sw input{border:0;outline:none;background:none;color:#1d1230;font-family:inherit;min-width:0}
+#kvp .sw .amt input{width:118px;font-size:36px;font-weight:700;text-align:right}
+#kvp .sw .txt{border-radius:12px;background:#f4f1f8;padding:9px 12px;font-size:13px}
+#kvp .sw .go,#kvp .swk button{text-transform:none;letter-spacing:0}
+#kvp .swk svg path{stroke-width:3.5px}#kvp .swk.vantar svg path{stroke-width:6px}
+#kvp .sw .go{border:0;border-radius:24px;padding:12px;font-size:15px;font-weight:700;color:#fff;background:#6d2e9e;cursor:pointer;margin-top:4px;flex:none}
+#kvp .sw .go:disabled{background:#cfc3dc;cursor:default}
+#kvp .sw .err{font-size:11px;color:#c22b2b;min-height:13px;text-align:center}
+#kvp .sw .h{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid #0000000f;font-size:12px}
+#kvp .sw .h small{display:block;color:#888;font-size:10px}#kvp .sw .h b{margin-left:auto;white-space:nowrap}#kvp .sw .h .in{color:#1f9d55}
+#kvp .swk{flex:1;background:#fff;color:#1d1230;display:flex;flex-direction:column;align-items:center;padding:34px 16px 24px;gap:5px;text-align:center}
+#kvp .swk .ring{width:84px;height:84px;margin-bottom:8px}#kvp .swk .ring svg{width:100%;height:100%}
+#kvp .swk.vantar .ring svg{animation:swsnurr 1s linear infinite}#kvp .swk.klar .ring{animation:swpop .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes swsnurr{to{transform:rotate(360deg)}}@keyframes swpop{from{transform:scale(.3)}}
+#kvp .swk .st{font-size:17px;font-weight:700}#kvp .swk .kr{font-size:34px;font-weight:700}#kvp .swk .wh{font-size:14px}
+#kvp .swk .ms{font-size:12px;color:#6b6078;word-break:break-word}#kvp .swk .ti{font-size:11px;color:#888}
+#kvp .swk button{margin-top:auto;width:100%;border:0;border-radius:24px;padding:12px;font-size:14px;font-weight:700;background:#f4f1f8;color:#6d2e9e;cursor:pointer}
 #kvp .light{padding-top:30px}
 #kvp .light .head{background:#f8f8fa}
 `
@@ -4572,6 +4602,7 @@ const KVP=(()=>{
    <div class="app" data-go="contacts"><div class="ico" style="background:linear-gradient(#b8bcc4,#8e939c)">👤</div>Kontakter</div>
    <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
+  <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
   </div>
   <div class="dock">
    <div class="app" data-go="ring"><div class="ico" style="background:#34c759">📞</div>Ring<div class="badge" data-b="ring"></div></div>
@@ -4591,7 +4622,12 @@ const KVP=(()=>{
   <div class="msgs bromsgs"></div>
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
  <div class="page light" data-p="shop"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kvicksund Merch</span></div><div class="list shoplist"></div></div>
- <div class="page call" data-p="call"><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
+ <div class="page light" data-p="swish"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Swish</span></div><div class="sw">
+  <div class="top"><i>${SWLOGO}</i>Swisha<span class="sal"></span></div>
+  <label>Till</label><div class="ppl"></div><label>Belopp</label><div class="amt"><input class="kr" inputmode="numeric" maxlength="6" placeholder="0" aria-label="Belopp">kr</div>
+  <input class="txt" maxlength="50" placeholder="Meddelande" aria-label="Meddelande"><button class="go">Swisha</button><div class="err"></div><label>Historik</label><div class="hist"></div></div></div>
+<div class="page light" data-p="swkv"><div class="swk"><div class="ring"></div><div class="st"></div><div class="kr"></div><div class="wh"></div><div class="ms"></div><div class="ti"></div><button>Klar</button></div></div>
+<div class="page call" data-p="call"><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
  <div class="page cam" data-p="cam"><div class="vf"><canvas width="360" height="640"></canvas><div class="flash"></div></div>
   <div class="camb"><div class="thumb" title="Bilder"></div><div class="shut" title="Ta bild"></div><span class="back" data-go="home" style="color:#ffd60a">Klar</span></div></div>
  <div class="page light" data-p="gal"><div class="head"><span class="back" data-go="cam">‹ Kamera</span><span class="t">Bilder</span></div><div class="gal"></div></div>
@@ -4621,14 +4657,15 @@ const KVP=(()=>{
   if(on===isOpen)return
   isOpen=on;el.classList.toggle('open',on)
   if(on){try{if(document.pointerLockElement)document.exitPointerLock()}catch(e){}}   // spelet ser att telefonen är uppe och pausar inte
-  else{input.blur();if(page==='cam')go('home')}
+  else{input.blur();swKr.blur();swTxt.blur();if(page==='cam')go('home')}
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop'].includes(p)
+  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms')lists()
+  if(p==='swish'){swNew=0;swDraw(true)}
   if(p==='chat')drawChat(true)
   if(p==='gal')drawGal()
   if(p==='cam')camLoop()
@@ -4710,7 +4747,69 @@ const KVP=(()=>{
   const act=(ico,t,fn)=>{const d=document.createElement('div');d.innerHTML=`<b>${ico}</b>${t}`;d.onclick=fn;acts.appendChild(d)}
   act('💬','Meddelande',()=>{chat=p.id;chatOf(p.id,p.name);go('chat')})
   act('📞','Ring',()=>startCall(p.id,p.name))
+  act('💸','Swisha',()=>{swTo=p.id;go('swish')})
   go('card')
+ }
+ // ---- Swish (Kevin 0.65): skicka pengar till en spelare i rummet. Pengarna dras direkt, mottagaren svarar 'swok' när de
+ // har kommit fram. Kommer inget svar inom 9 s får man tillbaka dem (och kommer svaret senare dras de igen).
+ let swTo=null,swNew=0,swSig='',swShown=null
+ const swHist=(()=>{try{const h=JSON.parse(localStorage.getItem('kvd.swish'));return Array.isArray(h)?h.filter(e=>e&&typeof e.name==='string'&&Number.isFinite(e.kr)).slice(0,20):[]}catch{return []}})()
+ const swWait=new Map(),swSave=()=>{try{localStorage.setItem('kvd.swish',JSON.stringify(swHist))}catch{}}
+ const swKr=q('.sw .kr'),swTxt=q('.sw .txt'),swGo=q('.sw .go'),swErr=q('.sw .err')
+ const swAdd=e=>{swHist.unshift(e);swHist.length=Math.min(20,swHist.length);swSave();return e}
+ const swTime=t=>{const d=new Date(t);return d.getDate()+' '+months[d.getMonth()].slice(0,3)+' '+hhmm(t)}
+ function swCheck(){
+  const n=+swKr.value||0,cash=globalThis.KVCASH?.get()??0,x=X(),ok=x?.me&&x.list.some(p=>p.id===swTo)
+  q('.sw .sal').textContent=cash+' kr';swErr.textContent=n>cash?'Du har bara '+cash+' kr':''
+  swGo.disabled=!(ok&&n>=1&&n<=cash);swGo.textContent=n>=1?'Swisha '+n+' kr':'Swisha'
+ }
+ function swDraw(force){
+  const x=X(),people=x&&x.me?x.list:[],sig=JSON.stringify([people,swTo,swHist.length,swHist[0]?.st,swHist[0]?.t])
+  if(!people.some(p=>p.id===swTo))swTo=people.length===1?people[0].id:null
+  swBadge();swCheck();if(!force&&sig===swSig)return;swSig=sig
+  const box=q('.sw .ppl');box.innerHTML=people.length?'':'<span style="max-width:none;white-space:normal;font-size:12px;color:#888">Här syns dina kompisar när ni spelar tillsammans.</span>'
+  for(const p of people){const d=document.createElement('div');d.className=p.id===swTo?'on':''
+   d.innerHTML=`<div class="av" style="background:${colorOf(p.id)}">${esc(initial(p.name))}</div><span>${esc(p.name)}</span>`;d.onclick=()=>{swTo=p.id;swDraw(true)};box.appendChild(d)}
+  const h=q('.sw .hist');h.innerHTML=swHist.length?'':'<div class="empty" style="padding:8px">Inga betalningar än</div>'
+  for(const e of swHist){const d=document.createElement('div');d.className='h'
+   d.innerHTML=`<div>${esc(e.name)}<small>${esc(e.st==='fel'?'Gick inte fram':e.st==='vantar'?'Skickas …':swTime(e.t))}${e.text?' · '+esc(e.text):''}</small></div><b class="${e.in?'in':''}">${e.in?'+':'−'}${e.kr} kr</b>`;h.appendChild(d)}
+ }
+ function swBadge(){const b=q('[data-b="swish"]');b.textContent=swNew;b.classList.toggle('show',swNew>0)}
+ function swReceipt(e){
+  swShown=e;const k=q('.swk');k.className='swk '+(e.st||'klar')
+  q('.swk .ring').innerHTML=e.st==='vantar'?SWLOGO:e.st==='fel'?'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#d64545"/><path d="M14 14l12 12M26 14L14 26" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>':'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#2fb36b"/><path d="M12 20.5l6 6L29 15" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  q('.swk .st').textContent=e.st==='vantar'?'Skickar …':e.st==='fel'?'Gick inte fram':e.in?'Du har fått pengar':'Betalt'
+  q('.swk .kr').textContent=e.kr+' kr';q('.swk .wh').textContent=(e.in?'Från ':'Till ')+e.name
+  q('.swk .ms').textContent=e.st==='fel'?'Pengarna är tillbaka på ditt konto':e.text||'';q('.swk .ti').textContent=swTime(e.t)
+  if(page!=='swkv')go('swkv')
+ }
+ function swSend(){
+  swCheck();if(swGo.disabled)return
+  const x=X(),p=x.list.find(p=>p.id===swTo),kr=Math.floor(+swKr.value),text=swTxt.value.trim().slice(0,50)
+  const nr=Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36)
+  if(!p||!x.send(p.id,'swish',nr+' '+kr+' '+text))return
+  KVCASH.add(-kr);swKr.value='';swTxt.value=''
+  const e=swAdd({name:p.name,kr,text,t:Date.now(),st:'vantar'}),w={e,to:p.id}
+  swWait.set(nr,w);w.tm=setTimeout(()=>{e.st='fel';KVCASH.add(kr);swSave();if(page==='swkv'&&swShown===e)swReceipt(e);else notify('Swish till '+e.name+' gick inte fram')},9000)
+  swReceipt(e)
+ }
+ swGo.onclick=swSend
+ q('.swk button').onclick=()=>go('swish')
+ swKr.oninput=()=>{swKr.value=swKr.value.replace(/\D/g,'').replace(/^0+/,'');swCheck()}
+ for(const i of [swKr,swTxt])for(const ev of ['keydown','keyup','keypress'])i.addEventListener(ev,e=>{
+  e.stopPropagation();if(ev==='keydown'&&e.key==='Escape')i.blur()
+  if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();if(i===swKr)swTxt.focus();else swSend()}})
+ function swGot(d){
+  const x=X();if(!x?.me||d.to!==x.me)return
+  if(d.k==='swok'){
+   const w=swWait.get(d.text);if(!w||w.to!==d.from)return
+   swWait.delete(d.text);clearTimeout(w.tm);if(w.e.st==='fel')KVCASH.add(-w.e.kr)
+   w.e.st='klar';swSave();ping('swish');if(page==='swkv'&&swShown===w.e)swReceipt(w.e);return}
+  const m=/^([a-z0-9]{4,20}) (\d{1,6}) ?(.{0,50})$/.exec(d.text);if(!m||+m[2]<1)return
+  KVCASH.add(+m[2]);x.send(d.from,'swok',m[1])
+  const e=swAdd({name:d.name,kr:+m[2],text:m[3],t:Date.now(),in:1,st:'klar'})
+  globalThis.KVC?.wake();ping('swish')
+  if(!(isOpen&&page==='swish')){swNew++;swBadge();banner('SWISH · nu',d.name+' har skickat '+e.kr+' kr till dig'+(e.text?': '+e.text:''),()=>{swNew=0;swBadge();swReceipt(e)})}
  }
  // ---- Brovakten: be honom öppna eller stänga Kvicksundsbron (samma som B; i ett rum frågar spelet värden)
  const broLog=[{me:false,text:'Hej! Det är Tim, brovakt på Kvicksundsbron. Ska jag öppna eller stänga bron åt dig?',ts:Date.now()}]
@@ -4773,7 +4872,7 @@ const KVP=(()=>{
   if(globalThis.KVVOL&&!KVVOL.on())return   // Kevin: ljudet avstängt = inga notisljud
   try{
    ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime
-   const notes=kind==='ring'?[[784,0],[988,.16],[784,.5],[988,.66]]:kind==='shot'?[[2400,0],[1600,.04]]:[[1318,0],[1760,.09]]
+   const notes=kind==='swish'?[[1047,0],[1319,.07],[1568,.14],[2093,.23]]:kind==='ring'?[[784,0],[988,.16],[784,.5],[988,.66]]:kind==='shot'?[[2400,0],[1600,.04]]:[[1318,0],[1760,.09]]
    for(const [f,at] of notes){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f
     g.gain.setValueAtTime(0,t+at);g.gain.linearRampToValueAtTime(.13*(globalThis.KVVOL?.v??1)+1e-4,t+at+.015);g.gain.exponentialRampToValueAtTime(.001,t+at+.22)
     o.connect(g).connect(ac.destination);o.start(t+at);o.stop(t+at+.25)}
@@ -4808,6 +4907,7 @@ const KVP=(()=>{
  let ringI=0
  // ---- det som kommer från de andra
  function onX(d){
+  if(d.k==='swish'||d.k==='swok')return swGot(d)
   if(d.k==='msg'||d.k==='call')globalThis.KVC?.wake()   // filmkameran döljer telefonen: väck den så notisen syns
   if(d.k==='msg'){
    const id=d.to==='*'?'*':d.from,c=chatOf(id,d.to==='*'?null:d.name)
@@ -4873,6 +4973,7 @@ const KVP=(()=>{
   q('.bar .tm').textContent=t;q('.clock').textContent=t;q('.date').textContent=days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()]
   callText()
   if(isOpen&&page==='bro')broDraw()
+  if(isOpen&&page==='swish')swDraw()
   for(const [id,c] of chats)for(const m of c.msgs)if(m.me&&!m.ok&&x&&!x.pending(m.u))m.ok=true
   if(isOpen&&page==='chat'){const s=el.querySelector('.stat');const mine=chatOf(chat).msgs.filter(m=>m.me).at(-1);if(s&&mine)s.textContent=mine.ok?'Levererat':'Skickas …'}
  },500)
