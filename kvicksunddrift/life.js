@@ -445,6 +445,23 @@ export function life(T,scene,D,cube,ball,heightAt){
   w.ox=nx;w.oz=nz;w.hitAt=hit;w.hside=hs;w.downAt=dn;w.pu=pu?{side:ps,t0:pu,done:true}:null
   return {x:x+nx,z:z+nz,act:{face:yaw,stride,run},hit:!!hit&&now-hit<HURT*1000,down:!!dn&&now-dn<4000,busy:true,gu}
  }
+ // William 0.99: frisyrer från Azitas Salong. st[5] = "frisyr.färg", till exempel "3.2" (samma listor som HAIRS i game.js)
+ const HAIRCOL=['#553320','#1f1b1a','#d8b45a','#b5461f','#9a9a98','#2f6fd0','#e46aa5']
+ function hairOn(r,code){
+  code=typeof code==='string'&&/^\d\.\d$/.test(code)?code:'0.0';if(r.hairCode===code)return
+  if(!r.hairBase){r.hairBase=r.head.children.find(m=>m.isMesh&&Math.abs(m.scale.x-.334)<.001&&Math.abs(m.scale.y-.194)<.001);if(!r.hairBase)return;r.hairBase.material=r.hairBase.material.clone();r.hairExtra=[]}
+  r.hairCode=code
+  for(const m of r.hairExtra)r.head.remove(m);r.hairExtra=[]
+  const [s,c]=code.split('.').map(Number),B=r.hairBase
+  B.material.color.set(HAIRCOL[c]||HAIRCOL[0]);B.scale.set(.334,.194,.337);B.position.set(0,.112,-.032)
+  const add=(x,y,z,w,h,d)=>{const m=piece(r.head,x,y,z,w,h,d,0x553320,true);m.material=B.material;r.hairExtra.push(m)}
+  if(s===1){B.scale.set(.312,.05,.33);B.position.set(0,.172,-.01)}   // rakad
+  if(s===2)add(0,-.07,-.158,.33,.34,.07)   // lång
+  if(s===3){B.scale.set(.312,.06,.33);B.position.set(0,.17,-.01);add(0,.25,-.02,.08,.17,.32)}   // tuppkam
+  if(s===4){B.scale.set(.47,.31,.47);B.position.set(0,.16,-.03)}   // afro
+  if(s===5)add(0,.03,-.225,.11,.25,.11)   // hästsvans
+  if(s===6)add(0,.1,.166,.31,.09,.035)   // lugg
+ }
  const player=person(1,true),room=group()
  const outfit=['#e3dfd1','#34383c','#e3dfd1',null],wardrobe=[]
  globalThis.KVOUTFIT=outfit
@@ -919,7 +936,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(m.parent===r.head)i=3;else if(i===3)i=m.position.y<0&&m.scale.z>.2?2:0
    m.material=m.material.clone();mats.push([m,i])})
   r.g.visible=false
-  r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}printOn(r,st||outfit)}
+  r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}printOn(r,st||outfit);hairOn(r,(st||outfit)[5])}
   r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t);r.punch=(side,t)=>punch(r,side,t);r.hurt=(t,side)=>hurt(r,t,side)
   return r}
  colorsFor(rider)
@@ -984,21 +1001,28 @@ export function life(T,scene,D,cube,ball,heightAt){
     const c=(P.style||outfit)[i]
     m.visible=!!c;if(c)m.material.color.set(c)
    }
-   for(const b of [player,rider])printOn(b,P.style||outfit)   // Isak 0.58: trycken på merch-kläderna
+   for(const b of [player,rider]){printOn(b,P.style||outfit);hairOn(b,(P.style||outfit)[5])}   // Isak 0.58: trycken på merch-kläderna
    P.wardrobeChange=P.style
   }
   if(P.shop){
    player.g.visible=true
    pose(player,0,0,400,P.turntable,0,0,0)
+   // William 0.99: i frisörstolen på Azitas
+   if(!player.chair){const c=player.chair=new T.Group();player.g.add(c)
+    piece(c,0,.76,.12,.62,.12,.66,0x2a2a2e);piece(c,0,1.25,-.2,.6,.9,.1,0x2a2a2e);piece(c,0,.38,.05,.12,.72,.12,0xb9bdc0);piece(c,0,.02,.05,.6,.04,.6,0xb9bdc0)
+    for(const k of [-1,1])piece(c,k*.34,.98,.12,.07,.06,.55,0x2a2a2e)}
+   player.chair.visible=!!P.salon
+   if(P.salon){for(const [hip,knee] of player.legs){hip.rotation.x=-1.5;knee.rotation.x=1.5}for(const [arm,k,e] of player.arms){arm.rotation.x=-.5;e.rotation.x=-.7}player.g.position.y+=.03}
    return
   }
+  if(player.chair)player.chair.visible=false
   player.g.visible=!P.passenger&&!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
    if(P.flat>performance.now()){const g=player.g;g.scale.set(1,.16,1.35);g.rotation.x=0}else if(player.g.scale.y<.9)player.g.scale.set(1,1,1)   // William 0.94: tillplattad
-   if(P.bus){const g=player.g;g.position.y+=.36;for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
+   if(P.bus||P.salon&&P.shop){const g=player.g;g.position.y+=.36;for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    else if(P.bail){const B=P.bail,g=player.g,th=B.lie?Math.PI/2:B.spin,h=B.hc,yw=g.rotation.y
     g.rotation.x=th;g.position.y+=h-h*Math.cos(th);g.position.x+=-h*Math.sin(th)*Math.sin(yw);g.position.z+=-h*Math.sin(th)*Math.cos(yw)

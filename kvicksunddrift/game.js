@@ -145,32 +145,32 @@ function bigRender(){
  const drive=KX.drive
  c.save()
  // vatten och land
- const water=c.createLinearGradient(0,bz0,0,bz1);water.addColorStop(0,'#4a78a4');water.addColorStop(1,'#3e6a93')   // William 0.90: GTA-färger
+ const water=c.createLinearGradient(0,bz0,0,bz1);water.addColorStop(0,'#38587a');water.addColorStop(1,'#304f6c')   // William 0.99: GTA 5-färger
  c.fillStyle=water;c.fillRect(bx0,bz0,bx1-bx0,bz1-bz0)
- const LAND='#5d625e'
+ const LAND='#2f3438'
  c.fillStyle=LAND;for(let n=0;n<nx*nz;n++)if(solid[n]&&!inOld(n))c.fillRect(x0+n%nx*20-.3,z0+Math.floor(n/nx)*20-.3,20.6,20.6)
  fill(KX.coast,LAND);fill(oldLand,LAND)
  // strandlinje
  c.lineJoin=c.lineCap='round'
- c.strokeStyle='#8db8dc';c.lineWidth=1.1*px;c.beginPath();for(const p of oldLand)if(p.length>2)poly(p);c.stroke()
- for(const l of KX.shore)line(l,'#8db8dc',1.1)
+ c.strokeStyle='#4f6f8c';c.lineWidth=1.1*px;c.beginPath();for(const p of oldLand)if(p.length>2)poly(p);c.stroke()
+ for(const l of KX.shore)line(l,'#4f6f8c',1.1)
  // skog, ängar, åkrar, golf, sand, parkeringar
- c.fillStyle='#3e6c44';for(let n=0;n<nx*nz;n++)if(wood[n])c.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)
- fill(D.meadows||[],'#57874d');fill(D.fields,'#6a8b56')
- for(const [p,k] of D.golf)fill([p],['#4f8a4f','#66a85a','#8fd26a','#4a78a4'][k])
- fill(D.sand,'#cdbd86');fill(D.parks.filter(p=>!p.race||p.race==='batsam'),'#777c76')
- if(globalThis.KVRACE)for(const k of ['main','kart','skid','pad'])fill(KVRACE[k],'#4b5257')
+ c.fillStyle='#2b4531';for(let n=0;n<nx*nz;n++)if(wood[n])c.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)
+ fill(D.meadows||[],'#3a5537');fill(D.fields,'#44563a')
+ for(const [p,k] of D.golf)fill([p],['#365b3a','#3f6b40','#4f8248','#38587a'][k])
+ fill(D.sand,'#8f8565');fill(D.parks.filter(p=>!p.race||p.race==='batsam'),'#393e42')
+ if(globalThis.KVRACE)for(const k of ['main','kart','skid','pad'])fill(KVRACE[k],'#3a3f43')
  // hus
  c.fillStyle='#7d8c90'
- for(const [x,z,w,d,a,type] of D.houses){c.save();c.translate(x,z);c.rotate(a);c.fillStyle=type===1||type>=10?'#e8a35a':'#a2a7a2';c.fillRect(-w/2,-d/2,w,d);c.restore()}
+ for(const [x,z,w,d,a,type] of D.houses){c.save();c.translate(x,z);c.rotate(a);c.fillStyle=type===1||type>=10?'#5d646a':'#464c51';c.fillRect(-w/2,-d/2,w,d);c.restore()}
  // järnväg: mörk linje med vita streck
- for(const p of D.rail){line(p,'#1b262c',3.2);c.setLineDash([5*px,5*px]);line(p,'#cfd6d8',1.6);c.setLineDash([])}
+ for(const p of D.rail){line(p,'#15181a',3.2);c.setLineDash([5*px,5*px]);line(p,'#6c7277',1.6);c.setLineDash([])}
  // vägar: först alla kantlinjer, sedan fyllningen, de stora vägarna sist
  const R=D.roads.filter(r=>r[0].length>1)
- for(const [p,w,n,m,d] of R)if(!d)line(p,'#3a3e3c',m?6.2:4.2)
- for(const [p,w,n,m,d] of R)if(d)line(p,'#b0a98c',1.4)
- for(const [p,w,n,m,d] of R)if(!d&&!m)line(p,'#eceeea',2.6)
- for(const [p,w,n,m,d] of R)if(m)line(p,'#f2c75a',4.2)
+ for(const [p,w,n,m,d] of R)if(!d)line(p,'#1d2023',m?6.2:4.2)
+ for(const [p,w,n,m,d] of R)if(d)line(p,'#6f6a58',1.4)
+ for(const [p,w,n,m,d] of R)if(!d&&!m)line(p,'#8b9096',2.6)
+ for(const [p,w,n,m,d] of R)if(m)line(p,'#c3c7ca',4.2)
  // (cykelbanorna visas inte på kartan)
  c.restore()
  c.restore()
@@ -1936,6 +1936,7 @@ function action(){
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
+ if(P.park&&marinaDistance(101.3,-67.2)<3.4&&P.x>99.6)return 'Gå in på Azitas'   // William 0.99
  if(P.park&&globalThis.KVresetSpot&&marinaDistance(...KVresetSpot)<2.2)return 'Tryck på den röda knappen'   // William 0.97
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(P.passenger)return 'Kliv ur'
@@ -2070,6 +2071,7 @@ function interact(){
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
+ if(label==='Gå in på Azitas')return salon(true)
  if(label==='Tryck på den röda knappen'){globalThis.KVM?.x.send('*','reset','');return KVresetWorld()}   // William 0.97
  if(label==='Kliv in')return enterLeft(nearbyLeft())
  if(label==='Kliv ur'&&P.passenger)return getOut()
@@ -2571,8 +2573,8 @@ function update(dt){
 }
 let map=document.createElement('canvas');map.width=Math.ceil(KM.W*KM.ms);map.height=Math.ceil(KM.H*KM.ms)
 const ctx=map.getContext('2d')
-// William 0.90: kartan i GTA-stil: blått vatten, grått land, gröna parker och skogar, ljusa vägar och mörkare grå hus
-const MC={water:'#3f6b93',land:'#5b605c',wood:'#3f6e45',meadow:'#5f8f52',field:'#6c8c57',sand:'#c9b781',park:'#70756f',house:'#8f9590',open:'#e59a4b',rail:'#2e3231',main:'#f2e7c2',road:'#d9dbd6',dirt:'#a3a08f'}
+// William 0.99: kartan som GTA 5:s radar: mörkgrått land, grå vägar, dov blå sjö, mörkgröna skogar och mörka hus
+const MC={water:'#35546f',land:'#2e3337',wood:'#2c4632',meadow:'#3b5638',field:'#45573a',sand:'#8f8565',park:'#3a3f43',house:'#454b50',open:'#5d646a',rail:'#1a1d1f',main:'#c3c7ca',road:'#8b9096',dirt:'#a3a08f'}
 ctx.scale(KM.ms,KM.ms);ctx.translate(-KM.x0,-KM.z0);ctx.fillStyle=MC.water;ctx.fillRect(KM.x0,KM.z0,KM.W,KM.H)
 function path(p,c,w=0){ctx.beginPath();for(let [x,z] of p)ctx.lineTo(x,z);if(w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}}
 for(let p of D.land)path(p,MC.land)
@@ -2592,12 +2594,39 @@ for(let [x,z,w,d,a,type] of [...outlines,...D.houses.filter(o=>o.open&&!o.gone)]
 for(let p of D.rail)path(p,MC.rail,6)
 for(let [p,w,n,m,d] of D.roads)path(p,m?MC.main:d?MC.dirt:MC.road,m?16:d?5:9)
 // William 0.90: platser på kartan med små symboler
-const POIS=[['🛒',67,-150,'ICA'],['🍺',65.6,-210,'Piren'],['🏫',929,193,'Tegelvikens skola'],['⛵',-197,-1355,'Båt-Sam'],['🌿',120.1,3026.9,'Skjulet'],
- ['⛪',1114,2602,'Tumbo kyrka'],['⛪',86,-55.5,'Kyrkan'],['⛳',1601,638,'Golfbanan']]
-{const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['🏋️',h[0],h[1],'Gymmet'])}
-function poi(c,x,y,icon,s){c.save();c.shadowBlur=0;c.fillStyle='#111a20';c.beginPath();c.arc(x,y,s*.62,0,2*PI);c.fill()
- c.strokeStyle='#ffffff';c.lineWidth=Math.max(1.5,s*.08);c.stroke()
- c.font=Math.round(s*.72)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(icon,x,y+s*.04);c.restore()}
+// William 0.99: egna ritade symboler som i GTA 5 (vita med svart kant): korg, öl, skola, båt, löv, kyrka, flagga, hantel, tröja, sax, tennis
+const POIS=[['basket',67,-150,'ICA'],['beer',65.6,-210,'Piren'],['school',929,193,'Tegelvikens skola'],['boat',-197,-1355,'Båt-Sam'],['leaf',120.1,3026.9,'Skjulet'],
+ ['shirt',100.9,-56.9,'Navet'],['scissors',101.3,-67.2,'Azitas Salong'],['tennis',145,-200.6,'Kvicksund Padel'],
+ ['church',1114,2602,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
+{const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}
+// Varje symbol ritas i en ruta -1..1. Först en tjock svart kant, sedan vitt ovanpå, som GTA:s ikoner.
+const GLYPH={
+ basket(c){c.beginPath();c.moveTo(-.8,-.15);c.lineTo(.8,-.15);c.lineTo(.55,.75);c.lineTo(-.55,.75);c.closePath();c.fill()
+  c.beginPath();c.arc(0,-.2,.5,PI,0);c.stroke()},
+ beer(c){c.fillRect(-.5,-.45,.75,1.2);c.beginPath();c.arc(-.12,-.5,.42,PI,0);c.fill();c.lineWidth=.2;c.beginPath();c.arc(.3,.15,.3,-PI/2,PI/2);c.stroke()},
+ school(c){c.beginPath();c.moveTo(-.95,-.25);c.lineTo(0,-.7);c.lineTo(.95,-.25);c.lineTo(0,.2);c.closePath();c.fill()
+  c.beginPath();c.moveTo(-.55,0);c.lineTo(-.55,.5);c.quadraticCurveTo(0,.85,.55,.5);c.lineTo(.55,0);c.fill();c.lineWidth=.12;c.beginPath();c.moveTo(.8,-.25);c.lineTo(.8,.5);c.stroke()},
+ boat(c){c.beginPath();c.moveTo(-.9,.25);c.lineTo(.9,.25);c.lineTo(.55,.75);c.lineTo(-.6,.75);c.closePath();c.fill()
+  c.beginPath();c.moveTo(-.05,.1);c.lineTo(-.05,-.85);c.lineTo(.6,.1);c.closePath();c.fill();c.beginPath();c.moveTo(-.2,.1);c.lineTo(-.2,-.6);c.lineTo(-.65,.1);c.closePath();c.fill()},
+ leaf(c){for(const [a,l] of [[0,.95],[-.55,.8],[.55,.8],[-1.15,.6],[1.15,.6]]){c.save();c.translate(0,.45);c.rotate(a);c.beginPath();c.ellipse(0,-l/2-.05,.15,l/2+.05,0,0,2*PI);c.fill();c.restore()}
+  c.lineWidth=.12;c.beginPath();c.moveTo(0,.4);c.lineTo(0,.9);c.stroke()},
+ church(c){c.fillRect(-.14,-.9,.28,1.7);c.fillRect(-.55,-.5,1.1,.28)},
+ golf(c){c.lineWidth=.16;c.beginPath();c.moveTo(-.4,.8);c.lineTo(-.4,-.85);c.stroke();c.beginPath();c.moveTo(-.4,-.85);c.lineTo(.7,-.5);c.lineTo(-.4,-.15);c.closePath();c.fill()
+  c.beginPath();c.ellipse(-.1,.8,.55,.14,0,0,2*PI);c.fill()},
+ gym(c){c.fillRect(-.55,-.1,1.1,.2);for(const k of [-1,1]){c.fillRect(k*.55-.12,-.45,.24,.9);c.fillRect(k*.82-.1,-.3,.2,.6)}},
+ shirt(c){c.beginPath();c.moveTo(-.3,-.75);c.quadraticCurveTo(0,-.5,.3,-.75);c.lineTo(.9,-.4);c.lineTo(.7,0);c.lineTo(.5,-.1);c.lineTo(.5,.8);c.lineTo(-.5,.8);c.lineTo(-.5,-.1);c.lineTo(-.7,0);c.lineTo(-.9,-.4);c.closePath();c.fill()},
+ scissors(c){c.lineWidth=.16;c.beginPath();c.moveTo(-.45,.35);c.lineTo(.6,-.8);c.moveTo(.45,.35);c.lineTo(-.6,-.8);c.stroke()
+  for(const k of [-1,1]){c.beginPath();c.arc(k*.48,.55,.25,0,2*PI);c.stroke()}},
+ tennis(c){c.beginPath();c.ellipse(-.15,-.25,.45,.55,-.6,0,2*PI);c.fill();c.lineWidth=.2;c.beginPath();c.moveTo(.1,.15);c.lineTo(.6,.8);c.stroke();c.beginPath();c.arc(.6,-.55,.2,0,2*PI);c.fill()},
+}
+function poi(c,x,y,icon,s){const f=GLYPH[icon];if(!f)return
+ c.save();c.shadowBlur=0;c.translate(x,y);const k=s*.5;c.scale(k,k);c.lineCap=c.lineJoin='round'
+ // svart kant: samma figur tjockare under
+ for(const pass of [0,1]){c.save();c.fillStyle=c.strokeStyle=pass?'#ffffff':'#0b0d0f';c.lineWidth=.16
+  if(!pass){c.shadowColor='#0b0d0f';c.shadowBlur=0;for(const [dx,dy] of [[-.1,0],[.1,0],[0,-.1],[0,.1],[-.07,-.07],[.07,.07],[-.07,.07],[.07,-.07]]){c.save();c.translate(dx,dy);f(c);c.restore()}}
+  else f(c)
+  c.restore()}
+ c.restore()}
 function mapSymbol(c,x,z,kind,size){
  c.save();c.translate(x,z);c.scale(size,size)
  c.fillStyle='#0a1a29';c.beginPath();c.arc(0,0,1.12,0,2*PI);c.fill()
@@ -3125,6 +3154,8 @@ const printNow=()=>prints.map((id,i)=>$('print'+i)&&P.shop?$('print'+i).value:id
 function fit(){
  P.style=fields.map(k=>fabrics[$(k).selectedIndex]?.[1]||null)
  P.style.push(printNow().join('.'))
+ P.style.push(P.salon?hairPick:hair)   // William 0.99: frisyren från Azitas (st[5] = "frisyr.färg")
+ if(P.shop&&!P.salon){const n=fields.filter((k,i)=>$(k).selectedIndex!==look[i]).length;$('lookCost').textContent=n?n+' plagg · '+n*100+' kr (du har '+junCash+' kr)':'Välj plagg från ställen'}
 }
 function saveMerch(){try{localStorage.setItem('kvd.merch',JSON.stringify(owned));localStorage.setItem('kvd.prints',JSON.stringify(prints));localStorage.setItem('kvd.look',JSON.stringify(look))}catch{}}
 // paketet är hämtat: ta på plagget direkt
@@ -3154,8 +3185,33 @@ for(let [i,k]of fields.entries()){
  $(k).selectedIndex=look[i];$(k).onchange=fit
 }
 fit()
+// William 0.99: Azitas Salong. Sätt dig i stolen och välj frisyr och färg, 100 kr per klippning.
+const HAIRS=['Kort','Rakad','Lång','Tuppkam','Afro','Hästsvans','Lugg'],HAIRCOL=[['Brun','#553320'],['Svart','#1f1b1a'],['Blond','#d8b45a'],['Röd','#b5461f'],['Grå','#9a9a98'],['Blå','#2f6fd0'],['Rosa','#e46aa5']]
+var hair='0.0',hairPick='0.0';try{const v=localStorage.getItem('kvd.hair');if(/^\d\.\d$/.test(v||''))hair=v}catch{}
+function hairDraw(){
+ const [s,c]=hairPick.split('.').map(Number)
+ $('hairStyles').innerHTML=HAIRS.map((n,i)=>'<button data-s="'+i+'"'+(i===s?' class="on"':'')+'>'+n+'</button>').join('')
+ $('hairCols').innerHTML=HAIRCOL.map(([n,hx],i)=>'<i title="'+n+'" data-c="'+i+'" style="background:'+hx+'"'+(i===c?' class="on"':'')+'></i>').join('')
+ for(const b of $('hairStyles').children)b.onclick=()=>{hairPick=b.dataset.s+'.'+c;hairDraw();fit()}
+ for(const b of $('hairCols').children)b.onclick=()=>{hairPick=s+'.'+b.dataset.c;hairDraw();fit()}
+ $('hairCost').textContent=hairPick===hair?'Din frisyr nu: '+HAIRS[s]+', '+HAIRCOL[c][0].toLowerCase():'100 kr (du har '+junCash+' kr)'
+}
+function salon(open,save=false){
+ if(save&&hairPick!==hair){if(junCash<100){notify('Du har inte råd · klippningen kostar 100 kr');return}
+  junCash-=100;saveWallet();hair=hairPick;try{localStorage.setItem('kvd.hair',hair)}catch{}notify('Ny frisyr · −100 kr')}
+ keys={};P.dragging=false;P.shop=open;P.salon=open;P.turntable=-.16;hairPick=hair
+ $('salon').hidden=!open;$('hud').classList.toggle('shopOn',open)
+ if(open)hairDraw();fit()
+ if(!open&&!save)notify('Tillbaka utanför Azitas')
+}
+$('hairOK').onclick=()=>salon(false,true)
+$('hairExit').onclick=()=>salon(false)
+$('hairTurn').onclick=()=>P.turntable+=Math.PI/2
 function dress(open,saveLook=false){
- if(saveLook){
+ if(saveLook){   // William 0.99: varje nytt plagg kostar 100 kr
+  const n=fields.filter((k,i)=>$(k).selectedIndex!==look[i]).length
+  if(junCash<n*100){notify('Du har inte råd · '+n+' plagg kostar '+n*100+' kr');return}
+  if(n){junCash-=n*100;saveWallet();notify(n+' plagg · −'+n*100+' kr')}
   look=fields.map(k=>$(k).selectedIndex)
   prints=printNow()   // Isak 0.58: trycken från merch-shoppen
   saveMerch()
@@ -3163,7 +3219,7 @@ function dress(open,saveLook=false){
  keys={};P.dragging=false;P.shop=open;P.turntable=-.16
  $('boutique').hidden=!open;$('hud').classList.toggle('shopOn',open)
  fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();fit()
- if(!open)notify(saveLook?'Ny stil sparad':'Tillbaka utanför Navet')
+ if(!open&&!saveLook)notify('Tillbaka utanför Navet')
 }
 $('outfitOK').onclick=()=>dress(false,true)
 $('outfitExit').onclick=()=>dress(false)
