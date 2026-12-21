@@ -1224,8 +1224,13 @@ function doorTick(dt){
 // William 0.93: hälsa och stamina. Hälsan blir större när man går upp i level (100 + 5 per level), staminan används
 // effektivare ju mer man har tränat på gymmet (gymTotal). Båda visas som halvmånar runt minikartan.
 const VIT={hp:100,st:100,hurtAt:-1e9,tired:false}
-const hpMax=()=>100+5*((globalThis.KVSTATS?.lv||1)-1)
+// William 0.94: grundstats. 100 HP, 100 stamina (= ungefär 10 sekunders sprint), slag som skadar 5, grundfart 100 %.
+// Gymmet gör staminan effektivare och slagen hårdare. Att lägga poäng själv (skill tree) kommer senare.
+const BASE={hp:100,st:100,dmg:5,speed:100}
+const hpMax=()=>BASE.hp+5*((globalThis.KVSTATS?.lv||1)-1)
 const fitness=()=>1+Math.min(2,gymTotal/200)
+const strength=()=>BASE.dmg+Math.min(5,Math.floor(gymTotal/150))
+globalThis.KVstats=()=>({lv:globalThis.KVSTATS?.lv||1,hp:Math.round(VIT.hp),hpMax:hpMax(),st:Math.round(VIT.st),stMax:BASE.st,sprint:(BASE.st/(10/fitness())).toFixed(1),dmg:strength(),speed:BASE.speed,reps:gymTotal,fit:fitness()})
 function damage(n,why){
  if(n<=0||home)return
  VIT.hp=Math.max(0,VIT.hp-n);VIT.hurtAt=performance.now()
@@ -1235,7 +1240,7 @@ globalThis.KVdamage=damage
 function vitalsTick(dt,running){
  const max=hpMax();VIT.hp=Math.min(VIT.hp,max)
  if(performance.now()-VIT.hurtAt>6000)VIT.hp=Math.min(max,VIT.hp+dt*2)
- if(running){VIT.st=Math.max(0,VIT.st-dt*14/fitness());if(VIT.st<=0)VIT.tired=true}
+ if(running){VIT.st=Math.max(0,VIT.st-dt*10/fitness());if(VIT.st<=0)VIT.tired=true}
  else VIT.st=Math.min(100,VIT.st+dt*(P.park?10:16)*Math.sqrt(fitness()))
  if(VIT.tired&&VIT.st>25)VIT.tired=false
 }
@@ -1477,10 +1482,11 @@ function bumpPlayers(){
 globalThis.KVbumped=(text,name)=>{
  let v;try{v=JSON.parse(text)}catch{return};if(!Array.isArray(v))return
  const vx=Math.max(-60,Math.min(60,+v[0]||0)),vz=Math.max(-60,Math.min(60,+v[1]||0)),sp=Math.hypot(vx,vz)
- if(!P.park||P.passenger||P.bail||P.craft)return
- if(sp>9){P.bail={t:0,vx,vz,spin:0,hc:.9,lie:false,still:0};P.a=Math.atan2(vz,vx)}
+ if(!P.park||P.passenger||P.bail||P.craft||P.bus)return
+ // William 0.94: man blir tillplattad mot marken och ligger kvar 2–3 sekunder, och tar högst 20 i skada
+ if(sp>3){P.flat=performance.now()+2600;P.knock=Math.max(P.knock||0,2.6);P.kbx=P.kbz=0;P.walkV=P.sideV=0;P.emote=null}
  else{P.kbx=vx*.8;P.kbz=vz*.8;P.hurt=performance.now();P.hurtSide=1}
- damage(Math.min(70,sp*3.2))
+ damage(Math.min(20,4+sp*1.2))
  notify((name||'Någon')+' körde på dig!')
 }
 // William 0.92: gå på länsbussen när den står vid en hållplats (E vid framdörren), sitt på ett ledigt säte, E kliver av
@@ -3162,7 +3168,7 @@ function gotHit(name,x,z,side=-1){
  P.kbx=nx*3.2;P.kbz=nz*3.2;P.hurt=now;P.hurtSide=side>0?1:-1;P.emote=null;punchSound(true)
  P.hits=(P.hits||[]).filter(t=>now-t<6000);P.hits.push(now)
  if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:10,t0:now};notify(name+' slog ner dig');damage(22);return}
- notify(name+' slog dig');damage(9)
+ notify(name+' slog dig');damage(5)
 }
 globalThis.KVgotHit=gotHit
 // Isak 0.66: kidsgänget på Södra Kvicksundsvägen (life.js). Står man still när de hunnit ikapp slår de ner en och tar

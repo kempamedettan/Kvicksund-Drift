@@ -3800,6 +3800,7 @@ const KVM=(()=>{
    g:!P.foot&&!walk&&!ride&&!P.craft&&!go&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot&&!walk?1:0,   // Kevin 0.75: ingen gas när man har klivit ur
    tp:Math.round(P.spec?.[3]||175),
    go,f:foot,wh:ride===2?r3(P.wheelie||0):0,ph:globalThis.KVP?.isOpen?1:0,   // Kevin 0.38: telefonen är uppe
+   fl:P.flat>performance.now()&&walk?1:0,   // William 0.94: tillplattad av en bil
    pu:P.punch&&walk?[P.punch.side,Math.round(clock()-(performance.now()-P.punch.t0))]:null,hu:P.hurt&&walk&&!(P.knock>0)&&performance.now()-P.hurt<600?[Math.round(clock()-(performance.now()-P.hurt)),P.hurtSide>0?1:-1]:0,   // Andersson 0.63: slag (hand, när) och träff (när, handen som slog)
    em:P.emote&&walk?[P.emote.id,Math.round(clock()-(performance.now()-P.emote.t0))]:null,   // Kevin 0.49: emote (nummer, när den började)
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
@@ -3825,7 +3826,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
+   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,fl:s.fl?1:0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null).concat(typeof s.ou[4]==='string'&&/^[a-z.]{0,40}$/.test(s.ou[4])?[s.ou[4]]:[]):null,   // Isak 0.58: ou[4] = trycken på merch-kläderna
    go:Array.isArray(s.go)&&s.go.length===10&&s.go.every(v=>Number.isFinite(+v))?(g=>[num(g[0],0,8)|0,num(g[1],-2e4,2e4),num(g[2],-2e4,2e4),num(g[3],-50,900),num(g[4],-1e3,1e3),num(g[5],0,3)|0,num(g[6],0,99)|0,num(g[7],0,999)|0,num(g[8],0,9)|0,num(g[9],-99,999)|0])(s.go.map(Number)):0,   // Kevin 0.64: golf
    cs:Array.isArray(s.cs)&&s.cs.length>=2?[Math.round(num(+s.cs[0],0,2)),Math.round(num(+s.cs[1],0,1e7)),cleanBets(s.cs[2])]:0,
@@ -4048,6 +4049,7 @@ const KVM=(()=>{
     const [fx,fy,fz,fa]=s.f
     if(!W.visible||o.fresh){W.position.set(fx,fy,fz);W.rotation.y=fa;W.visible=true}
     W.position.y-=o.emDy||0;W.rotation.y-=o.emTurn||0;o.emDy=o.emTurn=0;W.rotation.x=W.rotation.z=0
+    W.scale.set(1.035,s.fl?.16:1.035,s.fl?1.35:1.035)   // William 0.94: tillplattad
     const ox=W.position.x,oz=W.position.z
     W.position.x+=(fx-W.position.x)*k;W.position.y+=(fy-W.position.y)*k;W.position.z+=(fz-W.position.z)*k
     let da=fa-W.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));W.rotation.y+=da*k
@@ -4860,6 +4862,7 @@ const KVP=(()=>{
    <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
+   <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="sl"><div class="ico" style="background:linear-gradient(#4fb35a,#2a6c3a);font:900 15px Arial;color:#fff">SL</div>SL</div>
   </div>
   <div class="dock">
@@ -4879,6 +4882,7 @@ const KVP=(()=>{
   <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
+ <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
  <div class="page light" data-p="sl"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">SL · Sörmlands Länstrafik</span></div><div class="list sllist"></div></div>
  <div class="page light" data-p="shop"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kvicksund Merch</span></div><div class="list shoplist"></div></div>
  <div class="page light" data-p="swish"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Swish</span></div><div class="sw">
@@ -4920,7 +4924,7 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl'].includes(p)
+  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms')lists()
@@ -4931,6 +4935,19 @@ const KVP=(()=>{
   if(p==='contacts')contacts()
   if(p==='bro')broDraw()
   if(p==='sl')slDraw()
+  if(p==='stats')statsDraw()
+ }
+ // William 0.94: stats-appen. Visar grundvärdena; att uppgradera dem kommer senare.
+ function statsDraw(){
+  const S=globalThis.KVstats?.(),box=q('.statlist');if(!S||!box)return
+  const bar=(v,max,c)=>`<div style="height:7px;border-radius:4px;background:#0000001a;margin-top:4px"><div style="height:100%;width:${Math.max(0,Math.min(100,v/max*100)).toFixed(0)}%;background:${c};border-radius:4px"></div></div>`
+  const row=(ico,bg,n,val,extra='')=>`<div class="row" style="cursor:default"><div class="av" style="background:${bg}">${ico}</div><div style="flex:1"><div class="n">${n} <span style="float:right;font-weight:700">${val}</span></div>${extra}</div></div>`
+  box.innerHTML=row('★','#6b5bd6','Level',S.lv)
+   +row('♥','#d93b30','Hälsa (HP)',S.hp+' / '+S.hpMax,bar(S.hp,S.hpMax,'#5be36b')+'<div class="l" style="white-space:normal;max-width:none">100 från början, +5 för varje level</div>')
+   +row('⚡','#1e88d6','Stamina',S.st+' / '+S.stMax,bar(S.st,S.stMax,'#4fc3ff')+`<div class="l" style="white-space:normal;max-width:none">Räcker till ${S.sprint} s sprint</div>`)
+   +row('👊','#e07b20','Styrka',S.dmg+' skada per slag','<div class="l" style="white-space:normal;max-width:none">5 från början, blir högre när du tränar på gymmet</div>')
+   +row('👟','#2a9d5c','Snabbhet',S.speed+' %')
+   +row('🏋️','#444','Gym',S.reps+' reps','<div class="l" style="white-space:normal;max-width:none">Uppgradera stats: kommer snart</div>')
  }
  // William 0.86: SL-appen. Linje 61 Gröndal – Kvicksund ICA – Tegelviken – Tumbo, var 5:e minut. Tiderna kommer från KVBUS i game.js.
  let slT=0
@@ -5206,7 +5223,7 @@ const KVP=(()=>{
  let shoot=false
  function camLoop(){}
  function frame(v){
-  if(isOpen&&page==='sl'&&performance.now()-slT>1000){slT=performance.now();slDraw()}
+  if(isOpen&&(page==='sl'||page==='stats')&&performance.now()-slT>1000){slT=performance.now();if(page==='sl')slDraw();else statsDraw()}
   if(!isOpen||!v||!v.width)return
   if(page==='cam'){
    const r=vf.width/vf.height,sw=Math.min(v.width,v.height*r),sh=sw/r
