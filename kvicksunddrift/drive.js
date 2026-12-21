@@ -122,6 +122,27 @@ export function tumbling(P,dt){
  T.p=wrap(T.p)*Math.exp(-dt*9);T.r=wrap(T.r)*Math.exp(-dt*9)
  if(Math.abs(T.p)<.01&&Math.abs(T.r)<.01)P.tumble=null
 }
+// William 0.79: trafiken har olika fordon. L = halva längden, W = halva bredden, h = höjden (taket man kan stå på).
+// Lastbilen drar ett släp som är en egen del med egen hitbox (trailer). Varje del är en låda (units).
+export const KINDS={car:{L:2.13,W:.92,h:1.45},truck:{L:3.05,W:1.25,h:3.15,ratio:.84,vmax:80/3.6},bus:{L:6.1,W:1.28,h:3.2,ratio:.86,vmax:80/3.6},
+ moped:{L:.95,W:.42,h:1.3,ratio:.9,vmax:45/3.6},quad:{L:1.08,W:.64,h:1.25,ratio:.9,vmax:60/3.6}}
+export const TRAIL={L:4.8,W:1.27,h:3.55,hitch:2.65}
+const kindOf=n=>{const k=n%12;return k===2||k===8?'truck':k===5?'bus':k===10?'moped':k===11?'quad':'car'}
+export function trailer(o){
+ const c=Math.cos(o.a),s=Math.sin(o.a),hx=o.x-c*TRAIL.hitch,hz=o.z-s*TRAIL.hitch
+ let T=o.tr
+ if(!T||Math.hypot(T.x-hx,T.z-hz)>TRAIL.L*1.6)T=o.tr={x:hx-c*TRAIL.L,z:hz-s*TRAIL.L,a:o.a}
+ // släpet dras: mitten ligger alltid en släplängd bakom kopplingen, i riktning mot den
+ const dx=hx-T.x,dz=hz-T.z,l=Math.hypot(dx,dz)||1
+ T.a=Math.atan2(dz,dx);T.x=hx-dx/l*TRAIL.L;T.z=hz-dz/l*TRAIL.L
+ return T
+}
+export function units(o){
+ const K=KINDS[o.kind]||KINDS.car,l=[{x:o.x,z:o.z,a:o.a,L:K.L,W:K.W,h:K.h,o}]
+ if(o.kind==='truck'){const T=trailer(o);l.push({x:T.x,z:T.z,a:T.a,L:TRAIL.L,W:TRAIL.W,h:TRAIL.h,o,tr:true})}
+ return l
+}
+globalThis.KVUNITS=units
 // Length-parametrised traffic. Speeds are taken from the matched road segments.
 export function fleet(D){
  let cars=[]
@@ -146,12 +167,15 @@ export function fleet(D){
    let [fx,fz,look]=at(o.t+14)
    let bend=Math.abs(Math.sin(Math.atan2(fz-Z,fx-X)-a))
    o.target=Math.min(q.limit,look.limit,76/(1+bend*3.2))*o.ratio/3.6
+   if(o.vmax)o.target=Math.min(o.target,o.vmax)
   }
   let n=Math.max(1,Math.round(length/(index<2?570:610)))
   let origin=0
   if(index<2)origin=way.reduce((a,b)=>Math.hypot(a.x,a.z+220)<Math.hypot(b.x,b.z+220)?a:b).s
   for(let i=0;i<n;i++){
-   let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:.79+(cars.length%5)*.041,cool:0}
+   const kind=kindOf(cars.length),K=KINDS[kind]
+   let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
+    kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+2*TRAIL.L-K.L:0),vmax:K.vmax}
    place(o);o.speed=o.target;cars.push(o)
   }
  }
@@ -164,9 +188,9 @@ export function advanceTraffic(cars,ME,dt,bumps){
   let P=globalThis.KVM?.blocker(o,ME)||ME
   let dx=P.x-o.x,dz=P.z-o.z,c=Math.cos(o.a),s=Math.sin(o.a),ahead=dx*c+dz*s,across=dz*c-dx*s
   let wanted=o.target
-  if(ME.park){
+  if(ME.park&&ME.roofOn!==o){   // William 0.79: står man på bilens tak kör den ändå
    let u=ME.x-o.x,v=ME.z-o.z,f=u*c+v*s,a=v*c-u*s
-   if(Math.abs(a)<3.9&&f> -2.6&&f<16)wanted=Math.min(wanted,Math.max(0,(f-3.45)*.43))
+   if(Math.abs(a)<3.9&&f> -2.6&&f<16+o.front)wanted=Math.min(wanted,Math.max(0,(f-o.front-1.32)*.43))
   }
   if(ME.loan){
    let q=ME.loan.park,x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
@@ -175,11 +199,11 @@ export function advanceTraffic(cars,ME,dt,bumps){
   if(ME.park){
    let u=ME.park.x-o.x,v=ME.park.z-o.z,f=u*c+v*s,w=ME.x-o.x,y=ME.z-o.z,g=w*c+y*s
    if(Math.abs(v*c-u*s)<1.95&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5)*.73))
-   if(Math.abs(y*c-w*s)<1.55&&g>0&&g<4.4||Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
+   if(ME.roofOn!==o&&Math.abs(y*c-w*s)<1.55&&g>0&&g<4.4||Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
   }
   let still=Math.hypot(P.vx,P.vz)<1.5
-  if(Math.abs(across)<1.86&&ahead>0&&ahead<38){
-   if(o.dodgeTo==null||ahead<3.5)wanted=Math.min(wanted,Math.max(0,(ahead-5)*.7))
+  if(Math.abs(across)<o.W+.94&&ahead>0&&ahead<36+o.front){
+   if(o.dodgeTo==null||ahead<o.front+1.4)wanted=Math.min(wanted,Math.max(0,(ahead-o.front-2.9)*.7))
    // Kevin: står spelaren still precis framför och bilen har stått i kö en stund: sväng ut och kör förbi
    if(still&&!ME.park&&ahead<16&&o.speed<1&&o.dodgeTo==null&&(o.wait=(o.wait||0)+dt)>2.5){
     let side=across>=0?1:-1,abs=(o.dodge||0)+across
@@ -190,7 +214,7 @@ export function advanceTraffic(cars,ME,dt,bumps){
    wanted=Math.min(wanted,Math.abs(o.dodgeTo-(o.dodge||0))>.3?(ahead>0&&ahead<7&&Math.abs(across)<2.4?.8:3.2):6.5)
    if(o.dodgeTo!==0&&ahead< -7)o.dodgeTo=0
   }
-  for(let b of cars)if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<32)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-6)*.8))
+  for(let b of cars)if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
   let kb=globalThis.KB?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)
   if(bumps&&o.index>=4)for(let [x,z] of bumps)if(Math.abs(x-o.x)<13&&Math.abs(z-o.z)<13)wanted=Math.min(wanted,4.6)
   o.braking=wanted<o.speed-1

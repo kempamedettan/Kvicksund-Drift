@@ -809,9 +809,9 @@ export function life(T,scene,D,cube,ball,heightAt){
   player.g.visible=!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
-   pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>0?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
+   pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // Kevin 0.49: emote – avbryts när man går eller hoppar
-   if(P.emote&&!(P.knock>0)&&(v>.4||P.jumpY>0))P.emote=null
+   if(P.emote&&!(P.knock>0)&&(v>.4||P.jumpY>(P.roofY||0)+.02))P.emote=null
    if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000)
    else phone(player,!!globalThis.KVP?.isOpen)
    // Andersson 0.63: slag och träff

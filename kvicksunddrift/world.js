@@ -3036,6 +3036,64 @@ function commuter(id,borrow=false){
  scene.add(m);return {m,lamps,hinge,lining}
 
 }
+// William 0.79: fler fordon i trafiken. Nosen pekar mot −z, som personbilarna ovanför.
+function trafficRig(kind,id){
+ if(kind==='car'||!kind)return commuter(id)
+ const m=new T.Group(),lamps=[]
+ function box(g,x,y,z,w,h,d,c,lit=false){
+  const mat=lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c})
+  const p=new T.Mesh(cube,mat);p.position.set(x,y,z);p.scale.set(w,h,d);p.castShadow=true;g.add(p);return p}
+ function wheel(g,x,y,z,r,w){const t=new T.Mesh(new T.CylinderGeometry(r,r,w,12),new T.MeshLambertMaterial({color:0x15161e}));t.rotation.z=Math.PI/2;t.position.set(x,y,z);g.add(t);return t}
+ function rider(g,y,z,c){   // föraren på moppen och fyrhjulingen
+  box(g,0,y+.36,z,.42,.62,.3,c);box(g,0,y+.83,z-.02,.27,.27,.29,0xd9b08c);box(g,0,y+.95,z,.31,.19,.33,id%2?0xd23b2b:0x23272f)
+  for(const s of [-1,1]){box(g,s*.27,y+.42,z-.26,.11,.11,.46,c);box(g,s*.13,y+.02,z-.24,.13,.13,.5,0x2b3442)}}
+ const cols=[0xd9d4c4,0x1f4e8c,0xb83a2e,0x2a2f36,0xe0a526,0x3b6fb0]
+ let tr=null
+ if(kind==='truck'){   // dragbil med hytt framtill, släpet är en egen grupp
+  const cab=cols[id%cols.length]
+  box(m,0,.62,0,2.2,.42,6.0,0x23262d)
+  box(m,0,1.95,-1.95,2.46,2.3,2.0,cab);box(m,0,2.42,-2.97,2.2,.9,.05,0x1b3544)
+  box(m,0,3.2,-1.95,2.3,.12,1.9,cab);box(m,0,.95,-3.0,2.4,.5,.12,0x30343c)
+  for(const s of [-1,1]){lamps.push(box(m,s*.9,1.0,3.0,.3,.16,.05,0xb51d11,true));box(m,s*.92,1.1,-3.04,.38,.2,.04,0xfff7ce,true)
+   box(m,s*1.25,2.3,-2.4,.05,1.2,1.0,0x1b3544)
+   for(const f of [-2.0,1.4,2.45])wheel(m,s*1.05,.52,f,.52,.36)}
+  tr=new T.Group()
+  box(tr,0,2.25,0,2.54,2.6,9.6,0xeceae4);box(tr,0,.82,0,2.2,.34,9.2,0x23262d)
+  box(tr,0,2.25,-4.81,2.4,2.4,.04,0xd8d6d0)
+  for(const s of [-1,1]){lamps.push(box(tr,s*1.0,1.0,4.82,.32,.17,.05,0xb51d11,true))
+   box(tr,s*1.275,1.25,0,.02,.18,9.2,0xd0402c)
+   for(const f of [2.6,3.75])wheel(tr,s*1.05,.52,f,.52,.36)}
+  // texten på släpets sidor (roadmapen: en lastbil där det står "Berglunds Åkeri")
+  if(!trafficRig.logo){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d')
+   c.fillStyle='#eceae4';c.fillRect(0,0,512,128);c.fillStyle='#1f4e8c';c.font='bold italic 64px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('BERGLUNDS ÅKERI',256,66)
+   const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;trafficRig.logo=new T.MeshBasicMaterial({map:tx})}
+  for(const s of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(7.2,1.8),trafficRig.logo);p.position.set(s*1.275,2.45,0);p.rotation.y=s*Math.PI/2;tr.add(p)}
+  scene.add(tr)
+ }else if(kind==='bus'){   // grön länsbuss
+  const g=0x2f8f46
+  box(m,0,1.75,0,2.55,2.75,12.2,g);box(m,0,.46,0,2.45,.3,12.0,0x23262d)
+  box(m,0,2.2,.3,2.57,.95,10.6,0x16303c);box(m,0,2.05,-6.1,2.3,1.5,.04,0x16303c)
+  box(m,0,2.98,-6.11,1.9,.28,.04,0xffb020,true);box(m,0,1.05,0,2.57,.16,12.0,0xeef2ea)
+  box(m,0,3.16,1.5,2.2,.2,5.0,0x3aa055)
+  for(const s of [-1,1]){lamps.push(box(m,s*1.05,.95,6.1,.3,.22,.05,0xb51d11,true));box(m,s*.95,.8,-6.11,.4,.2,.04,0xfff7ce,true)
+   for(const f of [-3.9,3.4])wheel(m,s*1.08,.5,f,.5,.34)}
+ }else if(kind==='moped'){
+  const c=cols[(id+2)%cols.length]
+  box(m,0,.55,.1,.36,.32,1.1,c);box(m,0,.72,.35,.3,.1,.62,0x1c1e24);box(m,0,.95,-.62,.08,.6,.08,0x2a2f36)
+  box(m,0,1.22,-.6,.62,.05,.06,0x2a2f36);box(m,0,1.02,-.72,.16,.14,.06,0xfff7ce,true)
+  lamps.push(box(m,0,.68,.68,.14,.08,.04,0xb51d11,true))
+  wheel(m,0,.28,-.66,.28,.12);wheel(m,0,.28,.62,.28,.14)
+  rider(m,.72,.28,cols[(id+4)%cols.length])
+ }else{   // fyrhjuling
+  const c=[0xc8402c,0x3a6b2e,0x2a2f36,0xe0a526][id%4]
+  box(m,0,.72,0,1.0,.34,1.7,c);box(m,0,.95,.2,.5,.16,.8,0x1c1e24);box(m,0,.9,-.78,1.06,.12,.35,c);box(m,0,.9,.85,1.06,.12,.35,c)
+  box(m,0,1.25,-.55,.72,.06,.08,0x2a2f36);box(m,0,1.0,-.92,.3,.1,.05,0xfff7ce,true)
+  lamps.push(box(m,0,.78,.92,.3,.08,.04,0xb51d11,true))
+  for(const s of [-1,1])for(const f of [-.68,.68])wheel(m,s*.6,.33,f,.33,.32)
+  rider(m,.88,.15,cols[(id+3)%cols.length])
+ }
+ scene.add(m);return {m,lamps,tr}
+}
 const borrowed=new Map()
 function displayTraffic(P){
  for(let q of borrowed.values())q.m.visible=false
@@ -3043,15 +3101,17 @@ function displayTraffic(P){
  if(P.traffic)for(let [id,o] of P.cars.entries()){
   let {x,z,a}=o
   if(Math.abs(x-P.x)>340||Math.abs(z-P.z)>340)continue
-  let lk=o.look??id,slot=commuters[id];if(!slot||slot.look!==lk){if(slot)scene.remove(slot.m);slot=commuters[id]=commuter(lk);slot.look=lk}
-  let {m,lamps}=slot
+  let lk=(o.kind||'car')+(o.look??id),slot=commuters[id];if(!slot||slot.look!==lk){if(slot){scene.remove(slot.m);if(slot.tr)scene.remove(slot.tr)}slot=commuters[id]=trafficRig(o.kind,o.look??id);slot.look=lk}
+  let {m,lamps,tr}=slot
   m.visible=!globalThis.KB?.gap(x,z);slot.used=true
   layer=trafficRoad(o);let delta=(f,r)=>H(...point(x,z,a,f,r))
   m.position.set(x,H(x,z)+.10,z)
   m.rotation.set(Math.atan2(delta(1.34,0)-delta(-1.34,0),2.68),-a-Math.PI/2,Math.atan2(delta(0,.85)-delta(0,-.85),1.7),'YXZ')
+  if(tr){const S=globalThis.KVUNITS?.(o)?.[1]   // William 0.79: lastbilens släp
+   if(S){tr.position.set(S.x,H(S.x,S.z)+.10,S.z);tr.rotation.set(0,-S.a-Math.PI/2,0,'YXZ');tr.visible=m.visible&&!globalThis.KB?.gap(S.x,S.z)}}
   layer=-1;for(let b of lamps)b.material.color.set(o.braking?0xff6343:0xbc2018)
  }
- for(let o of commuters)if(o){o.m.visible=!!o.used;o.used=false}
+ for(let o of commuters)if(o){o.m.visible=!!o.used;if(o.tr&&!o.used)o.tr.visible=false;o.used=false}
  layer=-1;globalThis.KVTRH??=(x,z)=>H(x,z);globalThis.KVTR?.draw(P,scene)
 }
 // Pilen RS: sportbil modellerad i Blender (blender/PilenRS.blend). Raden nedan skrivs av blender/build_pilen.py –
@@ -4539,6 +4599,10 @@ const KVM=(()=>{
  function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
  return {now:clock,get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z])}return l},
   // prickarna på kartorna: var de andra är, vad de heter och åt vilket håll de kör
+  // William 0.79: de andra spelarnas bilar som lådor (hitbox), även när de står parkerade
+  get rides(){const l=[],e=new T.Euler();for(const o of others.values()){const s=o.s;if(!o.r||!s||s.cr||!o.r.g.visible)continue
+   const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8
+   l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0})}return l},
   // William 0.75: poängtavlan, jag själv först och sedan de andra
   get board(){const S=globalThis.KVSTATS,l=[{me:true,n:myName||'Du',lv:S?.lv||1,pg:S?.pg||0,sc:S?.sc||0}];for(const o of others.values())if(o.s)l.push({n:o.name,lv:o.s.lv||1,pg:o.s.pg||0,sc:o.s.sc||0});return l},
   get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,punch,get watching(){return !!watched()},get room(){return net?.code||null},

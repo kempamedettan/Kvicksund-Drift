@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.79 (Kevin): Gym 1337 bakom ICA går att gå in i och utrustningen går att använda.
+- **Senaste version:** 0.80 (William): ny trafik och hitboxar (`KINDS`, `trailer`, `units` i `drive.js`, `rideBoxes`/`walkBoxes`/`roofAt` i `game.js`, `trafficRig` och `KVM.rides` i `world.js`). Innan dess: 0.79 (Kevin): Gym 1337 bakom ICA går att gå in i och utrustningen går att använda.
 - **Versionen innan:** 0.78 (Gilliniels): gångbanan runt Papa Juns häck och vägen mot stationen. Innan dess: 0.77 (Gilliniels): parkeringar, trottoar och övergångsställe vid Piren och Papa Jun. Innan dess: 0.76 (William): poängtavla på Tab med level, pengar och score (`board`, `levelOf`, `giveXP` och `KVSTATS` i `game.js`, `KVM.board` och `lv`/`pg`/`sc` i `world.js`, bästa driften `kvd.drift` i `garage.js`). Innan dess: 0.75 (Kevin): inget extra räcke på broarna över 56, träden vid Tegelvikens skola flyttade från vägen, kompisens motor stängs av när de kliver ur.
 - **Versionen innan:** 0.74 (William): lastbilsjobb med GPS-rutt (`JOBS`, `nav` (vägnätet som graf, kortaste vägen) och `jobUI` i `game.js`). Innan dess: 0.73 (William): lastbilens släp står bakom ICA och kopplas med E (`KVSLAP` och `towTrailer` i `world.js`, `slapBlocked` och etiketterna i `game.js`). Innan dess: 0.72 (William): att byta startplats på kartan mitt i spelet kostar 10 kr (`MOVE_COST` och knappen `go` i `game.js`), gratis från startmenyn. Innan dess: 0.71 (William): ljudet på eller av sparas (`kvd.ljud` i `game.js`) och slås på vid första klicket. Innan dess: 0.70 (Isak): skjulet ("Tumbo-easteregg") står ensamt i gläntan, och ruset har reverb och zoom i stället för slowmotion. **Fortsätt här:** resten av Kevins lista ligger i *Omgång: Kevins lista från 0.64* direkt nedanför Läget just nu.
 - **Versionen innan:** 0.69 (Isak): skjulet flyttat till rätt ställe vid Väg 940. 0.67 (Kevin): lägre fördröjning online och riktig ping.
@@ -199,6 +199,7 @@ Görs först när vi släpper **1.0**, inte innan.
 | 0.77 | Gilliniels | Parkeringarna vid Piren och Papa Jun får asfalt och P-skyltar. Trottoar, kantsten och refuger vid övergångsstället. |
 | 0.78 | Gilliniels | Trottoaren rundar häcken vid Papa Jun. Jämnare vägkant och räcke längs cykelbanan mot stationen. |
 | 0.79 | Kevin | Gym 1337 (`gym` i `platser.js`, huset med type 20): ingång på östra gaveln, insidan och stationerna i `GYM.spots`. `PL.gym(P)` säger vilken station man står vid. Träningen i `game.js` (`gymLabel`, `gymUse`, `gymTick`, reps i `kvd.gymreps`). Rörelserna är emote 11–17 i `life.js` (`clean` tar nu emote 0–20). Dubbeldörrar: `pair` på dörren öppnar båda bladen. |
+| 0.80 | William | Ny trafik: lastbil med släp, grön buss, moppe, fyrhjuling (`KINDS` i `drive.js`, `trafficRig` i `world.js`). Hitbox per del (`units`), de andra spelarnas bilar (`KVM.rides`), hoppa upp på fordon och över vägräcken (`walkBoxes`, `roofAt`), kapad bil blir din (`P.loan.stolen`) |
 
 ## Omgångar
 
@@ -359,6 +360,8 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 ### Omgång 4: alla fordon blir saker i världen
 **Fordon som saker**
 - [ ] Alla fordon är egna saker i världen. Man hoppar ur ett och tar ett annat.
+  - **Människan och bilen som egna enheter.** *(förslag från William, 0.80)* William: "bilen och människan hänger väldigt mycket ihop. Jag vill att du särkopplar dem, så att en bil är en egen enhet och människan är en egen enhet." Man ska fortfarande börja i en bil, inte till fots, men människan och bilen ska inte vara hårt kopplade till varandra.
+  - I koden i dag är spelaren och bilen samma sak (`P` i `game.js`: `P.x`/`P.z` är bilen när man kör och gubben när man går, och den parkerade bilen ligger i `P.park`). Lånebilar och kapade bilar är en `P.loan` ovanpå det. Att dela upp det rör nästan allt (körningen, kameran, online-paketen i `world.js`), så det görs som en egen version.
 - [ ] Bilen hör inte ihop med en viss spelare. Man kan ta någon annans bil i multiplayer, och sedan ändra den bilen.
 
 **Kliva i och ur**
@@ -385,7 +388,14 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 
 ### Omgång 5: mer trafik
 - [ ] NPC-bilarna har hitboxar mot varandra.
-- [ ] Mer trafik: tätare, och fler sorters fordon. Nu finns det bara de vanliga NPC-bilarna. Det kan komma:
+- [x] **Rätt hitbox på alla fordon.** *(förslag från William)* Klart i 0.80 (`units` i `drive.js`, `rideBoxes` i `game.js`).
+  - William: en buss har en hitbox över hela bussen. Lastbilen är en enhet och släpet en enhet, så att det blir rätt när man krockar i dem. Samma sak med moppe, fyrhjuling och bil.
+  - William: vår egen bil och de andras bilar har hitbox (`KVM.rides` i `world.js`), och man kan hoppa upp på andra människors bilar (`walkBoxes`, `roofAt` i `game.js`). Står man på ett tak åker man med. Det går också att hoppa över vägräcken.
+- [x] **Kapa en bil utan dubblett.** *(förslag från William)* Klart i 0.80 (`changeCar` i `game.js`, `P.loan.stolen`).
+  - William: när man drar ut någon ur en bil blev det som en dubblett av bilen. Föraren ska stå kvar utan bil och jag ska sitta i förarens bil.
+  - William: återställningen (R) ska inte koppla tillbaka till bilen man hade innan. Den gamla bilen försvinner. I garaget får man sin egen bil igen.
+  - I dag går bara personbilar att ta, inte bussar, lastbilar, moppar eller fyrhjulingar.
+- [ ] Mer trafik: tätare, och fler sorters fordon. *Delvis klart i 0.80: lastbilar med släp där det står "Berglunds Åkeri", gröna länsbussar (William: Eskilstunas gröna Sörmlandsbussar), moppar och fyrhjulingar (`KINDS` i `drive.js`, `trafficRig` i `world.js`). Kvar: golfbil i trafiken, tätare trafik.* Det kan komma:
   - en fyrhjuling;
   - en golfbil;
   - en lastbil där det står "Berglunds Åkeri";
