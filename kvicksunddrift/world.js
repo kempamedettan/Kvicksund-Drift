@@ -3625,8 +3625,11 @@ const KVM=(()=>{
  let lastClean=null,clockFix=0,bestRtt=1e9,pingT=0
  const clock=()=>performance.timeOrigin+performance.now()+clockFix
  function pong(t0,h){const now=performance.timeOrigin+performance.now(),rtt=now-t0;if(rtt<0||rtt>5000)return
-  bestRtt=Math.min(bestRtt*1.02+1,9999)   // gamla bästa mätningen åldras så att klockan följer med
-  if(rtt<=bestRtt){bestRtt=rtt;clockFix=h+rtt/2-now}}
+  // Kevin 0.67: den snabbaste av de senaste 20 mätningarna styr klockan. En mätning som fick vänta på att spelet ritade
+  // klart gör klockan fel, och då ser alla ut att ligga efter.
+  rtts.push([rtt,h+rtt/2-now]);if(rtts.length>20)rtts.shift()
+  const b=rtts.reduce((p,q)=>q[0]<p[0]?q:p);bestRtt=b[0];clockFix=b[1]}
+ let rtts=[]
  const others=new Map()   // id -> {name,s,at,r(bil),w(gubbe),tag}
  const num=(v,lo,hi,d=0)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):d
  const cleanName=n=>String(n??'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,16)||'Spelare'
@@ -3816,7 +3819,7 @@ const KVM=(()=>{
   const now=performance.now(),rdt=lastF?Math.min(.5,(now-lastF)/1000):dt;lastF=now
   dt=Math.min(Math.max(dt,rdt),.1)
   sendT-=dt;if(sendT<=0){sendT=Math.max(RATE*.5,sendT+RATE);try{net.state(slim(myState()))}catch(e){}}
-  pingT-=dt;if(pingT<=0&&net.ping){pingT=bestRtt>5000?.25:2;try{net.ping()}catch(e){}}
+  pingT-=dt;if(pingT<=0&&net.ping){pingT=rtts.length<8?.2:1;try{net.ping()}catch(e){}}
   if(net.host&&net.world){worldT-=dt;if(worldT<=0){worldT=WRATE;try{net.world(worldState(P))}catch(e){}}}
   else followWorld(P,dt)
   for(const [id,o] of others){
@@ -4227,13 +4230,27 @@ const KVM=(()=>{
  function makeGuest(code,fixed=false){
   const peer=new Peer()
   let ok=false
+  // Kevin 0.67: gästerna kopplas också direkt till varandra, så att bilarna slipper omvägen via värden. Värden skickar
+  // fortfarande vidare allt: går den direkta kopplingen inte att få fungerar det som förut (dubbletter kastas i upd).
+  const mesh=new Map(),tried=new Map();let known=new Set()
+  function link(c){
+   c.on('open',()=>{if(net?.peer!==peer||!known.has(c.peer)&&known.size){c.close();return}const old=mesh.get(c.peer);if(old&&old!==c)old.close();mesh.set(c.peer,c)})
+   c.on('data',d=>{if(d&&typeof d==='object'&&d.t==='s'&&mesh.get(c.peer)===c&&others.has(c.peer))upd(c.peer,d.n,d.s)})
+   c.on('close',()=>{if(mesh.get(c.peer)===c)mesh.delete(c.peer)});c.on('error',()=>{})}
+  function linkAll(){   // den med lägst id ringer upp den andra; nytt försök var 20:e sekund
+   for(const id of known)if(id!==net.me&&id!==net.conn.peer&&net.me<id&&!mesh.has(id)&&performance.now()-(tried.get(id)||-1e9)>20000&&!peer.disconnected){
+    tried.set(id,performance.now());try{const c=peer.connect(id,{serialization:'json',reliable:false});if(c)link(c)}catch(e){}}
+   for(const [id,c] of mesh)if(!known.has(id)){mesh.delete(id);c.close()}}
+  peer.on('connection',link)
+  peer.on('disconnected',()=>{if(net?.peer===peer)setTimeout(()=>{try{if(net?.peer===peer&&peer.disconnected)peer.reconnect()}catch(e){}},2000)})
   peer.on('open',me=>{
    const conn=peer.connect(pid(code),{serialization:'json',reliable:false})   // oordnad: ett borttappat paket stoppar inte nästa
    const t=setTimeout(()=>{if(!ok){busy=false;peer.destroy();if(fixed){again(1000);return}status('Fick ingen kontakt med rum '+code+'. Kolla koden och att värden är kvar.');ui()}},15000)
    conn.on('open',()=>{
     ok=true;clearTimeout(t)
-    net={host:false,code,me,peer,conn,
-     state(s){if(free(conn))conn.send({t:'s',n:myName,s})},
+    rtts=[];bestRtt=1e9;pingT=0
+    net={host:false,code,me,peer,conn,mesh,
+     state(s){const m={t:'s',n:myName,s};if(free(conn))conn.send(m);for(const c of mesh.values())if(free(c))c.send(m)},
      ping(){if(conn.open)conn.send({t:'p',k:performance.timeOrigin+performance.now()})},
      ask(m){if(conn.open)conn.send(m)},
      x(m){if(conn.open)conn.send(m)},
@@ -4252,11 +4269,13 @@ const KVM=(()=>{
     // namnlistan (varje sekund): den som inte finns med har lämnat
     const seen=new Set()
     for(const p of d.l.slice(0,MAX+1))if(p&&typeof p.id==='string'&&p.id.length<80)seen.add(p.id)
+    if(net?.conn===conn){known=seen;linkAll()}
     for(const id of [...others.keys()])if(!seen.has(id)&&performance.now()-others.get(id).at>1500){const o=others.get(id);notify(o.name+' lämnade rummet');remove(id)}
    })
    conn.on('close',()=>{if(net&&net.conn===conn){if(fixed){leave(true);again(400+rnd(1600));return}notify('Rummet stängdes av värden');leave(true)}})   // värden försvann: någon av oss tar över
   })
   peer.on('error',e=>{
+   if(ok)return   // Kevin 0.67: en gäst som inte går att nå direkt ska inte bryta kopplingen till värden
    if(e.type==='peer-unavailable'){peer.destroy();if(fixed){makeHost(code,0,true);return}status('Hittade inget rum med koden '+code);busy=false;ui();return}   // ingen värd än: bli värd själv
    if(!net){busy=false;peer.destroy();status(netError(e));ui();if(fixed)again(8000)}
   })
@@ -4350,8 +4369,20 @@ const KVM=(()=>{
   const ul=Q('kvm-list');if(!ul)return;ul.textContent=''
   const add=t=>{const li=document.createElement('li');li.textContent=t;ul.appendChild(li)}
   add(myName+' (du'+(net?.host?', värd':'')+')'+(net?'':' – inte ansluten än'))
-  for(const o of others.values())add(o.name)
+  for(const [id,o] of others){const w=links().get(id)
+   add(o.name+(w&&w.rtt!=null?' · '+Math.max(1,Math.round(w.rtt))+' ms'+(w.relay?' (via en server på nätet)':''):net&&!net.host&&!net.bc?' · via värden':''))}
  }
+ // Kevin 0.67: riktig ping: webbläsarens egen mätning av tiden fram och tillbaka på nätet, för varje direkt koppling
+ function links(){const m=new Map();if(!net)return m;if(net.conns)for(const [k,c] of net.conns)m.set(k,c.kv||{});if(net.conn)m.set(net.conn.peer,net.conn.kv||{});if(net.mesh)for(const [k,c] of net.mesh)m.set(k,c.kv||{});return m}
+ setInterval(async()=>{
+  if(!net||net.bc)return
+  const l=[...(net.conns?.values()||[]),...(net.mesh?.values()||[])];if(net.conn)l.push(net.conn)
+  for(const c of l){try{
+   const st=await c.peerConnection?.getStats();if(!st)continue
+   let pair=null;st.forEach(s=>{if(s.type==='transport'&&s.selectedCandidatePairId)pair=st.get(s.selectedCandidatePairId)})
+   if(!pair)st.forEach(s=>{if(s.type==='candidate-pair'&&(s.selected||s.nominated&&s.state==='succeeded'))pair=s})
+   if(pair?.currentRoundTripTime!=null)c.kv={rtt:pair.currentRoundTripTime*1000,relay:st.get(pair.localCandidateId)?.candidateType==='relay'||st.get(pair.remoteCandidateId)?.candidateType==='relay'}}catch(e){}}
+  roster();hud()},2000)
  function ui(){
   if(!net)status(busy?'Ansluter …':Q('kvm-msg').textContent)
   roster();hud()
@@ -4360,8 +4391,10 @@ const KVM=(()=>{
  let hudSig=''
  function hud(){
   watchUi?.()
-  let ms=0;for(const o of others.values())if(o.lat!=null)ms=Math.max(ms,o.lat)
-  const ping=others.size&&ms?' · '+(ms<20?'<20':Math.round(ms/10)*10)+' ms':''
+  // Kevin 0.67: gästen ser pingen till värden, värden ser mitten av gästernas. En enda långsam spelare höjer inte siffran för alla.
+  const all=net?.conn?[net.conn.kv?.rtt]:[...(net?.conns?.values()||[])].map(c=>c.kv?.rtt),v=all.filter(q=>q!=null).sort((a,b)=>a-b)
+  const ms=v.length?v[(v.length-1)>>1]:0
+  const ping=others.size&&v.length?' · '+Math.max(1,Math.round(ms))+' ms':''
   const t=net?'Online · '+(others.size+1)+(others.size?' spelare':' spelare – väntar på kompisar')+ping:''
   if(t!==hudSig){hudSig=t;hudEl.textContent=t;hudEl.classList.toggle('slow',ms>150);const b=Q('together');if(b&&net)b.textContent='Online · '+(others.size+1)+' spelare'}
   hudEl.hidden=!net||home
