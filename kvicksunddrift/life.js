@@ -639,6 +639,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  }
  globalThis.KVgang=gang&&{
   near:P=>gang.mode==='walk'&&performance.now()>gang.calm&&gang.kids.some(k=>k.g.visible&&Math.hypot(k.g.position.x-P.x,k.g.position.z-P.z)<3.2),
+  pins:()=>gang.kids.map(k=>[k.x,k.z,k.pin?.fly?'fly':k.pin?.lie>performance.now()?'lie':k.pin?.gone>performance.now()?'gone':'']),   // för test
   where:()=>{const L=gang.line.length;return gangSpot(gang.t<L?gang.t:Math.max(0,2*L-gang.t))},   // var gänget är (för test)
   talk:()=>{gang.mode='chase';gang.until=performance.now()+20000;gang.said=performance.now();gang.still=0;globalThis.KVgangSay?.('Kidsen: "Vad glor du på? Ge oss dina pengar!"')}
  }
@@ -679,8 +680,13 @@ export function life(T,scene,D,cube,ball,heightAt){
    }
    k.angle+=Math.atan2(Math.sin(face-k.angle),Math.cos(face-k.angle))*(1-Math.exp(-dt*9))
    k.ph=(k.ph||i*1.7)+speed*dt*(run>.9?2.6:4.68)
-   k.g.visible=Math.hypot(P.x-k.x,P.z-k.z)<155
-   pose(k,k.x,k.z,heightAt(D,k.x,k.z),k.angle,k.ph,speed>.05?1:0,run)
+   const hit=pinHit(k,k.x+(k.pin?.ox||0),k.z+(k.pin?.oz||0),P,now,dt,{shirt:[0x733868,0x346897,0xd7e3ed][i]})   // William 0.95: bowlingkäglor
+   if(hit==='gone'){k.g.visible=false;return}
+   const px=k.x+k.pin.ox,pz=k.z+k.pin.oz
+   k.g.visible=Math.hypot(P.x-px,P.z-pz)<155
+   pose(k,px,pz,heightAt(D,px,pz),k.angle,hit?0:k.ph,hit?0:speed>.05?1:0,run)
+   pinPose(k,k.g)
+   if(hit)return
    if(g.mode==='chase')guardUp(k.arms,.6)
    if(k.pu){const tt=(now-k.pu.t0)/1000;if(tt<PUNCH)punch(k,k.pu.side,tt);else k.pu=null}
   })
@@ -703,15 +709,19 @@ export function life(T,scene,D,cube,ball,heightAt){
    ...C(8),...C(28).slice(1),...C(29).slice(1),...C(2).slice(1),...C(4).slice(1),...C(31).slice().reverse().slice(1),...C(10).slice(0,1),
    ...side(R(176).filter(q=>q[1]<-150&&q[1]>-186).reverse(),-4.2),[74,-151],D2(ica,3.2,-19)]
   const shop=[D2(ica,3.2,-19),D2(ica,3.2,-14.8),D2(ica,3.2,-12.8),D2(ica,4.6,-10.4),D2(ica,7.7,-10.4)]
-  const way=route(out),inside=route(shop),V=1.3,WAIT=45,BUY=7,LOOK=6
-  const legs=[]
+  // William 0.95: Olle går in varje gång. Ena gången går han till kassan och pratar med ICA-Jocke, andra gången tar han
+  // en dubbelnougat vid det röda stället bredvid kassan.
+  const grabAt=D2(ica,5.5,-10.5),stand=D2(ica,6.05,-11.2),inside=route(shop),other=route([...shop.slice(0,4),grabAt]),V=1.3,WAIT=45,BUY=11,GRAB=6
+  const way=route(out),legs=[]
   const add=(n,o)=>{legs.push({...o,t0:legs.length?legs.at(-1).t1:0,t1:(legs.length?legs.at(-1).t1:0)+n})}
   for(const buy of [true,false]){
+   const L=buy?inside:other
    add(WAIT,{home:true})
    add(way.length/V,{line:way})
-   if(buy){add(inside.length/V,{line:inside});add(BUY,{stand:inside,at:inside.length});add(inside.length/V,{line:inside,back:true,bar:true})}
-   else add(LOOK,{stand:way,at:way.length})
-   add(way.length/V,{line:way,back:true,bar:buy,eat:buy})
+   add(L.length/V,{line:L})
+   add(buy?BUY:GRAB,{stand:L,at:L.length,talk:buy,grab:!buy})
+   add(L.length/V,{line:L,back:true,bar:true})
+   add(way.length/V,{line:way,back:true,bar:true,eat:true})
   }
   const cycle=legs.at(-1).t1
   const body=person(5),HAIR=0xe8661c
@@ -722,14 +732,23 @@ export function life(T,scene,D,cube,ball,heightAt){
   const hand=body.arms.find(a=>a[1]<0)[2],bar=new T.Group();hand.add(bar);bar.position.set(0,-.33,.05)
   const wrap=piece(bar,0,0,-.05,.075,.045,.2,0xd8202a),band=piece(bar,0,.002,-.05,.078,.048,.04,0xf5c518),choc=piece(bar,0,0,.08,.068,.04,.07,0x4a2a17)
   bar.visible=false;body.g.visible=false
+  // William 0.95: namnskylt och pratbubblor
+  const label=(text,w,bg,fg)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=72;const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false,depthWrite:false,transparent:true}));sp.renderOrder=9;sp.raycast=()=>{}   // kamerans siktlinje ska inte träffa skylten
+   sp.set=t=>{if(sp.text===t)return;sp.text=t;const c=cv.getContext('2d');c.clearRect(0,0,w,72);c.font='bold 30px Arial';const tw=Math.min(w-8,c.measureText(t).width+34)
+    c.fillStyle=bg;c.beginPath();c.roundRect((w-tw)/2,6,tw,54,14);c.fill();c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';c.fillText(t,w/2,34,w-30);sp.material.map.needsUpdate=true}
+   sp.set(text);const h=w>400?.22:.3;sp.scale.set(w/72*h,h,1);return sp}
+  const tag=label('Olle',160,'#0d1b26cc','#ffffff');tag.position.y=2.02;body.g.add(tag)
+  const say=label('',900,'#ffffffee','#14202a');say.position.y=2.34;say.visible=false;body.g.add(say)
+  const jocke=D2(ica,8,-12.9),jsay=label('',900,'#ffffffee','#e3000f');jsay.visible=false;scene.add(jsay)
   const pos={x:0,z:0,on:false,legs,cycle,len:way.length}   // legs/cycle: för test
   globalThis.KVlang=pos;Object.defineProperty(pos,'body',{value:body})
-  return {legs,cycle,body,bar,wrap,choc,band,pos,ica,way,inside}
+  return {legs,cycle,body,bar,wrap,choc,band,pos,ica,way,inside,other,stand,say,jsay,jocke}
  })()
  function tallTick(P){
   const m=tall;if(!m)return
   const now=(globalThis.KVM?.now?.()??Date.now())/1000,t=(now%m.cycle+m.cycle)%m.cycle
   const leg=m.legs.find(l=>t<l.t1)||m.legs.at(-1),u=t-leg.t0,{body,bar}=m
+  m.say.visible=m.jsay.visible=false
   if(leg.home){body.g.visible=false;m.pos.on=false;return}
   let d,L,moving=false
   if(leg.stand){L=leg.stand;d=leg.at}
@@ -737,22 +756,58 @@ export function life(T,scene,D,cube,ball,heightAt){
   const [x,z]=L.at(Math.min(L.length,Math.max(0,d))),e=leg.back?-.6:.6,[x2,z2]=L.at(Math.min(L.length,Math.max(0,d+e)))
   let yaw=Math.atan2(x2-x,z2-z)
   if(!moving||Math.hypot(x2-x,z2-z)<.05){const [a,b]=L.at(Math.max(0,L.length-.8));yaw=Math.atan2(x-a,z-b)}
-  if(leg.stand===m.inside){const a=m.ica[4];yaw=Math.atan2(Math.sin(a),-Math.cos(a))}   // står vänd mot kassan
+  if(leg.talk)yaw=Math.atan2(m.jocke[0]-x,m.jocke[1]-z)   // står vänd mot ICA-Jocke
+  if(leg.grab)yaw=Math.atan2(m.stand[0]-x,m.stand[1]-z)
   m.pos.x=x;m.pos.z=z;m.pos.on=true
   const near=Math.hypot(P.x-x,P.z-z)<190
   body.g.visible=near;if(!near)return
+  // William 0.95: Olle har en hitbox. Kör man på honom flyger han, ligger en stund och går sedan vidare.
+  const pn=performance.now(),dt=Math.min(.1,(pn-(m.last||pn))/1000);m.last=pn
+  const hit=pinHit(m,x+(m.pin?.ox||0),z+(m.pin?.oz||0),P,pn,dt,{shirt:0xcc4a2a})
+  if(hit==='gone'){body.g.visible=false;return}
+  const px=x+m.pin.ox,pz=z+m.pin.oz
   const ph=(leg.back?(L.length-d):d)*4.68/1.14
-  pose(body,x,z,heightAt(D,x,z),yaw,moving?ph:0,moving?1:0,0)
+  pose(body,px,pz,heightAt(D,px,pz),yaw,moving&&!hit?ph:0,moving&&!hit?1:0,0)
+  pinPose(m,body.g)
+  if(leg.talk&&!hit){
+   if(u>.6&&u<4)m.jsay.set('ICA-Jocke: Hej Olle, hur har din dag varit?'),m.jsay.visible=true
+   if(u>=4&&u<7.6)m.say.set('Håll käften, ge mig min dubbelnugge.'),m.say.visible=true
+   if(m.jsay.visible)m.jsay.position.set(m.jocke[0],heightAt(D,m.jocke[0],m.jocke[1])+2.5,m.jocke[1])}
   // äter: lyfter handen till munnen en stund var sjätte sekund, och kakan blir kortare
-  const has=!!leg.bar||leg.stand===m.inside&&u>BUYAT
+  // köper: får kakan efter samtalet och betalar. Andra gången: tar en från stället och stoppar den innanför byxorna.
+  const grabbing=leg.grab&&u>1.2&&u<4.2,has=leg.bar&&!(leg.back&&leg.line===m.other)||leg.talk&&u>BUYAT||grabbing
   let left=1
   if(leg.eat){left=Math.max(0,1-u/80)}
-  bar.visible=has&&left>0
+  bar.visible=has&&left>0&&!hit
+  if(leg.grab&&!hit){const [arm,,el]=body.arms.find(a=>a[1]<0)
+   if(u<2.2){const k=Math.sin(Math.PI*Math.min(1,u/2.2));arm.rotation.x=-1.2*k;el.rotation.x=-.3*k}   // sträcker sig fram
+   else if(u<4.6){const k=Math.min(1,(u-2.2)/1);arm.rotation.x=-.2+.25*k;arm.rotation.z=.25*k;el.rotation.x=-1.4*k;body.head[0]&&(body.head[0].rotation.y=Math.sin(u*5)*.5)}   // ner i byxorna, tittar sig omkring
+   return}
   if(bar.visible){m.choc.scale.z=.07*left+.005;m.choc.position.z=.05+.035*left
    const [arm,,el]=body.arms.find(a=>a[1]<0),q=leg.eat?u%6:9,lift=q<1.3?Math.sin(Math.PI*q/1.3):0
    arm.rotation.x=-.35-.85*lift;arm.rotation.z=-.1+.45*lift;el.rotation.x=-.9-1.35*lift}
  }
- const BUYAT=3.5
+ const BUYAT=7.8
+ // William 0.95: kidsen och Olle har en hitbox. Kör man på dem flyger de som bowlingkäglor, ligger en stund och ställer sig
+ // sedan på sin väg igen. Över 60 km/h går de sönder som legogubbar och kommer tillbaka efter 30 sekunder.
+ function pinHit(o,x,z,P,now,dt,look){
+  const S=o.pin||(o.pin={ox:0,oz:0})
+  if(S.gone>now)return 'gone'
+  if(!S.fly&&!(S.lie>now)&&!P.park&&!P.craft&&!P.passenger){
+   const sp=Math.hypot(P.vx,P.vz),c=Math.cos(P.a),si=Math.sin(P.a),dx=x-P.x,dz=z-P.z,f=dx*c+dz*si,r=dz*c-dx*si
+   if(sp>2.2&&Math.abs(f)<2.35&&Math.abs(r)<1.15&&Math.abs(P.level||0)<1.5){
+    if(sp*3.6>60){splat(look||{},x,heightAt(D,x,z),z,P);S.gone=now+30000;S.ox=S.oz=0;return 'gone'}
+    const side=r>=0?1:-1
+    S.fly={vx:P.vx*1.1-si*side*sp*.35,vz:P.vz*1.1+c*side*sp*.35,vy:2.6+sp*.25,y:0,t:0,spin:(5+sp*.4)*(Math.random()<.5?-1:1),roll:(Math.random()-.5)*8}
+    globalThis.KVhitPed?.(sp)}}
+  if(S.fly){const F=S.fly;F.t+=dt;F.y+=F.vy*dt;F.vy-=9.81*dt;S.ox+=F.vx*dt;S.oz+=F.vz*dt
+   if(F.y<=0&&F.t>.15){S.fly=null;S.lie=now+3000}}
+  else if(S.lie&&S.lie<=now){S.lie=0;S.ox=S.oz=0}
+  return S.fly?'fly':S.lie>now?'lie':null
+ }
+ function pinPose(o,g){const S=o.pin;if(!S)return
+  if(S.fly){g.position.y+=Math.max(0,S.fly.y)+.4;g.rotation.x+=S.fly.spin*S.fly.t;g.rotation.z+=S.fly.roll*S.fly.t}
+  else if(S.lie>performance.now()){g.rotation.x=-Math.PI/2;g.position.y+=.2}}
  // Lightweight vehicles use the road physics and the player's jointed character.
  const cart=group(),moped=group(),rider=person(1,true),paints=[],front=[]
  const tyre=new T.CylinderGeometry(.26,.26,1,16),hub=new T.CylinderGeometry(.14,.14,1,14)
