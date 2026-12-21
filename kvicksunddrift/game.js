@@ -805,8 +805,85 @@ function radarCheck(x,z,dt){
 }
 // Kevin 0.43: uppdrag på höger sida – kom upp i 280 km/h i fartkameran så låses Sidvind GT (elbilen) upp
 const MISSION=280,mission={done:0}
+// William 0.74 (Kevins lista): tjäna pengar med lastbilen. Koppla släpet bakom ICA, välj jobb med 1, 2 eller 3,
+// kör efter GPS:en på minikartan och koppla loss släpet framme. Betalningen följer vägens längd: 50 kr till Tegelviken.
+const JOBS=[['Tegelvikens skola',929,193],['Watts gård',1505,1712],['Stora Ekeby',-1570,-5695]],ICA_SLAP=[79.9,-102.1],JOB_BASE=50,JOB_NEAR=40
+const job={on:null,route:null,t:0,pays:null,len0:0}
+// Vägnätet som en graf: varje punkt på en väg är en nod och vägbitarna är kanter. Vägar som slutar nära en annan väg kopplas ihop.
+const nav=globalThis.KVNAV=(()=>{
+ const id=new Map(),xs=[],zs=[],adj=[]
+ const node=(x,z)=>{const k=Math.round(x*2)+','+Math.round(z*2);let i=id.get(k);if(i==null){i=xs.length;id.set(k,i);xs.push(x);zs.push(z);adj.push([])}return i}
+ const link=(a,b)=>{if(a===b)return;const l=Math.hypot(xs[a]-xs[b],zs[a]-zs[b]);adj[a].push(b,l);adj[b].push(a,l)}
+ const ends=[]
+ for(const [p] of D.roads){let last=-1;for(let i=0;i<p.length;i++){const n=node(p[i][0],p[i][1]);if(last>=0)link(last,n);last=n}
+  if(p.length>1)ends.push(node(p[0][0],p[0][1]),last)}
+ // lösa ändar: koppla till närmaste punkt på en annan väg inom 8 m (i ett rutnät så att det går fort)
+ const cellOf=(x,z)=>Math.floor(x/16)*100000+Math.floor(z/16),cells=new Map()
+ for(let i=0;i<xs.length;i++){const k=cellOf(xs[i],zs[i]);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(i)}
+ const around=(x,z,f)=>{const cx=Math.floor(x/16),cz=Math.floor(z/16);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const i of cells.get((cx+a)*100000+cz+b)||[])f(i)}
+ for(const e of ends){if(adj[e].length>2)continue;let best=-1,bd=64
+  around(xs[e],zs[e],i=>{if(i===e||adj[e].includes(i))return;const d=(xs[i]-xs[e])**2+(zs[i]-zs[e])**2;if(d<bd){bd=d;best=i}});if(best>=0)link(e,best)}
+ const near=(x,z)=>{let best=0,bd=Infinity;for(let i=0;i<xs.length;i++){const d=(xs[i]-x)**2+(zs[i]-z)**2;if(d<bd){bd=d;best=i}}return best}
+ // kortaste vägen (Dijkstra med en enkel heap). Svarar med punkterna och längden i meter.
+ function path(x0,z0,x1,z1){
+  const s=near(x0,z0),t=near(x1,z1),n=xs.length,dist=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),H=[];dist[s]=0
+  const push=(d,i)=>{H.push([d,i]);let k=H.length-1;while(k){const p=(k-1)>>1;if(H[p][0]<=H[k][0])break;[H[p],H[k]]=[H[k],H[p]];k=p}}
+  const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===k)break;[H[m],H[k]]=[H[k],H[m]];k=m}}return top}
+  push(0,s)
+  while(H.length){const [d,i]=pop();if(d>dist[i])continue;if(i===t)break
+   const A=adj[i];for(let j=0;j<A.length;j+=2){const v=A[j],nd=d+A[j+1];if(nd<dist[v]){dist[v]=nd;prev[v]=i;push(nd,v)}}}
+  if(dist[t]===Infinity)return null
+  const pts=[];for(let i=t;i>=0;i=prev[i])pts.push([xs[i],zs[i]])
+  return {pts:pts.reverse(),len:dist[t]}
+ }
+ return {path,count:()=>xs.length}
+})()
+const jobOffer=()=>!job.on&&P.model===8&&!P.park&&!P.loan&&!!globalThis.KVSLAP?.hooked&&Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35
+function jobPays(){
+ if(job.pays)return job.pays
+ const lens=JOBS.map(([,x,z])=>nav.path(ICA_SLAP[0],ICA_SLAP[1],x,z)?.len||Math.hypot(x-ICA_SLAP[0],z-ICA_SLAP[1])*1.3)
+ return job.pays=lens.map(l=>Math.max(JOB_BASE,Math.round(JOB_BASE*l/lens[0]/10)*10))
+}
+function takeJob(i){
+ const [name,x,z]=JOBS[i],pay=jobPays()[i]
+ job.on={i,name,x,z,pay};job.route=null;job.t=0;job.len0=0
+ notify('Jobb: kör släpet till '+name+' · '+pay+' kr');message=3
+}
+// släpet kopplas loss: framme får man betalt, vid ICA avbryts jobbet
+function jobUnhook(){
+ if(!job.on)return false
+ if(Math.hypot(P.x-job.on.x,P.z-job.on.z)<JOB_NEAR){
+  junCash+=job.on.pay;saveWallet();notify('Jobbet klart! +'+job.on.pay+' kr · hämta släpet igen och kör det tillbaka till ICA');message=4
+  job.on=null;job.route=null;return true}
+ if(Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35){notify('Jobbet avbrutet');job.on=null;job.route=null;return true}
+ return false
+}
+function jobUI(el,dt,hide){
+ if(job.on){
+  job.t-=dt
+  if(job.t<=0){job.t=3;const r=nav.path(P.x,P.z,job.on.x,job.on.z);job.route=r?[[P.x,P.z],...r.pts,[job.on.x,job.on.z]]:null;job.left=r?r.len:Math.hypot(P.x-job.on.x,P.z-job.on.z);if(!job.len0)job.len0=job.left}
+  el.hidden=hide;if(hide)return true
+  el.classList.remove('done')
+  $('missionText').textContent='Kör släpet till '+job.on.name
+  $('missionBar').style.width=Math.max(0,Math.min(100,100-job.left/Math.max(1,job.len0)*100))+'%'
+  const d=Math.hypot(P.x-job.on.x,P.z-job.on.z)
+  $('missionInfo').textContent=(d<JOB_NEAR?'Framme! Koppla loss släpet (E)':Math.round(job.left/10)*10+' m kvar · följ GPS:en')+' · '+job.on.pay+' kr'
+  return true
+ }
+ if(jobOffer()){
+  el.hidden=hide;if(hide)return true
+  el.classList.remove('done')
+  const pay=jobPays()
+  $('missionText').textContent='Lastbilsjobb: välj 1, 2 eller 3'
+  $('missionBar').style.width='0%'
+  $('missionInfo').innerHTML=JOBS.map(([n],i)=>(i+1)+' · '+n+' · '+pay[i]+' kr').join('<br>')
+  return true
+ }
+ return false
+}
 function missionUI(dt,hide){
  const el=$('mission');if(!el)return
+ if(jobUI(el,dt,hide))return
  const ok=trap.best>=MISSION
  if(mission.done>0)mission.done-=dt
  el.hidden=hide||ok&&mission.done<=0
@@ -1511,7 +1588,7 @@ function interact(){
  }
  if(icaUse(label))return
  if(label==='Koppla släpet'){KVSLAP.hooked=true;notify('Släpet är kopplat');return}
- if(label==='Koppla loss släpet'){KVSLAP.hooked=false;notify('Släpet står kvar här');return}
+ if(label==='Koppla loss släpet'){KVSLAP.hooked=false;if(!jobUnhook())notify('Släpet står kvar här');return}
  if(skjulUse(label))return   // Isak 0.67
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
@@ -2111,7 +2188,13 @@ function mini(){
    c.fillStyle='#ffe2a6';c.beginPath();c.arc((x-P.x)*scale,(z-P.z)*scale,Math.max(3,r*scale),0,PI*2);c.fill()
   }
  }else if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc((x-P.x)*scale,(z-P.z)*scale,5,0,PI*2);c.fill()}}
+ // William 0.74: lastbilsjobbets GPS-rutt
+ if(job.route&&!P.craft){c.save();c.lineJoin=c.lineCap='round';c.beginPath()
+  job.route.forEach(([x,z],i)=>{const u=(x-P.x)*scale,v=(z-P.z)*scale;if(i)c.lineTo(u,v);else c.moveTo(u,v)})
+  c.lineWidth=10;c.strokeStyle='#073448';c.stroke();c.lineWidth=5.5;c.strokeStyle='#c4fc37';c.stroke();c.restore()}
  c.restore()
+ if(job.on&&!P.craft){const dx=job.on.x-P.x,dz=job.on.z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=scale*Math.hypot(dx,dz)
+  if(r>150)arrow(c,180+154*cos(b),180+154*sin(b),b,job.on.name,16);else mapSymbol(c,180+r*cos(b),180+r*sin(b),false,19)}
  // de andra spelarna; den som är utanför minikartan hamnar vid kanten åt rätt håll
  for(const [x,z,name] of globalThis.KVM?.dots||[]){
   let dx=x-P.x,dz=z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=scale*Math.hypot(dx,dz)
@@ -2179,7 +2262,7 @@ function settings(){
 $('traffic').onclick=()=>{traffic=!traffic;settings()}
 $('humps').onclick=()=>{humps=!humps;settings()}
 settings()
-function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent=home?'Kör här':'Kör här · '+MOVE_COST+' kr';$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;if(!src)pick(selected)}
+function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent=job.on&&!home?'Inte under ett jobb':home?'Kör här':'Kör här · '+MOVE_COST+' kr';$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 $('reset').onclick=reset
@@ -2198,6 +2281,7 @@ $('start').onclick=()=>menu(false)
 $('pause').onclick=()=>menu(true)
 // William 0.72 (Kevins lista): att byta startplats på kartan mitt i spelet kostar MOVE_COST. Från startmenyn är det gratis.
 $('go').onclick=()=>{
+ if(job.on&&!home){notify('Du har ett lastbilsjobb · startplatserna går inte att använda nu');return}
  if(!home){if(junCash<MOVE_COST){notify('Du har inte '+MOVE_COST+' kr för att byta startplats');return}
   junCash-=MOVE_COST;saveWallet();notify('Bytte startplats · −'+MOVE_COST+' kr')}
  repair();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
@@ -2645,6 +2729,7 @@ window.onkeydown=e=>{
  if(P.knock>0&&/^Key[EFRX]$/.test(k))return   // Andersson 0.63: nedslagen: vänta tills du är uppe igen
  if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){emoteMenu(canEmote()&&$('emotes').hidden);return}
  if(!$('emotes').hidden&&/^Digit\d$/.test(k)){startEmote((+k.slice(5)+9)%10);return}
+ if(!home&&/^Digit[123]$/.test(k)&&jobOffer()){takeJob(+k.slice(5)-1);return}   // William 0.74: välj lastbilsjobb
  if(!home&&$('emotes').hidden&&/^Digit[1-6]$/.test(k)&&!e.target?.closest?.('input,textarea')){useSlot(+k.slice(5)-1);return}   // Isak 0.56: hotbaren
  if(!$('emotes').hidden&&!canEmote())emoteMenu(false)
  if(!home&&k==='KeyE')interact()
