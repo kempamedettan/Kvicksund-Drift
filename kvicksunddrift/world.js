@@ -411,7 +411,9 @@ for(let [i,[p,lane,bridge,loose,tunnel]] of D.cycles.entries()){
  if(!loose){
  for(let f=(5-offset%5)%5;f<l;f+=5){let [u,v]=point(x,z,a,f,0);strip(u,v,a,Math.min(1.35,l-f),.072,0,.04,0xfff9df)}
  }
- if(bridge){
+ // Kevin 0.75: räcket mellan cykelbanan och vägen gäller bara Kvicksundsbron. På broarna över 56 (cykelväg 19 och 22)
+ // stod det inne på vägbanan, så där räcker kantens räcke.
+ if(bridge&&i!==19&&i!==22){
  let s=Math.sign((x-.374*(z+214))*(-Math.sin(a)))||1
  beam(x,z,a,l/2,s*1.41,.94,l,.11,.09,0x3e555a)
  for(let f=0;f<l;f+=3)beam(x,z,a,f,s*1.41,.48,.08,1,.08,0x465b61)
@@ -2576,7 +2578,8 @@ function premises(x,z,w,d,a,type){
   // Andersson 0.59: den blå porten och skylten TEGELVIKEN på entréhusets gavel är borttagna. Där sitter nu entrén från fotot (platser.js).
  }
  notice(941,170,1.34,'Tegelviken',5.28)
- for(let p of [[916,208],[951,229],[963,189],[982,244],[1010,260],[1061,257],[1095,262],[962,273],[905,270],[884,271],[885,162],[904,157],[920,153],[939,149]])tree(...p,7.8,1)
+ // Kevin 0.75: fem träd stod på vägen eller i vägkanten (Sundbyviksvägen och Ringvägen) och är flyttade ut på gräset, 6,8 m från vägens mitt
+ for(let p of [[920,212.3],[951,229],[963,189],[982,244],[1010,260],[1061,257],[1095,262],[962,273],[905,270],[884,271],[887.6,166.4],[904.9,159.7],[920.4,155.2],[939.4,152.4]])tree(...p,7.8,1)
  for(let p of [[954,231,-.21],[978,249,-.15],[1010,253,0],[934,255,1.9]])bench(...p)
  {
   let {b}=frame(897,304,.78)
@@ -3672,7 +3675,8 @@ const KVM=(()=>{
   rd,x:r3(car.position.x),y:r3(car.position.y),z:r3(car.position.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
-   g:!P.foot&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot?1:0,tp:Math.round(P.spec?.[3]||175),
+   g:!P.foot&&!walk&&!ride&&!P.craft&&!go&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot&&!walk?1:0,   // Kevin 0.75: ingen gas när man har klivit ur
+   tp:Math.round(P.spec?.[3]||175),
    go,f:foot,wh:ride===2?r3(P.wheelie||0):0,ph:globalThis.KVP?.isOpen?1:0,   // Kevin 0.38: telefonen är uppe
    pu:P.punch&&walk?[P.punch.side,Math.round(clock()-(performance.now()-P.punch.t0))]:null,hu:P.hurt&&walk&&!(P.knock>0)&&performance.now()-P.hurt<600?[Math.round(clock()-(performance.now()-P.hurt)),P.hurtSide>0?1:-1]:0,   // Andersson 0.63: slag (hand, när) och träff (när, handen som slog)
    em:P.emote&&walk?[P.emote.id,Math.round(clock()-(performance.now()-P.emote.t0))]:null,   // Kevin 0.49: emote (nummer, när den började)
@@ -3974,6 +3978,9 @@ const KVM=(()=>{
    o.eng={fire,half,sub,gHalf,gSub,shaper,tone,gain,pan,tyre,gTyre,model:-1,rpm:800,gear:0}
   }
   const e=o.eng,E=ENGINES[s.m]||ENGINES[0],g=o.r.g
+  // Kevin 0.75: har kompisen klivit ur (går, åker moppe, sitter i båten eller spelar golf) är motorn avstängd.
+  // Förut räknades varvet från gångfarten och W-tangenten, så den parkerade bilen varvade medan de gick.
+  const out=!!(s.f||s.v||s.cr||s.go)
   if(e.model!==s.m){e.model=s.m;e.shaper.curve=shapeCurve(E.drive);e.gHalf.gain.value=E.half;e.gSub.gain.value=E.sub;e.rpm=E.idle}
   // varvtal från farten och en femväxlad låda, som för ens egen bil
   const v=Math.hypot(s.vx,s.vz),top=s.tp/3.6,G=[.26,.42,.6,.8,1.02],rpmAt=k=>E.red*.97*v/(top*G[k])
@@ -3993,7 +4000,7 @@ const KVM=(()=>{
   e.fire.frequency.setTargetAtTime(fire,T0,.03);e.half.frequency.setTargetAtTime(fire/2,T0,.03);e.sub.frequency.setTargetAtTime(fire/4,T0,.03)
   const load=s.g?1:.32
   e.tone.frequency.setTargetAtTime(E.tone+e.rpm*E.toneRpm*(.55+load*.6),T0,.05)
-  const live=playing&&!home&&$('overlay').hidden&&dist<400
+  const live=playing&&!home&&$('overlay').hidden&&dist<400&&!out
   const vol=E.vol*1.4*(.55+.45*load)*(.8+.4*e.rpm/E.red)
   e.gain.gain.setTargetAtTime(live?vol:0,T0,.06)
   e.gTyre.gain.setTargetAtTime(live&&s.sl&&!s.f?Math.min(.09,v*.005):0,T0,.06)
