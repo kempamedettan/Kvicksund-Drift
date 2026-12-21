@@ -1,6 +1,6 @@
 import {golfControls} from './golf.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units} from './drive.js'
-import {garage,points} from './garage.js'
+import {garage,points,vehicles} from './garage.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
@@ -927,7 +927,7 @@ function rideBoxes(){
  const l=[]
  if(traffic)for(const o of cars){if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40)continue;for(const u of units(o))l.push(u)}
  for(const r of globalThis.KVM?.rides||[])if(Math.abs(r.x-P.x)<40&&Math.abs(r.z-P.z)<40)l.push(r)
- for(const e of KVCARS)if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat
+ for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
   l.push({x:e.x,z:e.z,a:e.a,L:t?2.13:2.13*e.spec[8]+.05,W:t?.92:.95*e.spec[10],h:t?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e})}
  return l
 }
@@ -1275,13 +1275,23 @@ function changeCar(o){
 // Personbilar från trafiken som man har tagit står kvar som trafikbilar (traffic = deras utseende).
 const KVCARS=globalThis.KVCARS=[],CARS_MAX=8
 let carSeq=1
-try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&Number.isFinite(e.x)&&Number.isFinite(e.z)&&Array.isArray(e.spec)){e.id=carSeq++;KVCARS.push(e)}}catch{}
+const newUid=()=>[...crypto.getRandomValues(new Uint8Array(5))].map(b=>(b%36).toString(36)).join('')
+try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&Number.isFinite(e.x)&&Number.isFinite(e.z)&&Array.isArray(e.spec)){e.id=carSeq++;e.uid||=newUid();KVCARS.push(e)}}catch{}
+// William 0.83: personbilarna i trafiken (samma som när man tar en bil från en förare)
+function civilSpec(id){const wagon=id%3===0,tall=id%4===2
+ return [wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
+// William 0.83: de andra spelarnas lämnade bilar (från KVM.leftRemote) som bilar man kan kliva in i
+function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUids.has(e.who+e.uid)).map(e=>({...e,spec:e.traffic>=0?civilSpec(e.traffic):vehicles[e.m]||vehicles[0],traffic:e.traffic>=0?e.traffic:null}))}
+const takenUids=globalThis.KVtakenUids=new Set();globalThis.KVVEH=vehicles
+// någon annan klev in i en av mina lämnade bilar: den är inte min längre
+globalThis.KVtaken=(uid,name)=>{const i=KVCARS.findIndex(e=>e.uid===uid);if(i<0)return
+ const e=KVCARS[i];KVCARS.splice(i,1);saveCars();notify((name||'Någon')+' tog din '+(e.traffic!=null?'bil':e.spec[0]))}
 function saveCars(){try{localStorage.setItem('kvd.bilar',JSON.stringify(KVCARS.map(({id,...e})=>e)))}catch{}}
 // bilen jag har nu (den jag klev ur, P.park) som en sak i världen
 function carHere(){
  const s=P.park,pose={x:s.x,z:s.z,a:s.a,roadId:s.roadId,level:s.level||0,under:!!s.under,far:s.far||0}
- if(P.loan)return {...pose,id:carSeq++,traffic:P.loan.id,spec:P.spec}
- return {...pose,id:carSeq++,m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
+ if(P.loan)return {...pose,id:carSeq++,uid:newUid(),traffic:P.loan.id,spec:P.spec}
+ return {...pose,id:carSeq++,uid:newUid(),m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
 }
 function leaveCar(){   // ställ ut bilen jag klev ur i världen
  if(!P.park||P.loan?.ride||P.small)return
@@ -1290,14 +1300,15 @@ function leaveCar(){   // ställ ut bilen jag klev ur i världen
 function nearbyLeft(){
  if(!P.park||P.loan?.ride||P.small||P.under)return null
  let best=null,d0=3.6
- for(const e of KVCARS){const d=Math.hypot(P.x-e.x,P.z-e.z);if(d<d0&&Math.abs((e.level||0)-P.level)<1.1){best=e;d0=d}}
+ for(const e of KVCARS.concat(remoteLeft())){const d=Math.hypot(P.x-e.x,P.z-e.z);if(d<d0&&Math.abs((e.level||0)-P.level)<1.1){best=e;d0=d}}
  return best
 }
 function enterLeft(e){
  if(!e)return
  const own=P.loan?P.loan.spec:P.spec   // min egen bils egenskaper (för garaget)
  leaveCar()
- KVCARS.splice(KVCARS.indexOf(e),1);saveCars()
+ if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);notify('Du tog '+(e.name||'någons')+' bil')}   // William 0.83: någon annans bil
+ else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars()}
  if(e.traffic!=null){P.loan={id:e.traffic,spec:own,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true};P.spec=e.spec}
  else{P.loan=null;P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}
  P.park={x:e.x,z:e.z,a:e.a,roadId:e.roadId,level:e.level||0,under:!!e.under,far:e.far||0}

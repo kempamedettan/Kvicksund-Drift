@@ -3688,7 +3688,7 @@ const KVM=(()=>{
  // Kevin 0.41: skicka inte mer till någon vars uppkoppling inte hinner med – annars växer kön och pingen blir hög hela tiden
  const free=c=>c.open&&(c.dataChannel?.bufferedAmount||0)<48000
  // Kevin 0.41: det som sällan ändras (kläder, färg, skylt, kit, bilmodell, fordon man tagit) skickas bara när det ändras och en gång i sekunden
- const SLOW=['ou','c','r','k','m','tp','rd'];let slowSig='',slowAt=0
+ const SLOW=['ou','c','r','k','m','tp','rd','lc'];let slowSig='',slowAt=0
  function slim(s){const sig=JSON.stringify(SLOW.map(k=>s[k])),now=performance.now()
   if(sig!==slowSig||now-slowAt>1000){slowSig=sig;slowAt=now;return s}
   const t={...s};for(const k of SLOW)delete t[k];return t}
@@ -3738,6 +3738,7 @@ const KVM=(()=>{
    em:P.emote&&walk?[P.emote.id,Math.round(clock()-(performance.now()-P.emote.t0))]:null,   // Kevin 0.49: emote (nummer, när den började)
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
    tl:SL.hooked&&P.model===8?1:0,   // William 0.73: lastbilens släp är kopplat
+   lc:(globalThis.KVCARS||[]).map(e=>[e.uid||'',r3(e.x),r3(e.z),r3(e.a),e.traffic!=null?0:e.m|0,e.c||'#ed3925',e.r||'',e.traffic??-1,r3(e.level||0),e.k||'']),   // William 0.83: mina lämnade bilar
    lv:globalThis.KVSTATS?.lv||1,pg:globalThis.KVSTATS?.pg||0,sc:globalThis.KVSTATS?.sc||0,   // William 0.75: poängtavlan (level, pengar, bästa drift)
    rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
    cs:globalThis.KVCASINO?.me()||0,   // Kevin 0.61: vid vilket casinobord (1 roulette, 2 lyckohjulet) och hur mycket man satsat
@@ -3751,7 +3752,9 @@ const KVM=(()=>{
  function clean(s){
   if(!s||typeof s!=='object')return null
   const n=(k,lo,hi,d=0)=>num(+s[k],lo,hi,d)
-  return {tl:s.tl?1:0,lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
+  const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,8)),
+   /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF]):[]
+  return {lc,tl:s.tl?1:0,lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,8)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
@@ -3801,6 +3804,9 @@ const KVM=(()=>{
  const leftRigs=new Map()
  function left(list,P){
   const seen=new Set()
+  // William 0.83: de andra spelarnas lämnade bilar ritas också (nyckel: spelare + bilens id)
+  const taken=globalThis.KVtakenUids
+  list=list.concat(KVM.leftRemote.filter(e=>!taken?.has(e.who+e.uid)).map(e=>({...e,id:e.who+':'+e.uid,traffic:e.traffic>=0?e.traffic:null,spec:globalThis.KVVEH?.[e.m]||[0,0,0,0,0,0,0,0,1,1,1]})))
   for(const e of list){seen.add(e.id);let r=leftRigs.get(e.id)
    if(!r){r=e.traffic!=null?commuter(e.traffic):buildCar();leftRigs.set(e.id,r);if(r.driver)r.driver.visible=false;if(r.glow)r.glow.visible=false}
    const g=r.g||r.m
@@ -4560,6 +4566,7 @@ const KVM=(()=>{
  xHandlers.push(d=>{
   if(d.k==='door'){const m=/^(-?\d{1,3}) ([01])$/.exec(d.text);if(m)globalThis.PL?.setDoor(+m[1],m[2]==='1')}
   if(d.k==='golf')notify(d.name+' spelar golf på Kvicksund Golf – gå dit och spela med')
+  if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)   // William 0.83: någon klev in i en bil jag hade lämnat
  })
  const xApi={send,on(fn){xHandlers.push(fn)},get me(){return net?.me||null},get name(){return myName||'Jag'},
   pending:u=>xWait.has(u),get list(){return [...others].map(([id,o])=>({id,name:o.name}))}}
@@ -4613,6 +4620,8 @@ const KVM=(()=>{
  return {now:clock,get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z])}return l},
   // prickarna på kartorna: var de andra är, vad de heter och åt vilket håll de kör
   // William 0.79: de andra spelarnas bilar som lådor (hitbox), även när de står parkerade
+  // William 0.83: de andra spelarnas lämnade bilar
+  get leftRemote(){const l=[];for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k] of o.s?.lc||[])l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k});return l},
   get rides(){const l=[],e=new T.Euler();for(const o of others.values()){const s=o.s;if(!o.r||!s||s.cr||!o.r.g.visible)continue
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0})}return l},
