@@ -1265,6 +1265,7 @@ const strength=()=>Math.round((BASE.dmg+Math.min(5,Math.floor(gymTotal/150)))*(1
 globalThis.KVstats=()=>({lv:globalThis.KVSTATS?.lv||1,hp:Math.round(VIT.hp),hpMax:hpMax(),st:Math.round(VIT.st),stMax:BASE.st,sprint:(BASE.st/(10/fitness())).toFixed(1),dmg:strength(),speed:BASE.speed,reps:gymTotal,fit:fitness()})
 function damage(n,why){
  if(n<=0||home)return
+ if(globalThis.KVcandy?.())n*=.4   // William 1.05: candy trip: man tål mycket mer
  VIT.hp=Math.max(0,VIT.hp-n);VIT.hurtAt=performance.now()
  if(VIT.hp<=0)die(why)   // William 1.00: nerslagen = död, man vaknar på ICA-parkeringen
 }
@@ -1774,10 +1775,12 @@ const SAKER={
  raket:{n:'Kvicksundsraketen',k:'Raket',i:'🍹',v:'Drick',use:drinkRaket},
  ol:{n:'Öl',i:'🍺',v:'Drick',use:()=>drink('ol')},   // William 1.04: Tikibaren
  weed:{n:'Weed',i:'🌿',v:'Rök',use:()=>smokeWeed()},   // Isak 0.67: köps i skjulet i skogen
+ svamp:{n:'Svamp',i:'🍄',v:'Ät',use:()=>eatShroom()},   // William 1.05: samma snubbe
 }
 // William 1.04: raketen och ölen har samma effekt (drink ovan). Gilliniels gamla regel (tre inom 60 s) är borta.
 function drinkRaket(){drink('raket')}
 globalThis.KVdrink=drink
+globalThis.KVuse=id=>SAKER[id]?.use?.()   // för tester i konsolen
 const HOT=6,STACK=9,hotbar=Array(HOT).fill(null)   // varje ruta: {id,n} eller null
 // får sakerna i listan plats? (samma sak staplas upp till STACK i en ruta)
 function hotFits(ids){
@@ -1866,7 +1869,6 @@ function icaTick(){
  }
 }
 function icaInfo(){
- if(P.high>0)return 'Hög · '+Math.ceil(P.high)+' s'   // Isak 0.67
  if(P.kick>0&&P.park)return 'Sockerkick · '+Math.ceil(P.kick)+' s'
  const q=PL.ica(P);if(!q)return ''
  const names=ica.korg.map(k=>SAKER[k].n).join(', ')
@@ -1884,7 +1886,50 @@ function icaInfo(){
 const WEED=50,DRINKS=['en Pucko','en Monster','en Loka','en burk Cola']
 const skj={was:false,sit:-1,snack:false,drink:0,filter:'',bus:null,next:0,step:0,verb:null}
 P.high=P.highK=0
-function smokeWeed(){P.high=30;notify('Du röker … allt känns så sjukt långsamt');message=2.8}
+// William 1.05: weed stackar (ju fler, desto mer fejdad) och man blir glad
+let weedN=0
+function smokeWeed(){weedN=P.high>0?weedN+1:1;P.high=Math.min(150,(P.high>0?P.high:0)+45)
+ notify(['Yeah! 🌿','Yippie!','Nice … allt är så nice','Haha, yeah yeah'][Math.floor(Math.random()*4)]+(weedN>1?' · hög ×'+weedN:''));message=2.8;globalThis.KVmixed?.('high')}
+// William 1.05: svamp: saker expanderar, går in och ut och blir knasiga. Varje svamp kan ge en dålig tripp.
+const SHROOM={t:0,n:0},BAD={t:0,next:0,face:0}
+function eatShroom(){SHROOM.n=SHROOM.t>0?SHROOM.n+1:1;SHROOM.t=Math.min(180,(SHROOM.t>0?SHROOM.t:0)+60)
+ notify('Du äter svampen … vänta lite');message=2.6;globalThis.KVmixed?.('high')
+ if(Math.random()<.2){BAD.t=Math.max(BAD.t,45);BAD.next=performance.now()+6000;setTimeout(()=>{notify('You\'re having a bad trip');message=3;globalThis.KVach?.('bad')},4000)}}
+let candyOn=false
+globalThis.KVcandy=()=>candyOn?1:0
+globalThis.KVfx=()=>{const l=[];if(candyOn)l.push('🍭 CANDY TRIP');if(P.high>0)l.push('🌿 Hög'+(weedN>1?' ×'+weedN:'')+' · '+Math.ceil(P.high)+' s');if(SHROOM.t>0)l.push('🍄 Svamp'+(SHROOM.n>1?' ×'+SHROOM.n:'')+' · '+Math.ceil(SHROOM.t)+' s');return l}
+function tripTick(dt){
+ if(SHROOM.t>0){SHROOM.t=Math.max(0,SHROOM.t-dt);if(!SHROOM.t){SHROOM.n=0;notify('Svampen har gått ur')}}
+ if(BAD.t>0){BAD.t=Math.max(0,BAD.t-dt)}
+ const c=DRUNK.n>0&&(P.high>0||SHROOM.t>0)
+ if(c&&!candyOn){notify('🍭 CANDY TRIP! Du är helt deli');message=3.5;globalThis.KVach?.('candy')}
+ if(!c&&candyOn)notify('Candy trippen är över')
+ candyOn=c
+ // bad trip: skrämmande ansikten som hoppar fram ibland, knaster på skärmen
+ const now=performance.now()
+ if(BAD.t>0&&!P.junDown&&now>BAD.next){BAD.next=now+5000+Math.random()*9000;BAD.face=now;globalThis.KVscare?.()}
+ const fx=$('trip'),noise=$('static'),k=Math.min(1,BAD.t/5)
+ if(BAD.t>0){noise.hidden=false;const c2=noise.getContext('2d'),W=noise.width=160,H=noise.height=100,im=c2.createImageData(W,H)
+  for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}c2.putImageData(im,0,0);noise.style.opacity=(.12+.1*Math.random())*k}
+ else noise.hidden=true
+ const on=now-BAD.face<450&&BAD.t>0;fx.hidden=!on
+ // svamp: bilden andas in och ut
+ const st=SHROOM.t>0?Math.min(1,SHROOM.t/6)*(.6+.25*Math.min(3,SHROOM.n)):0,t=now/1000
+ $('view').style.transform=st?'scale('+(1+.05*st*Math.sin(t*1.3)).toFixed(3)+','+(1+.05*st*Math.sin(t*1.1+1)).toFixed(3)+') skewX('+(4*st*Math.sin(t*.7)).toFixed(2)+'deg)':''
+ P.shroomK=st;P.badK=BAD.t>0?k:0
+}
+// ansiktet som hoppar fram under en dålig tripp (ritas en gång)
+{const cv=document.createElement('canvas');cv.width=cv.height=512;const c=cv.getContext('2d')
+ c.fillStyle='#0b0606';c.fillRect(0,0,512,512);c.fillStyle='#1d1010';c.beginPath();c.ellipse(256,270,190,230,0,0,2*PI);c.fill()
+ c.fillStyle='#ff1e12';for(const k of [-1,1]){c.beginPath();c.ellipse(256+k*80,210,46,24,k*.35,0,2*PI);c.fill()}
+ c.fillStyle='#000';for(const k of [-1,1]){c.beginPath();c.arc(256+k*80,210,10,0,2*PI);c.fill()}
+ c.fillStyle='#e8e0c8';for(let i=0;i<9;i++){c.beginPath();c.moveTo(150+i*24,350);c.lineTo(162+i*24,410+(i%2)*18);c.lineTo(174+i*24,350);c.fill()}
+ c.strokeStyle='#3a1414';c.lineWidth=14;c.beginPath();c.moveTo(130,140);c.lineTo(220,175);c.moveTo(382,140);c.lineTo(292,175);c.stroke()
+ $('trip').style.backgroundImage='url('+cv.toDataURL()+')'}
+globalThis.KVscare=()=>{const S=sound;if(!S?.ac||!S.out)return;const ac=S.ac,n=ac.sampleRate*.5|0,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0)
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)
+ const src=ac.createBufferSource(),f=ac.createBiquadFilter(),gn=ac.createGain();src.buffer=b;f.type='bandpass';f.frequency.value=900;f.Q.value=2;gn.gain.value=.9
+ src.connect(f).connect(gn).connect(S.out);src.start()}
 // reverb på allt ljud: huvudvolymen (sound.out) skickas också genom ett långt eko (3,5 s) som bara hörs när man är hög
 function skjulVerb(k){
  const S=sound;if(!S?.ac||!S.out)return
@@ -1895,16 +1940,31 @@ function skjulVerb(k){
   S.out.connect(conv);conv.connect(wet).connect(ac.destination);skj.verb={wet}}
  skj.verb.wet.gain.setTargetAtTime(1.5*k,S.ac.currentTime,.15)
 }
+// William 1.05: en liten pratmeny när man köper något av någon (snubben i skjulet, bartendern i Tikibaren)
+function talk(who,say,items,buy){
+ P.talk=true;keys={};P.vx=P.vz=P.walkV=0;unlockMouse();cursorState()
+ $('talkWho').textContent=who;$('talkSay').textContent=say
+ const draw=()=>{$('talkList').innerHTML=items.map((q,i)=>'<button data-i="'+i+'"'+(junCash<q.pris?' disabled':'')+'><span>'+q.i+' '+q.n+'</span><b>'+q.pris+' kr</b></button>').join('')+'<small>Plånbok: '+junCash+' kr</small>'
+  for(const b of $('talkList').querySelectorAll('[data-i]'))b.onclick=()=>{buy(items[+b.dataset.i]);draw()}}
+ draw();$('talk').hidden=false
+}
+function talkClose(){if(!P.talk)return;P.talk=false;$('talk').hidden=true;cursorState()}
+$('talkX').onclick=talkClose
+addEventListener('keydown',e=>{if(P.talk&&(e.code==='Escape'||e.code==='KeyE'&&!e.repeat)){e.preventDefault();e.stopImmediatePropagation();talkClose()}},true)
+function buyItem(q,who){
+ if(junCash<q.pris){notify(who+': "Du har inte råd, bror."');return}
+ const i=giveItem(q.id);if(i<0){notify(who+': "Dina fickor är fulla."');return}
+ junCash-=q.pris;saveWallet();notify(q.n+' · −'+q.pris+' kr · tryck '+(i+1)+' för att '+({Drick:'dricka',Rök:'röka',Ät:'äta'}[SAKER[q.id].v]||'använda'));message=2.6
+}
+const SVAMP=80
 function skjulLabel(){
  if(skj.sit>=0)return skj.snack?'Käka lite snacks':'Ta en dricka'
  const q=PL.skjul?.(P);if(!q?.zone)return ''
- return q.zone==='saljare'?'Köp weed · '+WEED+' kr':'Sätt dig'
+ return q.zone==='saljare'?'Prata med snubben':'Sätt dig'
 }
 function skjulUse(label){
- if(label==='Köp weed · '+WEED+' kr'){
-  if(junCash<WEED){notify('Snubben: "Femtio spänn, bror. Kom tillbaka när du har."');message=2.8;return true}
-  const i=giveItem('weed');if(i<0){notify('Snubben: "Dina fickor är fulla, bror."');message=2.4;return true}
-  junCash-=WEED;notify('Snubben: "Lugnt. Håll det lowkey." · −'+WEED+' kr · tryck '+(i+1)+' för att röka');message=3.2;return true}
+ if(label==='Prata med snubben'){   // William 1.05: weed eller svamp
+  talk('Snubben','"Yo. Vad behöver du, bror?"',[{id:'weed',n:'Weed',i:'🌿',pris:WEED},{id:'svamp',n:'Svamp',i:'🍄',pris:SVAMP}],q=>buyItem(q,'Snubben'));return true}
  if(label==='Sätt dig'){
   const i=+(PL.skjul(P)?.zone||'').slice(4),s=PL.skjulSeat?.(i);if(!s)return false
   P.x=s.x;P.z=s.z;P.a=s.a;P.vx=P.vz=P.walkV=0;P.camA=0;keys={};P.emote={id:6,t0:performance.now()};skj.sit=i
@@ -1917,17 +1977,20 @@ function skjulTick(dt){
  // reser sig när man går eller när något annat tar över
  if(skj.sit>=0&&(!P.park||P.emote?.id!==6||keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown||keys.Space)){skj.sit=-1;if(P.emote?.id===6)P.emote=null}
  const inne=!!PL.skjul?.(P)
- if(inne&&!skj.was)notify('Snubben: "Yo. Läget?"')
+ if(inne&&!skj.was){notify('Snubben: "Yo. Läget?"');globalThis.KVach?.('dealer')}
  skj.was=inne
  // hög: tonar in på 2 s och ut de sista 4 s
  if(P.high>0){P.high=Math.max(0,P.high-dt);if(!P.high)notify('Ruset har gått över')}
  P.highK+=((P.high>0?Math.min(1,P.high/4):0)-P.highK)*Math.min(1,dt*1.5)
  if(P.highK<.002)P.highK=0
  const k=P.highK,t=performance.now()/1000
- let f=k?'saturate('+(1+.8*k).toFixed(2)+') contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*22*Math.sin(t*.35)).toFixed(1)+'deg)':''
+ const kk=Math.min(1.6,k*(1+.25*Math.max(0,weedN-1)))   // William 1.05: mer weed, mer fejdad
+ let f=kk?'saturate('+(1+.8*kk).toFixed(2)+') blur('+(Math.max(0,kk-1)*1.2).toFixed(1)+'px) contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*22*Math.sin(t*.35)).toFixed(1)+'deg)':''
+ if(P.shroomK)f+=' hue-rotate('+(P.shroomK*160*Math.sin(t*.5)).toFixed(0)+'deg) saturate('+(1+P.shroomK).toFixed(2)+')'
+ if(P.badK)f+=' grayscale('+P.badK.toFixed(2)+') contrast('+(1+.5*P.badK).toFixed(2)+')'
  if(P.hangK)f+=' brightness('+(1+.2*P.hangK).toFixed(2)+') saturate('+(1-.2*P.hangK).toFixed(2)+')'   // William 1.04: bakis, solen sticker
  if(f!==skj.filter){skj.filter=f;$('view').style.filter=f}
- skjulVerb(k);skjulMusic()
+ skjulVerb(k);skjulMusic();tripTick(dt)
 }
 // dov hiphop i 86 bpm: bastrumma, virvel, hihat, mjuka ackord och bas, allt byggt med Web Audio
 const CHORDS=[[220,261.6,329.6,392,493.9],[174.6,220,261.6,329.6],[146.8,174.6,220,261.6,329.6],[164.8,207.7,246.9,293.7]],ROOTS=[110,87.3,73.4,82.4]
@@ -2021,7 +2084,7 @@ function casinoTick(){
 function action(){
  if(P.junDown||P.aerial||P.splash||P.shop||P.casino)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
- if(PL.atJunBar(P))return junCash>=junPrice&&hotFits(['raket'])?junOrder:''
+ if(PL.atJunBar(P))return 'Prata med bartendern'   // William 1.05: öl eller Kvicksundsraketen
  {const l=icaLabel();if(l)return l}
  {const l=casinoLabel();if(l)return l}
  {const l=skjulLabel();if(l)return l}   // Isak 0.67
@@ -2151,6 +2214,7 @@ function interact(){
   P.winch=.001;P.vx=P.vz=P.lean=P.throttle=P.steer=0
   return
  }
+ if(label==='Prata med bartendern'){talk('Bartendern','"Tjo! Vad vill du köpa?"',[{id:'ol',n:'Öl',i:'🍺',pris:45},{id:'raket',n:'Kvicksundsraketen',i:'🍹',pris:junPrice}],q=>buyItem(q,'Bartendern'));return}
  if(label===junOrder){
   // Isak 0.56: raketen hamnar i hotbaren, man dricker den med sifferknappen (drinkRaket)
   const i=giveItem('raket');if(i<0)return
@@ -3059,7 +3123,7 @@ function viewZoom(){
 let view=$('view'),anchor=null,lookIdle,lockTold=false,hoverTold=false,edge=0,lastMove=0,ctrl=false
 const mouseLocked=()=>document.pointerLockElement===view
 const bigMap=()=>{let b=$('big');return !!(b&&b.offsetParent)}
-const canLook=()=>!home&&!P.junDown&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&!P.casino&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
+const canLook=()=>!home&&!P.junDown&&!P.talk&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&!P.casino&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
 {let st=document.createElement('style')
  st.textContent='body.kv-nocur,body.kv-nocur *{cursor:none!important}body.kv-ctrl #view{cursor:default!important}'
  document.head.appendChild(st)}
