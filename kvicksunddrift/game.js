@@ -1164,6 +1164,7 @@ function bailTick(dt){
   const k=B.t/TA;P.jumpY=4*.85*k*(1-k);P.jumpV=0;B.spin=(4*PI+PI/2)*k;B.hc=k<.65?.9:.9-(.75*(k-.65)/.35)
   const d=Math.max(0,sp-1.2*dt);if(sp>0){B.vx*=d/sp;B.vz*=d/sp}
  }else{   // på asfalten: skrapar och bromsar
+  if(!B.lie)damage(Math.min(60,Math.max(5,(Math.hypot(B.vx,B.vz)*3.6-40)*.4)),'hoppade ur i farten')
   P.jumpY=0;B.lie=true;B.hc=.15
   const d=Math.max(0,sp-7.5*dt);if(sp>0){B.vx*=d/sp;B.vz*=d/sp}
   if(d<=0&&(B.still+=dt)>1.3){P.bail=null;P.walkV=0;notify('Aj');return}
@@ -1220,6 +1221,24 @@ function doorTick(dt){
  if(S.t<.32){F.a+=turn(c.a-PI/2-F.a,14);F.anim=1}else F.anim=1-clamp((S.t-.32)/.85,0,1)
  if(S.t>1.25){P.foot=null;P.doorSeq=null;P.doorOpen=0;returnToCar()}
 }
+// William 0.93: hälsa och stamina. Hälsan blir större när man går upp i level (100 + 5 per level), staminan används
+// effektivare ju mer man har tränat på gymmet (gymTotal). Båda visas som halvmånar runt minikartan.
+const VIT={hp:100,st:100,hurtAt:-1e9,tired:false}
+const hpMax=()=>100+5*((globalThis.KVSTATS?.lv||1)-1)
+const fitness=()=>1+Math.min(2,gymTotal/200)
+function damage(n,why){
+ if(n<=0||home)return
+ VIT.hp=Math.max(0,VIT.hp-n);VIT.hurtAt=performance.now()
+ if(VIT.hp<=0){VIT.hp=hpMax()*.4;if(P.park&&!P.bus&&!P.passenger){P.knock=Math.max(P.knock||0,4);P.emote={id:10,t0:performance.now()}}notify('Du svimmade'+(why?' · '+why:''));message=2.5}
+}
+globalThis.KVdamage=damage
+function vitalsTick(dt,running){
+ const max=hpMax();VIT.hp=Math.min(VIT.hp,max)
+ if(performance.now()-VIT.hurtAt>6000)VIT.hp=Math.min(max,VIT.hp+dt*2)
+ if(running){VIT.st=Math.max(0,VIT.st-dt*14/fitness());if(VIT.st<=0)VIT.tired=true}
+ else VIT.st=Math.min(100,VIT.st+dt*(P.park?10:16)*Math.sqrt(fitness()))
+ if(VIT.tired&&VIT.st>25)VIT.tired=false
+}
 function walkTick(dt){
  // Andersson 0.63: nedslagen: man ligger kvar en stund och kan inte gå, vända eller hoppa
  const down=P.knock>0
@@ -1238,7 +1257,9 @@ function walkTick(dt){
  if((drive||side)&&P.camA){const k=P.camA*(1-Math.exp(-dt*7));P.a+=k;P.camA-=k}
  // Isak 0.54: sockerkick (dricka från ICA): springer 25 % fortare en stund
  if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
- const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight?5.3*(P.kick>0?1.25:1):2.06)
+ const sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&!VIT.tired&&!down,running=sprint&&(drive>0||side!==0)   // William 0.93: springa tar stamina
+ vitalsTick(dt,running)
+ const target=drive<0?-1.63:drive*(sprint?5.3*(P.kick>0?1.25:1):2.06)
  // William 0.79: fordonen är lådor man kan hoppa upp på. Står man på ett tak åker man med fordonet.
  wb=walkBoxes()
  let roof=roofAt(P.x,P.z)
@@ -1252,7 +1273,7 @@ function walkTick(dt){
  if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){P.jumpY=floor;P.jumpV=0}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
- const sideT=side*(keys.ShiftLeft||keys.ShiftRight?4.2*(P.kick>0?1.25:1):1.9)*(drive?.75:1)
+ const sideT=side*(sprint?4.2*(P.kick>0?1.25:1):1.9)*(drive?.75:1)
  P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
  walkUp=P.jumpY||0
  let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)-P.sideV*sin(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+P.sideV*cos(P.a)+(P.kbz||0))*dt
@@ -1459,6 +1480,7 @@ globalThis.KVbumped=(text,name)=>{
  if(!P.park||P.passenger||P.bail||P.craft)return
  if(sp>9){P.bail={t:0,vx,vz,spin:0,hc:.9,lie:false,still:0};P.a=Math.atan2(vz,vx)}
  else{P.kbx=vx*.8;P.kbz=vz*.8;P.hurt=performance.now();P.hurtSide=1}
+ damage(Math.min(70,sp*3.2))
  notify((name||'Någon')+' körde på dig!')
 }
 // William 0.92: gå på länsbussen när den står vid en hållplats (E vid framdörren), sitt på ett ledigt säte, E kliver av
@@ -2309,6 +2331,7 @@ function update(dt){
  if(P.park)return walkTick(dt)
  if(P.loan&&P.departed&&P.day-P.departed.at<.82){P.day+=dt;return}
  bumpPlayers()   // William 0.89
+ vitalsTick(dt,false)
  let oldX=P.x,oldZ=P.z,oldA=P.a
  let {x,z,a,vx,vz}=P,list=grid.get(cell(x,z)),r=nearest(x,z,list?.r||[],a,P.level)
  if(!r&&P.level<1.6)r=nearest(x,z,list?.r||[],a,0)
@@ -2605,8 +2628,32 @@ function arrow(c,x,z,b,name,size){
  c.fillStyle=dotColor(name);c.fill();c.shadowBlur=0;c.lineWidth=size*.25;c.lineJoin='round';c.strokeStyle='#fff';c.stroke();c.restore()
  c.save();c.font='bold '+Math.round(size*1)+'px UI';c.textAlign='center';c.textBaseline='middle';c.lineWidth=size*.4;c.strokeStyle='#0b1a22';c.lineJoin='round'
  const tx=x-Math.cos(b)*size*2.4,tz=z-Math.sin(b)*size*2.4;c.strokeText(name,tx,tz);c.fillStyle='#fff';c.fillText(name,tx,tz);c.restore()}
+// William 0.93: zooma minikartan med + och − bredvid den, och hälsa (vänster halvmåne) och stamina (höger) runt den
+let miniZoom=1;try{miniZoom=+localStorage.getItem('kvd.minizoom')||1}catch{}
+const vitUI=(()=>{
+ const S=document.createElement('style');S.textContent=`#vit{position:absolute;bottom:6vh;left:3vw;width:clamp(138px,17vw,224px);aspect-ratio:1;pointer-events:none;overflow:visible}
+#vit svg{position:absolute;inset:-9%;width:118%;height:118%;overflow:visible}
+#mz{position:absolute;left:calc(3vw + clamp(138px,17vw,224px) + 6px);bottom:calc(6vh + clamp(138px,17vw,224px) - 64px);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+#mz button{width:28px;height:28px;border-radius:50%;border:2px solid #fff9;background:#0d1b26cc;color:#fff;font:700 17px Arial;line-height:1;cursor:pointer;padding:0}
+#mz button:hover{background:#1c3a4d}`;document.head.appendChild(S)
+ const v=document.createElement('div');v.id='vit'
+ const arc=(a0,a1)=>{const r=56,p=a=>[60+r*Math.cos(a),60+r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0} A${r} ${r} 0 0 ${a1>a0?1:0} ${x1} ${y1}`}
+ // hälsan: vänster sida nerifrån och upp; staminan: höger sida nerifrån och upp
+ const hp=arc(Math.PI*.62,Math.PI*1.38),st=arc(Math.PI*.38,-Math.PI*.38)
+ v.innerHTML=`<svg viewBox="0 0 120 120"><path d="${hp}" stroke="#0b1a22aa" stroke-width="7" fill="none" stroke-linecap="round"/><path id="vhp" d="${hp}" stroke="#5be36b" stroke-width="5" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100"/>
+<path d="${st}" stroke="#0b1a22aa" stroke-width="7" fill="none" stroke-linecap="round"/><path id="vst" d="${st}" stroke="#4fc3ff" stroke-width="5" fill="none" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100"/></svg>`
+ const z=document.createElement('div');z.id='mz';z.innerHTML='<button title="Zooma in">+</button><button title="Zooma ut">−</button>'
+ const set=k=>{miniZoom=Math.max(.45,Math.min(2.6,miniZoom*k));try{localStorage.setItem('kvd.minizoom',String(miniZoom))}catch{}}
+ z.children[0].onclick=e=>{e.stopPropagation();set(1.3)};z.children[1].onclick=e=>{e.stopPropagation();set(1/1.3)}
+ $('mini').after(v,z)
+ const hpEl=v.querySelector('#vhp'),stEl=v.querySelector('#vst')
+ return ()=>{const h=VIT.hp/hpMax()*100,s=VIT.st;v.hidden=z.hidden=$('mini').hidden||getComputedStyle($('mini')).display==='none'
+  hpEl.setAttribute('stroke-dasharray',h.toFixed(1)+' 100');hpEl.setAttribute('stroke',h<30?'#ff5a4a':h<60?'#ffc23d':'#5be36b')
+  stEl.setAttribute('stroke-dasharray',s.toFixed(1)+' 100');stEl.setAttribute('stroke',VIT.tired?'#8aa4b3':'#4fc3ff')}
+})()
 function mini(){
- let c=$('mini').getContext('2d'),scale=P.craft?(P.z< -2760?2.16:1.04):.85
+ vitUI()
+ let c=$('mini').getContext('2d'),scale=(P.craft?(P.z< -2760?2.16:1.04):.85)*miniZoom
  if(slipGuide(c))return
  c.save();c.fillStyle='#133b48';c.fillRect(0,0,360,360);c.translate(180,180);c.rotate(-P.a-PI/2)
  let extent=263.5/scale
@@ -3114,8 +3161,8 @@ function gotHit(name,x,z,side=-1){
  const nx=d>.05?dx/d:-cos(P.a),nz=d>.05?dz/d:-sin(P.a),now=performance.now()
  P.kbx=nx*3.2;P.kbz=nz*3.2;P.hurt=now;P.hurtSide=side>0?1:-1;P.emote=null;punchSound(true)
  P.hits=(P.hits||[]).filter(t=>now-t<6000);P.hits.push(now)
- if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:10,t0:now};notify(name+' slog ner dig');return}
- notify(name+' slog dig')
+ if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:10,t0:now};notify(name+' slog ner dig');damage(22);return}
+ notify(name+' slog dig');damage(9)
 }
 globalThis.KVgotHit=gotHit
 // Isak 0.66: kidsgänget på Södra Kvicksundsvägen (life.js). Står man still när de hunnit ikapp slår de ner en och tar
@@ -3123,7 +3170,7 @@ globalThis.KVgotHit=gotHit
 globalThis.KVgangRob=(x,z)=>{
  if(home||!P.park||P.foot||P.knock>0)return -1
  const now=performance.now(),d=Math.hypot(P.x-x,P.z-z)||1
- P.kbx=(P.x-x)/d*2.4;P.kbz=(P.z-z)/d*2.4;P.hurt=now;P.hurtSide=-1;P.hits=[];P.knock=3;P.punch=null;P.emote={id:10,t0:now};punchSound(true)
+ P.kbx=(P.x-x)/d*2.4;P.kbz=(P.z-z)/d*2.4;P.hurt=now;P.hurtSide=-1;P.hits=[];P.knock=3;P.punch=null;P.emote={id:10,t0:now};punchSound(true);damage(20)
  const take=Math.min(junCash,Math.max(20,Math.floor(junCash/2)))
  junCash-=take;saveWallet()
  notify(take?'Kidsen slog ner dig och tog '+take+' kr':'Kidsen slog ner dig, men du hade inga pengar');message=3.2
