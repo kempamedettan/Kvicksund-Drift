@@ -1795,6 +1795,8 @@ let skjSite=null
 const SKJ={seats:[],seller:null,speaker:null,path:[],clear:[]}
 function skjul(D){
  if(!D.roads.some(r=>r[2]==='Väg 940'))return   // utanför kartan (gamla kartan utan kx.json)
+ // Isak 0.70: kartdatan har två hus här (ett mitt där skjulet står). De tas bort, så att det bara är det röda skjulet.
+ for(const h of D.houses)if(abs(h[0]-118.24)<.2&&abs(h[1]-3028.57)<.2||abs(h[0]-140.66)<.2&&abs(h[1]-3021.49)<.2)h.gone=true
  const x=120.1,z=3026.9,a=PI/2,L=3.6,W=4.8,H=2.25,FL=.14
  const [lo,hi]=span(D,x,z,a,L+1.4,W+.6),y0=hi+.04
  const S=site(x,z,a,y0,D),{b,cyl,solid,pad,wall,door,room,light,roof,glow,ground}=S

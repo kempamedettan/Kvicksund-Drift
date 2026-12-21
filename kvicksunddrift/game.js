@@ -1288,13 +1288,24 @@ function icaInfo(){
 }
 // ===== Isak 0.68: skjulet i skogen vid Väg 940 ("Tumbo-easteregg" i patchnoterna, lowkey som casinot) =====
 // platser.js bygger skjulet och säljaren (PL.skjul säger var man står). Weed kostar 50 kr och hamnar i hotbaren.
-// Röker man blir man hög i 30 s: allt går i slowmotion bara för en själv (loop() kör spelet långsammare, P.highK tonar
-// in och ut), färgerna glöder lite och kameran gungar (world.js). Vid bordet kan man sätta sig, dricka och käka snacks.
+// Röker man blir man hög i 30 s (P.highK tonar in och ut). Spelet går i vanlig fart (Isak 0.70: ingen slowmotion, det ska
+// bara kännas så): färgerna glöder, allt ljud får massor av reverb (skjulVerb) och kameran gungar och zoomar långsamt in
+// och ut (world.js). Vid bordet kan man sätta sig, dricka och käka snacks.
 // Högtalaren spelar dov hiphop (skjulMusic) som bara hörs nära skjulet, dovare utanför väggarna.
 const WEED=50,DRINKS=['en Pucko','en Monster','en Loka','en burk Cola']
-const skj={was:false,sit:-1,snack:false,drink:0,filter:'',bus:null,next:0,step:0}
+const skj={was:false,sit:-1,snack:false,drink:0,filter:'',bus:null,next:0,step:0,verb:null}
 P.high=P.highK=0
-function smokeWeed(){P.high=30;notify('Du röker … allt går så långsamt');message=2.8}
+function smokeWeed(){P.high=30;notify('Du röker … allt känns så sjukt långsamt');message=2.8}
+// reverb på allt ljud: huvudvolymen (sound.out) skickas också genom ett långt eko (3,5 s) som bara hörs när man är hög
+function skjulVerb(k){
+ const S=sound;if(!S?.ac||!S.out)return
+ if(!skj.verb){if(!k)return
+  const ac=S.ac,n=ac.sampleRate*3.5|0,ir=ac.createBuffer(2,n,ac.sampleRate)
+  for(let ch=0;ch<2;ch++){const c=ir.getChannelData(ch);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}
+  const conv=ac.createConvolver(),wet=ac.createGain();conv.buffer=ir;wet.gain.value=0
+  S.out.connect(conv);conv.connect(wet).connect(ac.destination);skj.verb={wet}}
+ skj.verb.wet.gain.setTargetAtTime(1.5*k,S.ac.currentTime,.15)
+}
 function skjulLabel(){
  if(skj.sit>=0)return skj.snack?'Käka lite snacks':'Ta en dricka'
  const q=PL.skjul?.(P);if(!q?.zone)return ''
@@ -1326,9 +1337,9 @@ function skjulTick(dt){
  const k=P.highK,t=performance.now()/1000
  const f=k?'saturate('+(1+.8*k).toFixed(2)+') contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*22*Math.sin(t*.35)).toFixed(1)+'deg)':''
  if(f!==skj.filter){skj.filter=f;$('view').style.filter=f}
- skjulMusic()
+ skjulVerb(k);skjulMusic()
 }
-// dov hiphop i 86 bpm (långsammare när man är hög): bastrumma, virvel, hihat, mjuka ackord och bas, allt byggt med Web Audio
+// dov hiphop i 86 bpm: bastrumma, virvel, hihat, mjuka ackord och bas, allt byggt med Web Audio
 const CHORDS=[[220,261.6,329.6,392,493.9],[174.6,220,261.6,329.6],[146.8,174.6,220,261.6,329.6],[164.8,207.7,246.9,293.7]],ROOTS=[110,87.3,73.4,82.4]
 function skjulMusic(){
  const S=sound,sp=PL.skjulSpeaker?.();if(!S?.ac||!sp)return
@@ -1341,7 +1352,7 @@ function skjulMusic(){
  const B=skj.bus,now=ac.currentTime
  B.g.gain.setTargetAtTime(vol*.55,now,.2);B.lp.frequency.setTargetAtTime(inne?4800:620,now,.25)
  if(!vol&&B.g.gain.value<.003){skj.next=0;return}
- const spb=60/(86*(1-.3*P.highK))/4
+ const spb=60/86/4
  if(skj.next<now)skj.next=now+.05
  while(skj.next<now+.3){beatStep(B,skj.step,skj.next+(skj.step%2?spb*.18:0),spb);skj.next+=spb;skj.step=(skj.step+1)%64}
 }
@@ -2710,9 +2721,7 @@ function loop(t){
  if(!$('overlay').hidden&&globalThis.KVM?.dots?.length&&t-mapT>500){mapT=t;bigRedraw()}
  if($('overlay').hidden){
  if(!home){clock+=dt
- // Isak 0.67: hög = slowmotion bara för en själv (spelet räknar långsammare, upp till drygt halva farten)
- const sdt=dt*(1-.55*(P.highK||0))
- for(let rem=sdt;rem>0;rem-=.009)update(Math.min(.009,rem))
+ for(let rem=dt;rem>0;rem-=.009)update(Math.min(.009,rem))
  let speed=Math.hypot(P.vx,P.vz)
  updateMode(speed)
  const limit=road&&road.dist<=road.s.w/2+1.6?road.s.limit:0
@@ -2748,6 +2757,6 @@ function loop(t){
  $('hint').style.opacity=clock<8?1:0
  message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
  mini()}
- if(!home||t-lastMenu>67||P.warp){draw(P,home,home?dt:dt*(1-.55*(P.highK||0)),far);lastMenu=t}P.warp=false}
+ if(!home||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
 KVC.next(loop)

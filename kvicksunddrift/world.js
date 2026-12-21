@@ -5258,7 +5258,8 @@ if(menu){
   cam.rotateY(.021*P.junSway*Math.sin(P.junTime*1.37))
  }
  // Isak 0.67: hög (weed från skjulet): kameran gungar långsamt och mjukt
- if(P.highK&&!menu&&!P.aerial&&!P.golf&&!P.splash){const t=performance.now()/1000;cam.rotateZ(.03*P.highK*Math.sin(t*.55));cam.rotateY(.014*P.highK*Math.sin(t*.37))}
+ // Isak 0.70: och zoomar långsamt in och ut (ett varv på ungefär 9 s)
+ if(P.highK&&!menu&&!P.aerial&&!P.golf&&!P.splash){const t=performance.now()/1000;cam.rotateZ(.03*P.highK*Math.sin(t*.55));cam.rotateY(.014*P.highK*Math.sin(t*.37));cam.fov*=1+.16*P.highK*Math.sin(t*.7)}
  cam.updateProjectionMatrix();sky.position.copy(cam.position);sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  ren.render(scene,cam,menu);globalThis.KVP?.frame(view)}
 return draw}
