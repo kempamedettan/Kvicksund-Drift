@@ -252,6 +252,31 @@ export function life(T,scene,D,cube,ball,heightAt){
    case 7:{const p=.5+.5*S(t*4.5);tiltX=1.32-.1*p;dy=.04+.1*p   // armhävningar
     for(const k of [-1,1]){A[k].x=-1.45+.1*p;A[k].z=k*.32;A[k].ex=-.95*(1-p)}hx=-.9;break}
    case 8: R.x=-2.15;R.z=.45;R.ex=-1.95;hx=.35;hy=.1*S(t*3);break   // facepalm
+   // Kevin 0.79: rörelserna i Gym 1337 (finns inte i emote-menyn, game.js startar dem vid maskinerna)
+   case 11:{const p=.5+.5*S(t*PI*2/1.6)   // bänkpress: ligger på rygg på bänken och trycker upp stången
+    tiltX=-PI/2;dy=.66
+    for(const k of [-1,1]){L[k].x=.2;L[k].kx=1.45;L[k].hz=k*.18;A[k].x=-1.57+.05*p;A[k].z=k*(.55-.35*p);A[k].ex=-1.5*(1-p)}
+    hx=.35;break}
+   case 12:{const c=S(t*PI*2/1.5)   // hantelcurl: armarna böjs om vartannat
+    R.ex=-.2-1.9*Math.max(0,c);Lf.ex=-.2-1.9*Math.max(0,-c);R.x=Lf.x=-.15;hx=.12;break}
+   case 13:{const c=S(t*PI*2/1.4)   // crosstrainer: står på pedalerna, benen och handtagen går fram och tillbaka
+    dy=.18;for(const k of [-1,1]){L[k].x=-.3*k*c-.15;L[k].kx=.35+.3*Math.max(0,k*c);A[k].x=-.85+.28*k*c;A[k].ex=-.75;A[k].z=k*.18}
+    tiltX=.08;break}
+   case 14:{const c=t*PI*2/.9   // spinning: sitter framåtlutad på sadeln och trampar
+    dy=.1;tiltX=.45
+    for(const k of [-1,1]){L[k].x=-1.35-.4*S(c+(k>0?0:PI));L[k].kx=1.2+.55*S(c+(k>0?0:PI)+.9);A[k].x=-1.35;A[k].ex=-.35;A[k].z=k*.2}
+    hx=-.35;break}
+   case 15:{const p=.5+.5*S(t*PI*2/2)   // benpress: sitter bakåtlutad och trycker ifrån med benen
+    dy=-.1;tiltX=-.55
+    for(const k of [-1,1]){L[k].x=-1.75+.35*p;L[k].kx=1.6*(1-p)+.15;L[k].hz=k*.12;A[k].x=-.35;A[k].z=k*.35;A[k].ex=-.5}
+    hx=.3;break}
+   case 16:{const p=.5+.5*S(t*PI*2/2.2)   // kabelmaskin (latsdrag): drar handtaget från ovanför huvudet ner mot bröstet
+    for(const k of [-1,1]){A[k].x=-2.85+1.1*p;A[k].z=k*(.35+.25*p);A[k].ex=-1.7*p}
+    hx=-.2+.1*p;break}
+   case 17:{const u=.5+.5*S(t*PI*2/1.3)   // kettlebell: svingar med raka armar och böjer på knäna
+    tiltX=.55*(1-u);dy=-.12*(1-u)
+    for(const k of [-1,1]){L[k].x=-.55*(1-u);L[k].kx=.85*(1-u);L[k].hz=k*.1;A[k].x=-.15-1.35*u+.4*(1-u);A[k].z=k*.06;A[k].ex=-.05}
+    hx=-.2*u;break}
    case 9:{const f=S(t*8);tiltZ=-.1*f;turn=.1*f   // flossa
     for(const k of [-1,1]){A[k].z=.75*f;A[k].x=(k>0?1:-1)*.45*Math.sign(Math.cos(t*8))*-.9;A[k].ex=-.05}hz=.1*f;break}
   }

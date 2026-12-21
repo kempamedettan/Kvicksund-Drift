@@ -1476,6 +1476,47 @@ function beatStep(B,s,t,spb){
    const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.04);g.gain.exponentialRampToValueAtTime(.001,t+L);q.connect(g).connect(B.g);o.start(t);o.stop(t+L+.05)}}
  if(i===0||i===10){const o=osc('sine',ROOTS[bar%4]);env(o,.55,spb*5);o.start(t);o.stop(t+spb*5+.05)}
 }
+// ===== Kevin 0.79: Gym 1337 (Tumbovägen 4 bakom ICA). platser.js bygger gymmet och maskinerna (PL.gym säger vid vilken
+// maskin man står). E vid en maskin: man ställer sig på rätt plats, kameran går ut till tredjeperson och gubben tränar
+// (emote 11–17 i life.js, syns online). Reps räknas medan man håller på. W, S eller mellanslag för att sluta.
+const gymS={on:-1,t0:0,reps:0,was:false}
+let gymTotal=0;try{gymTotal=+localStorage.getItem('kvd.gymreps')||0}catch(e){}
+const gymCap=n=>n[0].toUpperCase()+n.slice(1)
+function gymLabel(){
+ if(gymS.on>=0)return 'Sluta träna'
+ const q=PL.gym?.(P);if(!q||q.spot<0)return ''
+ return 'Träna · '+PL.gymSpot(q.spot).name
+}
+function gymStop(){
+ if(gymS.on<0)return
+ gymS.on=-1;if(P.emote?.id>=11&&P.emote?.id<=17)P.emote=null
+ if(PL.eye!==null)P.eye=true
+ try{localStorage.setItem('kvd.gymreps',String(gymTotal))}catch(e){}
+}
+function gymUse(label){
+ if(label==='Sluta träna'){gymStop();return true}
+ if(!label.startsWith('Träna · '))return false
+ const q=PL.gym?.(P),s=q&&q.spot>=0&&PL.gymSpot(q.spot);if(!s)return false
+ P.x=s.x;P.z=s.z;P.a=s.a;P.vx=P.vz=P.walkV=0;P.camA=0;keys={};emoteMenu(false)
+ P.emote={id:s.id,t0:performance.now()};gymS.on=q.spot;gymS.t0=performance.now();gymS.reps=0;P.eye=false
+ notify(gymCap(s.name)+' · W för att sluta');message=2.4;return true
+}
+function gymTick(){
+ if(gymS.on>=0){
+  const s=PL.gymSpot(gymS.on)
+  if(!s||!P.park||P.emote?.id!==s.id||keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown||keys.Space){gymStop();return}
+  const n=Math.floor((performance.now()-gymS.t0)/1000/s.rep)
+  if(n>gymS.reps){gymTotal+=n-gymS.reps;gymS.reps=n;if(n%10===0)notify(n+' reps · '+['Bra jobbat!','Snyggt!','Lätt match!','1337!'][(n/10-1)%4]);message=1.6}
+ }
+ const inne=!!PL.gym?.(P)
+ if(inne&&!gymS.was)notify('Välkommen till 1337 Health & Fitness · gå fram till en maskin och tryck E')
+ if(!inne&&gymS.was)gymStop()
+ gymS.was=inne
+}
+function gymInfo(){
+ if(gymS.on>=0){const s=PL.gymSpot(gymS.on);return 'Gym 1337 · '+gymCap(s.name)+' · '+gymS.reps+' reps · totalt '+gymTotal}
+ return PL.gym?.(P)?'Gym 1337 · Health & Fitness · '+gymTotal+' reps totalt':''
+}
 // Kevin 0.61: det hemliga casinot i det röda garaget (platser.js bygger det, casino.js har spelen).
 // Spelen använder samma plånbok (junCash) via KVCASH. Medan ett spel är öppet står man still (P.casino).
 globalThis.KVCASH={get:()=>junCash,add:n=>{junCash=Math.max(0,Math.round(junCash+n))}}
@@ -1499,6 +1540,7 @@ function action(){
  {const l=icaLabel();if(l)return l}
  {const l=casinoLabel();if(l)return l}
  {const l=skjulLabel();if(l)return l}   // Isak 0.67
+ {const l=gymLabel();if(l)return l}   // Kevin 0.79
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
  if(P.park&&!P.foot&&globalThis.KVgang?.near(P))return 'Prata med kidsen'   // Isak 0.66
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
@@ -1617,6 +1659,7 @@ function interact(){
  if(label==='Koppla släpet'){KVSLAP.hooked=true;notify('Släpet är kopplat');return}
  if(label==='Koppla loss släpet'){KVSLAP.hooked=false;if(!jobUnhook())notify('Släpet står kvar här');return}
  if(skjulUse(label))return   // Isak 0.67
+ if(gymUse(label))return   // Kevin 0.79
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
@@ -2824,8 +2867,8 @@ function updateMode(speed){
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':!hotFits(['raket'])?' · Hotbaren är full':''):''
  const warning=junDrinks.length===2&&hotbar.some(s=>s&&s.id==='raket')   // Isak 0.56: man kan dricka raketen var som helst
- icaTick();casinoTick();skjulTick(Math.min(.25,(performance.now()-(skj.t||performance.now()))/1000));skj.t=performance.now()
- const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||icaInfo()||hint
+ icaTick();casinoTick();skjulTick(Math.min(.25,(performance.now()-(skj.t||performance.now()))/1000));skj.t=performance.now();gymTick()
+ const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||gymInfo()||icaInfo()||hint
  $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info
  $('hud').classList.toggle('walking',onFoot)
  doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)

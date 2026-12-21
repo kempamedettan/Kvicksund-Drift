@@ -1655,17 +1655,14 @@ function premises(x,z,w,d,a,type){
  b(0,0,-.8,w+.09,2.2,d+.09,0x807d72)
  if(type===20||type===21){
   let gym=type===20,top=gym?4.12:6.42
-  b(0,0,top/2,w,top,d,0xdedfd6)
+  // Kevin 0.79: gymmet går att gå in i. Väggarna ritas var för sig och östra gaveln med dörren byggs i platser.js (gym).
+  if(gym){for(const k of [-1,1])b(0,k*(d/2-.06),top/2,w,top,.12,0xdedfd6);b(-w/2+.06,0,top/2,.12,top,d,0xdedfd6)}
+  else b(0,0,top/2,w,top,d,0xdedfd6)
   b(0,0,top+.11,w+.56,.29,d+.59,0x37414a)
   for(let j=-w/2;j<=w/2;j+=.42)b(j,-d/2-.025,top/2,.055,top,.06,0xbec5ba)
   if(gym){
    for(let j of [-9,-6,-3,0,3])pane(j,-d/2-.12,1.96,2.36,1.83,-1)
-   for(let j of [6.8,8.35])pane(j,-d/2-.12,1.94,1.56,2.78,-1)
-   for(let j=0;j<4;j++)b(7.6,-d/2-.53-j*.36,.3-j*.078,4,.63-j*.156,1,0xaba9a1)
-   for(let j of [5.55,9.65]){
-    b(j,-d/2-1.42,.99,.1,1.39,.11,0x806244)
-    b(j,-d/2-.85,1.68,.14,.12,1.73,0x947758)
-   }
+   for(let j of [6.5,9])pane(j,-d/2-.12,1.96,2.36,1.83,-1)   // Kevin 0.79: ingången är flyttad till gaveln mot Tumbovägen
    sign('GYM 1337',7.54,-d/2-.25,3.71,4.78,.93,2,'#fffcef','#b82737')
    sign('1337',w/2+.11,-2.36,3.25,3.06,1.17,1,'#ffffff','#c92432')
    for(let j of [-5,0,5])pane(j,d/2+.13,2.2,2.22,1.72,1)
@@ -2443,8 +2440,6 @@ function premises(x,z,w,d,a,type){
     front.sign('MENY',.61,.14,1.65,.91,1.21,0,'#1c3343')
    }
    if(type===20){
-    m.b(7.5,-7.36,3.13,4.72,.13,1.87,steel)
-    for(let f of [6.9,8.3])m.b(f,-6.84,1.61,.071,.54,.11,cream)
     for(let k of [4.6,10.66])pots(m,k,-7.29)
    }
    if(type===21){
@@ -3701,7 +3696,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,10)),num(+s.em[1],0,1e14)]:null,
+   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null).concat(typeof s.ou[4]==='string'&&/^[a-z.]{0,40}$/.test(s.ou[4])?[s.ou[4]]:[]):null,   // Isak 0.58: ou[4] = trycken på merch-kläderna
    go:Array.isArray(s.go)&&s.go.length===10&&s.go.every(v=>Number.isFinite(+v))?(g=>[num(g[0],0,8)|0,num(g[1],-2e4,2e4),num(g[2],-2e4,2e4),num(g[3],-50,900),num(g[4],-1e3,1e3),num(g[5],0,3)|0,num(g[6],0,99)|0,num(g[7],0,999)|0,num(g[8],0,9)|0,num(g[9],-99,999)|0])(s.go.map(Number)):0,   // Kevin 0.64: golf
    cs:Array.isArray(s.cs)&&s.cs.length>=2?[Math.round(num(+s.cs[0],0,2)),Math.round(num(+s.cs[1],0,1e7)),cleanBets(s.cs[2])]:0,
