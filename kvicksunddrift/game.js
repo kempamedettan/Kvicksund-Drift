@@ -1898,7 +1898,17 @@ function eatShroom(){SHROOM.n=SHROOM.t>0?SHROOM.n+1:1;SHROOM.t=Math.min(180,(SHR
 let candyOn=false
 globalThis.KVcandy=()=>candyOn?1:0
 globalThis.KVfx=()=>{const l=[];if(candyOn)l.push('🍭 CANDY TRIP');if(P.high>0)l.push('🌿 Hög'+(weedN>1?' ×'+weedN:'')+' · '+Math.ceil(P.high)+' s');if(SHROOM.t>0)l.push('🍄 Svamp'+(SHROOM.n>1?' ×'+SHROOM.n:'')+' · '+Math.ceil(SHROOM.t)+' s');return l}
+// William 1.06: fyllot vid Papa Jun säger saker när man går förbi
+const DRUNK_SAY=['Någon som vill hyra tennisbanan?','Var jag med Olles mamma i kväll?','Frugan säger att jag borde åka hem snart …','Barnen har lämnat mig.','Jag spelade bort hela barnens pengar på kasinot.','Jag bara älskar Papa Jun!','Bojkotta oljebaren!','En till raket, sen går jag hem. Lovar.','Jag var ganska bra på tennis förr, vet du.','Vem har flyttat bron?']
+const drunkGuy={near:false,next:0,bub:0,i:Math.floor(Math.random()*10)}
+function drunkGuyTick(){
+ const at=globalThis.KVdrunkAt;if(!at||home)return
+ const d=Math.hypot(P.x-at[0],P.z-at[1]),now=performance.now()
+ if(now>drunkGuy.bub&&d<60){drunkGuy.bub=now+2500+Math.random()*2500;globalThis.KVbubblesAt?.(globalThis.KVdrunkGuy,5)}
+ if(d<6&&P.park&&now>drunkGuy.next){drunkGuy.next=now+9000+Math.random()*5000;notify('Fyllot: "'+DRUNK_SAY[drunkGuy.i++%DRUNK_SAY.length]+'"');message=3.2}
+}
 function tripTick(dt){
+ drunkGuyTick()
  if(SHROOM.t>0){SHROOM.t=Math.max(0,SHROOM.t-dt);if(!SHROOM.t){SHROOM.n=0;notify('Svampen har gått ur')}}
  if(BAD.t>0){BAD.t=Math.max(0,BAD.t-dt)}
  const c=DRUNK.n>0&&(P.high>0||SHROOM.t>0)
@@ -1991,6 +2001,7 @@ function skjulTick(dt){
  if(P.hangK)f+=' brightness('+(1+.2*P.hangK).toFixed(2)+') saturate('+(1-.2*P.hangK).toFixed(2)+')'   // William 1.04: bakis, solen sticker
  if(f!==skj.filter){skj.filter=f;$('view').style.filter=f}
  skjulVerb(k);skjulMusic();tripTick(dt)
+ {const bv=bandMusic(),sp=PL.skjulSpeaker?.(),sd=sp?Math.hypot(P.x-sp[0],P.z-sp[2]):999;themeMusic(Math.min(1,bv*1.5+(sd<30?1:0)))}   // William 1.06
 }
 // dov hiphop i 86 bpm: bastrumma, virvel, hihat, mjuka ackord och bas, allt byggt med Web Audio
 const CHORDS=[[220,261.6,329.6,392,493.9],[174.6,220,261.6,329.6],[146.8,174.6,220,261.6,329.6],[164.8,207.7,246.9,293.7]],ROOTS=[110,87.3,73.4,82.4]
@@ -2008,6 +2019,70 @@ function skjulMusic(){
  const spb=60/86/4
  if(skj.next<now)skj.next=now+.05
  while(skj.next<now+.3){beatStep(B,skj.step,skj.next+(skj.step%2?spb*.18:0),spb);skj.next+=spb;skj.step=(skj.step+1)%64}
+}
+// ===== William 1.06: musik. Livebandet på Papa Jun och en väldigt tyst temamelodi för hela spelet. =====
+// Båda byggs med Web Audio som skj-musiken ovan. Temat går långsamt genom åtta ackord (två takter var) och melodin
+// slumpas fram ton för ton längs skalan, så den låter likadan men aldrig upprepar sig exakt.
+const band={bus:null,next:0,step:0},theme={bus:null,next:0,step:0,deg:4}
+function musicBus(gain,lpf){const ac=sound.ac,g=ac.createGain(),lp=ac.createBiquadFilter();g.gain.value=0;lp.type='lowpass';lp.frequency.value=lpf;g.connect(lp).connect(sound.out)
+ const N=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),c=N.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1
+ return {g,lp,N}}
+const BAND_CH=[[196,246.9,293.7,392],[220,277.2,329.6,440],[246.9,293.7,370,493.9],[220,277.2,329.6,440]],BAND_BASS=[98,110,123.5,110]
+function bandMusic(){
+ const S=sound,sp=globalThis.KVstage;if(!S?.ac||!sp)return 0
+ const ac=S.ac,d=Math.hypot(P.x-sp[0],P.z-sp[1]),vol=!playing||home||P.shop||P.casino||d>70?0:Math.min(1,(70-d)/55)**2
+ if(!band.bus){if(!vol)return 0;band.bus=musicBus(0,2600)}
+ const B=band.bus,now=ac.currentTime
+ B.g.gain.setTargetAtTime(vol*.5,now,.3);B.lp.frequency.setTargetAtTime(d<22?5200:1400,now,.3)
+ if(!vol&&B.g.gain.value<.003){band.next=0;return 0}
+ const spb=60/116/4
+ if(band.next<now)band.next=now+.05
+ while(band.next<now+.3){bandStep(B,band.step,band.next,spb);band.next+=spb;band.step=(band.step+1)%128}
+ return vol
+}
+function bandStep(B,s,t,spb){
+ const ac=sound.ac,i=s%16,bar=(s>>4)%4
+ const env=(node,peak,len,a=.005)=>{const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.001,t+len);node.connect(g).connect(B.g);return g}
+ const osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;return o}
+ const noise=()=>{const n=ac.createBufferSource();n.buffer=B.N;return n}
+ const filt=(type,f)=>{const q=ac.createBiquadFilter();q.type=type;q.frequency.value=f;return q}
+ // trummor: bas på 1 och 3, virvel på 2 och 4, hihat på åttondelar
+ if(i===0||i===8||i===10&&bar===3){const o=osc('sine',110);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(o,.9,.35);o.start(t);o.stop(t+.4)}
+ if(i===4||i===12){const n=noise(),q=filt('bandpass',2000);n.connect(q);env(q,.4,.16);n.start(t,Math.random()*.5);n.stop(t+.18)}
+ if(i%2===0){const n=noise(),q=filt('highpass',8000);n.connect(q);env(q,.07,.04);n.start(t,Math.random()*.5);n.stop(t+.05)}
+ // bas: grundton och kvint
+ if(i%4===0){const f=BAND_BASS[bar]*(i===8?1.5:1);const o=osc('triangle',f);env(o,.5,spb*3.5);o.start(t);o.stop(t+spb*4)}
+ // elpiano: ackord på offbeats
+ if(i===2||i===6||i===10||i===14){for(const f of BAND_CH[bar]){const o=osc('sine',f),q=filt('lowpass',2400);o.connect(q);env(q,.06,spb*1.6,.01);o.start(t);o.stop(t+spb*1.8)}}
+ // gitarr: en liten slinga i sextondelar ibland
+ if(s%32>=16&&i%2===1){const f=BAND_CH[bar][(i>>1)%4]*2;const o=osc('sawtooth',f),q=filt('lowpass',1800);o.connect(q);env(q,.035,spb*.9);o.start(t);o.stop(t+spb)}
+}
+const TH_CH=[[0,2,4],[5,7,9],[3,5,7],[4,6,8],[0,2,4],[5,7,9],[1,3,5],[4,6,8]]   // skalsteg i D-dur
+const TH_SCALE=[146.8,164.8,185,196,220,246.9,277.2,293.7,329.6,370,392,440,493.9,587.3]
+function themeMusic(duck){
+ const S=sound;if(!S?.ac)return
+ const ac=S.ac,vol=!playing||home||P.casino?0:.22*(1-duck)
+ if(!theme.bus){if(!vol)return;theme.bus=musicBus(0,1600)}
+ const B=theme.bus,now=ac.currentTime
+ B.g.gain.setTargetAtTime(vol,now,1.2)
+ if(!vol&&B.g.gain.value<.003){theme.next=0;return}
+ const spb=60/66/2   // åttondelar i 66 bpm
+ if(theme.next<now)theme.next=now+.1
+ while(theme.next<now+.6){themeStep(B,theme.step,theme.next,spb);theme.next+=spb;theme.step++}
+}
+function themeStep(B,s,t,spb){
+ const ac=sound.ac,i=s%8,ch=TH_CH[Math.floor(s/16)%8]
+ const tone=(f,peak,len,type='sine',a=.04)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+len);o.connect(g).connect(B.g);o.start(t);o.stop(t+len+.05)}
+ // mjuk matta: ackordet varannan takt
+ if(s%16===0)for(const d of ch){tone(TH_SCALE[d]/2,.05,spb*16,'triangle',1.2)}
+ // melodin: ett litet slumpat steg upp eller ner, ibland en paus, landar ofta på en ackordton
+ if(i%2===0||Math.random()<.25){
+  if(Math.random()<.22)return
+  theme.deg+=[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]
+  if(Math.random()<.35)theme.deg=ch[Math.floor(Math.random()*3)]+(theme.deg>7?7:0)
+  theme.deg=Math.max(2,Math.min(13,theme.deg))
+  tone(TH_SCALE[theme.deg],.09,spb*(i%4===0?3.2:1.8),'sine',.02)
+  tone(TH_SCALE[theme.deg]*2,.015,spb*1.2,'sine',.01)}
 }
 function beatStep(B,s,t,spb){
  const ac=sound.ac,i=s%16,bar=s>>4

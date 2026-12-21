@@ -2844,6 +2844,12 @@ function junBand(T,scene,cube,ball,cyl){
   piece(guest.head,k*.165,.124,.076,.014,.018,.261,black)
  }
  guest.arms[0].rotation.x=-1.24;guest.arms[1].rotation.x=-.83
+ // William 1.06: fyllot har en Kvicksundsraket i handen och en framför sig, smuttar ibland och har gröna bubblor runt sig
+ const sipEl=guest.arms[1].userData.elbow
+ piece(sipEl,0,-.36,.06,.1,.2,.1,0xff7a2a,cyl);piece(sipEl,0,-.25,.06,.105,.02,.105,0xfff4da,cyl)
+ piece(guest.base,-.2,.78,.55,.1,.22,.1,0xff7a2a,cyl);piece(guest.base,-.2,.9,.55,.105,.02,.105,0xfff4da,cyl);piece(guest.base,-.15,.92,.55,.012,.22,.012,0x2fb36b,cube,.3)
+ beats.push(t=>{const sip=max(0,sin(t*.55))**10;guest.arms[1].rotation.x=-.83-1.15*sip;sipEl.rotation.x=-1.5*sip})
+ globalThis.KVdrunkGuy={head:guest.head}
  beats.push(t=>{
   host.arms[1].rotation.x=-1.42+.41*sin(7*t);host.arms[0].rotation.x=-.95
   host.head.rotation.y=.31*sin(1.7*t)
@@ -2920,6 +2926,10 @@ function junBand(T,scene,cube,ball,cyl){
   mesh.castShadow=alpha===1;mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);batches.push([mesh,list])
  }
  let t=0
+ // William 1.06: var bandet står (ljudet i game.js) och var fyllot sitter
+ root.updateMatrixWorld(true)
+ {const v=new T.Vector3(-14.5,0,-12);v.applyMatrix4(root.matrixWorld);globalThis.KVstage=[v.x,v.z]}
+ {const v=new T.Vector3(.3,0,-12.37);v.applyMatrix4(root.matrixWorld);globalThis.KVdrunkAt=[v.x,v.z]}
  return (P,dt)=>{
   const near=hypot(P.x-x,P.z-z)<105
   for(const [mesh] of batches)mesh.visible=near
