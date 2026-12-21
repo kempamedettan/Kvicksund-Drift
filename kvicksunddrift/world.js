@@ -3734,7 +3734,7 @@ const KVM=(()=>{
  function myState(){
   const q=car.quaternion,w=PK.walker.g,r3=v=>Math.round(v*1000)/1000
   // Gubben man går med (P.park betyder att bilen står parkerad och man går), och fordonet man åker på
-  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!P.shop,   // Kevin 0.64: go = golfrundan
+  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!P.shop&&!P.passenger,   // Kevin 0.64: go = golfrundan
    ride=P.small&&!P.park?P.small:0
   const foot=go?[r3(go[1]+Math.sin(go[4])),r3(heightAt(D,go[1],go[2])),r3(go[2]-Math.cos(go[4])),r3(-go[4])]:walk?[r3(P.x),r3(roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
   // fordonen jag har tagit: där de faktiskt står (åker jag eller har ställt av den: min plats, inte där jag tog den)
@@ -4580,7 +4580,8 @@ const KVM=(()=>{
  xHandlers.push(d=>{
   if(d.k==='door'){const m=/^(-?\d{1,3}) ([01])$/.exec(d.text);if(m)globalThis.PL?.setDoor(+m[1],m[2]==='1')}
   if(d.k==='golf')notify(d.name+' spelar golf på Kvicksund Golf – gå dit och spela med')
-  if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)   // William 0.83: någon klev in i en bil jag hade lämnat
+  if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)
+  if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name)   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
  })
  const xApi={send,on(fn){xHandlers.push(fn)},get me(){return net?.me||null},get name(){return myName||'Jag'},
   pending:u=>xWait.has(u),get list(){return [...others].map(([id,o])=>({id,name:o.name}))}}
@@ -4636,9 +4637,10 @@ const KVM=(()=>{
   // William 0.79: de andra spelarnas bilar som lådor (hitbox), även när de står parkerade
   // William 0.83: de andra spelarnas lämnade bilar
   get leftRemote(){const l=[];for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k] of o.s?.lc||[])l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k});return l},
-  get rides(){const l=[],e=new T.Euler();for(const o of others.values()){const s=o.s;if(!o.r||!s||s.cr||!o.r.g.visible)continue
+  get rides(){const l=[],e=new T.Euler();for(const [who,o] of others){const s=o.s;if(!o.r||!s||s.cr||!o.r.g.visible)continue
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8
-   l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0})}return l},
+   l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
+    who,name:o.name,m:s.m|0,c:s.c,r:s.r,empty:!!s.f,small:!!s.v})}return l},   // William 0.87: vem som kör, för Ta bilen och Sätt dig bredvid
   // William 0.75: poängtavlan, jag själv först och sedan de andra
   get board(){const S=globalThis.KVSTATS,l=[{me:true,n:myName||'Du',lv:S?.lv||1,pg:S?.pg||0,sc:S?.sc||0}];for(const o of others.values())if(o.s)l.push({n:o.name,lv:o.s.lv||1,pg:o.s.pg||0,sc:o.s.sc||0});return l},
   left,

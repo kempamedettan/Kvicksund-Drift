@@ -1095,6 +1095,8 @@ function returnToCar(){
 }
 function door(){
  if(P.bail)return
+ if(P.passenger){getOut();return}   // William 0.87
+ if(P.park&&!home&&!P.doorSeq&&$('overlay').hidden){const R=nearbyRemote();if(R)return R.side>0?takeRemote(R):sitBeside(R)}
  if(home||P.doorSeq||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
  if(P.park){
   if(nearDoor())climbIn()
@@ -1216,6 +1218,7 @@ function walkTick(dt){
  if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if(P.emote?.id===10)P.emote=null}}
  punchTick()
  coastTick(dt)
+ if(P.passenger){passengerTick();P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};if(P.passenger)return}
  if(P.bail){bailTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}return}   // William 0.85
  const drive=down?0:Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
  const turn=down?0:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
@@ -1400,8 +1403,57 @@ function carHere(){
  return {...pose,id:carSeq++,uid:newUid(),m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
 }
 function leaveCar(){   // ställ ut bilen jag klev ur i världen
- if(!P.park||P.loan?.ride||P.small)return
+ if(!P.park||P.park.gone||P.loan?.ride||P.small)return
  KVCARS.push(carHere());while(KVCARS.length>CARS_MAX)KVCARS.shift();saveCars()
+}
+// William 0.87: en bil som en annan spelare sitter i (eller just har klivit ur). Förarsidan: Ta bilen (föraren åker ut).
+// Passagerarsidan: Sätt dig bredvid. En tom bil tar man alltid.
+function nearbyRemote(){
+ if(!P.park||P.passenger||P.loan?.ride||P.small||P.under||P.bail)return null
+ let best=null,d0=3.6
+ for(const r of globalThis.KVM?.rides||[]){if(r.small||!r.who)continue;const d=Math.hypot(P.x-r.x,P.z-r.z);if(d<d0){best=r;d0=d}}
+ if(best)best.side=best.empty?1:(P.x-best.x)*sin(best.a)-(P.z-best.z)*cos(best.a)   // > 0: förarsidan
+ return best
+}
+function takeRemote(R){
+ leaveCar()
+ globalThis.KVM?.x.send(R.who,R.empty?'grab':'kick','')
+ P.loan=null;P.model=R.m;P.tint=R.c||P.tint;P.reg=R.r||P.reg;P.spec=vehicles[R.m]||vehicles[0]
+ P.park={x:R.x,z:R.z,a:R.a,roadId:P.roadId??-1,level:P.level||0,under:false,far:0}
+ save={x:R.x,z:R.z,a:R.a}
+ notify(R.empty?'Du tog '+(R.name||'någons')+' bil':'Du slängde ut '+(R.name||'föraren')+' och tog bilen');message=2
+ climbIn()
+}
+function sitBeside(R){
+ P.passenger={who:R.who,name:R.name};P.walkV=0;P.jumpY=0
+ globalThis.KVM?.x.send(R.who,'pass','')
+ notify('Du sitter bredvid '+(R.name||'föraren')+'  ·  F kliver ur');message=2
+}
+function passengerTick(){   // följ med i bilen, på passagerarplatsen
+ const R=(globalThis.KVM?.rides||[]).find(r=>r.who===P.passenger.who)
+ if(!R||R.empty){getOut();return}
+ P.x=R.x-sin(R.a)*.42;P.z=R.z+cos(R.a)*.42;P.a=R.a;P.walkV=0;P.jumpY=0;P.vx=R.vx;P.vz=R.vz
+}
+function getOut(){
+ const R=(globalThis.KVM?.rides||[]).find(r=>r.who===P.passenger?.who)
+ P.passenger=null;P.vx=P.vz=0
+ wb=walkBoxes();walkUp=0
+ const a=R?R.a:P.a,q=walkSurface(P.x-sin(a)*1.5,P.z+cos(a)*1.5,true)||walkSurface(P.x,P.z,true)
+ if(q)Object.assign(P,q)
+ notify('Klev ur')
+}
+// någon annan tog bilen jag sitter i (kick), tog min tomma bil (grab) eller satte sig bredvid mig (pass)
+globalThis.KVkicked=(k,name)=>{
+ if(k==='pass'){if(!P.park)notify((name||'Någon')+' satte sig bredvid dig');return}
+ if(P.small||P.craft||home||P.loan?.ride)return
+ if(k==='kick'&&!P.park){
+  P.doorSeq=null
+  if(Math.hypot(P.vx,P.vz)>.85&&!P.airTime)bail()
+  else{wb=walkBoxes();walkUp=0;const q=walkSurface(P.x+1.4*sin(P.a),P.z-1.4*cos(P.a),true)||walkSurface(P.x,P.z,true)||{x:P.x,z:P.z};stepOut(q,far)}
+ }else if(k==='kick'||!P.park)return
+ if(P.loan){P.spec=P.loan.spec;P.loan=null}
+ P.park={x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0,gone:true}
+ notify((name||'Någon')+(k==='kick'?' slängde ut dig och tog bilen':' tog din bil'));message=2.5
 }
 function nearbyLeft(){
  if(!P.park||P.loan?.ride||P.small||P.under)return null
@@ -1742,6 +1794,8 @@ function action(){
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
+ if(P.passenger)return 'Kliv ur'
+ {const R=nearbyRemote();if(R)return R.side>0?'Ta bilen':'Sätt dig bredvid'}   // William 0.87
  if(nearbyLeft())return 'Kliv in'   // William 0.82: en bil man har lämnat
  if(nearbyCar())return 'Ta bilen'
  if(P.park||Math.hypot(P.vx,P.vz)>1.1||P.airTime)return ''
@@ -1860,6 +1914,9 @@ function interact(){
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
  if(label==='Kliv in')return enterLeft(nearbyLeft())
+ if(label==='Kliv ur'&&P.passenger)return getOut()
+ if(label==='Sätt dig bredvid'){const R=nearbyRemote();if(R)return sitBeside(R)}
+ if(label==='Ta bilen'){const R=nearbyRemote();if(R)return takeRemote(R)}
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
  if(PL.use(label,P,takeRide))return
