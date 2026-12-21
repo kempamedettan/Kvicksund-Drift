@@ -494,7 +494,7 @@ const KVTR=(()=>{
   // William 0.98: föraren går verkligen in i butiken: till en hylla, sedan till kassan, och ut igen
   if(L===ICA){const h=ICA.house||(ICA.house=D.houses.find(o=>o[5]===1)),D2=(f,r)=>[h[0]+Math.cos(h[4])*f-Math.sin(h[4])*r,h[1]+Math.sin(h[4])*f+Math.cos(h[4])*r]
    const shelf=[[1.6,-13.6],[-1.5,-12],[0,-9.6],[2.6,-8.2],[-3,-9]][Math.floor(rnd()*5)]
-   W.plan=h?[{to:ICA.door},{to:D2(3.2,-19)},{to:D2(3.2,-14.8)},{to:D2(...shelf)},{stand:6+rnd()*12,face:rnd()*6.28},{to:D2(4.6,-10.4)},{to:D2(6.6,-10.6)},{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(6.6,-10.6),D2(8,-12.9)))},{to:D2(3.2,-12.8)},{to:D2(3.2,-19)},{to:ICA.door},{to:W.car}]
+   W.plan=h?[{to:ICA.door},{to:D2(5.9,-19.6)},{to:D2(3.2,-17.4)},{to:D2(3.2,-14.8)},{to:D2(...shelf)},{stand:6+rnd()*12,face:rnd()*6.28},{to:D2(4.6,-10.4)},{to:D2(6.6,-10.6)},{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(6.6,-10.6),D2(8,-12.9)))},{to:D2(3.2,-12.8)},{to:D2(3.2,-19)},{to:ICA.door},{to:W.car}]
     :[{to:ICA.door},{inside:12+rnd()*22},{to:W.car}]}
   else{const pump=[o.x+lx*1.25+Math.cos(o.a)*-.9,o.z+lz*1.25+Math.sin(o.a)*-.9];W.plan=[{to:pump},{stand:10+rnd()*10,face:o.a+Math.PI/2},{to:W.car}]}
   o.busy={park:{L,i},k:0}
@@ -684,7 +684,7 @@ function nearest(x,z,list=segments,angle=null,level=null){
 function inside(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 const parks=D.parks.map(p=>[p,Math.min(...p.map(a=>a[0])),Math.max(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[1]))])
 function parking(x,z){return parks.some(([p,l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b&&inside(x,z,p))}
-let starts=[['Kvicksundsbron',.05,-220,-1.928],['ICA Nära',54,-158,1.145],['Nyckelövägen',-813.34,-1574.15,-2.502],['Rasholmsvägen',629.25,-1566.81,-.2],['Väsbyvägen',-152.3,499.13,.462],['Mellansundet',-2048.48,-3552.58,1.94],
+let starts=[['ICA Nära · parkeringen',40.03,-162.99,-1.85],['ICA Nära',54,-158,1.145],['Nyckelövägen',-813.34,-1574.15,-2.502],['Rasholmsvägen',629.25,-1566.81,-.2],['Väsbyvägen',-152.3,499.13,.462],['Mellansundet',-2048.48,-3552.58,1.94],
  ['Slänten vid 56:an',-125.64,-552.14,-1.915],['Grillen · Pizzerian',-261,-1034,-1.84],['Båt-Sam verkstad',-197,-1355,1.04],['Trafikplatsen',708.1,412.45,1.936],['Under bron',598,453,.344],['Papa Jun',82,-171,-.28],['Tumbo kyrka',1114,2602,2.09]]
 starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-215,-1378,-1.89],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',145,-200.6,.155],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
 const ridge=starts.length
@@ -1027,7 +1027,15 @@ function trainLeaf(){
  const S=[9.79,-187.56],A=-1.92865,m=(79+148.2)/2,r=-11.14+.00146*m
  return {x:S[0]+Math.cos(A)*m-Math.sin(A)*r,z:S[1]+Math.sin(A)*m+Math.cos(A)*r,w:(148.2-79)/2,d:2.3,c:Math.cos(A),s:Math.sin(A),h:99}
 }
+// William 1.00: blomkrukan mitt framför ICA:s entré. Bred nog att bilar inte kommer förbi, men man kan gå runt den.
+function icaPot(){
+ if(icaPot.b!==undefined)return icaPot.b
+ const h=D.houses.find(o=>o[5]===1);if(!h)return icaPot.b=null
+ const [x,z,w,d,a]=h,f=3.2,r=-d/2-3.5
+ return icaPot.b={x:x+cos(a)*f-sin(a)*r,z:z+sin(a)*f+cos(a)*r,w:1.3,d:.5,c:cos(a),s:sin(a),h:1.3}
+}
 function solidAt(x,z,extra=.27){
+ {const B=icaPot();if(B){const dx=x-B.x,dz=z-B.z;if(Math.abs(dx*B.c+dz*B.s)<B.w+extra&&Math.abs(dz*B.c-dx*B.s)<B.d+extra)return true}}
  const TL=trainLeaf();if(TL){const dx=x-TL.x,dz=z-TL.z;if(Math.abs(dx*TL.c+dz*TL.s)<TL.w+extra&&Math.abs(dz*TL.c-dx*TL.s)<TL.d+extra)return true}
  const list=grid.get(cell(x,z))
  for(let b of list?.b||[]){
@@ -1255,9 +1263,28 @@ globalThis.KVstats=()=>({lv:globalThis.KVSTATS?.lv||1,hp:Math.round(VIT.hp),hpMa
 function damage(n,why){
  if(n<=0||home)return
  VIT.hp=Math.max(0,VIT.hp-n);VIT.hurtAt=performance.now()
- if(VIT.hp<=0){VIT.hp=hpMax()*.4;if(P.park&&!P.bus&&!P.passenger){P.knock=Math.max(P.knock||0,4);P.emote={id:10,t0:performance.now()}}notify('Du svimmade'+(why?' · '+why:''));message=2.5}
+ if(VIT.hp<=0)die(why)   // William 1.00: nerslagen = död, man vaknar på ICA-parkeringen
 }
 globalThis.KVdamage=damage
+// William 1.00: man dör när livet tar slut. Gubben ligger kvar en stund, sedan börjar man om på ICA-parkeringen.
+let deadUntil=0
+function die(why){
+ if(deadUntil)return
+ deadUntil=performance.now()+3500
+ P.knock=Math.max(P.knock||0,3.4);P.emote={id:10,t0:performance.now()};P.punch=null
+ notify('Du dog'+(why?' · '+why:''));message=3.2
+ globalThis.KVdied?.(why)
+}
+function deadTick(){
+ if(!deadUntil||performance.now()<deadUntil)return
+ deadUntil=0;P.knock=0;P.emote=null;VIT.hp=hpMax();VIT.st=BASE.st;P.flat=0
+ respawnAt(icaSpawn(),'Du vaknade på ICA-parkeringen')
+}
+// William 1.00: startplatsen är en slumpad ruta på ICA:s parkering, nosen mot bron
+function icaSpawn(){const i=Math.floor(Math.random()*12),cx=40.03+2.855*i,cz=-162.99-1.189*i;return ['ICA Nära · parkeringen',cx,cz,-1.85]}
+function respawnAt(s,text){
+ if(P.salon)salon(false);else if(P.shop)dress(false)
+ warp(...s.slice(1));notify(text);message=3}
 function vitalsTick(dt,running){
  const max=hpMax();VIT.hp=Math.min(VIT.hp,max)
  if(performance.now()-VIT.hurtAt>6000)VIT.hp=Math.min(max,VIT.hp+dt*2)
@@ -1450,7 +1477,29 @@ try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&Num
 function civilSpec(id){const wagon=id%3===0,tall=id%4===2
  return [wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
 // William 0.83: de andra spelarnas lämnade bilar (från KVM.leftRemote) som bilar man kan kliva in i
-function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUids.has(e.who+e.uid)).map(e=>({...e,spec:e.traffic>=0?civilSpec(e.traffic):vehicles[e.m]||vehicles[0],traffic:e.traffic>=0?e.traffic:null}))}
+// William 1.00: knuffade parkerade bilar glider en bit och stannar. Mina egna flyttas direkt (KVCARS). Kompisarnas
+// flyttas här hos mig (leftPush) och ägaren får det nya läget ('nudge'), så att alla ser bilen där den hamnade.
+const leftPush=new Map()
+function shoveLeft(e,vx,vz,arm){
+ let t=e
+ if(e.who){const k=e.who+e.uid;t=leftPush.get(k);if(!t){t={x:e.x,z:e.z,a:e.a,who:e.who,uid:e.uid,vx:0,vz:0,va:0};leftPush.set(k,t)}}
+ const lim=e.m===8?.4:1
+ t.vx=(t.vx||0)+vx*lim;t.vz=(t.vz||0)+vz*lim;t.va=(t.va||0)+arm*Math.hypot(vx,vz)*.06*lim;t.moving=true;t.sent=0
+}
+function leftTick(dt){
+ const k=Math.exp(-dt*2.2)
+ const step=(t,own)=>{if(!t.moving)return
+  const nx=t.x+t.vx*dt,nz=t.z+t.vz*dt
+  if(!solidAt(nx,nz,.9)){t.x=nx;t.z=nz}else{t.vx*=-.3;t.vz*=-.3}
+  t.a+=t.va*dt;t.vx*=k;t.vz*=k;t.va*=k
+  if(Math.hypot(t.vx,t.vz)<.08&&Math.abs(t.va)<.02){t.moving=false;t.vx=t.vz=t.va=0
+   if(own)saveCars();else{t.until=performance.now()+15000;globalThis.KVM?.x.send(t.who,'nudge',JSON.stringify([t.uid,+t.x.toFixed(2),+t.z.toFixed(2),+t.a.toFixed(3)]))}}}
+ for(const e of KVCARS)step(e,true)
+ for(const [key,t] of leftPush){step(t,false);if(!t.moving&&performance.now()>t.until)leftPush.delete(key)}
+}
+globalThis.KVnudged=text=>{try{const [uid,x,z,a]=JSON.parse(text),e=KVCARS.find(e=>e.uid===uid);if(!e||![x,z,a].every(Number.isFinite))return
+ if(Math.hypot(e.x-x,e.z-z)>12)return;e.x=x;e.z=z;e.a=a;saveCars()}catch{}}
+function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUids.has(e.who+e.uid)).map(e=>{const t=leftPush.get(e.who+e.uid);return t?{...e,x:t.x,z:t.z,a:t.a}:e}).map(e=>({...e,spec:e.traffic>=0?civilSpec(e.traffic):vehicles[e.m]||vehicles[0],traffic:e.traffic>=0?e.traffic:null}))}
 const takenUids=globalThis.KVtakenUids=new Set();globalThis.KVVEH=vehicles
 // någon annan klev in i en av mina lämnade bilar: den är inte min längre
 globalThis.KVtaken=(uid,name)=>{const i=KVCARS.findIndex(e=>e.uid===uid);if(i<0)return
@@ -2459,6 +2508,7 @@ function update(dt){
  }
  const SLb=globalThis.KVSLAP?.box,slapBox=SLb&&Math.abs(x-SLb.x)<16&&Math.abs(z-SLb.z)<16?[SLb]:[]   // William 0.73: parkerat släp
  {const TL=trainLeaf();if(TL&&Math.abs(x-TL.x)<45&&Math.abs(z-TL.z)<45)slapBox.push(TL)}   // William 0.96: tågbrons klaff när den är uppe
+ {const B=icaPot();if(B&&Math.abs(x-B.x)<14&&Math.abs(z-B.z)<14)slapBox.push(B)}   // William 1.00: blomkrukan vid ICA
  for(let b of (list?.b||[]).concat(slapBox)){
  if(over>b.h)continue
  for(let i of [-1.23*P.spec[8],1.23*P.spec[8]]){
@@ -2502,6 +2552,7 @@ function update(dt){
     vx+=nx*impulse;vz+=nz*impulse
     if(!o.cool){hit(P,approach,nx,nz,arm);o.cool=.36}
     if(u.o)o.speed=clamp(o.speed-(c*nx+s*nz)*impulse*(heavy?.12:u.L<1.2?1.2:.7),0,34)
+    if(u.left)shoveLeft(u.left,-nx*impulse*.55,-nz*impulse*.55,arm)   // William 1.00: parkerade bilar går att knuffa, även kompisarnas
    }
   }
  }
@@ -2844,7 +2895,7 @@ $('go').onclick=()=>{
  if(job.on&&!home){notify('Du har ett lastbilsjobb · startplatserna går inte att använda nu');return}
  if(!home){if(junCash<MOVE_COST){notify('Du har inte '+MOVE_COST+' kr för att byta startplats');return}
   junCash-=MOVE_COST;saveWallet();notify('Bytte startplats · −'+MOVE_COST+' kr')}
- repair();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
+ repair();if(selected===0)starts[0]=icaSpawn();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 // Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och Mälaren rak sexa.
@@ -3336,7 +3387,7 @@ window.onblur=()=>{if(P.golf)return golfUI.blur();if(P.shop)return;keys={};P.dra
 for(let b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;b.classList.add('active')}
  b.onlostpointercapture=()=>{keys[b.dataset.key]=false;b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}
-warp(...starts[0].slice(1))
+starts[0]=icaSpawn();warp(...starts[0].slice(1))
 function topDown(P,menu){
  const cv=$('view');cv.width=innerWidth;cv.height=innerHeight;let c=cv.getContext('2d')
  if(P.golf){
@@ -3466,6 +3517,7 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
+ if(!home){leftTick(dt);deadTick()}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()

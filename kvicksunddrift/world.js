@@ -2770,7 +2770,10 @@ for(let o of D.houses){
   block(-11,-d/2+3,7.05,3.66,1.95,.12,0xf2f2f0)
   textboard('ICA',-w/2-1.12,0,3.95,3,1.2,'#e3000f','#ffffff',-1).rotation.y=-Math.PI/2-a
   block(-3,-d/2-5,.033,6,.06,7,0x9a8f84)
-  for(let k of [-8,6]){block(k,-d/2-3.5,.51,1.47,.9,.92,0x805645);let [u,v]=point(x,z,a,k,-d/2-3.5);obj(ball,u,y+1.06,v,1.6,1.2,1.13,0x577942)}
+  for(let k of [-8]){block(k,-d/2-3.5,.51,1.47,.9,.92,0x805645);let [u,v]=point(x,z,a,k,-d/2-3.5);obj(ball,u,y+1.06,v,1.6,1.2,1.13,0x577942)}
+  // William 1.00: den bruna blomkrukan står mitt framför entrén och är så bred att bilar inte kommer in (icaPot i game.js)
+  block(3.2,-d/2-3.5,.55,2.6,1.0,1.0,0x805645);block(3.2,-d/2-3.5,1.06,2.7,.08,1.1,0x6c4636)
+  for(let k of [2.45,3.95]){let [u,v]=point(x,z,a,k,-d/2-3.5);obj(ball,u,y+1.2,v,1.4,1.1,1.0,0x577942)}
   // Kevin 0.64: busskuren som stod mitt på parkeringen är flyttad till Södra Kvicksundsvägen (busStops i platser.js)
  }else if(type===11){
   block(0,0,1.65,w,3.3,d,0xf4eee1);block(0,0,4.92,w,3.26,d,0xac4936)
@@ -4656,6 +4659,7 @@ const KVM=(()=>{
   if(d.k==='claim')globalThis.KVclaim?.(d.text,d.name,d.from)   // William 0.97: två tog samma bil samtidigt
   if(d.k==='reset')globalThis.KVresetWorld?.(d.name)   // William 0.97: röda knappen bakom Papa Jun
   if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)
+  if(d.k==='nudge'&&net&&d.to===net.me&&typeof d.text==='string')globalThis.KVnudged?.(d.text)   // William 1.00
   if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name)   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
  })
  const xApi={send,on(fn){xHandlers.push(fn)},get me(){return net?.me||null},get name(){return myName||'Jag'},

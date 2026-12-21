@@ -738,8 +738,8 @@ export function life(T,scene,D,cube,ball,heightAt){
   const r34=R(34),i0=r34.findLastIndex(q=>q[1]>-440)+1,stig=r34.slice(i0)   // västra delen av slingan, ner till korsningen
   const out=[D2(home,-.8,6.9),D2(home,-.8,9.6),...side(stig,-2.9),...side(R(33).slice().reverse(),-2.9).slice(1),
    ...C(8),...C(28).slice(1),...C(29).slice(1),...C(2).slice(1),...C(4).slice(1),...C(31).slice().reverse().slice(1),...C(10).slice(0,1),
-   ...side(R(176).filter(q=>q[1]<-150&&q[1]>-186).reverse(),-4.2),[74,-151],D2(ica,3.2,-19)]
-  const shop=[D2(ica,3.2,-19),D2(ica,3.2,-14.8),D2(ica,3.2,-12.8),D2(ica,4.6,-10.4),D2(ica,7.7,-10.4)]
+   ...side(R(176).filter(q=>q[1]<-150&&q[1]>-186).reverse(),-4.2),[74,-151],D2(ica,5.9,-19.6),D2(ica,3.2,-17.4)]
+  const shop=[D2(ica,3.2,-17.4),D2(ica,3.2,-14.8),D2(ica,3.2,-12.8),D2(ica,4.6,-10.4),D2(ica,7.7,-10.4)]
   // William 0.95: Olle går in varje gång. Ena gången går han till kassan och pratar med ICA-Jocke, andra gången tar han
   // en dubbelnougat vid det röda stället bredvid kassan.
   const grabAt=D2(ica,5.5,-10.5),stand=D2(ica,6.05,-11.2),inside=route(shop),other=route([...shop.slice(0,4),grabAt]),V=1.3,WAIT=45,BUY=11,GRAB=6
