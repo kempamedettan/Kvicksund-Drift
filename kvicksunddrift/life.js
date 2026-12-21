@@ -349,6 +349,24 @@ export function life(T,scene,D,cube,ball,heightAt){
  // Vid första slaget väljer fotgängaren att fly eller slå tillbaka (hälften var, se brawl). Tre slag inom 6 s fäller
  // fotgängaren i 4 s. side = handen man slog med. Svarar 0 (miss), 1 (träff) eller 2 (fälld).
  // Andersson 0.63: föraren man kastat ut ur en trafikbil går också att slå när hen har klivit ur (driver.out, se stroll).
+ // William 1.01: en pratbubbla över den man bråkar med. Killar svarar och börjar slåss, tjejer (långt hår) skriker och springer.
+ // Slår killen ner en blir han glad, säger något och springer därifrån.
+ const CHAT={guy:['Ey, fuck you mannen!','Vad håller du på med?','Du gunga!','Ey, vill du slåss?','Ey, vad håller du på med?','Ska du dö eller?'],
+  girl:['Aaah! Låt bli!','Hjälp! Han är dum i huvudet!','Rör mig inte!'],
+  won:['Haha, där fick du!','Ligg kvar där, mannen!','Lätt. Hejdå!','Det var det, gunga!']}
+ const chat={sp:null,w:null,until:0}
+ const pick=a=>a[Math.floor(Math.random()*a.length)]
+ function speak(w,text,ms=2600){
+  if(!chat.sp){const cv=document.createElement('canvas');cv.width=700;cv.height=72
+   const sp=chat.sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false,depthWrite:false,transparent:true}));sp.renderOrder=9;sp.raycast=()=>{};sp.scale.set(700/72*.34,.34,1)
+   sp.set=t=>{const c=cv.getContext('2d');c.clearRect(0,0,700,72);c.font='bold 30px Arial';const tw=Math.min(692,c.measureText(t).width+34)
+    c.fillStyle='#ffffffee';c.beginPath();c.roundRect((700-tw)/2,6,tw,54,14);c.fill();c.fillStyle='#14202a';c.textAlign='center';c.textBaseline='middle';c.fillText(t,350,34,670);sp.material.map.needsUpdate=true}
+   scene.add(sp)}
+  chat.sp.set(text);chat.w=w;chat.until=performance.now()+ms;chat.sp.visible=true;chatPlace()
+  setTimeout(()=>{if(performance.now()>=chat.until-30)chat.sp.visible=false},ms)
+ }
+ function chatPlace(){if(chat.sp&&chat.w&&chat.sp.visible){chat.sp.position.copy(chat.w.g.position);chat.sp.position.y+=2.3}}
+ const isGirl=w=>(w.index??0)%3===1
  globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
@@ -360,7 +378,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(!best)return 0
   const {w,d,dx,dz}=best,nx=d>.05?dx/d:Math.cos(a),nz=d>.05?dz/d:Math.sin(a)
   w.kvx=nx*3.2;w.kvz=nz*3.2;w.hitAt=now;w.hside=side;w.pu=null;w.puAt=now;w.fightUntil=now+10000   // ett slag avbryter deras eget
-  if(w.mode!=='flee'&&w.mode!=='fight'){w.mode=Math.random()<.5?'flee':'fight';w.modeAt=now}
+  if(w.mode!=='flee'&&w.mode!=='fight'){w.mode=isGirl(w)?'flee':'fight';w.modeAt=now;speak(w,pick(isGirl(w)?CHAT.girl:CHAT.guy))}
   else if(w.mode==='flee')w.modeAt=now   // man hann ifatt: flyr igen från början
   w.hits=(w.hits||[]).filter(t=>now-t<6000);w.hits.push(now)
   if(w.hits.length>=3){w.hits=[];w.downAt=now;w.mode=null;w.kvx*=.5;w.kvz*=.5;return 2}
@@ -393,7 +411,8 @@ export function life(T,scene,D,cube,ball,heightAt){
      if(!w.pu.done&&tt>=.1){
       w.pu.done=true
       const fx=Math.sin(w.angle??toP),fz=Math.cos(w.angle??toP)
-      if(pd<=1.6&&(pd<.3||(dx*fx+dz*fz)/pd>=.5)&&globalThis.KVgotHit){globalThis.KVgotHit(w.who||'En fotgängare',px,pz,w.pu.side);w.fightUntil=now+10000}
+      if(pd<=1.6&&(pd<.3||(dx*fx+dz*fz)/pd>=.5)&&globalThis.KVgotHit){globalThis.KVgotHit(w.who||'En fotgängare',px,pz,w.pu.side);w.fightUntil=now+10000
+       if(P.knock>0){w.mode='flee';w.modeAt=now;w.pu=null;speak(w,pick(CHAT.won),3000)}}   // William 1.01: han vann, blir glad och springer
      }
      if(tt>PUNCH)w.pu=null
     }
@@ -423,6 +442,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   w.gu=s.gu??(w.gu||0)+((w.mode==='fight'&&!s.down?1:0)-(w.gu||0))*(1-Math.exp(-dt*8))
   if(s.down){w.gu=0;w.g.position.y+=emote(w,10,(now-w.downAt)/1000);return}
   if(w.gu>.01)guardUp(w.arms,w.gu)
+  if(chat.w===w)chatPlace()
   if(s.hit)hurt(w,(now-w.hitAt)/1000,w.hside)
   else if(w.pu)punch(w,w.pu.side,(now-w.pu.t0)/1000)
  }
