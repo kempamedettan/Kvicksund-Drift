@@ -3114,6 +3114,41 @@ function trafficRig(kind,id){
 }
 const borrowed=new Map()
 const lineBuses=[]
+// William 0.92: länsbussen i detalj: genomskinliga fönster, säten, förare och passagerare, skylt med linje 61.
+// Fram är -z, höger är +x (samma som trafikfordonen). Sätena och vilka som är upptagna kommer från KVBUS i game.js.
+function busRig(id){
+ const m=new T.Group(),lamps=[],GREEN=0x2f8f46,DARK=0x23262d
+ const mats=new Map(),mat=(c,lit)=>{const k=c+(lit?'l':'');if(!mats.has(k))mats.set(k,lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c}));return mats.get(k)}
+ busRig.glass??=new T.MeshLambertMaterial({color:0xa9d0e2,transparent:true,opacity:.26,depthWrite:false})
+ const box=(x,y,z,w,h,d,c,lit=false)=>{const p=new T.Mesh(cube,c==='glass'?busRig.glass:mat(c,lit));p.position.set(x,y,z);p.scale.set(w,h,d);p.castShadow=c!=='glass';m.add(p);return p}
+ const wheel=(x,y,z,r,w)=>{const t=new T.Mesh(new T.CylinderGeometry(r,r,w,14),mat(0x15161e));t.rotation.z=Math.PI/2;t.position.set(x,y,z);m.add(t)}
+ box(0,.42,0,2.45,.3,12.0,DARK);box(0,.62,0,2.42,.08,12.1,0x4a4f55)
+ for(const s of [-1,1]){
+  box(s*1.26,.98,0,.06,.66,12.2,GREEN);box(s*1.26,1.86,0,.04,1.1,12.2,'glass');box(s*1.26,2.78,0,.06,.74,12.2,GREEN)
+  box(s*1.27,1.32,0,.07,.06,12.2,0xeef2ea)
+  for(let z=-5.4;z<=5.5;z+=1.55)box(s*1.275,1.86,z,.07,1.1,.12,0x1c2a24)
+  lamps.push(box(s*1.05,.95,6.1,.3,.22,.05,0xb51d11,true));box(s*.95,.8,-6.12,.4,.2,.04,0xfff7ce,true)
+  for(const f of [-3.9,3.4])wheel(s*1.08,.5,f,.5,.34)}
+ box(0,3.18,0,2.56,.12,12.2,0x3aa055);box(0,3.08,0,2.3,.04,11.6,0xf1f1ea);box(0,3.06,0,.5,.03,10,0xfffbe8,true)
+ box(0,.98,-6.1,2.56,.7,.06,GREEN);box(0,1.95,-6.1,2.44,1.34,.04,'glass');box(0,2.78,-6.1,2.56,.3,.06,DARK)
+ box(0,1.0,6.1,2.56,.8,.06,GREEN);box(0,1.95,6.1,2.3,1.1,.04,'glass');box(0,2.8,6.1,2.56,.7,.06,GREEN)
+ // skylten: 61 TUMBO
+ busRig.sign??=(()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#111';c.fillRect(0,0,512,96)
+  c.fillStyle='#ffb020';c.font='bold 64px Arial';c.textBaseline='middle';c.fillText('61',18,50);c.font='bold 52px Arial';c.fillText('TUMBO',150,52)
+  const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:tx})})()
+ {const p=new T.Mesh(new T.PlaneGeometry(1.9,.34),busRig.sign);p.position.set(0,2.8,-6.14);p.rotation.y=Math.PI;m.add(p)}
+ // framdörren till höger: glas med gröna kanter
+ box(1.275,1.45,-5.0,.05,1.7,1.1,'glass');box(1.285,1.45,-5.0,.06,1.7,.06,0x1c2a24)
+ // säten, passagerare och föraren
+ const B=globalThis.KVBUS,cols=[0xcc4a2a,0x346897,0xeaab32,0xd7e3ed,0x376859,0x733868,0x11858e],skins=[0xc6845a,0xe6b184,0x86543a,0xe2a276]
+ const personAt=(x,z,i)=>{box(x,1.27,z+.02,.42,.55,.26,cols[i%7]);box(x,1.68,z,.22,.24,.22,skins[i%4]);box(x,1.79,z+.02,.24,.08,.24,[0x563421,0x211d1c,0xcc9334][i%3]);box(x,.93,z-.22,.36,.14,.42,0x29354a);box(x,.72,z-.42,.32,.36,.12,0x29354a)}
+ for(const [i,[f,r]] of (B?.SEATS||[]).entries()){
+  box(r,.86,-f,.62,.12,.46,0x2c4f8f);box(r,1.18,-f+.24,.62,.56,.08,0x2c4f8f)
+  if(B.busy(id,i))personAt(r,-f,i+id)}
+ box(-.72,.86,-5.2,.6,.12,.5,0x222222);personAt(-.72,-5.2,id+3);box(-.72,1.5,-5.75,.4,.04,.4,0x111111)
+ for(const f of [-3.5,-.5,2.5])for(const s of [-1,1])box(s*.32,1.9,-f,.05,2.4,.05,0xf2c230)
+ scene.add(m);return {m,lamps}
+}
 function displayTraffic(P){
  for(let q of borrowed.values())q.m.visible=false
  let i=0
@@ -3135,7 +3170,7 @@ function displayTraffic(P){
  for(const b of lineBuses)b.used=false
  for(const o of globalThis.KVBUS?.list()||[]){
   if(Math.abs(o.x-P.x)>500||Math.abs(o.z-P.z)>500)continue
-  let s=lineBuses.find(b=>b.id===o.id);if(!s){s=trafficRig('bus',o.id);s.id=o.id;lineBuses.push(s)}
+  let s=lineBuses.find(b=>b.id===o.id);if(!s){s=busRig(o.id);s.id=o.id;lineBuses.push(s)}
   s.used=true;s.m.visible=!globalThis.KB?.gap(o.x,o.z);layer=o.road
   let delta=(f,r)=>H(...point(o.x,o.z,o.a,f,r))
   s.m.position.set(o.x,H(o.x,o.z)+.10,o.z)
@@ -3752,7 +3787,7 @@ const KVM=(()=>{
  function myState(){
   const q=car.quaternion,w=PK.walker.g,r3=v=>Math.round(v*1000)/1000
   // Gubben man går med (P.park betyder att bilen står parkerad och man går), och fordonet man åker på
-  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!P.shop&&!P.passenger,   // Kevin 0.64: go = golfrundan
+  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!P.shop&&!P.passenger&&!P.bus,   // Kevin 0.64: go = golfrundan
    ride=P.small&&!P.park?P.small:0
   const foot=go?[r3(go[1]+Math.sin(go[4])),r3(heightAt(D,go[1],go[2])),r3(go[2]-Math.cos(go[4])),r3(-go[4])]:walk?[r3(P.x),r3(roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
   // fordonen jag har tagit: där de faktiskt står (åker jag eller har ställt av den: min plats, inte där jag tog den)

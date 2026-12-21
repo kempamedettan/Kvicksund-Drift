@@ -921,7 +921,11 @@ const KVBUS=globalThis.KVBUS=(()=>{
  // nästa avgångar från en hållplats: sekunder kvar och klockslag
  function next(i,n=3){if(!pts)build();const st=stops[i],T=now(),out=[];let k=Math.ceil((T-st.t)/EVERY)
   while(out.length<n){const at=k*EVERY+st.t;if(at>=T)out.push({in:at-T,at:new Date(at*1000)});k++}return out}
- return {list,next,get stops(){if(!pts)build();return stops.filter(s=>!s.end)},get total(){if(!pts)build();return total},get route(){if(!pts)build();return pts},LINE:'61'}
+ // William 0.92: sätena i bussen (f framåt från mitten, r åt höger) och vilka som har en passagerare (samma för alla)
+ const SEATS=[];for(let f=3.4;f>=-4.7;f-=1.0)for(const r of [-.72,.72])SEATS.push([+f.toFixed(2),r])
+ const busy=(id,i)=>((i*7+id*3)%5)<2
+ const DOOR=[5.0,1.3]
+ return {list,next,SEATS,busy,DOOR,get stops(){if(!pts)build();return stops.filter(s=>!s.end)},get total(){if(!pts)build();return total},get route(){if(!pts)build();return pts},LINE:'61'}
 })()
 const jobOffer=()=>!job.on&&P.model===8&&!P.park&&!P.loan&&!!globalThis.KVSLAP?.hooked&&Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35
 function jobPays(){
@@ -1094,7 +1098,7 @@ function returnToCar(){
  keys={};clock=0;notify('Tillbaka i bilen')
 }
 function door(){
- if(P.bail)return
+ if(P.bail||P.bus)return
  if(P.passenger){getOut();return}   // William 0.87
  if(P.park&&!home&&!P.doorSeq&&$('overlay').hidden){const l=action();if(CARL.includes(l))return carUse(l)}   // William 0.88: alla bilsaker på F
  if(home||P.doorSeq||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
@@ -1222,6 +1226,7 @@ function walkTick(dt){
  if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if(P.emote?.id===10)P.emote=null}}
  punchTick()
  coastTick(dt)
+ if(P.bus){busTick();P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // William 0.92
  if(P.passenger){passengerTick();P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};if(P.passenger)return}
  if(P.bail){bailTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}return}   // William 0.85
  const drive=down?0:Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
@@ -1455,6 +1460,32 @@ globalThis.KVbumped=(text,name)=>{
  if(sp>9){P.bail={t:0,vx,vz,spin:0,hc:.9,lie:false,still:0};P.a=Math.atan2(vz,vx)}
  else{P.kbx=vx*.8;P.kbz=vz*.8;P.hurt=performance.now();P.hurtSide=1}
  notify((name||'Någon')+' körde på dig!')
+}
+// William 0.92: gå på länsbussen när den står vid en hållplats (E vid framdörren), sitt på ett ledigt säte, E kliver av
+const busAt=(b,f,r)=>[b.x+cos(b.a)*f-sin(b.a)*r,b.z+sin(b.a)*f+cos(b.a)*r]
+function busNear(){
+ if(!P.park||P.bus||P.passenger||P.bail)return null
+ for(const b of KVBUS.list()){if(b.v>.6)continue;const [x,z]=busAt(b,...KVBUS.DOOR);if(Math.hypot(P.x-x,P.z-z)<2.8)return b}
+ return null
+}
+function boardBus(b){
+ const free=KVBUS.SEATS.map((s,i)=>i).filter(i=>!KVBUS.busy(b.id,i))
+ const taken=new Set((globalThis.KVM?.busRiders||[]).filter(q=>q[0]===b.id).map(q=>q[1]))
+ const i=free.find(i=>!taken.has(i))??free[0]
+ P.bus={id:b.id,seat:i};P.walkV=P.sideV=0;P.jumpY=0
+ notify('Du sitter på bussen, linje 61  ·  E kliver av');message=2.5
+}
+function busTick(){
+ const b=KVBUS.list().find(q=>q.id===P.bus.id)
+ if(!b){offBus(null);return}
+ const [f,r]=KVBUS.SEATS[P.bus.seat],[x,z]=busAt(b,f,r)
+ P.x=x;P.z=z;P.a=b.a;P.vx=b.v*cos(b.a);P.vz=b.v*sin(b.a);P.level=deck(D,b.road,x,z);P.walkV=0;P.jumpY=0
+}
+function offBus(b){
+ P.bus=null;P.vx=P.vz=0
+ if(b){const [x,z]=busAt(b,KVBUS.DOOR[0],KVBUS.DOOR[1]+1.3);wb=walkBoxes();walkUp=0;const q=walkSurface(x,z,true);if(q)Object.assign(P,q);else{P.x=x;P.z=z}}
+ else{wb=walkBoxes();walkUp=0;const q=walkSurface(P.x+1.6,P.z,true);if(q)Object.assign(P,q)}
+ notify('Klev av bussen')
 }
 function nearbyRemote(){
  if(!P.park||P.passenger||P.loan?.ride||P.small||P.under||P.bail)return null
@@ -1843,6 +1874,8 @@ function action(){
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(P.passenger)return 'Kliv ur'
+ if(P.bus)return KVBUS.list().find(q=>q.id===P.bus.id)?.v<.6?'Kliv av bussen':'Bussen kör'
+ if(busNear())return 'Gå på bussen'
  {const R=nearbyRemote();if(R)return R.side>0?'Ta bilen':'Sätt dig bredvid'}   // William 0.87
  if(P.park&&!P.park.gone&&!P.loan&&!P.small&&nearDoor())return 'Kliv in'   // William 0.88: min egen bil
  if(nearbyLeft())return 'Kliv in'   // William 0.82: en bil man har lämnat
@@ -1974,6 +2007,9 @@ function interact(){
  if(label==='Spela golf')return openGolf()
  if(label==='Kliv in')return enterLeft(nearbyLeft())
  if(label==='Kliv ur'&&P.passenger)return getOut()
+ if(label==='Gå på bussen'){const b=busNear();if(b)return boardBus(b)}
+ if(label==='Kliv av bussen')return offBus(KVBUS.list().find(q=>q.id===P.bus?.id))
+ if(label==='Bussen kör')return notify('Vänta tills bussen stannar vid nästa hållplats')
  if(label==='Sätt dig bredvid'){const R=nearbyRemote();if(R)return sitBeside(R)}
  if(label==='Ta bilen'){const R=nearbyRemote();if(R)return takeRemote(R)}
  if(label==='Ta bilen')return changeCar(nearbyCar())

@@ -649,7 +649,8 @@ export function life(T,scene,D,cube,ball,heightAt){
   const d=g.t<L?g.t:Math.max(0,2*L-g.t),back=g.t>=L
   const [cx,cz,f]=gangSpot(d),yaw=f+(back?Math.PI:0)
   const close=Math.hypot(P.x-cx,P.z-cz)<160
-  if(g.mode==='walk'){g.t=(g.t+dt*1.05)%(2*L);if(!close){for(const k of g.kids)k.g.visible=false;return}}
+  // William 0.92: alla ser samma kids på samma ställe: var de går räknas ur klockan (Date.now) i stället för hos var och en
+  if(g.mode==='walk'){g.t=(Date.now()/1000*1.05)%(2*L);if(!close){for(const k of g.kids)k.g.visible=false;return}}
   if(g.mode==='chase'){
    const far=g.kids.every(k=>Math.hypot(P.x-k.x,P.z-k.z)>45)
    if(now>g.until||!onFoot||far){g.mode='leave';globalThis.KVgangSay?.(onFoot?'Kidsen tröttnade och går därifrån':'Kidsen ger upp')}
@@ -927,7 +928,8 @@ export function life(T,scene,D,cube,ball,heightAt){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
-   if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
+   if(P.bus){const g=player.g;g.position.y+=.36;for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
+   else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    else if(P.bail){const B=P.bail,g=player.g,th=B.lie?Math.PI/2:B.spin,h=B.hc,yw=g.rotation.y
     g.rotation.x=th;g.position.y+=h-h*Math.cos(th);g.position.x+=-h*Math.sin(th)*Math.sin(yw);g.position.z+=-h*Math.sin(th)*Math.cos(yw)
     for(const [arm] of player.arms)arm.rotation.x=B.lie?-2.9:-1.6}
