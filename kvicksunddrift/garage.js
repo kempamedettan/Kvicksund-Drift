@@ -19,8 +19,10 @@ export function garage(P,ui){
  P.reg=String(pref.reg||'KVD 056').slice(0,8)
  P.orbit=0;P.look=0
  const finishes=Object.assign({6:'#2055cd',7:'#d87632'},pref.finishes||{})
- // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i 280 km/h i fartkameran (uppdraget på höger sida)
- const open=i=>i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=280
+ // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i fartkameran. William 1.07: 270 km/h, achievementet Fartdåre
+ const open=i=>i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
+ // William 1.07: Coral Ivory-lacken (orangeröd med "Coral Ivory" på sidan), bara till Pilen RS, låst tills man landat på båten
+ const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
  if(!open(P.model))P.model=0
  let buttons=vehicles.map(([name,desc],i)=>{
   let b=document.createElement('button')
@@ -36,12 +38,17 @@ export function garage(P,ui){
   let b=document.createElement('button');b.style.background=color;b.title=['Röd','Gul','Lime','Turkos','Blå','Lila','Rosa','Vit','Grå','Svart'][i]
   b.onclick=()=>{P.tint=color;change()};ui('swatches').append(b);return b
  })
+ const coralBtn=document.createElement('button');coralBtn.className='coral';coralBtn.style.background=CORAL;coralBtn.textContent='CI'
+ coralBtn.onclick=()=>{if(!coralOk()||P.model!==1)return;P.tint=CORAL;change()};ui('swatches').append(coralBtn)
  function change(){
   let v=vehicles[P.model]
   // Hemlis: svart Pilen RS går lite bättre (1 % fart och acceleration, 10 % grepp och terräng). Visas inte i statsen.
   P.spec=P.model===1&&P.tint.toLowerCase()==='#141722'?Object.assign([...v],{2:v[2]*1.01,3:v[3]*1.01,4:v[4]*1.1,5:v[5]*.9}):v
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===P.model))
   swatches.forEach((b,i)=>b.setAttribute('aria-pressed',P.tint===palette[i]))
+  if(P.model!==1&&P.tint===CORAL){P.tint=palette[0]}
+  coralBtn.hidden=P.model!==1;coralBtn.classList.toggle('locked',!coralOk());coralBtn.setAttribute('aria-pressed',P.tint===CORAL)
+  coralBtn.title=coralOk()?'Coral Ivory':'🔒 Låst · landa bilen på Coral Ivory (achievementet Ombord!)'
   ui('color').value=P.tint
   ui('stats').innerHTML=[['Toppfart',v[3]/2.35,v[3]+' km/h'],['Acceleration',v[2]*5.6],['Väggrepp',Math.min(100,v[4]*82)],['Terräng',100-v[5]*61]].map(([label,score,n])=>'<div>'+label+'<i style="--pct:'+score+'%"></i>'+(n||'')+'</div>').join('')
   ui('garageBtn').textContent='Garage · '+v[0]
@@ -52,8 +59,8 @@ export function garage(P,ui){
  ui('plate').value=P.reg
  ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8);P.reg=e.target.value.trim()||'KVD 056';change()}
  ui('garageBtn').onclick=()=>{ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
- function locks(){buttons.forEach((b,i)=>{const l=!open(i);b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 280 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 280 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
- globalThis.KVGARAGE={refresh:locks}
+ function locks(){buttons.forEach((b,i)=>{const l=!open(i);b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 270 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 270 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
+ globalThis.KVGARAGE={refresh(){locks();change()}}
  locks()
  ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
  change()

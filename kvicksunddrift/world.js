@@ -3236,6 +3236,15 @@ const S56=blenderCar(SUND56,{})
 // Pilen RS: orange i Blender men lackeras som de andra (paint), kolfiber, rollbur i stål, mörkt glas, ljusbalk bak
 const PRS=blenderCar(PILEN,{carbon:0x22252c,cage:0x9aa1aa,glass:0x13222e,liner:0x3a3d44,tail:0xb0101e,head:0xf4fbff})
 const sundBody=S56.body,sundDoor=S56.door,pilenBody=PRS.body,pilenDoor=PRS.door
+// William 1.07: Coral Ivory-lacken på Pilen RS har texten "CORAL IVORY" på båda sidorna (syns när lacken är #ff5a2d)
+const CORAL='#ff5a2d',coralTxt=[]
+{const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d')
+ c.font='italic 900 62px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=10;c.strokeStyle='#fff3e2';c.strokeText('CORAL IVORY',256,50);c.fillStyle='#14263a';c.fillText('CORAL IVORY',256,50)
+ const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3})
+ pilenBody.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(pilenBody)
+ for(const k of [-1,1]){const m=new T.Mesh(new T.PlaneGeometry(Math.min(2.4,(bb.max.z-bb.min.z)*.5),.42),mat)
+  const p=new T.Vector3(k>0?bb.max.x+.015:bb.min.x-.015,bb.min.y+(bb.max.y-bb.min.y)*.36,(bb.min.z+bb.max.z)/2);pilenBody.worldToLocal(p)
+  m.position.copy(p);m.rotation.y=k*Math.PI/2;m.visible=false;pilenBody.add(m);coralTxt.push(m)}}
 // Kevin: Gnistan är en lätt driftbil från Blender (svarta skärmbreddare, röda bogseröglor, kolfiber)
 const GNS=blenderCar(GNISTAN,{accent:0xd8261c,carbon:0x22252c,liner:0x3a3d44}),gnistanBody=GNS.body,gnistanDoor=GNS.door
 let gnistanTail=GNS.tail,gnistanHead=GNS.head
@@ -3468,6 +3477,7 @@ function customize(P){
  }
  car.scale.set(P.spec[10],P.spec[9],P.spec[8])
  for(let m of painted)m.material.color.set(P.tint)
+ for(const t of coralTxt)t.visible=P.model===1&&P.tint.toLowerCase()===CORAL
  for(let {m,ids}of extras)m.visible=ids.includes(P.model)&&P.model!==1&&P.model!==3&&P.model!==4&&P.model!==8
  sundBody.visible=P.model===0;pilenBody.visible=P.model===1;gnistanBody.visible=P.model===3;sidvindBody.visible=P.model===4;truckBody.visible=P.model===8;for(let wh of wheels)wh.visible=P.model!==8;plate.visible=P.model!==8;for(let o of oldParts)o.visible=!isBlender(P.model)
  let c=plate.material.map.image.getContext('2d')
@@ -3906,6 +3916,7 @@ const KVM=(()=>{
   const sig=s.m+s.c+s.r+s.k;if(r.look===sig)return;r.look=sig
   KVKIT.apply(r.M,s.k,s.m)   // tillvalen (20-tillval.js)
   r.each(painted,c=>c.material.color.set(s.c))
+  r.each(coralTxt,c=>c.visible=s.m===1&&String(s.c).toLowerCase()===CORAL)
   for(const {m,ids} of extras){const c=r.M(m);if(c)c.visible=ids.includes(s.m)&&s.m!==1&&s.m!==3&&s.m!==4&&s.m!==8}
   if(r.M(truckBody))r.M(truckBody).visible=s.m===8
   for(const w of r.wheels)w.visible=s.m!==8
@@ -4840,6 +4851,9 @@ const KVP=(()=>{
 #kvp .dots i.on{box-shadow:0 0 0 2px #0a84ff}
 #kvp .mrow button{border:0;border-radius:12px;padding:6px 8px;font-size:11px;font-weight:700;background:#0a84ff;color:#fff;cursor:pointer;flex:none}
 #kvp .mrow button:disabled{background:#c7c7cc;cursor:default}
+#kvp .ach .how{font-size:10.5px;color:#666;line-height:1.25;margin-top:2px;display:none}#kvp .ach .gives{font-size:10.5px;color:#0a84ff;font-weight:600;margin-top:2px;display:none}
+#kvp .ach:hover .how,#kvp .ach:hover .gives{display:block}#kvp .ach:hover{background:#f6f8ff}#kvp .ach.ok .n{color:#1a7f37}
+#kvp .mrow .lk{font-size:10px;color:#888;margin-top:3px}#kvp .mrow.locked{opacity:.75}
 #kvp .mfoot{padding:10px 12px 18px;font-size:10px;color:#888;text-align:center}
 #kvp.lightbar .bar{color:#111}
 #kvp .grid{flex-wrap:wrap;row-gap:12px}
@@ -4884,6 +4898,7 @@ const KVP=(()=>{
    <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
+   <div class="app" data-go="ach"><div class="ico" style="background:linear-gradient(#ffd34a,#e08a00)">🏆</div>Achievements</div>
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="sl"><div class="ico" style="background:linear-gradient(#4fb35a,#2a6c3a);font:900 15px Arial;color:#fff">SL</div>SL</div>
   </div>
@@ -4906,6 +4921,7 @@ const KVP=(()=>{
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
  <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
  <div class="page light" data-p="sl"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">SL · Sörmlands Länstrafik</span></div><div class="list sllist"></div></div>
+ <div class="page light" data-p="ach"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Achievements</span></div><div class="list achlist"></div></div>
  <div class="page light" data-p="shop"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kvicksund Merch</span></div><div class="list shoplist"></div></div>
  <div class="page light" data-p="swish"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Swish</span></div><div class="sw">
   <div class="top"><i>${SWLOGO}</i>Swisha<span class="sal"></span></div>
@@ -4946,8 +4962,9 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats'].includes(p)
+  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
+  if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms')lists()
   if(p==='swish'){swNew=0;swDraw(true)}

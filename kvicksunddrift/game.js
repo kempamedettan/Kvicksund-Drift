@@ -809,11 +809,11 @@ function radarCheck(x,z,dt){
   const was=trap.best>=MISSION
   trap.best=trap.speed
   try{localStorage.setItem('kvd.radar56',String(trap.best))}catch{}
-  if(!was&&trap.best>=MISSION){mission.done=8;giveXP(1000);notify('Uppdrag klart! Sidvind GT är upplåst i garaget · +1000 XP');globalThis.KVGARAGE?.refresh()}
+  if(!was&&trap.best>=MISSION){giveXP(1000);globalThis.KVach?.('speed')}   // William 1.07: nu ett achievement
  }
 }
 // Kevin 0.43: uppdrag på höger sida – kom upp i 280 km/h i fartkameran så låses Sidvind GT (elbilen) upp
-const MISSION=280,mission={done:0}
+const MISSION=270,mission={done:0}   // William 1.07: sänkt från 280
 // William 0.74 (Kevins lista): tjäna pengar med lastbilen. Koppla släpet bakom ICA, välj jobb med 1, 2 eller 3,
 // kör efter GPS:en på minikartan och koppla loss släpet framme. Betalningen följer vägens längd: 50 kr till Tegelviken.
 const JOBS=[['Tegelvikens skola',929,193],['Watts gård',1505,1712],['Stora Ekeby',-1570,-5695]],ICA_SLAP=[79.9,-102.1],JOB_BASE=50,JOB_NEAR=40
@@ -981,6 +981,7 @@ function jobUI(el,dt,hide){
 function missionUI(dt,hide){
  const el=$('mission');if(!el)return
  if(jobUI(el,dt,hide))return
+ el.hidden=true;return   // William 1.07: uppdraget står i achievements-appen i stället
  const ok=trap.best>=MISSION
  if(mission.done>0)mission.done-=dt
  el.hidden=hide||ok&&mission.done<=0
@@ -1318,7 +1319,8 @@ function walkTick(dt){
  const sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&!VIT.tired&&!down,running=sprint&&(drive>0||side!==0)   // William 0.93: springa tar stamina
  vitalsTick(dt,running)
  const boost=1+buffs().spd/100   // William 1.04: full eller candy trip
- const swim=!!P.swim,target=swim?(drive<0?-.6:drive*1.25):drive<0?-1.63:drive*boost*(sprint?5.3*(P.kick>0?1.25:1):2.06)   // William 1.03: simma långsamt
+ const run=achHas('jump')?1.2:1   // William 1.07: parkbänkshoppet
+ const swim=!!P.swim,target=swim?(drive<0?-.6:drive*1.25):drive<0?-1.63:drive*boost*(sprint?5.3*run*(P.kick>0?1.25:1):2.06)   // William 1.03: simma långsamt
  // William 0.79: fordonen är lådor man kan hoppa upp på. Står man på ett tak åker man med fordonet.
  wb=walkBoxes()
  let roof=roofAt(P.x,P.z)
@@ -1852,7 +1854,7 @@ function icaUse(label){
  if(label.startsWith('Hämta paket')){
   const got=ica.parcels.splice(0)
   for(const p of got)wearMerch(p.id,p.color)
-  notify('ICA-Jocke: Varsågod! Från Ollkens Åkeri: '+got.map(p=>MERCH.find(m=>m.id===p.id).n).join(', ')+' · du tog på dig det direkt');message=3.5;return true}
+  notify('ICA-Jocke: Varsågod! Från Ollkens Åkeri: '+got.map(p=>MERCH.find(m=>m.id===p.id)?.n||'ett paket').join(', ')+' · du tog på dig det direkt');message=3.5;return true}
  return false
 }
 function icaTick(){
@@ -2773,7 +2775,7 @@ function update(dt){
  if(globalThis.KVS?.on(P.x,P.z)){
   const [f]=KVS.local(P.x,P.z)
   if(P.airTime>0&&P.altitude>KVS.DECK+(P.vertical<0?8:4))return flight(P,dt,Y)   // högt över båten: flyger förbi
-  if(P.airTime>0&&P.altitude>KVS.DECK-1.4&&f>KVS.FREE[0]&&f<KVS.FREE[1]&&!P.rig.hook){P.ship=KVS.pose();notify('Ombord på Coral Ivory!');return}
+  if(P.airTime>0&&P.altitude>KVS.DECK-1.4&&f>KVS.FREE[0]&&f<KVS.FREE[1]&&!P.rig.hook){P.ship=KVS.pose();notify('Ombord på Coral Ivory!');globalThis.KVach?.('coral');return}
   const h=Math.hypot(P.vx,P.vz);if(h>3){score.crash();hit(P,Math.min(14,h*.6),-cos(P.a),-sin(P.a),0)}
   P.x=oldX;P.z=oldZ;P.vx*=-.25;P.vz*=-.25
  }
@@ -3363,15 +3365,48 @@ try{let v=JSON.parse(localStorage.getItem('kvd.look'));if(Array.isArray(v)&&v.le
 const MERCH=[
  {id:'olken',part:0,n:'Tröja "I ❤️ Ollken"',pris:100,i:'👕'},
  {id:'kv',part:0,n:'Tröja "I ❤️ Kvicksund"',pris:100,i:'👕'},
- {id:'kvd',part:0,n:'Tröja "Jag ❤️ Kvicksund Drift"',pris:100,i:'👕'},
- {id:'byx',part:1,n:'Byxor "Kvicksund"',pris:75,i:'👖'},
- {id:'sko',part:2,n:'Driftskor',pris:75,i:'👟'},
- {id:'keps',part:3,n:'Keps "KVD"',pris:75,i:'🧢'},
+ // William 1.07: KVD-tröjan, byxorna, skorna och kepsen är borta. Låsta saker från achievements-appen:
+ {id:'weed',part:0,n:'Tröja "Weed"',pris:100,i:'🌿',lock:'dealer',color:4},
+ {id:'hippie',part:-1,n:'Hippieglasögon',pris:100,i:'🕶️',lock:'candy'},
+ {id:'googly',part:-1,n:'Googly eyes-glasögon',pris:100,i:'👀',lock:'bad'},
 ]
 let owned=[],prints=['','','','']
 try{const o=JSON.parse(localStorage.getItem('kvd.merch'));if(Array.isArray(o))owned=o.filter(id=>MERCH.some(m=>m.id===id))}catch{}
 try{const p=JSON.parse(localStorage.getItem('kvd.prints'));if(Array.isArray(p)&&p.length===4)prints=p.map((id,i)=>owned.includes(id)&&MERCH.find(m=>m.id===id).part===i?id:'')}catch{}
 const partNames=['Tröjtryck','Byxtryck','Skotryck','Kepstryck']
+// ===== William 1.07: ACHIEVEMENTS (appen "Achievements" i telefonen) =====
+// Uppgifter som låser upp saker. Klarade sparas i kvd.ach. KVach(id) klarar en (anropas där det händer i spelet).
+const ACH=[
+ {id:'speed',i:'📸',n:'Fartdåre',how:'Kör förbi fartkameran på Kvicksundsvägen i '+MISSION+' km/h.',gives:'Sidvind GT i garaget'},
+ {id:'coral',i:'🚢',n:'Ombord!',how:'Landa bilen på lastdäcket på Coral Ivory.',gives:'Coral Ivory-lacken till Pilen RS'},
+ {id:'dealer',i:'🌿',n:'Känner en kille',how:'Hitta snubben i skjulet i skogen vid Tumbo.',gives:'Tröjan "Weed" i merch-appen'},
+ {id:'candy',i:'🍭',n:'Candy trip',how:'Var full och hög på samma gång.',gives:'Hippieglasögon i merch-appen'},
+ {id:'bad',i:'👹',n:'Bad trip',how:'Ha otur med svampen.',gives:'Googly eyes-glasögon i merch-appen'},
+ {id:'jump',i:'🪂',n:'Parkbänkshoppet',how:'Hoppa från bordet på Piren och landa på gräset vid Stensjöpärlan inom fem sekunder.',gives:'20 % snabbare springfart, för alltid'},
+]
+let achDone=[];try{const a=JSON.parse(localStorage.getItem('kvd.ach')||'[]');if(Array.isArray(a))achDone=a.filter(id=>ACH.some(q=>q.id===id))}catch{}
+const achHas=id=>achDone.includes(id)
+if(trap.best>=MISSION&&!achHas('speed'))achDone.push('speed')
+globalThis.KVach=id=>{
+ const a=ACH.find(a=>a.id===id);if(!a||achHas(id))return
+ achDone.push(id);try{localStorage.setItem('kvd.ach',JSON.stringify(achDone))}catch{}
+ notify('🏆 Achievement: '+a.n+' · låste upp '+a.gives.charAt(0).toLowerCase()+a.gives.slice(1));message=4.5
+ globalThis.KVGARAGE?.refresh();globalThis.KVP?.note?.('ACHIEVEMENTS · nu','🏆 '+a.n+' · '+a.gives)
+}
+globalThis.KVachHas=achHas
+globalThis.KVACH={draw(list){
+ list.innerHTML='<div class="mtop">Klarade: <b>'+achDone.length+' av '+ACH.length+'</b></div>'+ACH.map(a=>{const ok=achHas(a.id)
+  return '<div class="mrow ach'+(ok?' ok':'')+'" title="'+a.how+' Låser upp: '+a.gives+'"><div class="mico" style="background:'+(ok?'#ffe27a':'#e4e4ea')+'">'+(ok?a.i:'🔒')+'</div><div class="minfo"><div class="n">'+a.n+(ok?' ✓':'')+'</div><div class="how">'+a.how+'</div><div class="gives">🎁 '+a.gives+'</div></div></div>'}).join('')+
+  '<div class="mfoot">Håll över ett achievement för att se vad du ska göra</div>'
+}}
+// parkbänkshoppet: först bordet på Piren (i farten), sedan gräset vid Stensjöpärlan inom fem sekunder
+const benchJump={t:0}
+function achTick(dt){
+ if(achHas('jump')||P.park)return
+ if(benchJump.t>0)benchJump.t-=dt
+ if(Math.hypot(P.x-47.2,P.z+245.5)<3.6&&Math.hypot(P.vx,P.vz)>15)benchJump.t=5
+ if(benchJump.t>0&&!(P.airTime>0)&&Math.hypot(P.x+10,P.z+458)<55&&!KM.wet?.(P.x,P.z)){benchJump.t=0;globalThis.KVach('jump')}
+}
 // provrummet på Navet: ett val per plagg man har köpt merch till
 function drawPrintPick(){
  const box=$('printPick');if(!box)return
@@ -3395,23 +3430,27 @@ function saveMerch(){try{localStorage.setItem('kvd.merch',JSON.stringify(owned))
 // paketet är hämtat: ta på plagget direkt
 function wearMerch(id,color){
  const m=MERCH.find(m=>m.id===id);if(!m)return
+ if(m.part<0){if(!glassOwned.includes(id))glassOwned.push(id);glassOn=id;saveGlasses();fit();return}   // William 1.07: glasögon
  if(!owned.includes(id))owned.push(id)
  look[m.part]=color;prints[m.part]=id;saveMerch()
  fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();fit()
 }
 const shopColor={}
 globalThis.KVSHOP={draw(list){
- const row=m=>{const c=shopColor[m.id]??0
-  return '<div class="mrow"><div class="mico" style="background:'+fabrics[c][1]+'">'+m.i+'</div><div class="minfo"><div class="n">'+m.n+'</div>'+
-   '<div class="dots">'+fabrics.map(([n,h],j)=>'<i title="'+n+'" data-m="'+m.id+'" data-c="'+j+'" style="background:'+h+'"'+(j===c?' class="on"':'')+'></i>').join('')+'</div></div>'+
-   '<button data-buy="'+m.id+'"'+(junCash<m.pris?' disabled':'')+'>'+m.pris+' kr</button></div>'}
+ const row=m=>{const c=shopColor[m.id]??m.color??0,locked=m.lock&&!achHas(m.lock),glass=m.part<0
+  if(locked){const a=ACH.find(a=>a.id===m.lock)
+   return '<div class="mrow locked"><div class="mico" style="background:#d9d9de">🔒</div><div class="minfo"><div class="n">'+m.n+'</div><div class="lk">Låses upp med achievementet '+a.n+'</div></div><button disabled>Låst</button></div>'}
+  const have=glass&&glassOwned.includes(m.id)
+  return '<div class="mrow"><div class="mico" style="background:'+(glass?'#fff4c2':fabrics[c][1])+'">'+m.i+'</div><div class="minfo"><div class="n">'+m.n+'</div>'+
+   (glass?'<div class="lk">Väljs sedan i frisörstolen på Azitas</div>':'<div class="dots">'+fabrics.map(([n,h],j)=>'<i title="'+n+'" data-m="'+m.id+'" data-c="'+j+'" style="background:'+h+'"'+(j===c?' class="on"':'')+'></i>').join('')+'</div>')+'</div>'+
+   '<button data-buy="'+m.id+'"'+(junCash<m.pris||have?' disabled':'')+'>'+(have?'Köpt':m.pris+' kr')+'</button></div>'}
  const way=ica.orders.length?'<div class="mnote">📦 '+ica.orders.length+' på väg med Ollkens Åkeri</div>':ica.parcels.length?'<div class="mnote">📦 Hämta på ICA Nära Bron</div>':''
  list.innerHTML='<div class="mtop">Plånbok: <b>'+junCash+' kr</b></div>'+way+MERCH.map(row).join('')+'<div class="mfoot">Levereras av Ollkens Åkeri till ICA Nära Bron, 1–2 min</div>'
  for(const d of list.querySelectorAll('[data-c]'))d.onclick=()=>{shopColor[d.dataset.m]=+d.dataset.c;this.draw(list)}
  for(const b of list.querySelectorAll('[data-buy]'))b.onclick=()=>{
   const m=MERCH.find(m=>m.id===b.dataset.buy);if(junCash<m.pris)return
   junCash-=m.pris
-  ica.orders.push({id:m.id,color:shopColor[m.id]??0,due:ica.t+60+Math.random()*60,code:1000+Math.floor(Math.random()*9000)})
+  ica.orders.push({id:m.id,color:shopColor[m.id]??m.color??0,due:ica.t+60+Math.random()*60,code:1000+Math.floor(Math.random()*9000)})
   notify('Beställt: '+m.n+' · −'+m.pris+' kr · Ollkens Åkeri levererar till ICA');this.draw(list)}
 }}
 for(let [i,k]of fields.entries()){
@@ -3717,7 +3756,7 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
- if(!home){leftTick(dt);deadTick()}
+ if(!home){leftTick(dt);deadTick();achTick(dt)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()

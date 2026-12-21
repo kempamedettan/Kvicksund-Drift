@@ -163,13 +163,20 @@ export function life(T,scene,D,cube,ball,heightAt){
   byx:{part:1,lines:['KVICKSUND'],side:true},
   sko:{part:2,stripe:true},
   keps:{part:3,lines:['KVD']},
+  weed:{part:0,leaf:true},   // William 1.07: låses upp med achievementet Känner en kille
  }
  const printMats=new Map()
  function printMat(id){
   if(printMats.has(id))return printMats.get(id)
   const p=PRINTS[id],c=document.createElement('canvas');c.width=256;c.height=p.part===3||p.side?96:256
   const x=c.getContext('2d')
-  if(p.stripe){x.fillStyle='#d6ff36';x.beginPath();x.moveTo(10,170);x.quadraticCurveTo(140,200,246,60);x.lineTo(246,110);x.quadraticCurveTo(140,240,10,210);x.fill()}
+  if(p.leaf){   // weedblad: sju fingrar i en solfjäder, ett stort i mitten och små runt om
+   const leaf=(cx,cy,s,rot)=>{x.save();x.translate(cx,cy);x.rotate(rot);x.fillStyle='#7ee05a';x.strokeStyle='#183018';x.lineWidth=3
+    for(const [a,l] of [[0,1],[-.42,.86],[.42,.86],[-.85,.66],[.85,.66],[-1.25,.42],[1.25,.42]]){x.save();x.rotate(a);x.beginPath();x.ellipse(0,-l*s*.5,s*.11*(.6+l*.4),l*s*.5,0,0,2*Math.PI);x.fill();x.stroke();x.restore()}
+    x.fillRect(-s*.03,0,s*.06,s*.35);x.restore()}
+   leaf(128,150,120,0);for(const [cx,cy,r] of [[45,60,-.5],[211,60,.5],[40,215,-.3],[216,215,.3]])leaf(cx,cy,40,r)
+  }
+  else if(p.stripe){x.fillStyle='#d6ff36';x.beginPath();x.moveTo(10,170);x.quadraticCurveTo(140,200,246,60);x.lineTo(246,110);x.quadraticCurveTo(140,240,10,210);x.fill()}
   else{
    const n=p.lines.length,size=p.part===3?70:p.side?60:Math.min(64,210/n)
    x.textAlign='center';x.textBaseline='middle';x.lineJoin='round'
