@@ -261,6 +261,148 @@ export function life(T,scene,D,cube,ball,heightAt){
   g.rotation.x=tiltX;g.rotation.z=tiltZ;g.rotation.y+=turn
   return dy
  }
+ // Andersson 0.63: slag med vänster musknapp. side 1 = vänster hand, -1 = höger hand, t = sekunder sedan slaget började.
+ // Som ett boxningsslag: båda händerna i garde vid hakan, slagarmen sträcks ut helt i axelhöjd mot mitten,
+ // axeln skjuts fram, överkroppen vrids och lutar in i slaget, och näven stannar ute ett ögonblick. Ställer om armarna efter pose().
+ const PUNCH=.42
+ function punch(body,side,t){
+  if(!(t>=0&&t<PUNCH))return
+  const {g,arms,head}=body
+  const up=Math.min(1,t/.05,(PUNCH-t)/.12)
+  const out=t<.09?Math.sin(t/.09*Math.PI/2):t<.15?1:Math.max(0,1-(t-.15)/.17)
+  for(const [arm,k,elbow] of arms){
+   const e=k===side?out:0,x=-1.05-.6*e,z=-k*(.3-.08*e),ex=-.02-1.85*(1-e)
+   arm.rotation.x+=(x-arm.rotation.x)*up;arm.rotation.y*=1-up;arm.rotation.z+=(z-arm.rotation.z)*up;arm.position.z+=(.11*e-arm.position.z)*up
+   elbow.rotation.x+=(ex-elbow.rotation.x)*up;elbow.rotation.z*=1-up
+  }
+  g.rotation.y-=side*.5*out*up;g.rotation.x+=.12*out*up;head.rotation.y=side*.3*out*up
+ }
+ // Andersson 0.63: träffreaktion. Huvudet knycks bakåt och vrids med slaget, överkroppen lutar bakåt och vrids, foten på
+ // den träffade sidan tar ett steg bakåt medan det andra knät böjs och tar emot, och händerna åker upp som skydd.
+ // side = handen som slog (1 vänster, -1 höger). Ett rakt slag med höger hand träffar den andras vänstra sida,
+ // så den sidan trycks bakåt. Ställer om lederna efter pose() men rör inte positionen, så att det blir likadant
+ // på andra spelare (world.js). guardUp lyfter händerna till garde vid hakan, u = hur mycket (0 till 1).
+ const HURT=.6
+ function guardUp(arms,u){
+  for(const [arm,k,elbow] of arms){
+   arm.rotation.x+=(-1.05-arm.rotation.x)*u;arm.rotation.y*=1-u;arm.rotation.z+=(-k*.3-arm.rotation.z)*u;arm.position.z*=1-u
+   elbow.rotation.x+=(-1.87-elbow.rotation.x)*u;elbow.rotation.z*=1-u
+  }
+ }
+ function hurt(body,t,side=-1){
+  if(!(t>=0&&t<HURT))return
+  const {g,legs,arms,head}=body,h=side>0?-1:1,ease=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+  const snap=t<.07?Math.sin(t/.07*Math.PI/2):(1-(t-.07)/(HURT-.07))**2   // snabbt bakåt, sedan långsamt tillbaka
+  const step=ease(0,.16)*(1-ease(.38,HURT)),lift=t<.16?Math.sin(t/.16*Math.PI):0,guard=ease(.03,.13)*(1-ease(.36,HURT))
+  g.rotation.x-=.3*snap;g.rotation.y+=h*.32*snap;g.rotation.z+=h*.09*snap
+  head.rotation.x=-.55*snap;head.rotation.y=h*.4*snap;head.rotation.z=h*.12*snap
+  for(const [hip,knee,k] of legs){
+   const back=k===h,hx=back?.5:-.16,kx=back?.22+.6*lift:.4   // foten lyfts medan den flyttas bakåt
+   hip.rotation.x+=(hx-hip.rotation.x)*step;hip.rotation.y*=1-step;knee.rotation.x+=(kx-knee.rotation.x)*step
+  }
+  guardUp(arms,guard)
+ }
+ // Andersson 0.63: slag mot fotgängarna (game.js frågar hit när slaget inte träffade någon spelare). Varje dator har sina egna
+ // fotgängare, men bråket delas online (se KVbrawlState nedan). Den närmaste man ser, inom 1,6 m och framför, tar emot slaget och backar.
+ // Vid första slaget väljer fotgängaren att fly eller slå tillbaka (hälften var, se brawl). Tre slag inom 6 s fäller
+ // fotgängaren i 4 s. side = handen man slog med. Svarar 0 (miss), 1 (träff) eller 2 (fälld).
+ // Andersson 0.63: föraren man kastat ut ur en trafikbil går också att slå när hen har klivit ur (driver.out, se stroll).
+ globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
+  let best=null;const now=performance.now()
+  for(const w of [...walkers,driver]){
+   if(!w.g.visible||w.rwas||w===driver&&!driver.out||w.downAt&&now-w.downAt<4000)continue
+   const q=w.g.position,dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,dz)
+   if(d>1.6||Math.abs(q.y-y)>1.2||d>.3&&(dx*Math.cos(a)+dz*Math.sin(a))/d<.5)continue
+   if(!best||d<best.d)best={w,d,dx,dz}
+  }
+  if(!best)return 0
+  const {w,d,dx,dz}=best,nx=d>.05?dx/d:Math.cos(a),nz=d>.05?dz/d:Math.sin(a)
+  w.kvx=nx*3.2;w.kvz=nz*3.2;w.hitAt=now;w.hside=side;w.pu=null;w.puAt=now;w.fightUntil=now+10000   // ett slag avbryter deras eget
+  if(w.mode!=='flee'&&w.mode!=='fight'){w.mode=Math.random()<.5?'flee':'fight';w.modeAt=now}
+  else if(w.mode==='flee')w.modeAt=now   // man hann ifatt: flyr igen från början
+  w.hits=(w.hits||[]).filter(t=>now-t<6000);w.hits.push(now)
+  if(w.hits.length>=3){w.hits=[];w.downAt=now;w.mode=null;w.kvx*=.5;w.kvz*=.5;return 2}
+  return 1
+ }
+ // Andersson 0.63: vad en slagen fotgängare gör när träffreaktionen är över. x,z är platsen på vägen och w.ox,w.oz hur långt ifrån den de är.
+ // 'flee': springer bort från en (4,6 m/s) i upp till 6 s eller tills man är 18 m bort.
+ // 'fight': går fram till en och slår med växlande händer högst var 1,2 s, tills man är 12 m bort, sitter i bilen, ligger ner
+ // eller 10 s har gått utan träffar. Ett slag som träffar (inom 1,6 m och framför) tar man emot som från en spelare (game.js).
+ // 'back': går tillbaka till sin väg. Runt hus och vatten styr steer (KVnpcBlocked i game.js). Svarar {face,stride,run} eller null.
+ function steer(x,z,a){
+  const B=globalThis.KVnpcBlocked;if(!B)return a
+  for(const o of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2,2.6,-2.6])if(!B(x+Math.sin(a+o)*.7,z+Math.cos(a+o)*.7))return a+o
+  return a
+ }
+ function brawl(w,P,x,z,now,dt){
+  const px=x+(w.ox||0),pz=z+(w.oz||0),dx=P.x-px,dz=P.z-pz,pd=Math.hypot(dx,dz),toP=Math.atan2(dx,dz)
+  let dir=0,v=0,rate=4.68,run=0,face=null
+  if(w.mode==='flee'){
+   if(pd>18||now-w.modeAt>6000){w.mode='back';w.modeAt=now}
+   else{dir=steer(px,pz,toP+Math.PI);v=4.6;rate=2.6;run=1}
+  }else if(w.mode==='fight'){
+   if(!(P.park&&!P.foot&&!(P.knock>0)&&pd<12&&Math.abs(P.level||0)<1.5&&now<w.fightUntil)){w.mode='back';w.modeAt=now;w.pu=null}
+   else{
+    face=toP
+    if(pd>1.05){dir=steer(px,pz,toP);v=Math.min(2.8,(pd-1)/Math.max(dt,1e-3));rate=3.6;run=.45}   // stannar 1 m framför en
+    if(!w.pu&&pd<1.5&&now-(w.puAt||0)>1200){w.hand=w.hand===-1?1:-1;w.pu={side:w.hand,t0:now,done:false};w.puAt=now}
+    if(w.pu){
+     const tt=(now-w.pu.t0)/1000
+     if(!w.pu.done&&tt>=.1){
+      w.pu.done=true
+      const fx=Math.sin(w.angle??toP),fz=Math.cos(w.angle??toP)
+      if(pd<=1.6&&(pd<.3||(dx*fx+dz*fz)/pd>=.5)&&globalThis.KVgotHit){globalThis.KVgotHit(w.who||'En fotgängare',px,pz,w.pu.side);w.fightUntil=now+10000}
+     }
+     if(tt>PUNCH)w.pu=null
+    }
+   }
+  }
+  if(w.mode==='back'){
+   const r=Math.hypot(w.ox||0,w.oz||0)
+   if(r<.05||now-w.modeAt>25000){w.ox=w.oz=0;w.mode=null;return null}
+   dir=steer(px,pz,Math.atan2(-(w.ox||0),-(w.oz||0)));v=Math.min(1.3,r/Math.max(dt,1e-3))
+  }
+  if(v>0){const s=v*dt;w.ox=(w.ox||0)+Math.sin(dir)*s;w.oz=(w.oz||0)+Math.cos(dir)*s;w.ph=(w.ph||0)+s*rate}
+  return {face:face??(v>0?dir:w.angle??toP),stride:v>0?1:0,run}
+ }
+ // Andersson 0.63: en slagen gubbe (fotgängare eller utkastad förare) före pose(): knuffen, läget (brawl) och var hen står.
+ // x,z är platsen på hens väg. Svarar {x,z,act,hit,down,busy}: hit = tar emot slaget, down = ligger ner,
+ // busy = står still på sin väg (slåss, flyr, går tillbaka eller ligger). Den som fällts flyr alltid när hen reser sig.
+ function struck(w,P,x,z,now,dt){
+  const hit=w.hitAt&&now-w.hitAt<HURT*1000,down=w.downAt&&now-w.downAt<4000
+  if(w.downAt&&!down){w.downAt=0;w.mode='flee';w.modeAt=now}   // uppe igen: springer iväg
+  if(w.kvx||w.kvz){w.ox=(w.ox||0)+w.kvx*dt;w.oz=(w.oz||0)+w.kvz*dt;const f=Math.exp(-dt*7);w.kvx*=f;w.kvz*=f;if(Math.hypot(w.kvx,w.kvz)<.05)w.kvx=w.kvz=0}
+  if(!w.mode&&(w.ox||w.oz)&&!hit&&!down){w.mode='back';w.modeAt=now}
+  const act=w.mode&&!hit&&!down?brawl(w,P,x,z,now,dt):null
+  return {x:x+(w.ox||0),z:z+(w.oz||0),act,hit,down,busy:!!(hit||down||w.mode)}
+ }
+ // efter pose(): ligger ner, garde när hen slåss, träffreaktionen eller hens eget slag
+ function struckPose(w,s,now,dt){
+  w.gu=s.gu??(w.gu||0)+((w.mode==='fight'&&!s.down?1:0)-(w.gu||0))*(1-Math.exp(-dt*8))
+  if(s.down){w.gu=0;w.g.position.y+=emote(w,10,(now-w.downAt)/1000);return}
+  if(w.gu>.01)guardUp(w.arms,w.gu)
+  if(s.hit)hurt(w,(now-w.hitAt)/1000,w.hside)
+  else if(w.pu)punch(w,w.pu.side,(now-w.pu.t0)/1000)
+ }
+ // Andersson 0.63: delade bråk online. KVbrawlState (till world.js) säger vilka fotgängare man själv slåss med just nu, med deras
+ // plats på vägen (t) och hur långt ifrån den de är (ox,oz). Vägarna är samma på alla datorer, så då står de på samma
+ // ställe hos alla. Den utkastade föraren skickas med sin plats (dr). KVbrawlRemote (från world.js) tar emot de andras,
+ // med tiderna i den här datorns performance.now. Den som slåss med en fotgängare styr hen, och för de andra går hen inte att slå.
+ // Fotgängare: [nummer,t,ox,oz,riktning,steg,spring,träffad,sida,slag,hand,nere,garde]. Förare: samma utan nummer och t,
+ // med x,y,z först. När bråket är slut fortsätter fotgängaren härifrån, från samma ställe (w.rwas).
+ let brawlOut={nb:[],dr:null},brawlIn=new Map(),driversIn=[],brawlInAt=-1e9
+ const remoteDrivers=new Map()
+ globalThis.KVbrawlState=()=>brawlOut.nb.length||brawlOut.dr?brawlOut:null
+ globalThis.KVbrawlRemote=(nb,dr)=>{brawlIn=new Map(nb.map(b=>[b[0],b]));driversIn=dr;brawlInAt=performance.now()}
+ const stepRate=run=>run>.9?2.6:run>.2?3.6:4.68
+ // en fotgängare som någon annan slåss med: läget och rörelserna därifrån (r) i stället för struck. Mjukt mot det senaste läget.
+ function remoteStruck(w,r,x,z,now,dt){
+  const [,,ox,oz,yaw,stride,run,hit,hs,pu,ps,dn,gu]=r,k=1-Math.exp(-dt*14),jump=Math.hypot(ox-(w.ox||0),oz-(w.oz||0))>3
+  const nx=jump?ox:(w.ox||0)+(ox-(w.ox||0))*k,nz=jump?oz:(w.oz||0)+(oz-(w.oz||0))*k
+  w.ph=(w.ph||0)+Math.hypot(nx-(w.ox||0),nz-(w.oz||0))*stepRate(run)
+  w.ox=nx;w.oz=nz;w.hitAt=hit;w.hside=hs;w.downAt=dn;w.pu=pu?{side:ps,t0:pu,done:true}:null
+  return {x:x+nx,z:z+nz,act:{face:yaw,stride,run},hit:!!hit&&now-hit<HURT*1000,down:!!dn&&now-dn<4000,busy:true,gu}
+ }
  const player=person(1,true),room=group()
  const outfit=['#e3dfd1','#34383c','#e3dfd1',null],wardrobe=[]
  globalThis.KVOUTFIT=outfit
@@ -502,21 +644,21 @@ export function life(T,scene,D,cube,ball,heightAt){
    m.material=m.material.clone();mats.push([m,i])})
   r.g.visible=false
   r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}printOn(r,st||outfit)}
-  r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t)
+  r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t);r.punch=(side,t)=>punch(r,side,t);r.hurt=(t,side)=>hurt(r,t,side)
   return r}
  colorsFor(rider)
  globalThis.KVRIDEMODELS={cart,moped}
- const driver=person(4)
+ const driver=person(4);driver.who='Föraren'
  let lastTime=0
  function stroll(P,time){
   let dt=Math.min(.35,Math.max(0,time-lastTime));lastTime=time
   boating(P,time);riding(P,time,P.footMenu)
-  driver.g.visible=false
+  driver.g.visible=false;brawlOut={nb:[],dr:null}
   if(P.departed){
    const e=P.departed,{trail,at,side}=e,t=time-at,n=trail.length-1
    let out=Math.max(0,Math.min(1,(t-.19)/.58))
    out=out*out*(3-2*out)
-   let distance=Math.min(trail[n][3],Math.max(0,t-1.11)*1.46)
+   let distance=Math.min(trail[n][3],Math.max(0,t-1.11)*1.46-(e.lag||0))
    let i=0
    while(i<n-1&&trail[i+1][3]<distance)i++
    const a=trail[i],b=trail[i+1],f=(distance-a[3])/Math.max(.0001,b[3]-a[3])
@@ -527,9 +669,39 @@ export function life(T,scene,D,cube,ball,heightAt){
    x-=(x-e.x)*.58*(1-out);z-=(z-e.z)*.58*(1-out)
    driver.g.visible=t>.22&&Math.hypot(P.x-x,P.z-z)<140
    let stride=Math.min(1,distance*3,(trail[n][3]-distance)*3)
-   pose(driver,x,z,heightAt(D,x,z)+h-.26*(1-out),yaw,distance*4.55,stride,0,Math.max(0,1-Math.abs(t-1.02)*1.7))
-   driver.g.rotation.x+=.39*(1-out)
+   // Andersson 0.63: föraren går att slå när hen har klivit ur, med samma reaktion och val som fotgängarna (struck).
+   // Hens väg står still så länge (e.lag). Ett nytt utkast (ny P.departed) börjar utan något kvar från förra gången.
+   driver.out=t>1.25
+   if(driver.trip!==e){driver.trip=e;Object.assign(driver,{hitAt:0,downAt:0,mode:null,ox:0,oz:0,kvx:0,kvz:0,pu:null,hits:[],gu:0,angle:yaw})}
+   const now=performance.now(),s=driver.out?struck(driver,P,x,z,now,dt):null
+   if(s&&s.busy){
+    e.lag=(e.lag||0)+dt*1.46;x=s.x;z=s.z
+    const target=s.down?driver.angle:s.act?s.act.face:Math.atan2(P.x-x,P.z-z)
+    driver.angle+=Math.atan2(Math.sin(target-driver.angle),Math.cos(target-driver.angle))*(1-Math.exp(-dt*9))
+    pose(driver,x,z,heightAt(D,x,z)+h,driver.angle,s.act?driver.ph||0:0,s.act?s.act.stride:0,s.act?s.act.run:0)
+    struckPose(driver,s,now,dt)
+   }else{
+    driver.angle=yaw
+    pose(driver,x,z,heightAt(D,x,z)+h-.26*(1-out),yaw,distance*4.55,stride,0,Math.max(0,1-Math.abs(t-1.02)*1.7))
+    driver.g.rotation.x+=.39*(1-out)
+   }
+   if(driver.out&&driver.g.visible){const b=s&&s.busy,a=b&&s.act   // Andersson 0.63: föraren till de andra (bara när hen har klivit ur)
+    brawlOut.dr=[x,heightAt(D,x,z)+h,z,driver.angle,b?(a?a.stride:0):stride,a?a.run:0,driver.hitAt||0,driver.hside||-1,driver.pu?driver.pu.t0:0,driver.pu?driver.pu.side:-1,driver.downAt||0,driver.gu||0]}
   }
+  // Andersson 0.63: de andras utkastade förare: en egen gubbe per spelare, där och som hos dem
+  {const now=performance.now(),list=now-brawlInAt<500?driversIn:[]
+   for(const [who,b] of remoteDrivers)if(!list.some(d=>d[0]===who))b.g.visible=false
+   for(const [who,x,y,z,yaw,stride,run,hit,hs,pu,ps,dn,gu] of list){
+    let b=remoteDrivers.get(who);if(!b){b=person(4);b.g.visible=false;remoteDrivers.set(who,b)}
+    const k=1-Math.exp(-dt*14),jump=!b.g.visible||Math.hypot(x-b.px,z-b.pz)>3
+    const nx=jump?x:b.px+(x-b.px)*k,nz=jump?z:b.pz+(z-b.pz)*k
+    b.ph=(b.ph||0)+(jump?0:Math.hypot(nx-b.px,nz-b.pz))*stepRate(run);b.px=nx;b.pz=nz;b.py=jump?y:b.py+(y-b.py)*k
+    b.angle=jump?yaw:b.angle+Math.atan2(Math.sin(yaw-b.angle),Math.cos(yaw-b.angle))*(1-Math.exp(-dt*9))
+    b.g.visible=Math.hypot(P.x-nx,P.z-nz)<140
+    pose(b,nx,nz,b.py,b.angle,b.ph,stride,run)
+    b.hitAt=hit;b.hside=hs;b.downAt=dn;b.pu=pu?{side:ps,t0:pu}:null
+    struckPose(b,{hit:!!hit&&now-hit<HURT*1000,down:!!dn&&now-dn<4000,gu},now,dt)
+   }}
   room.visible=!!P.shop
   if(P.wardrobeChange!==P.style||!P.style){
    for(let [m,i] of wardrobe){
@@ -549,11 +721,20 @@ export function life(T,scene,D,cube,ball,heightAt){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>0?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // Kevin 0.49: emote – avbryts när man går eller hoppar
-   if(P.emote&&(v>.4||P.jumpY>0))P.emote=null
+   if(P.emote&&!(P.knock>0)&&(v>.4||P.jumpY>0))P.emote=null
    if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000)
    else phone(player,!!globalThis.KVP?.isOpen)
+   // Andersson 0.63: slag och träff
+   if(P.punch)punch(player,P.punch.side,(performance.now()-P.punch.t0)/1000)
+   if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
   }
   for(let w of walkers){
+   // Andersson 0.63: slåss någon annan med den här fotgängaren (och inte man själv)? Då står hen på samma plats på vägen som hos dem.
+   // När det är slut går hen tillbaka till vägen härifrån, som hos dem.
+   w.id??=walkers.indexOf(w)
+   const rb=!w.mode&&performance.now()-brawlInAt<500?brawlIn.get(w.id):null
+   if(rb){w.t=rb[1];w.rwas=true}
+   else if(w.rwas){w.rwas=false;w.downAt=0;w.pu=null;if(w.ox||w.oz){w.mode='back';w.modeAt=performance.now()}}
    let {g,line,index,speed,t}=w,L=line.length,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t)
    let [x,z]=line.at(d),distance=Math.hypot(P.x-x,P.z-z)
    g.visible=distance<155
@@ -562,17 +743,23 @@ export function life(T,scene,D,cube,ball,heightAt){
    let turn=Math.min(1,Math.max(0,(t-L)/1.5))+Math.max(0,(t-2*L-1.5)/1.5)
    let forward=Math.atan2(a-u,b-v),yaw=forward+Math.PI*turn
    x+=w.lane*Math.cos(forward);z-=w.lane*Math.sin(forward)
+   // Andersson 0.63: slagen fotgängare. Först tar de emot slaget (knuffen och steget bakåt, HURT s), sedan flyr de eller slår
+   // tillbaka och går till sist tillbaka till sin väg (struck och brawl). Ligger ner om de fällts och vinkar inte på ett tag.
+   const now=performance.now(),s=rb?remoteStruck(w,rb,x,z,now,dt):struck(w,P,x,z,now,dt),act=s.act,npcHit=s.hit,npcDown=s.down
+   x=s.x;z=s.z
    const parked=P.park||P,dy=heightAt(D,x,z)
    const blocked=Math.hypot(parked.x-x,parked.z-z)<3.05&&Math.abs(parked.level||0)<1.9
-   const greet=P.park&&distance<4.2&&Math.abs(P.level)<1.5
-   let pause=blocked||greet
+   const greet=P.park&&distance<4.2&&Math.abs(P.level)<1.5&&!w.mode&&!rb&&!(w.hitAt&&now-w.hitAt<15000)
+   let pause=blocked||greet||s.busy
    if(!pause)w.t=(t+dt*speed)%(2*L+3)
    w.wave+=((greet?1:0)-w.wave)*(1-Math.exp(-dt*5.5))
-   let target=greet?Math.atan2(P.x-x,P.z-z):yaw
+   let target=npcDown?w.angle??yaw:act?act.face:greet||npcHit?Math.atan2(P.x-x,P.z-z):yaw
    w.angle=w.angle??target
    w.angle+=Math.atan2(Math.sin(target-w.angle),Math.cos(target-w.angle))*(1-Math.exp(-dt*9))
-   let stride=pause?0:Math.min(1,d*2,(L-d)*2)
-   pose(w,x,z,dy,w.angle,greet?time*4.7:t*4.68+index,stride,0,w.wave)
+   let stride=act?act.stride:pause?0:Math.min(1,d*2,(L-d)*2)
+   pose(w,x,z,dy,w.angle,act?w.ph:greet?time*4.7:t*4.68+index,stride,act?act.run:0,w.wave)
+   struckPose(w,s,now,dt)
+   if(s.busy&&!rb&&brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox||0,w.oz||0,w.angle,stride,act?act.run:0,w.hitAt||0,w.hside||-1,w.pu?w.pu.t0:0,w.pu?w.pu.side:-1,w.downAt||0,w.gu||0])   // Andersson 0.63: till de andra
   }
  }
  return function animate(P,menu,t){

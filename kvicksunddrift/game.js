@@ -939,8 +939,12 @@ function doorTick(dt){
  if(S.t>1.25){P.foot=null;P.doorSeq=null;P.doorOpen=0;returnToCar()}
 }
 function walkTick(dt){
- const drive=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
- const turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ // Andersson 0.63: nedslagen: man ligger kvar en stund och kan inte gå, vända eller hoppa
+ const down=P.knock>0
+ if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if(P.emote?.id===10)P.emote=null}}
+ punchTick()
+ const drive=down?0:Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
+ const turn=down?0:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  P.a+=turn*dt*2.52
  // Kevin 0.38: när man går vänder sig gubben mjukt mot kamerans håll (kameran står still under tiden)
  P.camA=Math.atan2(sin(P.camA||0),cos(P.camA||0))
@@ -949,11 +953,12 @@ function walkTick(dt){
  if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
  const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight?5.3*(P.kick>0?1.25:1):2.06)
  // hopp: mellanslag när gubben står på marken
- if(keys.Space&&!(P.jumpY>0)&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=.001}
+ if(keys.Space&&!down&&!(P.jumpY>0)&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=.001}
  P.jumpHeld=!!keys.Space
  if(P.jumpY>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=0){P.jumpY=0;P.jumpV=0}}
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
- let x=P.x,z=P.z,u=x+P.walkV*cos(P.a)*dt,v=z+P.walkV*sin(P.a)*dt
+ let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+(P.kbz||0))*dt
+ if(P.kbx||P.kbz){const f=Math.exp(-dt*7);P.kbx*=f;P.kbz*=f;if(Math.hypot(P.kbx,P.kbz)<.05)P.kbx=P.kbz=0}   // Andersson 0.63: knuffen när man blir träffad
  let next=walkSurface(u,v)||walkSurface(u,z)||walkSurface(x,v)
  if(next)Object.assign(P,next)
  P.vx=(P.x-x)/dt;P.vz=(P.z-z)/dt
@@ -2223,10 +2228,10 @@ function endDrag(){
 view.onpointerdown=e=>{
  if(P.golf)return
  if(home||e.button!==0||P.splash)return
- if(e.pointerType==='mouse'){if(!e.altKey&&!ctrl)lockMouse();return}  // musen styr redan utan knapp
+ if(e.pointerType==='mouse'){if(!e.altKey&&!ctrl){lockMouse();punchClick()}return}   // Andersson 0.63: vänsterklick slår när man går  // musen styr redan utan knapp
  // pekskärm: dra med fingret
  try{view.setPointerCapture(e.pointerId)}catch(err){}
- P.dragging=true;anchor=[e.clientX,e.clientY,P.orbit,P.look]
+ P.dragging=true;anchor=[e.clientX,e.clientY,P.orbit,P.look];tap=[e.clientX,e.clientY,performance.now()]
 }
 function dragMove(e){
  if(e.pointerType==='mouse')setCtrl(e.altKey)   // håller koll även om tangenttrycket missades
@@ -2258,6 +2263,7 @@ function edgeTurn(){
 requestAnimationFrame(edgeTurn)
 view.onpointermove=null
 window.addEventListener('pointermove',dragMove)
+window.addEventListener('pointerup',e=>{if(tap&&e.pointerType!=='mouse'&&performance.now()-tap[2]<300&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<12)punchClick();tap=null})   // Andersson 0.63: ett kort tryck på pekskärm slår
 window.addEventListener('pointerup',endDrag)
 window.addEventListener('pointercancel',endDrag)
 document.documentElement.addEventListener('pointerleave',()=>{edge=0})
@@ -2372,6 +2378,46 @@ $('takeCart').onclick=()=>{
 }
 // Kevin 0.49: emotes till fots – X öppnar menyn, välj med 1–0 eller musen. Man slutar när man går.
 const canEmote=()=>!home&&!!P.park&&!P.craft&&!P.golf&&!P.shop&&!P.foot&&$('overlay').hidden
+// Andersson 0.63: slåss med vänster musknapp när man går (pekskärm: ett kort tryck). Handen växlar mellan höger och vänster för varje slag.
+// Gubben vänder sig först dit kameran tittar. Träffen avgörs i KVM.punch (world.js) och skickas till den som blev träffad,
+// som knuffas bakåt. Tre träffar inom 6 sekunder slår ner en, och då ligger man kvar i 3 sekunder.
+let tap=null
+const canPunch=()=>canEmote()&&!P.aerial&&!P.junDown&&!(P.knock>0)&&!globalThis.KVP?.isOpen
+function punchClick(){
+ if(!canPunch())return
+ const now=performance.now();if(now-(P.punchAt||0)<300)return
+ if(P.camA){P.a+=P.camA;P.camA=0}
+ P.hand=P.hand===-1?1:-1
+ P.punch={side:P.hand,t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
+ punchSound(false)
+}
+function punchTick(){
+ const p=P.punch;if(!p)return
+ const t=(performance.now()-p.t0)/1000
+ if(!p.done&&t>=.1){p.done=true   // Andersson 0.63: först andra spelare, annars fotgängarna (life.js)
+  if(globalThis.KVM?.punch?.(p.side)||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),p.side))punchSound(true)}
+ if(t>.42)P.punch=null
+}
+function gotHit(name,x,z,side=-1){
+ if(home||!P.park||P.craft||P.golf||P.shop||P.foot||P.junDown||P.knock>0)return
+ const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);if(d>3)return   // för långt bort: ett gammalt slag
+ const nx=d>.05?dx/d:-cos(P.a),nz=d>.05?dz/d:-sin(P.a),now=performance.now()
+ P.kbx=nx*3.2;P.kbz=nz*3.2;P.hurt=now;P.hurtSide=side>0?1:-1;P.emote=null;punchSound(true)
+ P.hits=(P.hits||[]).filter(t=>now-t<6000);P.hits.push(now)
+ if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:10,t0:now};notify(name+' slog ner dig');return}
+ notify(name+' slog dig')
+}
+globalThis.KVgotHit=gotHit
+// Andersson 0.63: där fotgängare som flyr eller slåss inte kan gå (hus och vatten), för steer i life.js
+globalThis.KVnpcBlocked=(x,z)=>solidAt(x,z,.15)||KM.wet(x,z)&&!PL.walk(x,z)
+// kort ljud: ett sus när man slår, en duns när det träffar
+function punchSound(hit){
+ const S=sound;if(!S?.ac||!S.out)return
+ const ac=S.ac,t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain()
+ o.type=hit?'triangle':'sine';o.frequency.setValueAtTime(hit?170:520,t);o.frequency.exponentialRampToValueAtTime(hit?48:200,t+(hit?.16:.09))
+ g.gain.setValueAtTime(hit?.55:.07,t);g.gain.exponentialRampToValueAtTime(.001,t+(hit?.2:.1))
+ o.connect(g).connect(S.out);o.start(t);o.stop(t+.22)
+}
 function emoteMenu(on){const m=$('emotes');if(!m)return;m.hidden=!on;if(on)document.exitPointerLock?.()}
 function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:performance.now()};keys={};notify(globalThis.KVEMOTES?.[i]||'Emote')}
 {const m=$('emotes');(globalThis.KVEMOTES||['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']).forEach((n,i)=>{
@@ -2396,6 +2442,7 @@ window.onkeydown=e=>{
  if(k==='KeyM'){if($('overlay').hidden)show();else $('close').click();return}
  if(!$('overlay').hidden){if(k==='Enter'&&$('src').hidden)$('go').click();return}
  if(home&&['Enter','KeyW','ArrowUp','Space'].includes(k))menu(false)
+ if(P.knock>0&&/^Key[EFRX]$/.test(k))return   // Andersson 0.63: nedslagen: vänta tills du är uppe igen
  if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){emoteMenu(canEmote()&&$('emotes').hidden);return}
  if(!$('emotes').hidden&&/^Digit\d$/.test(k)){startEmote((+k.slice(5)+9)%10);return}
  if(!home&&$('emotes').hidden&&/^Digit[1-6]$/.test(k)&&!e.target?.closest?.('input,textarea')){useSlot(+k.slice(5)-1);return}   // Isak 0.56: hotbaren
@@ -2474,7 +2521,7 @@ function updateMode(speed){
  doorButton.onclick=onFoot&&!close?returnToCar:door
  $('doorKey').textContent=onFoot&&!close?'R':'F'
  $('footDist').textContent=onFoot?(P.small&&!(P.loan&&!P.loan.ride)?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
- $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · X Emotes · C Kamera · R Till bilen':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
+ $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · X Emotes · Klick Slå · C Kamera · R Till bilen':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
  if($('run').textContent!==(onFoot?'Spring':'Sladd')){
   $('run').textContent=onFoot?'Spring':'Sladd'
   $('forward').textContent=onFoot?'Gå':'Gas';$('reverse').textContent=onFoot?'Backa':'Broms'
