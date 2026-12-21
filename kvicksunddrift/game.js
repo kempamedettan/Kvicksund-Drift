@@ -1142,6 +1142,7 @@ let junCash=500
 try{const v=+localStorage.getItem('kvd.pengar');if(localStorage.getItem('kvd.pengar')!==null&&Number.isFinite(v)&&v>=0)junCash=Math.floor(v)}catch{}
 // Kevin 0.55: plånboken syns alltid (#cash) och man får 10 kr varannan minut man spelar
 let cashT=0,cashFlash=0
+const MOVE_COST=10   // William 0.72: att byta startplats på kartan mitt i spelet kostar 10 kr
 const junDrinks=[],junDialog=$('junDeath')
 P.junTime=P.junSway=P.junDown=0
 function junFall(){
@@ -2148,7 +2149,7 @@ function settings(){
 $('traffic').onclick=()=>{traffic=!traffic;settings()}
 $('humps').onclick=()=>{humps=!humps;settings()}
 settings()
-function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;if(!src)pick(selected)}
+function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent=home?'Kör här':'Kör här · '+MOVE_COST+' kr';$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 $('reset').onclick=reset
@@ -2165,7 +2166,11 @@ function menu(on){
  if(on)$('ready').textContent='Fortsätt'}
 $('start').onclick=()=>menu(false)
 $('pause').onclick=()=>menu(true)
-$('go').onclick=()=>{repair();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
+// William 0.72 (Kevins lista): att byta startplats på kartan mitt i spelet kostar MOVE_COST. Från startmenyn är det gratis.
+$('go').onclick=()=>{
+ if(!home){if(junCash<MOVE_COST){notify('Du har inte '+MOVE_COST+' kr för att byta startplats');return}
+  junCash-=MOVE_COST;saveWallet();notify('Bytte startplats · −'+MOVE_COST+' kr')}
+ repair();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 // Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och Mälaren rak sexa.
