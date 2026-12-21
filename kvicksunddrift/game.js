@@ -800,7 +800,7 @@ function radarCheck(x,z,dt){
   const was=trap.best>=MISSION
   trap.best=trap.speed
   try{localStorage.setItem('kvd.radar56',String(trap.best))}catch{}
-  if(!was&&trap.best>=MISSION){mission.done=8;notify('Uppdrag klart! Sidvind GT är upplåst i garaget');globalThis.KVGARAGE?.refresh()}
+  if(!was&&trap.best>=MISSION){mission.done=8;giveXP(1000);notify('Uppdrag klart! Sidvind GT är upplåst i garaget · +1000 XP');globalThis.KVGARAGE?.refresh()}
  }
 }
 // Kevin 0.43: uppdrag på höger sida – kom upp i 280 km/h i fartkameran så låses Sidvind GT (elbilen) upp
@@ -809,6 +809,33 @@ const MISSION=280,mission={done:0}
 // kör efter GPS:en på minikartan och koppla loss släpet framme. Betalningen följer vägens längd: 50 kr till Tegelviken.
 const JOBS=[['Tegelvikens skola',929,193],['Watts gård',1505,1712],['Stora Ekeby',-1570,-5695]],ICA_SLAP=[79.9,-102.1],JOB_BASE=50,JOB_NEAR=40
 const job={on:null,route:null,t:0,pays:null,len0:0}
+// William 0.75: XP och level. XP får man bara av uppdrag (lastbilsjobben och fartkameran), inte av att drifta.
+// Varje level kräver ca 7 % mer än den förra (Kevin), så level 90–100 kräver lika mycket som 1–90. Maxlevel 100.
+const LV_MAX=100,lvNeed=l=>Math.round(100*1.07166**(l-1))
+let xp=0;try{xp=Math.max(0,Math.floor(+localStorage.getItem('kvd.xp')||0))}catch{}
+function levelOf(x){let l=1;while(l<LV_MAX&&x>=lvNeed(l)){x-=lvNeed(l);l++}return {l,into:x,need:l<LV_MAX?lvNeed(l):0}}
+function giveXP(n){const before=levelOf(xp).l;xp+=n;try{localStorage.setItem('kvd.xp',String(xp))}catch{}
+ const now=levelOf(xp).l;if(now>before)setTimeout(()=>{notify('Level '+now+'!');message=3},2200)}
+globalThis.KVSTATS={get lv(){return levelOf(xp).l},get xp(){return xp},get pg(){return junCash},get sc(){return score.s.bestDrift||0},levelOf,lvNeed}
+const JOB_XP=[500,900,1400]   // Tegelviken, Watts gård, Stora Ekeby: längre jobb ger mer
+// Poängtavlan: håll in Tab. Alla som är online med namn, level, pengar och score (bästa enskilda drift).
+const boardEl=document.createElement('div');boardEl.id='board';boardEl.hidden=true;document.body.appendChild(boardEl)
+{const st=document.createElement('style');st.textContent=`#board{position:fixed;left:50%;top:14vh;transform:translateX(-50%);z-index:30;min-width:min(560px,92vw);background:#091927f0;border-top:4px solid #c4fc37;border-radius:6px;padding:14px 18px;color:#fff;font:15px UI,Arial;box-shadow:0 18px 60px #0009;pointer-events:none}
+#board h3{margin:0 0 8px;font:24px Race,Arial;color:#c4fc37;letter-spacing:.04em}#board table{width:100%;border-collapse:collapse}
+#board th{color:#9fb4c0;font-weight:600;text-align:left;padding:4px 8px;border-bottom:1px solid #ffffff22}#board td{padding:6px 8px;border-bottom:1px solid #ffffff12}
+#board td.n,#board th.n{text-align:right}#board tr.me td{color:#eaff9a}#board small{display:block;margin-top:8px;color:#9fb4c0}`;document.head.appendChild(st)}
+let boardOn=false
+function boardDraw(){
+ const me=levelOf(xp),rows=(globalThis.KVM?.board||[{me:true,n:'Du',lv:me.l,pg:junCash,sc:score.s.bestDrift||0}]).slice().sort((a,b)=>b.lv-a.lv||b.sc-a.sc)
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+ boardEl.innerHTML='<h3>KVICKSUND · ONLINE</h3><table><tr><th>Namn</th><th class="n">Level</th><th class="n">Pengar</th><th class="n">Score</th></tr>'+
+  rows.map(r=>`<tr${r.me?' class="me"':''}><td>${esc(r.n)}${r.me?' (du)':''}</td><td class="n">${r.lv}</td><td class="n">${r.pg} kr</td><td class="n">${r.sc}</td></tr>`).join('')+'</table>'+
+  `<small>Level ${me.l}${me.need?' · '+me.into+' / '+me.need+' XP till nästa':' · max'} · XP får du av uppdrag · score = din bästa drift</small>`
+}
+function board(on){boardOn=on;boardEl.hidden=!on;if(on)boardDraw()}
+setInterval(()=>{if(boardOn)boardDraw()},500)
+addEventListener('keyup',e=>{if(e.code==='Tab'&&boardOn)board(false)})
+addEventListener('blur',()=>{if(boardOn)board(false)})
 // Vägnätet som en graf: varje punkt på en väg är en nod och vägbitarna är kanter. Vägar som slutar nära en annan väg kopplas ihop.
 const nav=globalThis.KVNAV=(()=>{
  const id=new Map(),xs=[],zs=[],adj=[]
@@ -853,7 +880,7 @@ function takeJob(i){
 function jobUnhook(){
  if(!job.on)return false
  if(Math.hypot(P.x-job.on.x,P.z-job.on.z)<JOB_NEAR){
-  junCash+=job.on.pay;saveWallet();notify('Jobbet klart! +'+job.on.pay+' kr · hämta släpet igen och kör det tillbaka till ICA');message=4
+  junCash+=job.on.pay;saveWallet();giveXP(JOB_XP[job.on.i]);notify('Jobbet klart! +'+job.on.pay+' kr · +'+JOB_XP[job.on.i]+' XP · hämta släpet igen och kör det tillbaka till ICA');message=4
   job.on=null;job.route=null;return true}
  if(Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35){notify('Jobbet avbrutet');job.on=null;job.route=null;return true}
  return false
@@ -2729,6 +2756,7 @@ window.onkeydown=e=>{
  if(P.knock>0&&/^Key[EFRX]$/.test(k))return   // Andersson 0.63: nedslagen: vänta tills du är uppe igen
  if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){emoteMenu(canEmote()&&$('emotes').hidden);return}
  if(!$('emotes').hidden&&/^Digit\d$/.test(k)){startEmote((+k.slice(5)+9)%10);return}
+ if(k==='Tab'&&!e.target?.closest?.('input,textarea')){e.preventDefault();if(!e.repeat)board(true);return}   // William 0.75: poängtavlan
  if(!home&&/^Digit[123]$/.test(k)&&jobOffer()){takeJob(+k.slice(5)-1);return}   // William 0.74: välj lastbilsjobb
  if(!home&&$('emotes').hidden&&/^Digit[1-6]$/.test(k)&&!e.target?.closest?.('input,textarea')){useSlot(+k.slice(5)-1);return}   // Isak 0.56: hotbaren
  if(!$('emotes').hidden&&!canEmote())emoteMenu(false)

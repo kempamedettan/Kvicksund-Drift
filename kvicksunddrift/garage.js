@@ -61,7 +61,8 @@ export function garage(P,ui){
 export function points(){
  let best=0
  try{best=Number(localStorage.getItem('kvd.record'))||0}catch{}
- let s={total:0,best,raw:0,mult:1,time:0,tag:'',lock:0,drift:0,fast:0,toast:0}
+ let s={total:0,best,raw:0,mult:1,time:0,tag:'',lock:0,drift:0,fast:0,toast:0,bestDrift:0}
+ try{s.bestDrift=Math.max(0,Math.floor(Number(localStorage.getItem('kvd.drift'))||0))}catch{}
  function clear(){s.raw=s.time=s.fast=s.drift=0;s.mult=1}
  function crash(){
   if(s.raw){s.tag='Kedja bruten';s.toast=1.2}
@@ -77,6 +78,8 @@ export function points(){
   s.lock-=dt;s.toast-=dt
   if(s.time>0&&(s.time-=dt)<=0){
    let gained=Math.round(s.raw*s.mult);s.total+=gained;s.tag='+'+gained+' poäng';s.toast=1.65
+   // William 0.75: bästa enskilda driften (score på poängtavlan) sparas för sig
+   if(gained>s.bestDrift){s.bestDrift=gained;try{localStorage.setItem('kvd.drift',gained)}catch{}}
    if(s.total>s.best){s.best=s.total;try{localStorage.setItem('kvd.record',s.best)}catch{}}
    clear()
   }
