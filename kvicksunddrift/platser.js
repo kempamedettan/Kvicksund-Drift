@@ -1768,19 +1768,42 @@ function pirPark(D){
  D.signs.push([...R(18.6,-4.13),a,30,438])
  area([R(8,-2.95),R(8,-7.2),R(11.9,-7.2),R(11.9,-2.95)],.054,0x848382)
  area([R(13.9,-3),R(13.9,-8),R(23,-8),R(23,-3)],.055,0x7d7c7b)
- // Gilliniels 0.77: Kantstenen bryts vid zebraränderna. Gångbanan fortsätter fram till trappan.
- const inner=[[77.4,-176],[76,-179.6],[75.85,-181.3],[76.5,-182.8],R(8.35,3.07),R(11.65,3.07),[92.4,-195.6],[98.2,-198.5],[105.2,-200],[111,-200.6],[116,-200.5]]
- const outer=[[79.3,-176.8],[77.9,-180],[78,-181.5],R(9,4.92),R(12,4.92),[93.4,-194],[98.9,-196.7],[105.5,-198.2],[111,-198.8],[116,-198.7]]
- area([...inner,...outer.reverse()],.081,0x94918b)
- curb(inner.slice(0,5));curb(inner.slice(5))
- // Gilliniels 0.77: Gästplatser vinkelrätt mot Tumbovägen med fri passage till rampen.
+ // Gilliniels 0.78: Gångbanan svänger runt häcken och fortsätter till entréns stenläggning.
  const T=(f,r)=>pt(69.75,-185.54,1.173,f,-r)
- asphalt([T(6.6,2.95),T(6.6,4.9),[82,-179.8],[89,-180],[94.8,-177.5],[91.7,-170.3],T(18,9.3),T(41,9.3),T(41,2.95)])
- hedge([[80,-180.6],[82,-182],[85,-185],[89,-188],[95,-191.5],[100,-194.5]])
- area([[84,-173],[94,-177.7],[95.2,-175.1],[85.2,-170.4]],.064,0xb29c83)
+ const turn=r=>Array.from({length:9},(_,i)=>T(8+r*cos(i*PI/16),7.3-r*sin(i*PI/16)))
+ const corner=[T(16.6,17.8),T(14,14),T(12.6,10),...turn(4.1),T(6.7,3.25),T(5.35,3.42),T(4.15,4.23),T(3.35,5.6)]
+ const garden=[T(14.9,18.55),T(12.3,14.9),T(10.8,10.4),...turn(2.2),T(6.9,5.2),T(5.75,5.55),T(5.05,6.35)]
+ const inner=[...corner,R(8.35,3.07),R(11.65,3.07),[92.4,-195.6],[98.2,-198.5],[105.2,-200],[111,-200.6],[116,-200.5]]
+ const outer=[...garden,R(9,4.92),R(12,4.92),[93.4,-194],[98.9,-196.7],[105.5,-198.2],[111,-198.8],[116,-198.7]]
+ area([...inner,...outer.reverse()],.081,0x94918b)
+ curb(inner.slice(0,corner.length+1));curb(inner.slice(corner.length+1))
+ curb(garden.slice(0,12))
+ asphalt([...corner.slice(0,12).reverse(),T(17,19.5),T(22,14.5),T(22,9.3),T(41,9.3),T(41,2.95),T(8,2.95)])
+ hedge([T(13.6,17),T(11.4,14),T(10,10),T(9.4,7.7),T(8.6,6.6),T(7.7,6.4),[79.1,-181.2],[82,-182],[85,-185],[89,-188],[95,-191.5],[100,-194.5]])
+ area([T(16.6,17.8),T(14.9,18.55),T(17,20),T(19.2,19.7),T(22.35,14),T(20.3,13.65),T(17.25,16.3)],.075,0xb29c83)
  for(let i=0;i<=7;i++)D.paint.push([...T(22+i*2.6,6.45),1.173-PI/2,5.05,.095])
  hedge([T(22,10.05),T(41,10.05)])
  for(const f of [22,37.6])D.realSigns.push([...T(f,9.22),1.173-PI/2,'park',176,2.1])
+
+ // Gilliniels 0.78: Grusinfarten slutar vid cykelbanan. Håll rampens körstråk öppet.
+ const drive=D.plots.find(([p])=>p[0][0]===62&&p[0][1]===-214)
+ if(drive)drive[0]=[[62,-210],[66,-210],[67.65,-193.4],[67.8,-192.9],[63.2,-190.7],[64.2,-192.8]]
+ // Gilliniels 0.78: Mjuk avsmalning från nio till sex meter mot Tumbovägen.
+ const W=(f,r)=>pt(54.24,-178.03,-.451,f,r)
+ const start=r=>pt(54.24,-178.03,-.4,-.18,r)
+ D.fillets.push([[start(-4.5),W(10,-3),W(10,3),start(4.5)],439])
+ asphalt([W(1,4.38),W(10,2.9),W(13,3.2),W(14,5.4),W(1,5.3)])
+ D.roads[439].ownEdges=true
+ for(const side of [-1,1]){
+  const [x,z]=start(side*4.15),[u,v]=W(10,side*2.65)
+  D.paint.push([(x+u)/2,(z+v)/2,atan2(v-z,u-x),hypot(u-x,v-z),.13])
+ }
+ // Gilliniels 0.78: Räcke mot körbanan med fri passage förbi stationsskylten.
+ const cycle=D.cycles[4][0]
+ cycle.splice(2,4,[25.5,-181.7],[28.1,-180.2],[31.4,-179.3],[34.6,-179.1],[38,-179.5],[41.4,-180.45],[45.5,-182],[52,-185.25])
+ const rail=[[33.6,-174.73],[39.8,-177.35],[46,-179.97],[52.21,-182.59],W(5,-4.25),W(8,-3.8)]
+ for(let i=1;i<rail.length;i++)D.rails.push([rail[i-1],rail[i],i<4?11:439,0])
+
 }
 
 // ---------------------------------------------------------------- Södra Kvicksundsvägen, ICA–Tegelviken (Isak 0.66)

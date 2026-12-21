@@ -334,7 +334,8 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
   if(look.walk)paint(look.walk*(w/2-1.25),0,0,.14)
   const ls=look.lamps||1
   if(Math.abs(z)<1350)for(let f=(48-steps%48)%48;f<l;f+=48){let [u,v]=point(x,z,a,f,ls*(w/2+.63));if(!gap(u,v,3))lamp(u,v,a,ls)}
- }else if(main&&!dirt){
+ // Gilliniels 0.78: Avsmalningen vid Piren har egna kantlinjer i platser.js.
+ }else if(main&&!dirt&&!D.roads[id].ownEdges){
  for(let side of [-1,1]){
  let start=0
  for(let f=0;f<l;f+=3){
