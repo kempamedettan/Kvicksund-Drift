@@ -1286,7 +1286,7 @@ function icaInfo(){
  if(q.zone==='paket'&&!ica.parcels.length)return ica.orders.length?'Ollkens Åkeri · Ditt paket är på väg':'Ollkens Åkeri · Inga paket · beställ i telefonens shop'
  return 'ICA Nära Bron · '+junCash+' kr'+(names?' · Korgen: '+names:'')
 }
-// ===== Isak 0.67: skjulet i skogen vid väg 307 ("Tumbo-easteregg" i patchnoterna, lowkey som casinot) =====
+// ===== Isak 0.68: skjulet i skogen vid Väg 940 ("Tumbo-easteregg" i patchnoterna, lowkey som casinot) =====
 // platser.js bygger skjulet och säljaren (PL.skjul säger var man står). Weed kostar 50 kr och hamnar i hotbaren.
 // Röker man blir man hög i 30 s: allt går i slowmotion bara för en själv (loop() kör spelet långsammare, P.highK tonar
 // in och ut), färgerna glöder lite och kameran gungar (world.js). Vid bordet kan man sätta sig, dricka och käka snacks.

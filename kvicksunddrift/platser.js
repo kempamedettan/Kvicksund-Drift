@@ -1786,16 +1786,16 @@ function sodra(D){
    piece(x,z,a,2.25,.11,4.5,.11,0x5d6670);const [u,v]=pt(x,z,a,0,(x===A[0]?-1:1)*.35);piece(u,v,a,4.45,.42,.14,.24,0x3e4650);piece(u,v,a,4.37,.36,.03,.2,0xfff0c4)}}
 }
 // ---------------------------------------------------------------- Skjulet i skogen (Isak 0.67, "Tumbo-easteregg")
-// Det riktiga skjulet står vid väg 940 nära Tumbo kyrka (59.422806, 16.322039), 400 m söder om kartans kant. Här står det
-// i stället norr om väg 307 på samma x-led: vägen, en tät skogsremsa med en slingrig stig, och åkern bakom (som på riktigt).
-// Ingen skylt och inte på kartan, som casinot. Inne: säljaren (blå vinterjacka, svart keps, guldkedja), ett litet bord med
+// Står där det riktiga skjulet står: i skogen norr om Väg 940 väster om Tumbo (59.422811, 16.322034), drygt 60 m från vägen.
+// En smal stig går dit från grusvägen som svänger in i skogen från Väg 940 (kx.json), så man knappt ser skjulet från vägen.
+// Skogen finns redan i kartan (D.pine2); SKJ.clear gör en glänta runt skjulet och längs stigen. Ingen skylt och inte på kartan, som casinot. Inne: säljaren (blå vinterjacka, svart keps, guldkedja), ett litet bord med
 // tre stolar, dricka och snacks, och en högtalare som spelar musik (game.js). f går mot dörren (söderut), r åt sidan.
 // PL.skjul(P) säger var i skjulet man står, PL.skjulSeat(i) var stol i är. Säljaren ritas och rör sig i build/frame.
 let skjSite=null
-const SKJ={seats:[],seller:null,speaker:null,path:[]}
+const SKJ={seats:[],seller:null,speaker:null,path:[],clear:[]}
 function skjul(D){
- if(!D.roads[307])return
- const x=112,z=2331,a=PI/2,L=3.6,W=4.8,H=2.25,FL=.14
+ if(!D.roads.some(r=>r[2]==='Väg 940'))return   // utanför kartan (gamla kartan utan kx.json)
+ const x=120.1,z=3026.9,a=PI/2,L=3.6,W=4.8,H=2.25,FL=.14
  const [lo,hi]=span(D,x,z,a,L+1.4,W+.6),y0=hi+.04
  const S=site(x,z,a,y0,D),{b,cyl,solid,pad,wall,door,room,light,roof,glow,ground}=S
  skjSite={x,z,a,y0,L,W,FL}
@@ -1844,19 +1844,14 @@ function skjul(D){
  glow(sp[0]+.215,sp[1],FL+.86,.01,.02,.06,0x47ff6a);solid(sp[0],sp[1],.42,.42)
  {const [u,v]=S.P(...sp);SKJ.speaker=[u,y0+FL+.5,v]}
  {const [u,v]=S.P(-.95,-1.15),[du,dv]=S.P(L/2,-.2);SKJ.seller={x:u,z:v,y:y0+FL,a:atan2(dv-v,du-u)};solid(-.95,-1.15,.55,.55)}
- // stigen från vägen: lite slingrig, så att man knappt ser skjulet från vägen
- const path=[[115.6,2371.5],[114.3,2364],[116.8,2356],[114.6,2348.5],[111.3,2341],[112,2335.8],[112,2333.9]]
+ // stigen: från grusvägen (som går in i skogen från Väg 940) lite slingrigt fram till dörren
+ const path=[[96.3,3063],[102.5,3055.5],[108.4,3049.8],[113.2,3042.5],[118.6,3037],[120.4,3032],[120.1,3029.8]]
  SKJ.path=path
- for(let i=1;i<path.length;i++){const [p,q]=path[i-1],[u,v]=path[i],l=hypot(u-p,v-q);decal((p+u)/2,(q+v)/2,atan2(v-q,u-p),l+.9,1.15,.03,0x7a6448)}
- // skogen: täta granar och några lövträd mellan vägen och åkern, men inte på stigen eller vid skjulet
- const road=D.roads[307][0],seg=(px,pz,p)=>{let m=1e9;for(let i=1;i<p.length;i++){const [x1,z1]=p[i-1],[x2,z2]=p[i],l2=(x2-x1)**2+(z2-z1)**2||1,t=max(0,min(1,((px-x1)*(x2-x1)+(pz-z1)*(z2-z1))/l2));m=min(m,hypot(px-x1-t*(x2-x1),pz-z1-t*(z2-z1)))}return m}
- let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647
- for(let gx=58;gx<=170;gx+=3.6)for(let gz=2300;gz<=2372;gz+=3.6){
-  const tx=gx+(rnd()-.5)*3,tz=gz+(rnd()-.5)*3,h=rnd(),k=rnd()
-  if(seg(tx,tz,road)<6.5||seg(tx,tz,path)<3.4||abs(tx-x)<6.5&&abs(tz-z)<6)continue
-  if(tz<2306&&rnd()<.5)continue   // glesare ut mot åkern
-  D.trees.push(k<.82?[tx,tz,9+h*9,1]:[tx,tz,6+h*5])
- }
+ for(let i=1;i<path.length;i++){const [p,q]=path[i-1],[u,v]=path[i],l=hypot(u-p,v-q);decal((p+u)/2,(q+v)/2,atan2(v-q,u-p),l+.9,1.15,.03,0x7a6448)
+  SKJ.clear.push([(p+u)/2,(q+v)/2,atan2(v-q,u-p),l+3,4.6])}   // inga träd mitt på stigen
+ SKJ.clear.push([x,z,0,11,10])   // en liten glänta runt skjulet
+ // några lövträd och granar i kanten av gläntan, så att skjulet syns ännu sämre
+ for(const [u,v,h,p] of [[113.5,3031.5,8,0],[127,3033,13,1],[126.5,3021,15,1],[113,3021.5,12,1],[124.6,3036.4,7,0],[115.4,3035.6,10,1]])D.trees.push(p?[u,v,h,1]:[u,v,h])
 }
 // ---------------------------------------------------------------- körs från game.js
 // ---------------------------------------------------------------- Hemliga casinot (Kevin 0.61)
@@ -1934,7 +1929,7 @@ export function prepare(D,{wet}){
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
  D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);D.allBumps=D.bumps.concat(D.realBumps)
- skjul(D)   // Isak 0.67: skjulet i skogen vid väg 307
+ skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
@@ -1943,7 +1938,8 @@ export function prepare(D,{wet}){
   [-268.99,-1061.89,-.124,14,22],   // Grillen med altanen
   [...pt(MK[0],MK[1],MK[2],0,-8.5),MK[2],34,52],   // Markus tomt och gräsmattan på hörnet
   [...pt(AN[0],AN[1],AN[2],.5,-.5),AN[2],25,27],   // Anderssons tomt
-  [...pt(KV[0],KV[1],KV[2],0,0),KV[2],29,32]   // Kevins tomt
+  [...pt(KV[0],KV[1],KV[2],0,0),KV[2],29,32],   // Kevins tomt
+  ...SKJ.clear   // Isak 0.68: gläntan runt skjulet och stigen dit
  ]
  // Isaks tomt: gräsmattan mellan staketet mot vägen och berget
  const isak=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
