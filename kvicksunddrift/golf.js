@@ -335,7 +335,7 @@ export function golfControls(D,H,$,P,leave){
   s=P.golf=match.active;last='';blur()
   notice=message;noticeTime=message?2.45:0
   $('gMode').style.setProperty('--tint',s.color)
-  const roster=$('gRoster');roster.replaceChildren()
+  const roster=$('gRoster');roster.replaceChildren();netSig=''
   if(match.players.length===1)return
   for(const [i,p] of match.players.entries()){
    const row=document.createElement('div'),name=document.createElement('b'),score=document.createElement('span')
@@ -345,9 +345,28 @@ export function golfControls(D,H,$,P,leave){
    row.append(name,score);roster.append(row)
   }
  }
+ // Kevin 0.64: golf online. Var och en spelar sin egen boll samtidigt, och listan visar hur det går för alla.
+ let netSig=''
+ const golfers=()=>globalThis.KVM?.golfers||[]
+ const standing=([name,g])=>name+' · hål '+(g[0]+1)+' · '+(g[7]+(g[5]===3?0:g[6]))+' slag'
+ function online(){
+  const l=golfers(),sig=JSON.stringify(l.map(([n,g])=>[n,g[0],g[5]===3,g[6],g[7]]))
+  if(sig===netSig)return;netSig=sig
+  const roster=$('gRoster');for(const r of [...roster.querySelectorAll('.net')])r.remove()
+  for(const [name,g] of l){
+   const row=document.createElement('div'),b=document.createElement('b'),sc=document.createElement('span')
+   row.className='net';row.style.setProperty('--tint','#59d9ff');b.textContent=name
+   sc.textContent='Hål '+(g[0]+1)+' · '+(g[5]===3?'✓ '+g[6]:'slag '+(g[6]+1))+' · tot '+(g[7]+(g[5]===3?0:g[6]));row.append(b,sc);roster.append(row)}
+ }
+ // det som de andra får veta: [hål,x,z,y,sikte,läge (0 redo, 1 sving, 2 i luften, 3 klar),slag,total,klara hål,mot par]
+ globalThis.KVGOLF={me(){
+  if(!P.golf||!match||!s)return 0
+  const p=match.players[match.turn],r=v=>Math.round(v*100)/100
+  return [s.index,r(s.ball[0]),r(s.ball[1]),r(s.y),r(s.aim),{ready:0,swing:1,flight:2,score:3}[s.phase]??0,s.strokes,p.total,p.scores.length,p.relative]}}
  function begin(){
   settings={...config,names:fields.slice(0,config.count).map(f=>f.value.trim()||f.placeholder)}
   match=golfMatch(D,H,settings);recordMessage='';closePanel()
+  globalThis.KVM?.x.send('*','golf','')
   focus(match.players.length>1?match.players[0].name+' börjar · Turas om efter varje slag':'')
  }
  $('gBegin').onclick=begin
@@ -394,7 +413,7 @@ export function golfControls(D,H,$,P,leave){
     cell(player.total+(player.ball.phase==='score'?0:player.ball.strokes),done&&match.winners.includes(player)?'won':'')
    }
   }
-  text('gBest',help?'Ge skärmen till nästa spelare när namnet byts. Banan bygger på OpenStreetMap och längder från Caddee. Utslag och bunkrar är uppskattade.':recordMessage||(done?'Rekord sparas för hela niohålsrundor.':score?'Nästa utslag på hål '+(match.order[match.at+1]+1)+'  ·  '+match.players[(match.at+1)%match.players.length].name:'Välj Ny runda för att byta spelare, hål eller tee.'))
+  text('gBest',!help&&golfers().length?(done?'Resultat online: ':'Online just nu: ')+[...(done?[(globalThis.KVM?.x.name||'Du')+' '+match.players[0].total+' slag']:[]),...golfers().map(standing)].join('  ·  '):help?'Ge skärmen till nästa spelare när namnet byts. Banan bygger på OpenStreetMap och längder från Caddee. Utslag och bunkrar är uppskattade.':recordMessage||(done?'Rekord sparas för hela niohålsrundor.':score?'Nästa utslag på hål '+(match.order[match.at+1]+1)+'  ·  '+match.players[(match.at+1)%match.players.length].name:'Välj Ny runda för att byta spelare, hål eller tee.'))
   text('gNext',!score?'Fortsätt spela':done?'Spela igen':'Nästa hål  ›  '+(match.order[match.at+1]+1))
   $('gNext').onclick=()=>{
    if(done){config=settings;match=golfMatch(D,H,settings);recordMessage='';closePanel();focus();return}
@@ -428,6 +447,7 @@ export function golfControls(D,H,$,P,leave){
   ctx.fillStyle='white';ctx.fillRect(X-2,Y-44,4,43)
   ctx.beginPath();ctx.moveTo(X+2,Y-44);ctx.lineTo(X+34,Y-34);ctx.lineTo(X+2,Y-23);ctx.fillStyle='#ff6133';ctx.fill()
   for(const o of s.others||[])dot(o.q,9,o.color,'#0d272c')
+  for(const [,g] of golfers())if(g[0]===s.index&&g[5]!==3)dot([g[1],g[2]],9,'#59d9ff','#0d272c')
   dot(s.ball,10,s.color||'white','#0d272c')
  }
  function tap(key){
@@ -497,6 +517,7 @@ export function golfControls(D,H,$,P,leave){
   focus(match.players.length===1?'':(result?result+'  /  ':'')+after.name+' slår nu')
  }
  function paint(){
+  if(match)online()
   if(mode)return
   const ready=s.phase==='ready',putt=s.club===5,d=Math.hypot(s.ball[0]-s.hole.pin[0],s.ball[1]-s.hole.pin[1])
   let pt=s.pinScreen,pin=$('gPin')
@@ -505,7 +526,7 @@ export function golfControls(D,H,$,P,leave){
    pin.style.left=(pt.x+1)*50+'%';pin.style.top=(1-pt.y)*50+'%'
    text('gPin',metres(d))
   }
-  const signature=[s.phase,s.index,s.club,s.power,s.aim,s.strokes,s.practice].join('/')
+  const signature=[s.phase,s.index,s.club,s.power,s.aim,s.strokes,s.practice,...golfers().map(q=>(q[1][1]|0)+','+(q[1][2]|0))].join('/')
   if(ready&&signature===last)return
   last=signature
   course()

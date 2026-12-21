@@ -236,6 +236,8 @@ return KM
  const LEN=CUM.at(-1)
  const base=(x,z)=>heightAt(D,x,z)
  HP[0]=base(...PATH[0]);HP[HP.length-1]=base(...PATH.at(-1))
+ // Kevin 0.64: där grusvägen till Piren korsar cykelvägen låg marken 0,8 m för lågt, så bilen studsade innan rampen. Nu i höjd med vägen.
+ for(const i of [13,14])HP[i]=base(...PATH[i])
  // jämn backe (mjuk i båda ändarna) från starten ner till mynningen
  for(let i=1;i<MOUTH;i++){const f=1-CUM[i]/CUM[MOUTH];HP[i]=.55+(HP[0]-.55)*f*f*(3-2*f)}
  const prof=t=>{for(let i=1;i<CUM.length;i++)if(t<=CUM[i]){const f=(t-CUM[i-1])/(CUM[i]-CUM[i-1]);return HP[i-1]+(HP[i]-HP[i-1])*f}return HP.at(-1)}
@@ -270,6 +272,9 @@ return KM
    const [d]=line(x,z,SHORE),land=inside(x,z,LAND),hs=Math.min(h,land?-.9+.55*d:Math.max(-1.6,-.9-.3*d)),ws=(1-sm(50,57,x))*sm(13,16.5,r)*sm(-258,-246,z)   // r: avstånd ut från brovallen, vattnet går in under bron
    h=h+(hs-h)*ws
   }
+  // Kevin 0.64: en jämn infart genom grinden ner till gården och huset i sluttningen
+  {const dx=x-37.7,dz=z+213.35,k=dx*.42+dz*.907,q=Math.abs(dx*.907-dz*.42),w=sm(6,3.6,q)*sm(11.5,9,k)*sm(-7,-5,k)
+   if(w>0)h+=(1.15+1.7*Math.max(0,Math.min(1,(k+4.5)/14))-h)*w}
   if(noPath)return h
   const [d,t,side]=line(x,z,PATH)
   if(d<16){const P=prof(t),w=sm(0,5,t)*sm(0,5,LEN-t),half=1.7,k=side>0?2.5:t<CUM[MOUTH]?.3:.7   // Kevin 0.37: flack slänt på norra sidan (stödmuren står på den andra)
@@ -313,6 +318,10 @@ return KM
  D.decks.push([8,-192,0,1,40,[10],[2]])
  // huset vid Piren ritas om i 03-piren.js: ta bort kompisens och lägg till ett hinder i samma läge
  for(const h of D.houses)if(Math.abs(h[0]-36.75)<.2&&Math.abs(h[1]+229.12)<.2)h.gone=true
+ // Kevin 0.64: det röda huset bakom ICA och poolen precis bredvid 56:an finns inte på riktigt
+ D.trees=D.trees.filter(t=>Math.hypot(t[0]-37.8,t[1]+211.1)>3)   // Kevin 0.64: trädet stod mitt i grindhålet
+ for(const h of D.houses)if(Math.abs(h[0]-65.35)<.2&&Math.abs(h[1]+90.56)<.2)h.gone=true
+ {const i=D.pools.findIndex(p=>Math.abs(p[0]+71)<1&&Math.abs(p[1]+433.7)<1);if(i>=0)D.pools.splice(i,1)}
 // Kevin: vanliga hus som står inuti varandra (kartdata som överlappar) – det mindre huset tas bort,
 // annars sticker väggar och tak igenom varandra.
 {const gen=D.houses.filter((h,i)=>!h.gone&&!D.ny?.[i]&&h[5]!==1&&!(h[5]>=10)),cell=new Map()
@@ -326,7 +335,7 @@ return KM
   if(hit){h.gone=true;continue}
   const k=gx*10000+gz;if(!cell.has(k))cell.set(k,[]);cell.get(k).push({c})}}
  D.fixtures.push([36.75,-229.12,6.6,4.5,1.1105])
- for(let i=0;i<FENCE.length;i++){const [x,z]=FENCE[i],[X,Z]=FENCE[(i+1)%FENCE.length]
+ for(let i=0;i<FENCE.length-1;i++){const [x,z]=FENCE[i],[X,Z]=FENCE[i+1]   // Kevin 0.64: grinden (sista sträckan) står öppen
   D.fixtures.push([(x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.25,Math.atan2(Z-z,X-x)])}
  globalThis.KVPIR={sr,inF,SLOT,line,inside,polyDist,PATH,prof,LEN,CUM,WALL,FENCE,SHORE,LAND,
   // kameran stannar under taket när bilen är i tunneln
@@ -836,7 +845,39 @@ globalThis.KVtree=(x,z)=>{const r=nearest(x,z,grid.get(cell(x,z))?.r||[],null,0)
  add(x-1,z-1,x+1,z+1,{kind:'b',x,z,w:.3,d:.3,c:1,s:0})}
 function passageHere(x,z){return x>-272&&x< -195&&z>-1004&&z< -942}
 function openCut(p){return p.z< -600?Math.abs(p.x+219.55-.106*(p.z+954))>6.28:Math.abs((p.x-7)*.931-(p.z+191)*.365+2.5)>16}
+// Kevin 0.64: ombord på Coral Ivory. P.ship = var båten var förra bildrutan. Allt på däcket följer med när båten rör sig.
+function shipCarry(){
+ const S=globalThis.KVS;if(!P.ship)return
+ if(!S?.active){P.ship=null;const s=starts.find(q=>q[0]==='Piren');warp(...s.slice(1));notify('Coral Ivory har lämnat Kvicksund – du är tillbaka vid Piren');return}
+ const q=S.pose(),o=P.ship,da=Math.atan2(sin(q.a-o.a),cos(q.a-o.a)),c=cos(da),s=sin(da)
+ const mv=(X,Z)=>{const dx=X-o.x,dz=Z-o.z;return [q.x+dx*c-dz*s,q.z+dx*s+dz*c]}
+ const obj=e=>{if(e){[e.x,e.z]=mv(e.x,e.z);if(e.a!=null)e.a+=da}}
+ obj(P);obj(P.park);if(P.foot){obj(P.foot);if(P.foot.door)P.foot.door=mv(...P.foot.door)}
+ if(P.doorSeq){obj(P.doorSeq.q);if(P.doorSeq.u!=null)[P.doorSeq.u,P.doorSeq.v]=mv(P.doorSeq.u,P.doorSeq.v)}
+ P.ship=q
+}
+// bilen kör på däcket: relingen, containrarna och överbyggnaden stoppar den
+function shipDrive(dt){
+ const S=globalThis.KVS
+ let [a,vx,vz]=controls(P,keys,dt,0,0,0),x=P.x+vx*dt,z=P.z+vz*dt
+ suspension(P,dt,null,0);P.day+=dt
+ if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}}
+ const p=S.pose(),c=cos(p.a),s=sin(p.a),th=a-p.a,ef=2.25*Math.abs(cos(th))+.95*Math.abs(sin(th)),er=2.25*Math.abs(sin(th))+.95*Math.abs(cos(th))
+ let [f,r]=S.local(x,z),vf=vx*c+vz*s,vr=vz*c-vx*s
+ const F=clamp(f,S.FREE[0]+ef,S.FREE[1]-ef),R=clamp(r,-5.65+er,5.65-er),hard=Math.max(F!==f?Math.abs(vf):0,R!==r?Math.abs(vr):0)
+ if(F!==f)vf*=-.2;if(R!==r)vr*=-.15
+ if(hard>2.5&&!(P.clearance>1.5)){score.crash();hit(P,Math.min(14,hard),F!==f?-Math.sign(f-F)*c:Math.sign(r-R)*s,F!==f?-Math.sign(f-F)*s:-Math.sign(r-R)*c,0)}
+ x=p.x+F*c-R*s;z=p.z+F*s+R*c;vx=vf*c-vr*s;vz=vf*s+vr*c
+ road=null;Object.assign(P,{x,z,a,vx,vz,roadId:-1,level:0,under:false,onCycle:false})
+ flight(P,dt,()=>S.DECK);tumbling(P,dt)
+}
 function walkSurface(x,z,exit=false){
+ if(P.ship){
+  const S=globalThis.KVS,[f,r]=S?.active?S.local(x,z):[99,99]
+  if(f<S.FREE[0]+.4||f>S.FREE[1]-.4||Math.abs(r)>5.3)return null
+  if(P.park&&inBody(x,z,P.park,1.04*P.spec[10]+.28,2.38*P.spec[8]+.25))return null
+  return {x,z,roadId:-1,level:0,under:false}
+ }
  if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z)||trainHit(x,z,.3))return null
  const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)||PL.walk(x,z)
  const sub=passageHere(x,z)?subway(D,x,z):null
@@ -1436,7 +1477,7 @@ function sail(dt){
 function warp(x,z,a){
  originalCar();leaveRide();P.departed=null
  if(P.dock)far=P.dock.far
- P.craft=null;P.dock=null;P.waterStart=null;P.precise=false;P.chart=true;P.rig=rig();P.launch=P.winch=0
+ P.ship=null;P.craft=null;P.dock=null;P.waterStart=null;P.precise=false;P.chart=true;P.rig=rig();P.launch=P.winch=0
  if(P.park)far=P.park.far
  if(P.doorSeq?.mode==='out')far=P.doorSeq.far
  P.doorSeq=null;P.foot=null;P.doorOpen=0
@@ -1649,8 +1690,10 @@ function update(dt){
  if(!P.dragging&&camGo>0){
   const k=Math.exp(-dt*(far===2?6.6:5.7)*camGo);P.look*=k;P.orbit*=k
  }
+ shipCarry()
  if(P.doorSeq)return doorTick(dt)
  if(P.craft)return sail(dt)
+ if(P.ship&&!P.park)return shipDrive(dt)
  if(P.park)return walkTick(dt)
  if(P.loan&&P.departed&&P.day-P.departed.at<.82){P.day+=dt;return}
  let oldX=P.x,oldZ=P.z,oldA=P.a
@@ -1801,6 +1844,14 @@ function update(dt){
   Object.assign(P,{x:oldX,z:oldZ,a:oldA,vx:0,vz:0,yaw:0})
  }
  P.rig.level=deck(D,P.rig.id,P.rig.x,P.rig.z)
+ // Kevin 0.64: Coral Ivory. Kommer bilen flygande in över lastdäcket är man ombord, annars slår den i skrovet.
+ if(globalThis.KVS?.on(P.x,P.z)){
+  const [f]=KVS.local(P.x,P.z)
+  if(P.airTime>0&&P.altitude>KVS.DECK+(P.vertical<0?8:4))return flight(P,dt,Y)   // högt över båten: flyger förbi
+  if(P.airTime>0&&P.altitude>KVS.DECK-1.4&&f>KVS.FREE[0]&&f<KVS.FREE[1]&&!P.rig.hook){P.ship=KVS.pose();notify('Ombord på Coral Ivory!');return}
+  const h=Math.hypot(P.vx,P.vz);if(h>3){score.crash();hit(P,Math.min(14,h*.6),-cos(P.a),-sin(P.a),0)}
+  P.x=oldX;P.z=oldZ;P.vx*=-.25;P.vz*=-.25
+ }
  flight(P,dt,Y);tumbling(P,dt)
  // Stegring på moppen: håll in vänster Shift i fart så lyfter framhjulet (Ctrl går inte, Ctrl+W stänger fliken)
  {const want=P.small===2&&!P.park&&!P.airTime&&keys.ShiftLeft&&speed>1.5?Math.min(1.05,.5+speed*.045):0,w=P.wheelie||0
@@ -2010,7 +2061,10 @@ function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('b
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 $('reset').onclick=reset
-function bridgeToggle(){let open=globalThis.KB?.toggle();if(globalThis.KB)KB.mineAt=performance.now();if(open==='ship'){notify('Bron kan inte stängas – ett fartyg åker igenom');return}notify(open?'Kvicksundsbron öppnas – bommarna fälls':'Kvicksundsbron stängs')}
+function bridgeToggle(){
+ // Kevin 0.64: bara lobbyns ägare styr bron med B och knappen. Alla kan fortfarande ringa Tim på telefonen.
+ if(globalThis.KVM?.isGuest){notify('Bara lobbyns ägare kan öppna bron – ring Tim på telefonen i stället');return}
+ let open=globalThis.KB?.toggle();if(globalThis.KB)KB.mineAt=performance.now();if(open==='ship'){notify('Bron kan inte stängas – ett fartyg åker igenom');return}notify(open?'Kvicksundsbron öppnas – bommarna fälls':'Kvicksundsbron stängs')}
 $('bro').onclick=bridgeToggle
 function menu(on){
  if(P.garage)$('done').click();home=on;keys={};$('home').hidden=!on;for(let n of ['hud','mapbtn','camera','reset','pause','bro'])$(n).hidden=on
@@ -2283,7 +2337,7 @@ document.addEventListener('pointerlockchange',()=>{
 })
 setInterval(()=>{
  autoLock()
- if(mouseLocked()&&(home||!$('overlay').hidden||P.garage||bigMap()||globalThis.KVP?.isOpen))unlockMouse()
+ if(mouseLocked()&&(home||!$('overlay').hidden||P.garage||P.golf||P.shop||P.casino||bigMap()||globalThis.KVP?.isOpen))unlockMouse()
  if(vOn&&!mouseLocked())vShow(false)
  cursorState()
 },150)
@@ -2544,6 +2598,7 @@ const golfUI=golfControls(D,H,$,P,()=>{
  $('golf').hidden=true;document.body.classList.remove('golfing')
 })
 function openGolf(){
+ unlockMouse();emoteMenu(false);globalThis.KVP?.close?.()   // Kevin 0.64: musen var fortfarande låst, så det gick inte att klicka på Starta rundan
  keys={};P.dragging=false;message=0
  if(sound)sound.gain.gain.value=sound.wind.gain.value=0
  document.body.classList.add('golfing');$('golf').hidden=false

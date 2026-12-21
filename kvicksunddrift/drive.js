@@ -21,7 +21,7 @@ export function controls(P,keys,dt,grade,drag,grass){
   spring(P,'lean',0,6,.64,dt);spring(P,'dive',0,6,.64,dt)
   return [a+P.yaw*dt,vx,vz]
  }
- let engine=brake?(f>0?-17:-6.5):gas?(f<0?15:power*(keys.ShiftLeft?1.18:1)):-Math.sign(f)*Math.min(2.15,Math.abs(f)/dt)
+ let engine=brake?(f>0?-17:-6.5):gas?(f<0?15:power):-Math.sign(f)*Math.min(2.15,Math.abs(f)/dt)
  let acc=engine-f*(.036+((power/(top/3.6)-.036)/(top/3.6))*speed+drag*rough+(hand?.43:0))
  if(Math.abs(f)>.7||brake||gas)acc-=9.81*grade
  f=Math.max(-11,Math.min(top/3.6,f+acc*dt))

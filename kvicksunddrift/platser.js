@@ -1182,6 +1182,13 @@ function olsHus(D){
 
 // ---------------------------------------------------------------- Tumbo vägskäl
 function busStops(D){
+ // Kevin 0.64: hållplatsen vid Södra Kvicksundsvägen 27 (läget från Google Maps). Kuren stod förut på ICA:s parkering.
+ {const S=site(369.6,2.6,.54,heightAt(D,369.6,2.6),D),{b,sign,solid}=S
+  b(2.9,-1.3,1.4,.08,2.8,.08,0x777d80);b(2.9,-1.3,2.95,.5,.5,.06,0x2a6c3a)
+  for(const [r,k] of [[-1.26,0],[-1.34,2]])sign('Buss',2.9,r,2.95,.44,.3,k,'#2a6c3a','#ffffff')
+  b(0,.75,1.24,5,2.5,.1,0x526771);b(0,.1,2.57,5.2,.16,2,0x273b42)
+  for(const f of [-2.4,2.4])b(f,.1,1.26,.12,2.52,1.5,0x2a373b)
+  b(0,.35,.5,4,.12,.5,0x886345);solid(0,.7,5,.3);for(const f of [-2.4,2.4])solid(f,.1,.2,1.5)}
  for(const [x,z,a,shelter] of [[1170,2956,1.62,true],[1158,3004,1.62+PI,false]]){
   const S=site(x,z,a,heightAt(D,x,z),D),{b,sign,solid}=S
   b(0,0,1.4,.08,2.8,.08,0x777d80);sign('Tumbo vägskäl',0,0,2.55,1.5,.42,0,'#f5c400','#1b1b1b');sign('Tumbo vägskäl',0,.01,2.55,1.5,.42,2,'#f5c400','#1b1b1b')
@@ -1199,7 +1206,7 @@ function busStops(D){
 // Ingen meny: man hittar dem. Gå fram till fordonet och tryck E.
 const RIDES=[
  {kind:1,name:'golfbilen',x:1601,z:638,a:1.27},
- {kind:2,name:'mopeden',x:54,z:-158,a:-.37},
+ {kind:2,name:'mopeden',x:42.8,z:-234.4,a:1.9},
  {kind:3,name:'traktorn',x:1486,z:1693,a:PI}
 ]
 
@@ -1213,26 +1220,28 @@ function piren(D){
  const P=[[33.5,-238.4],[40.4,-245.6],[52,-250.4],[57.2,-241],[48,-236.2]]
  addPolyPad(P,2.7)
  // rampen: kanten mitt på norra sidan, rakt ut från piren
- const th=-1.96,c=cos(th),s=sin(th),lip=[46.2,-248],len=7.5,rise=3.4,wd=4,top=2.7,ang=atan2(rise,len)
+ const th=-1.96,c=cos(th),s=sin(th),lip=[46.2,-248],len=5.4,rise=1.75,wd=3.4,top=2.7,ang=atan2(rise,len)
  const at=(f,r)=>[lip[0]+c*f-s*r,lip[1]+s*f+c*r]
  const [rx,rz]=at(-len/2,0),o=addPad(rx,rz,th,len,wd,top,top+rise)
- RAMPS.push({o,c,s,ang})
+ RAMPS.push({o,c,s,ang:.42})   // Kevin 0.64: samma hopp som med den gamla stålrampen
  for(let i=0;i<3;i++){const [x,z]=P[i],[X,Z]=P[i+1],a=atan2(Z-z,X-x),l=hypot(X-x,Z-z)
   // räcket mot norr har ett hål där rampen står (räcket är bara 1,3 m högt, så i luften flyger man över det)
   const parts=i===1?[[0,l/2-wd/2-.4],[l/2+wd/2+.4,l]]:[[0,l]]
   for(const [f0,f1] of parts){const m=(f0+f1)/2
    D.fixtures.push([x+cos(a)*m-sin(a)*.3,z+sin(a)*m+cos(a)*.3,f1-f0+.3,.3,a,1.3])}}
  const b=(f,r,h,w,l,d,col,rz=0,yaw=0)=>{const [u,v]=at(f,r);BOX.push([u,h,v,w,l,d,col,-(th+yaw),0,rz])}
- // själva rampen: stålplåt, gula kanter och ben under den höga änden
- const mid=-len/2,hy=top+rise/2,L=hypot(len,rise)
- b(mid,0,hy-.07,L,.14,wd,0x7f8890,ang)
- for(const r of [-wd/2,wd/2])b(mid,r,hy+.06,L,.26,.12,0xf2c230,ang)
- for(let k=0;k<6;k++)b(mid-L/2+.6+k*1.25,0,hy+.005+(k*1.25+.6-L/2)*Math.sin(ang),.08,.02,wd-.3,0x5d656c,ang)
- b(-.12,0,top+rise+.02,.22,.06,wd,0xf2c230)
- for(const f of [-.35,-2.6])for(const r of [-1.5,1.5]){const h=rise*(len+f)/len;b(f,r,top+h/2,.16,h,.16,0x4b5258)}
- b(-.35,0,top+rise*.5,.1,.1,3.1,0x4b5258);b(-2.6,0,top+rise*.33,.1,.1,3.1,0x4b5258)
- // lastpall med spännband bakom rampen
- b(-len-1.2,1.9,top+.07,1.2,.14,.8,0xb08a5a);b(-len-1.2,1.9,top+.2,1.2,.04,.8,0xc49c68)
+ // Kevin 0.64: rampen är ett trasigt picknickbord som ligger lutat mot det blå staketet
+ const mid=-len/2,hy=top+rise/2,L=hypot(len,rise),sl=f=>top+rise*(len+f)/len
+ const WOOD=[0x9a6b45,0x8f6340,0xa2744c,0x94663f,0x9d7048,0x8a5f3c]
+ // bordsskivan: sex breda plankor, två avbrutna i nedre änden
+ for(let k=0;k<6;k++){const r=-wd/2+.29+k*.565,cut=[0,.35,0,.1,.7,.05][k],l=L-cut,f=mid+cut/2*cos(ang);b(f,r,sl(f)-.05,l,.1,.54,WOOD[k],ang)}
+ for(const f of [-.7,-2.7,-4.4])b(f,0,sl(f)-.15,.16,.12,wd-.1,0x6b4a31,ang)
+ // benen under skivan: ett helt kryss vid staketet och ett som har knäckts
+ for(const r of [-1.25,1.25]){b(-.75,r,top+.68,.14,1.36,.14,0x6b4a31,.12);b(-1.7,r,top+.52,.12,1.1,.12,0x6b4a31,-.5)}
+ b(-1.1,0,top+.45,.1,.12,wd-.5,0x6b4a31);b(-3.1,1.2,top+.09,1.3,.12,.12,0x6b4a31,.05,.5)
+ // sittbänken som har lossnat och träflisor runt om
+ b(-2.6,-2.35,top+.2,3.6,.07,.36,0x8f6340,.07,.12);b(-4.1,-2.5,top+.1,.1,.2,.34,0x6b4a31)
+ b(-6,1.4,top+.03,.7,.04,.12,0x9a6b45,0,.7);b(-5.9,-.9,top+.03,.45,.04,.1,0xa2744c,0,-.5);b(-6.4,.3,top+.03,.3,.03,.08,0x8f6340,0,1.2)
  // lastbilen som körde dit rampen: parkerad på gräset öster om grusvägen, hytten mot vattnet
  {const [u,v]=at(-17,8.2),tc=cos(th),ts=sin(th),t=(f,r,h,w,l,d,col)=>BOX.push([u+tc*f-ts*r,h,v+ts*f+tc*r,w,l,d,col,-th,0,0]),g=heightAt(D,u,v)
   t(0,0,g+.75,7.6,.35,2.3,0x2d3136)
@@ -1797,11 +1806,12 @@ export function prepare(D,{wet}){
  D.noTree=(x,z)=>pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
  D.trees=D.trees.filter(([x,z])=>!D.noTree(x,z))
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
- D.pads=(x,z,ground)=>{const k=hill(x,z),h=padHit(x,z);if(!h)return k?ground+k:null;return h.o.lift?max(h.y,ground+k):h.y}
+ D.pads=(x,z,ground)=>{if(globalThis.KVS?.on(x,z))return KVS.DECK;   // Kevin 0.64: däcket på Coral Ivory
+  const k=hill(x,z),h=padHit(x,z);if(!h)return k?ground+k:null;return h.o.lift?max(h.y,ground+k):h.y}
  const PL=globalThis.PL={
   rides:RIDES,labels,doors,G,spots:SPOTS,friendStarts:FRIEND_STARTS,
   railed:id=>id===G.walk||id===G.bridge,
-  walk:(x,z)=>{const h=padHit(x,z);return !!h&&h.o.walk},
+  walk:(x,z)=>{if(globalThis.KVS?.on(x,z))return true;const h=padHit(x,z);return !!h&&h.o.walk},
   // hopprampen under (x,z): lutning och riktning, och hur långt upp på rampen man är (f från -w till w)
   ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
@@ -1882,12 +1892,24 @@ export function prepare(D,{wet}){
   },
   use(label,P,takeRide){
    if(label.startsWith('Ta ')){const v=PL.ride(P);if(v&&label==='Ta '+v.name){takeRide(v);return true}}
-   if(label.endsWith('dörren')){const o=PL.near(P);if(o){o.target=o.target?0:1;return true}}
-   if(label.endsWith('porten')){const o=PL.casinoDoor(P);if(o){o.target=o.target?0:1;return true}}
+   if(label.endsWith('dörren')){const o=PL.near(P);if(o){PL.setDoor(doors.indexOf(o),!o.target,true);return true}}
+   if(label.endsWith('porten')){const o=PL.casinoDoor(P);if(o){PL.setDoor(-1,!o.target,true);return true}}
    return false
   },
+  // Kevin 0.64: alla dörrar är samma för alla online. Nummer = plats i listan, -1 = casinots port. own: jag öppnade den själv.
+  setDoor(i,on,own){
+   const o=i<0?CAS.door:doors[i];if(!o)return
+   if(!o.t1)o.t1=o.target||1
+   o.target=on?o.t1:0;o.at=performance.now()
+   if(own)globalThis.KVM?.x.send('*','door',i+' '+(on?1:0))
+  },
+  // värden skickar alla dörrars läge då och då, så att den som kommer in senare ser samma sak
+  packDoors:()=>[CAS.door,...doors].map(o=>o?.target?1:0).join(''),
+  unpackDoors(s){if(typeof s!=='string'||!/^[01]{1,400}$/.test(s))return
+   ;[CAS.door,...doors].forEach((o,i)=>{if(o&&i<s.length&&!!o.target!==(s[i]==='1')&&performance.now()-(o.at||-1e9)>2500)PL.setDoor(i-1,s[i]==='1')})},
   eye:null,
   frame(P,dt){
+   const others=globalThis.KVM?.spots||[]   // Kevin 0.64: automatiska dörrar känner av alla spelare
    if(PL.lamp){
     let best=null,dist=26
     for(const L of LIGHTS){const d=hypot(P.x-L[0],P.z-L[2]);if(d<dist){dist=d;best=L}}
@@ -1899,14 +1921,14 @@ export function prepare(D,{wet}){
    }
    // Isak 0.54: ICA:s skjutdörrar glider isär när någon är nära
    for(const o of SLIDES){
-    const near=hypot(P.x-o.x,P.z-o.z)<3.6
+    const near=hypot(P.x-o.x,P.z-o.z)<3.6||others.some(q=>hypot(q[0]-o.x,q[1]-o.z)<3.6)
     o.open+=((near?1:0)-o.open)*min(1,dt*6)
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
    if(PL.jun)PL.jun(P,dt)
    // Kevin 0.61: vipporten fäller ut och upp, och stänger sig själv när man har gått därifrån. Roulettehjulet snurrar sakta.
    if(CAS.door){const o=CAS.door
-    if(o.target&&hypot(P.x-casSite.x,P.z-casSite.z)>14)o.target=0
+    if(o.target&&hypot(P.x-casSite.x,P.z-casSite.z)>14&&!others.some(q=>hypot(q[0]-casSite.x,q[1]-casSite.z)<14))o.target=0
     o.open+=(o.target-o.open)*min(1,dt*2.2)
     if(o.mesh)o.mesh.rotation.z=o.open*PI/2*.98
     // Kevin 0.61: hjulen följer den gemensamma timern i casino.js, så att alla i rummet ser samma snurr
