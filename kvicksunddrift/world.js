@@ -5337,6 +5337,7 @@ let altitude=phase<=.99?Math.sin(arc*Math.PI)*.77:-.09*Math.sin((phase-.99)*Math
 sunVector.set(Math.cos(bearing)*Math.cos(altitude),Math.sin(altitude),Math.sin(bearing)*Math.cos(altitude))
 sun.intensity=1.18+Math.max(0,sunVector.y)*1.95
 if(!P.golf)KVT.apply()
+globalThis.KLUBB?.light(sun,hemi,scene,cam,P)   // Isak 1.09: klubbens ljus
 const personX=x,personZ=z,personA=a,personHeight=P.park?(P.swim?-1.2:heightAt(D,x,z)+(P.level||0)+(P.jumpY||0)):H(x,z)   // William 1.03: simmar i ytan
 const parked=P.park||P.dock
 if(parked){x=parked.x;z=parked.z;a=parked.a;layer=parked.roadId}
@@ -5452,7 +5453,7 @@ if(menu){
   let cx=personX-c*dist,cz=personZ-s*dist
   cam.fov=eye?73:62
   const sway=eye?Math.sin(P.step*2)*.018:0
-  const y=eye?personHeight+1.6+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+P.look*2.7,roadHeight(D,P.roadId,cx,cz)+1.55))
+  const y=eye?personHeight+1.6*(P.krymp||1)+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+P.look*2.7,roadHeight(D,P.roadId,cx,cz)+1.55))
   cam.position.set(cx,y,cz)
   cam.lookAt(personX+c*2,eye?y-.11-P.look*2.2:personHeight+1.01,personZ+s*2)
  }else if(far===2&&!P.loan){
@@ -5517,7 +5518,11 @@ if(menu){
  // Isak 0.67: hög (weed från skjulet): kameran gungar långsamt och mjukt
  // Isak 0.70: och zoomar långsamt in och ut (ett varv på ungefär 9 s)
  if(P.hangK&&!menu&&!P.aerial&&!P.golf&&!P.splash){const t=performance.now()/1000;cam.rotateZ(.016*P.hangK*Math.sin(t*.42));cam.rotateY(.008*P.hangK*Math.sin(t*.29))}   // William 1.04: bakis
- if(P.highK&&!menu&&!P.aerial&&!P.golf&&!P.splash){const t=performance.now()/1000;cam.rotateZ(.03*P.highK*Math.sin(t*.55));cam.rotateY(.014*P.highK*Math.sin(t*.37));cam.fov*=1+.16*P.highK*Math.sin(t*.7)}
+ // Isak 1.09: synfältet ändras mycket mer, och varje weed till förstärker (P.highN = hur många, P.highPh = var i gungningen man är)
+ if(P.highK&&!menu&&!P.aerial&&!P.golf&&!P.splash){const k=P.highK,n=Math.min(6,Math.max(1,P.highN||1))-1,q=P.highPh||0
+  cam.rotateZ(.035*k*(1+.6*n)*Math.sin(q*.79));cam.rotateY(.016*k*(1+.5*n)*Math.sin(q*.53))
+  cam.fov=Math.max(18,Math.min(138,cam.fov*(1+k*(.36+.07*n)*Math.sin(q)+k*.03*n*Math.sin(q*2.7))))}
+ if(P.vrid&&!menu&&!P.aerial&&!P.golf&&!P.splash)cam.rotateZ(P.vrid)   // Isak 1.09: mystisk drink, upp och ner
  cam.updateProjectionMatrix();sky.position.copy(cam.position);sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  ren.render(scene,cam,menu);globalThis.KVP?.frame(view)}
 return draw}

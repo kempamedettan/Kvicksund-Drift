@@ -7,6 +7,7 @@
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
 import {heightAt} from './terrain.js'
+import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {GAS_WALK,GAS_BRIDGE,GAS_PATHS,GAS_ISLET,KSK_PITCHES,PIERS} from './platser-data.js'
 
 const {cos,sin,atan2,hypot,max,min,abs,PI,floor}=Math
@@ -1894,6 +1895,7 @@ function skjul(D){
  const [lo,hi]=span(D,x,z,a,L+1.4,W+.6),y0=hi+.04
  const S=site(x,z,a,y0,D),{b,cyl,solid,pad,wall,door,room,light,roof,glow,ground}=S
  skjSite={x,z,a,y0,L,W,FL}
+ KLUBB.plats(D,{addPad,inside,skjul:skjSite,height:y0})
  const RED=0x8e2a20,WHITE=0xece6da,WOOD=0x8a6a4a,DARK=0x1b1a1a
  // grund, golv och trappsteg
  b(0,0,(FL+lo-y0)/2,L+.12,FL-(lo-y0)+.02,W+.12,0x5a524b)
@@ -2351,6 +2353,7 @@ export function prepare(D,{wet}){
    // figuren i husvagnen rör sig bara när man är i närheten
    if(PL.seller&&hypot(P.x-PL.seller.g.position.x,P.z-PL.seller.g.position.z)<45)PL.seller.step(min(dt,.1))   // Isak 0.67
    const Dn=PL.dancer;if(Dn&&abs(P.x-Dn.g.position.x)<40&&abs(P.z-Dn.g.position.z)<40)Dn.step(min(dt,.1))
+   KLUBB.frame(P,dt)   // Isak 1.09
    // inomhus byter kameran till förstaperson, och tillbaka när man går ut
    const inne=!!P.park&&PL.inside(P.x,P.z)
    if(inne&&PL.eye===null){PL.eye=!!P.eye;P.eye=true}
@@ -2448,10 +2451,15 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  tr.visible=false;scene.add(tr);globalThis.PL.tractor=tr
  // Oskarversion: figuren som dansar runt stången i husvagnen. Sportig dräkt i starka färger: linne och korta träningsbyxor.
  // Den går runt stången med ena handen på den, och ibland lyfter den fötterna och snurrar (som i pole fitness).
- if(POLE){
+ if(POLE)globalThis.PL.dancer=poleBuild(T,scene,cube,POLE)
+ if(SKJ.seller)globalThis.PL.seller=sellerBuild(T,scene,cube)   // Isak 0.67: säljaren i skjulet
+ KLUBB.bygg({T,scene,cube,dansare:(at,c)=>poleBuild(T,scene,cube,at,c)})   // Isak 1.09
+}
+// Isak 1.09: egen funktion, så att husvagnen och klubben använder samma figur. at = stångens plats och avståndet till den.
+function poleBuild(T,scene,cube,POLE,{skin:SKIN=0xe0ac84,hair:HAIR=0x3b2416,top:TOP=0xe8247c,shorts:SHORTS=0x6a2bc4}={}){
+ {
   const g=new T.Group(),body=new T.Group(),legs=[],arms=[]
   const bx=(p,x,y,z,w,h,d,c)=>{const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;p.add(m);return m}
-  const SKIN=0xe0ac84,HAIR=0x3b2416,TOP=0xe8247c,SHORTS=0x6a2bc4
   g.position.set(POLE.x,POLE.y,POLE.z);body.position.x=POLE.R;body.rotation.y=PI;g.add(body)
   for(const k of [-1,1]){
    const hip=new T.Group();hip.position.set(k*.09,.87,0);body.add(hip)
@@ -2480,9 +2488,8 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
    for(const [hip,knee,k] of legs){const w=sin(D0.ph+(k>0?0:PI));hip.rotation.x=-(1-s)*.42*w-s*(k>0?1.4:1.1);knee.rotation.x=(1-s)*max(0,-w)*.8+s*(k>0?1.9:1.5)}
    for(const [arm,fore,k] of arms){if(k>0){arm.rotation.set(0,0,2.85-s*.2);fore.rotation.z=.05-s*.6}else{arm.rotation.set(s*.8,0,-(2.8+.06*sin(D0.t*1.3))*(1-s)-s*3.15);fore.rotation.z=-.2-s*.2}}
   }
-  D0.step(0);globalThis.PL.dancer=D0
+  D0.step(0);return D0
  }
- if(SKJ.seller)globalThis.PL.seller=sellerBuild(T,scene,cube)   // Isak 0.67: säljaren i skjulet
 }
 
 // Isak 0.67: säljaren i skjulet. Blå vinterjacka (dunjacka med vaddering), svart keps, guldkedja, mörka jeans och vita skor.

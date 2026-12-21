@@ -33,6 +33,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
+- `klubb.js` – klubben under skjulet (Tumbo-easteregg): rummet, ljuset, musiken och de mystiska drinkarna
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
 
 ## Saker man kan ha med sig (hotbaren)

@@ -6,6 +6,7 @@ import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
+import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
 // söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
@@ -992,7 +993,7 @@ function missionUI(dt,hide){
  $('missionBar').style.width=Math.min(100,trap.best/MISSION*100)+'%'
  $('missionInfo').textContent=ok?'Välj den i garaget':(trap.best?'Ditt rekord: '+trap.best+' km/h':'Inget rekord än')+' · Belöning: Sidvind GT'
 }
-function parkedDistance(){return P.park?Math.hypot(P.park.x-P.x,P.park.z-P.z):Infinity}
+function parkedDistance(){const q=KLUBB.nere()?KLUBB.skjul():P;return P.park?Math.hypot(P.park.x-q.x,P.park.z-q.z):Infinity}   // Isak 1.09: nere i klubben mäts det från skjulet
 // William 0.79: alla fordon som lådor {x,z,a,L,W,h}: trafiken (o = trafikbilen) och de andra spelarnas bilar
 function rideBoxes(){
  const l=[]
@@ -1085,6 +1086,7 @@ function shipDrive(dt){
  flight(P,dt,()=>S.DECK);tumbling(P,dt)
 }
 function walkSurface(x,z,exit=false){
+ if(P.park&&KLUBB.inne(P.x,P.z))return KLUBB.walk(x,z)   // Isak 1.09
  if(P.ship){
   const S=globalThis.KVS,[f,r]=S?.active?S.local(x,z):[99,99]
   if(f<S.FREE[0]+.4||f>S.FREE[1]-.4||Math.abs(r)>5.3)return null
@@ -1330,12 +1332,12 @@ function walkTick(dt){
   if(mx||mz){const nx=P.x+mx*dt,nz=P.z+mz*dt;P.x=nx;P.z=nz}}
  const floor=roofAt(P.x,P.z).h
  // hopp: mellanslag när gubben står på marken eller på ett tak
- if(keys.Space&&!down&&!swim&&(P.jumpY||0)<=floor+.02&&!P.jumpHeld){P.jumpV=4.3;P.jumpY=floor+.001}
+ if(keys.Space&&!down&&!swim&&(P.jumpY||0)<=floor+.02&&!P.jumpHeld){P.jumpV=4.3*(P.hopp||1);P.jumpY=floor+.001}
  P.jumpHeld=!!keys.Space
  if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){P.jumpY=floor;P.jumpV=0}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
- const sideT=side*(swim?.8:sprint?4.2*(P.kick>0?1.25:1):1.9)*(drive?.75:1)
+ const sideT=side*(swim?.8:(sprint?4.2*(P.kick>0?1.25:1):1.9)*(1+KLUBB.fart()/100))*(drive?.75:1)
  P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
  if(DRUNK.n&&!swim){const t=performance.now()/1000,k=Math.min(1,DRUNK.n/6);P.sideV+=Math.sin(t*1.7)*Math.sin(t*.6)*1.4*k*dt*8*Math.min(1,Math.abs(P.walkV)+.3);P.a+=Math.sin(t*.9)*.5*k*dt}   // William 1.04: full: vinglar
  walkUp=P.jumpY||0
@@ -1715,7 +1717,7 @@ function drink(kind){
  notify((kind==='ol'?'En kall öl':'Kvicksundsraketen')+' · skål! · du känner dig återhämtad');message=2.6
 }
 // plusen man får av att vara full (och senare av candy trip): procent styrka, fart och liv
-function buffs(){const n=Math.min(6,DRUNK.n),c=globalThis.KVcandy?.()||0;return {str:n*10+c*40,spd:n*5+c*40,hp:n*10+c*50}}
+function buffs(){const n=Math.min(6,DRUNK.n),c=globalThis.KVcandy?.()||0;return {str:n*10+c*40,spd:n*5+c*40+KLUBB.fart(),hp:n*10+c*50}}
 function drunkTick(dt){
  if(DRUNK.t>0){DRUNK.t-=dt;if(DRUNK.t<=0){DRUNK.t=0;DRUNK.n=0;notify('Fyllan har gått över')}}
  const n=DRUNK.n,k=Math.min(1,n/6)
@@ -1778,6 +1780,10 @@ const SAKER={
  raket:{n:'Kvicksundsraketen',k:'Raket',i:'🍹',v:'Drick',use:drinkRaket},
  ol:{n:'Öl',i:'🍺',v:'Drick',use:()=>drink('ol')},   // William 1.04: Tikibaren
  weed:{n:'Weed',i:'🌿',v:'Rök',use:()=>smokeWeed()},   // Isak 0.67: köps i skjulet i skogen
+ // Isak 1.09: säljs bara på IBIS Clubhouse under skjulet, effekterna är slumpade (klubb.js)
+ sorja:{n:'Grön sörja',k:'Sörja',i:'🧉',v:'Drick',use:()=>KLUBB.drick('sorja')},
+ myst:{n:'Mystisk drink',k:'Mystisk',i:'🧪',v:'Drick',use:()=>KLUBB.drick('myst')},
+ nattsvart:{n:'Nattsvart shot',k:'Nattsvart',i:'🖤',v:'Drick',use:()=>KLUBB.drick('nattsvart')},
  svamp:{n:'Svamp',i:'🍄',v:'Ät',use:()=>eatShroom()},   // William 1.05: samma snubbe
 }
 // William 1.04: raketen och ölen har samma effekt (drink ovan). Gilliniels gamla regel (tre inom 60 s) är borta.
@@ -1970,6 +1976,11 @@ function buyItem(q,who){
  junCash-=q.pris;saveWallet();notify(q.n+' · −'+q.pris+' kr · tryck '+(i+1)+' för att '+({Drick:'dricka',Rök:'röka',Ät:'äta'}[SAKER[q.id].v]||'använda'));message=2.6
 }
 const SVAMP=80
+// Isak 1.09: klubben får det den behöver härifrån
+KLUBB.init({P,home:()=>home,sound:()=>sound,playing:()=>playing,cursor:()=>cursorState(),talk,buyItem,die,
+ notify:(t,s=2.6)=>{notify(t);message=s},pengar:n=>{junCash+=n;saveWallet()},hela:()=>{VIT.hp=hpMax();VIT.st=BASE.st;VIT.tired=false},
+ vakna:t=>respawnAt(['',...randomStreet()],t),
+ stanna(){keys={};P.vx=P.vz=P.walkV=P.sideV=0;unlockMouse();cursorState();emoteMenu(false);globalThis.KVP?.close?.()}})
 function skjulLabel(){
  if(skj.sit>=0)return skj.snack?'Käka lite snacks':'Ta en dricka'
  const q=PL.skjul?.(P);if(!q?.zone)return ''
@@ -1996,15 +2007,18 @@ function skjulTick(dt){
  if(P.high>0){P.high=Math.max(0,P.high-dt);if(!P.high)notify('Ruset har gått över')}
  P.highK+=((P.high>0?Math.min(1,P.high/4):0)-P.highK)*Math.min(1,dt*1.5)
  if(P.highK<.002)P.highK=0
+ // Isak 1.09: fler förstärker varandra. highN glider mjukt mot antalet, highPh är var i gungningen man är (snabbare med fler)
+ P.highN=P.highK?(P.highN||1)+(weedN-(P.highN||1))*Math.min(1,dt):0;P.highPh=P.highK?(P.highPh||0)+dt*(1+.14*(Math.min(6,P.highN)-1)):0
+ KLUBB.tick(dt)
  const k=P.highK,t=performance.now()/1000
  const kk=Math.min(1.6,k*(1+.25*Math.max(0,weedN-1)))   // William 1.05: mer weed, mer fejdad
- let f=kk?'saturate('+(1+.8*kk).toFixed(2)+') blur('+(Math.max(0,kk-1)*1.2).toFixed(1)+'px) contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*22*Math.sin(t*.35)).toFixed(1)+'deg)':''
+ let f=kk?'saturate('+(1+.8*kk).toFixed(2)+') blur('+(Math.max(0,kk-1)*1.2).toFixed(1)+'px) contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*(22+14*Math.min(5,Math.max(0,weedN-1)))*Math.sin(t*.35)).toFixed(1)+'deg)':''
  if(P.shroomK)f+=' hue-rotate('+(P.shroomK*160*Math.sin(t*.5)).toFixed(0)+'deg) saturate('+(1+P.shroomK).toFixed(2)+')'
  if(P.badK)f+=' grayscale('+P.badK.toFixed(2)+') contrast('+(1+.5*P.badK).toFixed(2)+')'
  if(P.hangK)f+=' brightness('+(1+.2*P.hangK).toFixed(2)+') saturate('+(1-.2*P.hangK).toFixed(2)+')'   // William 1.04: bakis, solen sticker
  if(f!==skj.filter){skj.filter=f;$('view').style.filter=f}
  skjulVerb(k);skjulMusic();tripTick(dt)
- {const bv=bandMusic(),sp=PL.skjulSpeaker?.(),sd=sp?Math.hypot(P.x-sp[0],P.z-sp[2]):999;themeMusic(Math.min(1,bv*1.5+(sd<30?1:0)))}   // William 1.06
+ {const bv=bandMusic(),sp=PL.skjulSpeaker?.(),sd=sp?Math.hypot(P.x-sp[0],P.z-sp[2]):999;themeMusic(KLUBB.nere()?1:Math.min(1,bv*1.5+(sd<30?1:0)))}   // William 1.06
 }
 // dov hiphop i 86 bpm: bastrumma, virvel, hihat, mjuka ackord och bas, allt byggt med Web Audio
 const CHORDS=[[220,261.6,329.6,392,493.9],[174.6,220,261.6,329.6],[146.8,174.6,220,261.6,329.6],[164.8,207.7,246.9,293.7]],ROOTS=[110,87.3,73.4,82.4]
@@ -2165,6 +2179,7 @@ function action(){
  if(PL.atJunBar(P))return 'Prata med bartendern'   // William 1.05: öl eller Kvicksundsraketen
  {const l=icaLabel();if(l)return l}
  {const l=casinoLabel();if(l)return l}
+ {const l=KLUBB.label(P);if(l)return l}   // Isak 1.09
  {const l=skjulLabel();if(l)return l}   // Isak 0.67
  {const l=gymLabel();if(l)return l}   // Kevin 0.79
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
@@ -2303,6 +2318,7 @@ function interact(){
  if(icaUse(label))return
  if(label==='Koppla släpet'){KVSLAP.hooked=true;notify('Släpet är kopplat');return}
  if(label==='Koppla loss släpet'){KVSLAP.hooked=false;if(!jobUnhook())notify('Släpet står kvar här');return}
+ if(KLUBB.use(label))return   // Isak 1.09
  if(skjulUse(label))return   // Isak 0.67
  if(gymUse(label))return   // Kevin 0.79
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
@@ -3683,7 +3699,8 @@ function updateMode(speed){
  {const b=buffs(),tags=[]   // William 1.04: uppe till vänster syns vad man är påverkad av
   if(DRUNK.n)tags.push('🍺 Full ×'+DRUNK.n+' · '+Math.ceil(DRUNK.t)+' s')
   if(globalThis.KVfx)tags.push(...globalThis.KVfx())
-  if(b.str)tags.push('💪 +'+b.str+'% styrka');if(b.spd)tags.push('🦶 +'+b.spd+'% fart');if(b.hp)tags.push('❤️ +'+b.hp+'% HP')
+  tags.push(...KLUBB.lista())
+  if(b.str)tags.push('💪 +'+b.str+'% styrka');if(b.spd)tags.push('🦶 '+(b.spd>0?'+':'')+b.spd+'% fart');if(b.hp)tags.push('❤️ +'+b.hp+'% HP')
   if(DRUNK.hang)tags.push('🥴 Bakis · '+Math.ceil(DRUNK.hang)+' s')
   const s=home?'':tags.join('\n');if($('buffs').textContent!==s)$('buffs').textContent=s;$('buffs').hidden=!s}
  $('hud').classList.toggle('walking',onFoot)
@@ -3773,7 +3790,7 @@ function loop(t){
  if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
  $('hint').style.opacity=clock<8?1:0
  message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
- mini()}
+ KLUBB.karta(mini)}
  if(!home||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
 KVC.next(loop)
