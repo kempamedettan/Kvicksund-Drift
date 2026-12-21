@@ -16,7 +16,7 @@ export function garage(P,ui){
  try{pref=JSON.parse(localStorage.getItem('kvd.garage'))||{}}catch{}
  P.model=Number.isInteger(pref.id)&&vehicles[pref.id]?pref.id:0
  P.tint=/^#[0-9a-f]{6}$/i.test(pref.color)?pref.color:palette[0]
- P.reg=String(pref.reg||'KVD 056').slice(0,7)
+ P.reg=String(pref.reg||'KVD 056').slice(0,8)
  P.orbit=0;P.look=0
  const finishes=Object.assign({6:'#2055cd',7:'#d87632'},pref.finishes||{})
  // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i 280 km/h i fartkameran (uppdraget på höger sida)
@@ -50,7 +50,7 @@ export function garage(P,ui){
  }
  ui('color').oninput=e=>{P.tint=e.target.value;change()}
  ui('plate').value=P.reg
- ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7);P.reg=e.target.value.trim()||'KVD 056';change()}
+ ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8);P.reg=e.target.value.trim()||'KVD 056';change()}
  ui('garageBtn').onclick=()=>{ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
  function locks(){buttons.forEach((b,i)=>{const l=!open(i);b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 280 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 280 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
  globalThis.KVGARAGE={refresh:locks}

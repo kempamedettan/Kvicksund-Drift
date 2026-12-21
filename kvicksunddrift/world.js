@@ -3839,10 +3839,10 @@ const KVM=(()=>{
   if(!s||typeof s!=='object')return null
   const n=(k,lo,hi,d=0)=>num(+s[k],lo,hi,d)
   const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,8)),
-   /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF]):[]
+   /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF]):[]
   return {lc,tl:s.tl?1:0,lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,8)),
-   c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
+   c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
    v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,fl:s.fl?1:0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,

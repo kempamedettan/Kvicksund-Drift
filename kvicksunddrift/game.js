@@ -2683,7 +2683,11 @@ function mapSymbol(c,x,z,kind,size){
  c.fillStyle='#0a1a29';c.beginPath();c.arc(0,0,1.12,0,2*PI);c.fill()
  c.fillStyle=kind?'#52e0fa':'#ffb144';c.beginPath();c.arc(0,0,.98,0,2*PI);c.fill()
  c.fillStyle='#0a1a29';c.fillRect(-.65,-.33,1.3,.81)
- if(kind){c.fillRect(-.45,-.58,.9,.42);c.fillStyle='#52e0fa';c.fillRect(-.33,-.43,.66,.23)}
+ if(kind){   // William 1.02: ens bil är en liten bil från sidan (förut såg den ut som en väska)
+  c.fillStyle='#52e0fa';c.fillRect(-.66,-.34,1.32,.82)
+  c.fillStyle='#0a1a29';c.beginPath();c.moveTo(-.68,.28);c.lineTo(-.68,-.02);c.lineTo(-.36,-.1);c.lineTo(-.2,-.42);c.lineTo(.3,-.42);c.lineTo(.48,-.1);c.lineTo(.7,-.04);c.lineTo(.7,.28);c.closePath();c.fill()
+  c.fillStyle='#52e0fa';c.beginPath();c.moveTo(-.14,-.33);c.lineTo(.04,-.33);c.lineTo(.04,-.12);c.lineTo(-.27,-.12);c.closePath();c.moveTo(.12,-.33);c.lineTo(.26,-.33);c.lineTo(.38,-.12);c.lineTo(.12,-.12);c.closePath();c.fill()
+  for(const k of [-.38,.4]){c.fillStyle='#0a1a29';c.beginPath();c.arc(k,.3,.17,0,2*PI);c.fill();c.fillStyle='#52e0fa';c.beginPath();c.arc(k,.3,.06,0,2*PI);c.fill()}}
  else{c.fillRect(-.34,-.53,.68,.26);c.fillStyle='#ffb144';c.beginPath();c.arc(0,.05,.31,0,2*PI);c.fill()}
  c.restore()
 }
