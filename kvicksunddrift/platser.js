@@ -1271,6 +1271,10 @@ function tagbron(D){
  // kanterna börjar efter cykeltunneln under brons södra ände
  for(let s0=12;s0<L-4;s0+=12){const s1=min(s0+12,L-4),m=(s0+s1)/2
   for(const k of [-2.35,2.35])D.fixtures.push([...at(m,rr(m)+k),s1-s0,.25,A,1.2])}
+ // William 0.96: räcket på vägbrons västra kant och ytterkanten på gång- och cykelbanan (östra sidan) håller kvar bilen.
+ // Förut körde man rakt igenom dem ner i vattnet.
+ for(let s0=12;s0<L-4;s0+=12){const s1=min(s0+12,L-4),m=(s0+s1)/2
+  for(const r of [-6.85,11.8])D.fixtures.push([...at(m,r),s1-s0,.25,A,1.2])}
 }
 
 // ---------------------------------------------------------------- Grillen / Kvicksunds Restaurang (Nyckelövägen)

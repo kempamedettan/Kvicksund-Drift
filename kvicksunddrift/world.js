@@ -5438,12 +5438,15 @@ if(menu){
  let angle=cameraYaw+P.orbit+backTurn+(P.rig?.hook?.34:0)
  cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),P.model===8?(far?12:8.6):(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
  // Kevin 0.64: uppe på vägen över passagen mäts kamerans höjd från vägen, aldrig från tunnelgolvet (annars dök kameran ner och upp)
- const CH=(u,v)=>{const g=H(u,v);if(P.ship)return Math.max(g,KVS.DECK);return h>3.5&&globalThis.KVTUN?.(u,v)?Math.max(g,groundAt(D,u,v)+deck(D,10,u,v)):g}
+ // William 0.96: över tunneln mäts kamerans höjd från tunneltaket (fast mark), så att kameran inte dyker ner när man kör över
+ const CH=(u,v)=>{const g=H(u,v);if(P.ship)return Math.max(g,KVS.DECK);const top=h+air>2.5?globalThis.KVPIR?.top(u,v):null;return top!=null?Math.max(g,top):g}
  cam.position.y=air*.54+Math.max(.84,cam.position.y+P.look*dist)+CH(cam.position.x,cam.position.z)
  if(P.level<.3&&[D.decks[0],D.decks[1]].some(([u,v])=>Math.hypot(x-u,z-v)<19))cam.position.y=Math.min(cam.position.y,h+3.65)
  if(P.level<.3&&h<3.5&&globalThis.KVPIR?.under(x,z))cam.position.y=Math.min(cam.position.y,h+1.95)
+ // William 0.96: i luften (till exempel hopp över den öppna bron) följer kameran bilen och stannar inte kvar vid vägen
+ const carY=h+air;if(free||air>.4)cam.position.y=Math.max(cam.position.y,carY+2.3-.7*rush)
  let targetAhead=P.rig?.hook?-2.8:4,tx=x+Math.cos(angle)*targetAhead,tz=z+Math.sin(angle)*targetAhead
- cam.lookAt(tx,CH(tx,tz)+air*.76+.64+.12*rush,tz);cam.rotateZ(-P.lean*.18+wobble*.048*Math.sin(t*46))}}
+ cam.lookAt(tx,Math.max(CH(tx,tz)+air*.76+.64+.12*rush,free||air>.4?carY+.5:-1e9),tz);cam.rotateZ(-P.lean*.18+wobble*.048*Math.sin(t*46))}}
  cam.near=!menu&&far===2&&!P.loan&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.aerial&&!P.splash?.06:.12
  if(!menu&&!globalThis.KVM?.watchCam(cam,dt,H)&&globalThis.KVC&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.loan)KVC.cam(cam,P,x,h,z,a,t,dt,H,scene)
  scene.userData.lakeView=!!P.craft&&!P.aerial&&!menu;scene.userData.waveTime=P.day

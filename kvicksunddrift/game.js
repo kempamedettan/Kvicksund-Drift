@@ -338,6 +338,8 @@ return KM
  for(let i=0;i<FENCE.length-1;i++){const [x,z]=FENCE[i],[X,Z]=FENCE[i+1]   // Kevin 0.64: grinden (sista sträckan) står öppen
   D.fixtures.push([(x+X)/2,(z+Z)/2,Math.hypot(X-x,Z-z),.25,Math.atan2(Z-z,X-x)])}
  globalThis.KVPIR={sr,inF,SLOT,line,inside,polyDist,PATH,prof,LEN,CUM,WALL,FENCE,SHORE,LAND,
+  // William 0.96: taket över tunneln är fast mark (samma höjd som marken var innan tunneln grävdes)
+  top:(x,z)=>KVTUN(x,z)?lerp(pb,x,z):null,
   // kameran stannar under taket när bilen är i tunneln
   under(x,z){const [s,r]=sr(x,z);return s>2&&s<8.6&&r>-19&&r<16},
   // rutor som 03-piren.js ritar mark på själv (med egna färger)
@@ -1012,7 +1014,15 @@ function nearDoor(){
  if(!P.park||parkedDistance()>3.8||Math.abs(P.level-P.park.level)>1.1)return false
  return true
 }
+// William 0.96: när tågbrons klaff är uppfälld är den en vägg (förut körde och gick man rakt igenom den och ramlade ner).
+// Samma mått som tågbron i platser.js och world.js.
+function trainLeaf(){
+ if(!(globalThis.KB?.leaf>.04)||P.craft||P.ship)return null   // båtarna åker under den
+ const S=[9.79,-187.56],A=-1.92865,m=(79+148.2)/2,r=-11.14+.00146*m
+ return {x:S[0]+Math.cos(A)*m-Math.sin(A)*r,z:S[1]+Math.sin(A)*m+Math.cos(A)*r,w:(148.2-79)/2,d:2.3,c:Math.cos(A),s:Math.sin(A),h:99}
+}
 function solidAt(x,z,extra=.27){
+ const TL=trainLeaf();if(TL){const dx=x-TL.x,dz=z-TL.z;if(Math.abs(dx*TL.c+dz*TL.s)<TL.w+extra&&Math.abs(dz*TL.c-dx*TL.s)<TL.d+extra)return true}
  const list=grid.get(cell(x,z))
  for(let b of list?.b||[]){
   let dx=x-b.x,dz=z-b.z
@@ -1074,9 +1084,14 @@ function walkSurface(x,z,exit=false){
  let r=under?null:nearest(x,z,list?.r||[],null,P.level)
  const on=r&&r.dist<r.s.w*.5+.15
  let id=under?-2:on?r.s.id:-1
- const level=deck(D,id,x,z)
- if(Math.abs(level-P.level)>(exit?.85:.22))return null
- if(!under&&!on&&!land())return null
+ let level=deck(D,id,x,z),tunOK=false
+ // William 0.96: över tunneln vid Piren går man på taket om man kommer uppifrån, och på golvet om man är nere i tunneln.
+ // Höjden jämförs här i meter över sjön, eftersom marken under taket är bortgrävd.
+ if(!under){const top=globalThis.KVPIR?.top(x,z);if(top!=null){const hg=heightAt(D,x,z),cur=heightAt(D,P.x,P.z)+(P.level||0)
+  if(top>hg+level+.3&&cur>top-2.2)level=top-hg   // uppe: taket. Nere i tunneln (mer än 2 m under taket): golvet
+  tunOK=Math.abs(hg+level-cur)<(exit?.85:.4)}}
+ if(!tunOK&&Math.abs(level-P.level)>(exit?.85:.22))return null
+ if(!under&&!on&&!land()&&!(tunOK&&level>.3))return null
  for(let b of list?.rail||[]){
   if(walkUp>.72||Math.abs(deck(D,b.id,x,z)-level)>1.25)continue   // William 0.79: man kan hoppa över vägräcket
   let dx=x-b.x,dz=z-b.z,u=clamp((dx*b.u+dz*b.v)/b.l,0,1)
@@ -2418,6 +2433,7 @@ function update(dt){
   if(d>r.s.w*.5-.91)repel(dx/d,dz/d,d-r.s.w*.5+.91)
  }
  const SLb=globalThis.KVSLAP?.box,slapBox=SLb&&Math.abs(x-SLb.x)<16&&Math.abs(z-SLb.z)<16?[SLb]:[]   // William 0.73: parkerat släp
+ {const TL=trainLeaf();if(TL&&Math.abs(x-TL.x)<45&&Math.abs(z-TL.z)<45)slapBox.push(TL)}   // William 0.96: tågbrons klaff när den är uppe
  for(let b of (list?.b||[]).concat(slapBox)){
  if(over>b.h)continue
  for(let i of [-1.23*P.spec[8],1.23*P.spec[8]]){
