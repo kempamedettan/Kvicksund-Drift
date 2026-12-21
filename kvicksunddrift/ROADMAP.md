@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.84 (William): ingen R tillbaka till bilen och rättning av bilen som spasmade hos de andra (`guess` i `world.js`, `reset` i `game.js`). Innan dess: 0.83 (William): ta varandras lämnade bilar (`lc` i spelarens läge och `take`-meddelandet i `world.js`, `remoteLeft` och `KVtaken` i `game.js`). Innan dess: 0.82 (William): bilen och människan som två saker (`KVCARS`, `leaveCar`, `enterLeft` i `game.js`, `KVM.left` i `world.js`). Innan dess: 0.81 (Kevin): den långa mannen går mellan Stensjöpärlan och ICA och köper ibland en dubbelnougat.
+- **Senaste version:** 0.85 (William): hoppa ur i farten (`bail`, `bailTick`, `coastTick` i `game.js`, kullerbyttorna i `life.js`). Innan dess: 0.84 (William): ingen R tillbaka till bilen och rättning av bilen som spasmade hos de andra (`guess` i `world.js`, `reset` i `game.js`). Innan dess: 0.83 (William): ta varandras lämnade bilar (`lc` i spelarens läge och `take`-meddelandet i `world.js`, `remoteLeft` och `KVtaken` i `game.js`). Innan dess: 0.82 (William): bilen och människan som två saker (`KVCARS`, `leaveCar`, `enterLeft` i `game.js`, `KVM.left` i `world.js`). Innan dess: 0.81 (Kevin): den långa mannen går mellan Stensjöpärlan och ICA och köper ibland en dubbelnougat.
 - **Versionen innan:** 0.80 (William): ny trafik och hitboxar (`KINDS`, `trailer`, `units` i `drive.js`, `rideBoxes`/`walkBoxes`/`roofAt` i `game.js`, `trafficRig` och `KVM.rides` i `world.js`). Innan dess: 0.79 (Kevin): Gym 1337 bakom ICA går att gå in i och utrustningen går att använda.
 - **Versionen innan:** 0.78 (Gilliniels): gångbanan runt Papa Juns häck och vägen mot stationen. Innan dess: 0.77 (Gilliniels): parkeringar, trottoar och övergångsställe vid Piren och Papa Jun. Innan dess: 0.76 (William): poängtavla på Tab med level, pengar och score (`board`, `levelOf`, `giveXP` och `KVSTATS` i `game.js`, `KVM.board` och `lv`/`pg`/`sc` i `world.js`, bästa driften `kvd.drift` i `garage.js`). Innan dess: 0.75 (Kevin): inget extra räcke på broarna över 56, träden vid Tegelvikens skola flyttade från vägen, kompisens motor stängs av när de kliver ur.
 - **Versionen innan:** 0.74 (William): lastbilsjobb med GPS-rutt (`JOBS`, `nav` (vägnätet som graf, kortaste vägen) och `jobUI` i `game.js`). Innan dess: 0.73 (William): lastbilens släp står bakom ICA och kopplas med E (`KVSLAP` och `towTrailer` i `world.js`, `slapBlocked` och etiketterna i `game.js`). Innan dess: 0.72 (William): att byta startplats på kartan mitt i spelet kostar 10 kr (`MOVE_COST` och knappen `go` i `game.js`), gratis från startmenyn. Innan dess: 0.71 (William): ljudet på eller av sparas (`kvd.ljud` i `game.js`) och slås på vid första klicket. Innan dess: 0.70 (Isak): skjulet ("Tumbo-easteregg") står ensamt i gläntan, och ruset har reverb och zoom i stället för slowmotion. **Fortsätt här:** resten av Kevins lista ligger i *Omgång: Kevins lista från 0.64* direkt nedanför Läget just nu.
@@ -205,6 +205,7 @@ Görs först när vi släpper **1.0**, inte innan.
 | 0.82 | William | Bilen och människan som två saker: bilar man lämnar står kvar i världen (`KVCARS`, sparas i `kvd.bilar`), Kliv in (E) i vilken som helst av dem (`enterLeft`), ritas av `KVM.left` i `world.js` |
 | 0.83 | William | Ta varandras bilar: lämnade bilar skickas med som `lc` och ritas hos alla (`KVM.leftRemote`), Kliv in i någon annans skickar `take` till ägaren (`KVtaken`) |
 | 0.84 | William | Bilen spasmade inte längre hos de andra när man går (`guess` i `world.js`). R tar dig inte till bilen, ingen startplats eller garage till fots, Berglunds-texten hel |
+| 0.85 | William | Hoppa ur i farten: två kullerbyttor, platt på asfalten, glider och bromsas (`bail`, `bailTick` i `game.js`, ritas i `life.js`). Bilen rullar vidare och stannar (`coastTick`) |
 
 ## Omgångar
 
@@ -373,7 +374,9 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 - [ ] Man kan hoppa in i någon annans bil och sätta sig bredvid, eller sätta sig och ta över bilen.
   - William igen: man ska kunna hoppa in som passagerare i någon annans bil, och den som kör ska kunna köra iväg med en. *(förslag från William)*
   - Man ska fortfarande kunna ta varandras bilar. *(förslag från William)*
-- [ ] Man kan hoppa ur bilen lite i farten. Inte i hög fart, men bilen ska inte behöva stå helt still som nu.
+- [x] Man kan hoppa ur bilen lite i farten. Inte i hög fart, men bilen ska inte behöva stå helt still som nu. Klart i 0.85 (`bail` i `game.js`).
+  - William, 0.85: hoppa ur i farten ger en ragdoll som behåller farten man ramlade ut med ett tag, och sedan saktas ner för att man skrapas mot asfalten. Två kullerbyttor och sedan pladask på asfalten. Det går i alla farter.
+  - Kvar: hoppa in i en bil som rullar. De andra i rummet ser inte kullerbyttorna än, bara gubben som glider.
 
 **Parkerade bilar**
 - [ ] Parkerade bilar lite överallt på parkeringsplatser. De är mest där för att se roliga ut, men går att ta.

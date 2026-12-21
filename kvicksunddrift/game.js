@@ -1036,13 +1036,15 @@ function returnToCar(){
  keys={};clock=0;notify('Tillbaka i bilen')
 }
 function door(){
+ if(P.bail)return
  if(home||P.doorSeq||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
  if(P.park){
   if(nearDoor())climbIn()
   else notify('Gå närmare bilen')
   return
  }
- if(Math.hypot(P.vx,P.vz)>.85||P.airTime){notify('Stanna bilen först');return}
+ if(P.airTime){notify('Vänta tills bilen är nere på marken');return}
+ if(Math.hypot(P.vx,P.vz)>.85){if(P.small||P.loan?.ride){notify('Stanna först');return}return bail()}   // William 0.85: hoppa ur i farten
  let {x,z,a,roadId,level,under}=P
  wb=walkBoxes();walkUp=0
  // Prefer the driver's side. Check across the door swing as well as the landing.
@@ -1069,6 +1071,50 @@ function stepOut(q,seat){
   far=0;road=null;keys={};clock=0;trap.time=0
   notify('Till fots')
  }
+}
+// William 0.85: hoppa ur bilen i farten. Gubben flyger ut på förarsidan med bilens fart, slår två kullerbyttor,
+// landar platt på magen och glider tills asfalten har bromsat honom. Bilen rullar vidare utan förare och stannar.
+function bail(){
+ let {x,z,a,far:f0}=P
+ const vx=P.vx,vz=P.vz,sp=Math.hypot(vx,vz)
+ wb=walkBoxes();walkUp=0
+ const q=walkSurface(x+1.35*sin(a),z-1.35*cos(a),true)||walkSurface(x,z,true)
+ if(!q){notify('För trångt för att hoppa ur här');return}
+ stepOut(q,far)
+ P.park.coast={vx,vz}
+ // ut åt vänster (förarsidan) med lite extra fart, och bilens fart framåt
+ P.bail={t:0,vx:vx+sin(a)*2.6,vz:vz-cos(a)*2.6,spin:0,hc:.9,lie:false,still:0}
+ P.a=Math.atan2(vz,vx)
+ notify('Hoppade ur i '+Math.round(sp*3.6)+' km/h!');message=2
+}
+// gubben som har hoppat ur: flyger, landar, glider (styrs inte av tangenterna)
+function bailTick(dt){
+ const B=P.bail,TA=.95
+ B.t+=dt
+ const sp=Math.hypot(B.vx,B.vz)
+ if(B.t<TA){   // i luften: två kullerbyttor, landar liggande
+  const k=B.t/TA;P.jumpY=4*.85*k*(1-k);P.jumpV=0;B.spin=(4*PI+PI/2)*k;B.hc=k<.65?.9:.9-(.75*(k-.65)/.35)
+  const d=Math.max(0,sp-1.2*dt);if(sp>0){B.vx*=d/sp;B.vz*=d/sp}
+ }else{   // på asfalten: skrapar och bromsar
+  P.jumpY=0;B.lie=true;B.hc=.15
+  const d=Math.max(0,sp-7.5*dt);if(sp>0){B.vx*=d/sp;B.vz*=d/sp}
+  if(d<=0&&(B.still+=dt)>1.3){P.bail=null;P.walkV=0;notify('Aj');return}
+ }
+ walkUp=P.jumpY
+ const u=P.x+B.vx*dt,v=P.z+B.vz*dt
+ const next=walkSurface(u,v)||walkSurface(u,P.z)||walkSurface(P.x,v)
+ if(next)Object.assign(P,next);else{B.vx*=-.2;B.vz*=-.2}   // in i något: studsa av
+ P.vx=B.vx;P.vz=B.vz
+}
+// bilen man hoppade ur rullar vidare och stannar
+function coastTick(dt){
+ const c=P.park?.coast;if(!c)return
+ const q=P.park,sp=Math.hypot(c.vx,c.vz),d=Math.max(0,sp-4.5*dt)
+ if(d<=0){delete q.coast;return}
+ c.vx*=d/sp;c.vz*=d/sp
+ const nx=q.x+c.vx*dt,nz=q.z+c.vz*dt,L=grid.get(cell(nx,nz))?.b||[]
+ for(const b of L){const dx=nx-b.x,dz=nz-b.z;if(Math.abs(dx*b.c+dz*b.s)<b.w+1.1&&Math.abs(dz*b.c-dx*b.s)<b.d+1.1){delete q.coast;return}}
+ q.x=nx;q.z=nz;if(q.roadId>=0)q.level=deck(D,q.roadId,nx,nz)
 }
 // Kevin: kliva in – gubben går fram till förardörren, dörren öppnas och han sätter sig
 function climbIn(){
@@ -1111,6 +1157,8 @@ function walkTick(dt){
  const down=P.knock>0
  if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if(P.emote?.id===10)P.emote=null}}
  punchTick()
+ coastTick(dt)
+ if(P.bail){bailTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}return}   // William 0.85
  const drive=down?0:Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
  const turn=down?0:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  P.a+=turn*dt*2.52

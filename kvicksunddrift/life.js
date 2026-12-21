@@ -877,6 +877,10 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
+   // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
+   if(P.bail){const B=P.bail,g=player.g,th=B.lie?Math.PI/2:B.spin,h=B.hc,yw=g.rotation.y
+    g.rotation.x=th;g.position.y+=h-h*Math.cos(th);g.position.x+=-h*Math.sin(th)*Math.sin(yw);g.position.z+=-h*Math.sin(th)*Math.cos(yw)
+    for(const [arm] of player.arms)arm.rotation.x=B.lie?-2.9:-1.6}
    // Kevin 0.49: emote – avbryts när man går eller hoppar
    if(P.emote&&!(P.knock>0)&&(v>.4||P.jumpY>(P.roofY||0)+.02))P.emote=null
    if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000)
