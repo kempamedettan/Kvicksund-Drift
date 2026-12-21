@@ -58,6 +58,7 @@ const css=`
 #casino .timer{display:flex;align-items:center;gap:12px;background:#0008;border:1px solid #c9a24a66;border-radius:12px;padding:8px 14px;margin:4px 0}
 #casino .timer b{font-size:19px;color:#d6ff36;min-width:250px}#casino .timer.close b,#casino .timer.spin b{color:#ffcf5a}#casino .timer.show b{color:#fff}
 #casino .timer .bar{flex:1;height:8px;background:#fff2;border-radius:4px;overflow:hidden}#casino .timer .bar i{display:block;height:100%;background:linear-gradient(90deg,#d6ff36,#7bd84a);transition:width .2s linear}
+#casino .ob{position:absolute;left:-5px;top:-8px;z-index:2;text-decoration:none;min-width:22px;padding:2px 5px;border-radius:11px;background:#62c8ff;color:#06233a;font-size:11px;font-weight:bold;border:2px solid #fff;box-shadow:0 2px 4px #0006;pointer-events:auto}
 #casino .peers{font-size:14px;color:#f3d98b;text-align:center;min-height:18px;margin:2px 0}
 #casino .shut{opacity:.55;filter:saturate(.6)}
 /* lyckohjulet */
@@ -142,7 +143,17 @@ function whAng(t=now()){
 }
 const secs=ms=>Math.max(0,Math.ceil(ms/1000))
 const PHASE_TXT={roulette:{bet:'Lägg era insatser',close:'Inga fler insatser!',spin:'Kulan rullar …',show:'Resultat'},hjulet:{bet:'Lägg era insatser',close:'Inga fler insatser!',spin:'Hjulet snurrar …',show:'Resultat'}}
-function timerHTML(g){return `<div class="timer"><b></b><span></span><div class="bar"><i></i></div></div><div class="peers"></div>`}
+function timerHTML(g){othersSig='';return `<div class="timer"><b></b><span></span><div class="bar"><i></i></div></div><div class="peers"></div>`}
+// Kevin 0.62: de andras marker syns på bordet medan de spelar (blå bricka med summan, namnen när man håller musen över)
+let othersSig=''
+function othersTick(g){
+ const list=(globalThis.KVM?.table||[]).filter(p=>p[1]===(g==='roulette'?1:2)),at={}
+ for(const [name,,,bets] of list)for(const [k,v] of Object.entries(bets||{})){const o=at[k]||(at[k]={sum:0,who:[]});o.sum+=v;o.who.push(name+' '+kr(v))}
+ const sig=JSON.stringify(at);if(sig===othersSig)return;othersSig=sig
+ body.querySelectorAll('.ob').forEach(e=>e.remove())
+ for(const [k,o] of Object.entries(at)){const cell=body.querySelector(`[data-bet="${k}"]`);if(!cell)continue
+  const s=document.createElement('s');s.className='ob';s.textContent=o.sum;s.title=o.who.join(' · ');cell.append(s)}
+}
 function timerTick(g){
  const ph=phase(g),t=body.querySelector('.timer');if(!t)return
  const r=ROUND[g],txt=PHASE_TXT[g][ph.p]+(ph.p==='bet'?' · '+secs(ph.left)+' s':'')
@@ -150,8 +161,9 @@ function timerTick(g){
  t.className='timer '+ph.p
  t.querySelector('i').style.width=(ph.p==='bet'?ph.left/r.bet*100:0)+'%'
  const list=(globalThis.KVM?.table||[]).filter(p=>p[1]===(g==='roulette'?1:2))
- const pe=body.querySelector('.peers'),h=list.length?'Vid bordet: '+list.map(p=>p[0]+(p[2]?' ('+kr(p[2])+')':'')).join(' · '):''
+ const pe=body.querySelector('.peers'),h=list.length?'Vid bordet: '+list.map(p=>p[0]+(p[2]?' ('+kr(p[2])+')':'')).join(' · ')+(list.some(p=>p[2])?' · blå marker är deras':''):''
  if(pe.textContent!==h)pe.textContent=h
+ othersTick(g)
 }
 
 // =====================================================================  ROULETTE
@@ -510,7 +522,7 @@ globalThis.KVCASINO={
    if(!Number.isFinite(n)||!Number.isFinite(v)||v<0||v>=max||Math.abs(n-phase(g).n)>3)return
    if(g==='hjulet'&&(v%100<20||v%100>80))return
    RES[g].set(n,v)})},
- me(){if(root.hidden||!(current==='roulette'||current==='hjulet'))return 0;return [current==='roulette'?1:2,sumOf((current==='roulette'?rl:wh).bets)]},
+ me(){if(root.hidden||!(current==='roulette'||current==='hjulet'))return 0;const b=(current==='roulette'?rl:wh).bets;return [current==='roulette'?1:2,sumOf(b),b]},   // Kevin 0.62: med var markerna ligger
  // för 3D-rummet: roulettehjulets och lyckohjulets vinkel just nu (samma för alla)
  angles(){const t=now();return {rl:rlAng(t),wh:whAng(t)}},
  // för test: regler som går att kontrollera utan att spela
