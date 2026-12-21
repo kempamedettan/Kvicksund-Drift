@@ -1423,6 +1423,39 @@ function stolenSlot(o){
 }
 const stolenAt=new Map()
 globalThis.KVstolen=id=>{const o=cars[id];if(!o||performance.now()-(stolenAt.get(id)||-1e9)<5000)return;stolenAt.set(id,performance.now());stolenSlot(o)}
+// William 0.89: kör man på en fotgängare tappar bilen lite fart; över 60 km/h stänker det rött på rutan
+globalThis.KVhitPed=sp=>{const k=Math.max(.75,1-1.6/Math.max(sp,1));P.vx*=k;P.vz*=k;P.shake=Math.max(P.shake||0,.35)}
+globalThis.KVsplat=()=>{
+ P.vx*=.9;P.vz*=.9;P.shake=Math.max(P.shake||0,.6)
+ let el=document.getElementById('splat')
+ if(!el){el=document.createElement('div');el.id='splat';el.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;transition:opacity 2.6s ease-in;opacity:0';document.body.appendChild(el)}
+ let bg=[];for(let i=0;i<14;i++){const x=20+Math.random()*60,y=12+Math.random()*50,r=1+Math.random()*(i<4?5:2.4)
+  bg.push(`radial-gradient(circle at ${x}% ${y}%,rgba(150,8,16,.85) ${r*.6}%,rgba(150,8,16,.5) ${r}%,transparent ${r*1.25}%)`)}
+ el.style.background=bg.join(',');el.style.transition='none';el.style.opacity='1'
+ clearTimeout(el.tm);el.tm=setTimeout(()=>{el.style.transition='opacity 2.6s ease-in';el.style.opacity='0'},1400)
+ notify('Splatt!')
+}
+// William 0.89: kör man på en annan spelare som går puttas hen iväg (i hög fart ramlar hen med kullerbyttor)
+let bumpAt=new Map()
+function bumpPlayers(){
+ if(P.park||P.small||P.craft)return
+ const sp=Math.hypot(P.vx,P.vz);if(sp<2)return
+ const c=cos(P.a),s=sin(P.a)
+ for(const w of globalThis.KVM?.walkersRemote||[]){const dx=w.x-P.x,dz=w.z-P.z,f=dx*c+dz*s,r=dz*c-dx*s
+  if(Math.abs(f)>2.4||Math.abs(r)>1.2||performance.now()-(bumpAt.get(w.who)||0)<1500)continue
+  bumpAt.set(w.who,performance.now())
+  const side=r>=0?1:-1
+  globalThis.KVM.x.send(w.who,'bump',JSON.stringify([+(P.vx-s*side*sp*.3).toFixed(2),+(P.vz+c*side*sp*.3).toFixed(2)]))
+  const k=Math.max(.8,1-1.2/sp);P.vx*=k;P.vz*=k}
+}
+globalThis.KVbumped=(text,name)=>{
+ let v;try{v=JSON.parse(text)}catch{return};if(!Array.isArray(v))return
+ const vx=Math.max(-60,Math.min(60,+v[0]||0)),vz=Math.max(-60,Math.min(60,+v[1]||0)),sp=Math.hypot(vx,vz)
+ if(!P.park||P.passenger||P.bail||P.craft)return
+ if(sp>9){P.bail={t:0,vx,vz,spin:0,hc:.9,lie:false,still:0};P.a=Math.atan2(vz,vx)}
+ else{P.kbx=vx*.8;P.kbz=vz*.8;P.hurt=performance.now();P.hurtSide=1}
+ notify((name||'Någon')+' körde på dig!')
+}
 function nearbyRemote(){
  if(!P.park||P.passenger||P.loan?.ride||P.small||P.under||P.bail)return null
  let best=null,d0=3.6
@@ -2239,6 +2272,7 @@ function update(dt){
  if(P.ship&&!P.park)return shipDrive(dt)
  if(P.park)return walkTick(dt)
  if(P.loan&&P.departed&&P.day-P.departed.at<.82){P.day+=dt;return}
+ bumpPlayers()   // William 0.89
  let oldX=P.x,oldZ=P.z,oldA=P.a
  let {x,z,a,vx,vz}=P,list=grid.get(cell(x,z)),r=nearest(x,z,list?.r||[],a,P.level)
  if(!r&&P.level<1.6)r=nearest(x,z,list?.r||[],a,0)

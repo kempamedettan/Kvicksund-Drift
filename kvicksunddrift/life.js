@@ -91,7 +91,24 @@ export function life(T,scene,D,cube,ball,heightAt){
  for(let i=0;i<11;i++)piece(feathers,0,0,0,.04,.018,.16,0xfffcf4,true)
  let splash=group()
  for(let n=0;n<70;n++)piece(splash,0,0,0,1,1,1,n%3?0xe8feff:0x72d0e4,true)
- const walkers=[]
+ const walkers=globalThis.KVwalkers=[]
+ // William 0.89: överkörd fotgängare blir legobitar som flyger, och stänk på rutan
+ const bits=[]
+ function splat(w,x,y,z,P){
+  const cols=[w.shirt??0x3a6fd0,w.pants??0x2a2f3a,0xf1c9a5,0xf1c9a5,w.shirt??0x3a6fd0,0x2a2f3a,0xb3121b,0xb3121b]
+  cols.forEach((c,i)=>{const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:c}));const s=i<6?[.32,.3,.2]:[.12,.12,.12];m.scale.set(...s);m.position.set(x,y+.5+i*.12,z);scene.add(m)
+   const a=Math.random()*6.28,k=1+Math.random()*3
+   bits.push({m,vx:P.vx*(.6+Math.random()*.6)+Math.cos(a)*k,vz:P.vz*(.6+Math.random()*.6)+Math.sin(a)*k,vy:3+Math.random()*5,rx:Math.random()*12-6,rz:Math.random()*12-6,t:0})})
+  globalThis.KVsplat?.()
+ }
+ function bitsTick(dt){
+  for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.t+=dt
+   const gy=heightAt(D,b.m.position.x,b.m.position.z)+.06
+   b.vy-=9.81*dt;b.m.position.x+=b.vx*dt;b.m.position.y+=b.vy*dt;b.m.position.z+=b.vz*dt
+   if(b.m.position.y<gy){b.m.position.y=gy;b.vy*=-.3;b.vx*=.6;b.vz*=.6;b.rx*=.5;b.rz*=.5}
+   b.m.rotation.x+=b.rx*dt;b.m.rotation.z+=b.rz*dt
+   if(b.t>14){scene.remove(b.m);b.m.material.dispose();bits.splice(i,1)}}
+ }
  function person(index,player=false){
   const g=group(),legs=[],arms=[]
   const top=player?0x183757:[0xcc4a2a,0x346897,0xeaab32,0xd7e3ed,0x376859,0x733868,0x11858e][index%7]
@@ -907,12 +924,24 @@ export function life(T,scene,D,cube,ball,heightAt){
    x+=w.lane*Math.cos(forward);z-=w.lane*Math.sin(forward)
    // Andersson 0.63: slagen fotgängare. Först tar de emot slaget (knuffen och steget bakåt, HURT s), sedan flyr de eller slår
    // tillbaka och går till sist tillbaka till sin väg (struck och brawl). Ligger ner om de fällts och vinkar inte på ett tag.
-   const now=performance.now(),s=rb?remoteStruck(w,rb,x,z,now,dt):struck(w,P,x,z,now,dt),act=s.act,npcHit=s.hit,npcDown=s.down
+   const now=performance.now()
+   if(w.goneUntil>now){g.visible=false;continue}   // William 0.89: överkörd i hög fart, kommer tillbaka om en stund
+   const s=rb?remoteStruck(w,rb,x,z,now,dt):struck(w,P,x,z,now,dt),act=s.act,npcHit=s.hit,npcDown=s.down
    x=s.x;z=s.z
+   // William 0.89: fotgängarna har en hitbox. Kör man på dem flyger de iväg och landar liggande. Över 60 km/h går de sönder
+   // som en legogubbe: bitarna flyger, och det stänker rött på rutan.
+   if(!rb&&!P.park&&!w.fly&&!P.craft){const sp=Math.hypot(P.vx,P.vz),c=Math.cos(P.a),si=Math.sin(P.a),dx=x-P.x,dz=z-P.z,f=dx*c+dz*si,r=dz*c-dx*si
+    if(sp>2.2&&Math.abs(f)<2.35&&Math.abs(r)<1.15&&Math.abs(P.level||0)<1.5){
+     if(sp*3.6>60){splat(w,x,heightAt(D,x,z),z,P);w.goneUntil=now+30000;g.visible=false;continue}
+     const side=r>=0?1:-1
+     w.fly={vx:P.vx*1.05-si*side*sp*.25,vz:P.vz*1.05+c*side*sp*.25,vy:2.2+sp*.22,y:0,t:0,spin:(4+sp*.35)*(Math.random()<.5?-1:1)}
+     globalThis.KVhitPed?.(sp)}}
+   if(w.fly){const F=w.fly;F.t+=dt;F.y+=F.vy*dt;F.vy-=9.81*dt;w.ox=(w.ox||0)+F.vx*dt;w.oz=(w.oz||0)+F.vz*dt;x+=F.vx*dt;z+=F.vz*dt
+    if(F.y<=0&&F.t>.15){w.fly=null;w.downAt=now;w.mode=null}}
    const parked=P.park||P,dy=heightAt(D,x,z)
    const blocked=Math.hypot(parked.x-x,parked.z-z)<3.05&&Math.abs(parked.level||0)<1.9
    const greet=P.park&&distance<4.2&&Math.abs(P.level)<1.5&&!w.mode&&!rb&&!(w.hitAt&&now-w.hitAt<15000)
-   let pause=blocked||greet||s.busy
+   let pause=blocked||greet||s.busy||!!w.fly
    if(!pause)w.t=(t+dt*speed)%(2*L+3)
    w.wave+=((greet?1:0)-w.wave)*(1-Math.exp(-dt*5.5))
    let target=npcDown?w.angle??yaw:act?act.face:greet||npcHit?Math.atan2(P.x-x,P.z-z):yaw
@@ -921,8 +950,10 @@ export function life(T,scene,D,cube,ball,heightAt){
    let stride=act?act.stride:pause?0:Math.min(1,d*2,(L-d)*2)
    pose(w,x,z,dy,w.angle,act?w.ph:greet?time*4.7:t*4.68+index,stride,act?act.run:0,w.wave)
    struckPose(w,s,now,dt)
+   if(w.fly){g.position.y+=Math.max(0,w.fly.y)+.4;g.rotation.x+=w.fly.spin*w.fly.t}
    if(s.busy&&!rb&&brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox||0,w.oz||0,w.angle,stride,act?act.run:0,w.hitAt||0,w.hside||-1,w.pu?w.pu.t0:0,w.pu?w.pu.side:-1,w.downAt||0,w.gu||0])   // Andersson 0.63: till de andra
   }
+  bitsTick(dt)
   gangTick(P,dt)   // Isak 0.66: kidsgänget
   tallTick(P)   // Kevin 0.81: den långa mannen
  }

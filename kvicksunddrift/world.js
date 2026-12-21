@@ -4580,6 +4580,7 @@ const KVM=(()=>{
  xHandlers.push(d=>{
   if(d.k==='door'){const m=/^(-?\d{1,3}) ([01])$/.exec(d.text);if(m)globalThis.PL?.setDoor(+m[1],m[2]==='1')}
   if(d.k==='golf')notify(d.name+' spelar golf på Kvicksund Golf – gå dit och spela med')
+  if(d.k==='bump'&&net&&d.to===net.me)globalThis.KVbumped?.(d.text,d.name)   // William 0.89: någon körde på mig
   if(d.k==='steal'&&net?.host)globalThis.KVstolen?.(+d.text)   // William 0.88: en gäst tog en trafikbil
   if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)
   if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name)   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
@@ -4642,6 +4643,8 @@ const KVM=(()=>{
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
     who,name:o.name,m:s.m|0,c:s.c,r:s.r,empty:!!s.f,small:!!s.v})}return l},   // William 0.87: vem som kör, för Ta bilen och Sätt dig bredvid
+  // William 0.89: de andra som går till fots (för att kunna köra på dem)
+  get walkersRemote(){const l=[];for(const [who,o] of others){if(!o.s?.f||!o.w?.g.visible)continue;l.push({who,x:o.w.g.position.x,z:o.w.g.position.z})}return l},
   // William 0.75: poängtavlan, jag själv först och sedan de andra
   get board(){const S=globalThis.KVSTATS,l=[{me:true,n:myName||'Du',lv:S?.lv||1,pg:S?.pg||0,sc:S?.sc||0}];for(const o of others.values())if(o.s)l.push({n:o.name,lv:o.s.lv||1,pg:o.s.pg||0,sc:o.s.sc||0});return l},
   left,
