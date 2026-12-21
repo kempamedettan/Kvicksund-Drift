@@ -982,7 +982,7 @@ function parkedDistance(){return P.park?Math.hypot(P.park.x-P.x,P.park.z-P.z):In
 // William 0.79: alla fordon som lådor {x,z,a,L,W,h}: trafiken (o = trafikbilen) och de andra spelarnas bilar
 function rideBoxes(){
  const l=[]
- if(traffic)for(const o of cars){if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40)continue;for(const u of units(o))l.push(u)}
+ if(traffic)for(const o of cars){if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40||o.hideUntil>performance.now())continue;for(const u of units(o))l.push(u)}
  for(const r of globalThis.KVM?.rides||[])if(Math.abs(r.x-P.x)<40&&Math.abs(r.z-P.z)<40)l.push(r)
  for(const b of KVBUS.list())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push({x:b.x,z:b.z,a:b.a,L:6.1,W:1.28,h:3.2,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z)})   // William 0.86: länsbussen
  for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
@@ -1080,7 +1080,7 @@ function walkSurface(x,z,exit=false){
  }
  if(P.rig&&Math.abs(level-(P.rig.level||0))<1.6&&inBody(x,z,P.rig,1.45,3.18))return null
  // William 0.79: fordonen. Är man uppe i luften (hopp) eller står på ett tak högre än fordonet går man över det.
- for(const b of wb)if(walkUp<b.h-.12&&(b.level==null||Math.abs(b.level-level)<1.5)&&inBody(x,z,b,b.W+.32,b.L+.45))return null
+ for(const b of wb)if(walkUp<b.h-.12&&(b.level==null||Math.abs(b.level-level)<1.5)&&inBody(x,z,b,b.W+.2,b.L+.28))return null   // William 0.88: man kommer närmare bilen
  return {x,z,roadId:id,level,under:!!under}
 }
 function returnToCar(){
@@ -1096,7 +1096,7 @@ function returnToCar(){
 function door(){
  if(P.bail)return
  if(P.passenger){getOut();return}   // William 0.87
- if(P.park&&!home&&!P.doorSeq&&$('overlay').hidden){const R=nearbyRemote();if(R)return R.side>0?takeRemote(R):sitBeside(R)}
+ if(P.park&&!home&&!P.doorSeq&&$('overlay').hidden){const l=action();if(CARL.includes(l))return carUse(l)}   // William 0.88: alla bilsaker på F
  if(home||P.doorSeq||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
  if(P.park){
   if(nearDoor())climbIn()
@@ -1143,16 +1143,20 @@ function bail(){
  stepOut(q,far)
  P.park.coast={vx,vz}
  // ut åt vänster (förarsidan) med lite extra fart, och bilens fart framåt
- P.bail={t:0,vx:vx+sin(a)*2.6,vz:vz-cos(a)*2.6,spin:0,hc:.9,lie:false,still:0}
+ // William 0.88: under 50 km/h ramlar man inte, man kliver ut och glider en bit på fötterna (powerslide)
+ const mild=sp*3.6<50
+ P.bail=mild?{t:0,vx:vx+sin(a)*.8,vz:vz-cos(a)*.8,mild:true}:{t:0,vx:vx+sin(a)*2.6,vz:vz-cos(a)*2.6,spin:0,hc:.9,lie:false,still:0}
  P.a=Math.atan2(vz,vx)
- notify('Hoppade ur i '+Math.round(sp*3.6)+' km/h!');message=2
+ if(mild)P.a=a   // står och tittar framåt medan man glider
+ notify(mild?'Hoppade ur i farten':'Hoppade ur i '+Math.round(sp*3.6)+' km/h!');message=2
 }
 // gubben som har hoppat ur: flyger, landar, glider (styrs inte av tangenterna)
 function bailTick(dt){
  const B=P.bail,TA=.95
  B.t+=dt
  const sp=Math.hypot(B.vx,B.vz)
- if(B.t<TA){   // i luften: två kullerbyttor, landar liggande
+ if(B.mild){P.jumpY=0;const d=Math.max(0,sp-(4+sp*.9)*dt);if(sp>0){B.vx*=d/sp;B.vz*=d/sp};P.walkV=0;if(d<=.05){P.bail=null;P.vx=P.vz=0;return}}
+ else if(B.t<TA){   // i luften: två kullerbyttor, landar liggande
   const k=B.t/TA;P.jumpY=4*.85*k*(1-k);P.jumpV=0;B.spin=(4*PI+PI/2)*k;B.hc=k<.65?.9:.9-(.75*(k-.65)/.35)
   const d=Math.max(0,sp-1.2*dt);if(sp>0){B.vx*=d/sp;B.vz*=d/sp}
  }else{   // på asfalten: skrapar och bromsar
@@ -1221,11 +1225,12 @@ function walkTick(dt){
  if(P.passenger){passengerTick();P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};if(P.passenger)return}
  if(P.bail){bailTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}return}   // William 0.85
  const drive=down?0:Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown))
- const turn=down?0:Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ // William 0.88: A och D går åt sidan (piltangenterna vänder fortfarande)
+ const turn=down?0:Number(!!keys.ArrowRight)-Number(!!keys.ArrowLeft),side=down?0:Number(!!keys.KeyD)-Number(!!keys.KeyA)
  P.a+=turn*dt*2.52
  // Kevin 0.38: när man går vänder sig gubben mjukt mot kamerans håll (kameran står still under tiden)
  P.camA=Math.atan2(sin(P.camA||0),cos(P.camA||0))
- if(drive&&P.camA){const k=P.camA*(1-Math.exp(-dt*7));P.a+=k;P.camA-=k}
+ if((drive||side)&&P.camA){const k=P.camA*(1-Math.exp(-dt*7));P.a+=k;P.camA-=k}
  // Isak 0.54: sockerkick (dricka från ICA): springer 25 % fortare en stund
  if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
  const target=drive<0?-1.63:drive*(keys.ShiftLeft||keys.ShiftRight?5.3*(P.kick>0?1.25:1):2.06)
@@ -1242,8 +1247,10 @@ function walkTick(dt){
  if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){P.jumpY=floor;P.jumpV=0}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
+ const sideT=side*(keys.ShiftLeft||keys.ShiftRight?4.2*(P.kick>0?1.25:1):1.9)*(drive?.75:1)
+ P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
  walkUp=P.jumpY||0
- let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+(P.kbz||0))*dt
+ let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)-P.sideV*sin(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+P.sideV*cos(P.a)+(P.kbz||0))*dt
  if(P.kbx||P.kbz){const f=Math.exp(-dt*7);P.kbx*=f;P.kbz*=f;if(Math.hypot(P.kbx,P.kbz)<.05)P.kbx=P.kbz=0}   // Andersson 0.63: knuffen när man blir träffad
  let next=walkSurface(u,v)||walkSurface(u,z)||walkSurface(x,v)
  // i luften mot ett fordon som inte är för högt: klättra upp på det (biltak ja, buss och lastbil bara från ett annat tak)
@@ -1256,7 +1263,7 @@ function walkTick(dt){
  if(next)Object.assign(P,next)
  P.vx=(P.x-x)/dt;P.vz=(P.z-z)/dt
  const dist=Math.hypot(P.x-x,P.z-z)
- P.step+=dist*(P.walkV<0?-1:1)*(4.03-1.84*clamp((Math.abs(P.walkV)-2)/3.3,0,1))
+ P.step+=dist*(P.walkV<0?-1:1)*(4.03-1.84*clamp((Math.hypot(P.walkV,P.sideV||0)-2)/3.3,0,1))
  P.day+=dt
  if(traffic){
   trafficTick+=dt
@@ -1373,8 +1380,9 @@ function changeCar(o){
  const wagon=id%3===0,tall=id%4===2
  P.spec=[wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]
  P.park={x,z,a,roadId,level,under:false,far:0}
- o.t=(o.t+Math.min(400,o.length*.48))%o.length
- o.place(o);o.speed=o.target;o.pass=null
+ stolenSlot(o)
+ // William 0.88: spelar man ihop styr värden trafiken. Säg till alla att bilen är tagen, annars står den kvar hos värden (dubblett).
+ globalThis.KVM?.x.send('*','steal',String(id));o.hideUntil=performance.now()+4000
  returnToCar();save={x,z,a}
  notify('Föraren  ·  Hallå!');message=2.3
 }
@@ -1408,6 +1416,13 @@ function leaveCar(){   // ställ ut bilen jag klev ur i världen
 }
 // William 0.87: en bil som en annan spelare sitter i (eller just har klivit ur). Förarsidan: Ta bilen (föraren åker ut).
 // Passagerarsidan: Sätt dig bredvid. En tom bil tar man alltid.
+// trafikbilen som togs: platsen i trafiken får en ny bil (annan färg) långt fram, så att samma bil inte finns två gånger
+function stolenSlot(o){
+ o.t=(o.t+Math.min(400,o.length*.48))%o.length;o.look=(o.look??cars.indexOf(o))+1
+ o.place(o);o.speed=o.target;o.pass=null
+}
+const stolenAt=new Map()
+globalThis.KVstolen=id=>{const o=cars[id];if(!o||performance.now()-(stolenAt.get(id)||-1e9)<5000)return;stolenAt.set(id,performance.now());stolenSlot(o)}
 function nearbyRemote(){
  if(!P.park||P.passenger||P.loan?.ride||P.small||P.under||P.bail)return null
  let best=null,d0=3.6
@@ -1796,6 +1811,7 @@ function action(){
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(P.passenger)return 'Kliv ur'
  {const R=nearbyRemote();if(R)return R.side>0?'Ta bilen':'Sätt dig bredvid'}   // William 0.87
+ if(P.park&&!P.park.gone&&!P.loan&&!P.small&&nearDoor())return 'Kliv in'   // William 0.88: min egen bil
  if(nearbyLeft())return 'Kliv in'   // William 0.82: en bil man har lämnat
  if(nearbyCar())return 'Ta bilen'
  if(P.park||Math.hypot(P.vx,P.vz)>1.1||P.airTime)return ''
@@ -1889,8 +1905,18 @@ function moor(){
  P.rig=rig
  notify('Tillbaka vid Båt-Sam')
 }
+// William 0.88: F är bilknappen (kliv in, ta bilen, sätt dig bredvid, kliv ur), E är för allt annat
+const CARL=['Kliv in','Ta bilen','Sätt dig bredvid','Kliv ur','Din egen bil']
+function carUse(label){
+ if(label==='Kliv ur')return getOut()
+ if(label==='Sätt dig bredvid'){const R=nearbyRemote();if(R)return sitBeside(R)}
+ if(label==='Ta bilen'){const R=nearbyRemote();if(R)return takeRemote(R);return changeCar(nearbyCar())}
+ if(label==='Kliv in'){const e=nearbyLeft();if(P.park&&!P.park.gone&&!P.loan&&nearDoor()&&(!e||parkedDistance()<Math.hypot(P.x-e.x,P.z-e.z)))return climbIn();return enterLeft(e)}
+ if(label==='Din egen bil')return changeCar(null)
+}
 function interact(){
  const label=action()
+ if(CARL.includes(label))return carUse(label)   // knappen på skärmen; E-tangenten går inte hit (se keydown)
  if(home||!label||!$('overlay').hidden)return
  keys={};clock=0
  if(P.craft){
@@ -3064,7 +3090,7 @@ window.onkeydown=e=>{
  if(!home&&/^Digit[123]$/.test(k)&&jobOffer()){takeJob(+k.slice(5)-1);return}   // William 0.74: välj lastbilsjobb
  if(!home&&$('emotes').hidden&&/^Digit[1-6]$/.test(k)&&!e.target?.closest?.('input,textarea')){useSlot(+k.slice(5)-1);return}   // Isak 0.56: hotbaren
  if(!$('emotes').hidden&&!canEmote())emoteMenu(false)
- if(!home&&k==='KeyE')interact()
+ if(!home&&k==='KeyE'&&!CARL.includes(action()))interact()
  if(!home&&k==='KeyF')door()
  if(!home&&k==='KeyJ'&&trap.time>0)retryTrap()
  if(!home&&k==='KeyR')reset()
@@ -3122,7 +3148,7 @@ function updateMode(speed){
  $('chart').textContent='N · Sjörutt '+(P.chart?'på':'av')
  let onFoot=!!P.park
  let label=action()
- $('use').hidden=!label;$('use').textContent=label?'E · '+label:''
+ $('use').hidden=!label;$('use').textContent=label?(CARL.includes(label)?'F · ':'E · ')+label:''
  $('hud').classList.toggle('onSea',!!P.craft)
  const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+(P.loan.stolen?'':'  /  Lånebil'):P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
  const atBar=PL.atJunBar(P)
@@ -3140,7 +3166,7 @@ function updateMode(speed){
  doorButton.onclick=onFoot&&!close?returnToCar:door
  $('doorKey').textContent=onFoot&&!close?'R':'F'
  $('footDist').textContent=onFoot?(P.small&&!(P.loan&&!P.loan.ride)?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
- $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Vänd · Skift Spring · Mellanslag Hoppa · X Emotes · Klick Slå · C Kamera · F Kliv in':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
+ $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Sidled · Mus Vänd · Skift Spring · Mellanslag Hoppa · X Emotes · Klick Slå · C Kamera · F Bilar · E Använd':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
  if($('run').textContent!==(onFoot?'Spring':'Sladd')){
   $('run').textContent=onFoot?'Spring':'Sladd'
   $('forward').textContent=onFoot?'Gå':'Gas';$('reverse').textContent=onFoot?'Backa':'Broms'

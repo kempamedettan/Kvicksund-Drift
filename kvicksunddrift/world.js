@@ -3104,7 +3104,7 @@ function displayTraffic(P){
   if(Math.abs(x-P.x)>340||Math.abs(z-P.z)>340)continue
   let lk=(o.kind||'car')+(o.look??id),slot=commuters[id];if(!slot||slot.look!==lk){if(slot){scene.remove(slot.m);if(slot.tr)scene.remove(slot.tr)}slot=commuters[id]=trafficRig(o.kind,o.look??id);slot.look=lk}
   let {m,lamps,tr}=slot
-  m.visible=!globalThis.KB?.gap(x,z);slot.used=true
+  m.visible=!globalThis.KB?.gap(x,z)&&!(o.hideUntil>performance.now());slot.used=true
   layer=trafficRoad(o);let delta=(f,r)=>H(...point(x,z,a,f,r))
   m.position.set(x,H(x,z)+.10,z)
   m.rotation.set(Math.atan2(delta(1.34,0)-delta(-1.34,0),2.68),-a-Math.PI/2,Math.atan2(delta(0,.85)-delta(0,-.85),1.7),'YXZ')
@@ -4580,6 +4580,7 @@ const KVM=(()=>{
  xHandlers.push(d=>{
   if(d.k==='door'){const m=/^(-?\d{1,3}) ([01])$/.exec(d.text);if(m)globalThis.PL?.setDoor(+m[1],m[2]==='1')}
   if(d.k==='golf')notify(d.name+' spelar golf på Kvicksund Golf – gå dit och spela med')
+  if(d.k==='steal'&&net?.host)globalThis.KVstolen?.(+d.text)   // William 0.88: en gäst tog en trafikbil
   if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)
   if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name)   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
  })
