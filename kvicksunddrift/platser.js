@@ -1717,6 +1717,72 @@ function ica(D){
  sign('★ Kvalitetscertifierad butik',-.4,r0+.36,FL+2.2,1.5,.4,0,'#0f2a2a','#d8b65a')
 }
 
+// Gilliniels 0.77: Parkeringarna delar kontur med körunderlaget och kartan.
+function pirPark(D){
+ const S=site(0,0,0,0,D),Y=(x,z)=>heightAt(D,x,z)
+ function asphalt(p){
+  D.parks.push(p)
+  area(p,.052,0x737477)
+ }
+ function curb(path){
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[u,v]=path[i],a=atan2(v-z,u-x),l=hypot(u-x,v-z),n=Math.ceil(l/1.2)
+   for(let j=0;j<n;j++){
+    const [cx,cz]=pt(x,z,a,(j+.5)*l/n,0)
+    const dy=Y(...pt(x,z,a,(j+1)*l/n,0))-Y(...pt(x,z,a,j*l/n,0))
+    S.b(cx,cz,Y(cx,cz)+.055,hypot(l/n,dy)-.012,.17,.16,0xbab5a8,0,atan2(dy,l/n),a)
+   }
+  }
+ }
+ function hedge(path){
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[u,v]=path[i],n=Math.ceil(hypot(u-x,v-z)/.64)
+   for(let j=0;j<n;j++){
+    const X=x+(u-x)*j/n,Z=z+(v-z)*j/n
+    S.s(X,Z,Y(X,Z)+.38,1.56,1.04+.22*sin(4*j),1.52,[0x557039,0x697b3e,0x486736][j%3])
+   }
+  }
+ }
+ // Gilliniels 0.77: Lämna grusvägen fri från cykelbanan till hopprampen.
+ const gravel=D.plots.find(([p])=>p[0][0]===45&&p[0][1]===-240)
+ if(gravel)gravel[0]=[[45,-240],[54,-245],[66,-224],[68,-219],[63,-216],[60,-217]]
+ const lake=[[60,-219],[62,-221],[66,-222],[71,-221.5],[78,-219],[84,-216],[86,-214],[85.6,-211],[88,-207.4]]
+ asphalt([...lake,[93.4,-200],[88.4,-197.7],[83.3,-204],[80,-205],[74,-207.4],[67,-209],[61,-209],[59,-211]])
+ curb(lake.slice(2))
+ hedge([[68,-208.25],[73,-207.3],[78,-205.6],[81,-204]])
+ D.realSigns.push([84.35,-215,-1.98,'park',246,2.1])
+ // Gilliniels 0.77: Övergångsställe och rundade refuger på sjösidan av Södra Kvicksundsvägen.
+ const a=-.55,R=(f,r)=>pt(69.75,-185.54,a,f,r)
+ for(let i=0;i<6;i++)D.paint.push([...R(10,i-2.5),a,3,.51])
+ D.realSigns.push([...R(7.9,4.76),a,'cross',438,2.15],[...R(12,-4),a+PI,'cross',438,2.15])
+ for(const [f,len] of [[5,5.6],[12.7,2.7],[18.6,3.8]]){
+  const p=[]
+  for(const k of [1,-1])for(let i=-4;i<=4;i++)p.push(R(f+k*(len/2-.85+.85*cos(i*PI/8)),-4.13+k*.85*sin(i*PI/8)))
+  area(p,.092,0x87964e);curb([...p,p[0]])
+ }
+ const limit=D.signs.find(([x,z,,v,id])=>id===119&&v===30&&abs(x-101.096)<.1&&abs(z+197.938)<.1)
+ if(limit)limit.splice(0,3,...R(18.6,4.7),a)
+ const [lx,lz]=R(13.45,-4.2),ly=Y(lx,lz)
+ S.cyl(lx,lz,ly+3.6,.083,7.2,0x737b80)
+ S.b(lx,lz,ly+7.13,.64,.14,.36,0x515964,0,0,a)
+ D.signs.push([...R(18.6,-4.13),a,30,438])
+ area([R(8,-2.95),R(8,-7.2),R(11.9,-7.2),R(11.9,-2.95)],.054,0x848382)
+ area([R(13.9,-3),R(13.9,-8),R(23,-8),R(23,-3)],.055,0x7d7c7b)
+ // Gilliniels 0.77: Kantstenen bryts vid zebraränderna. Gångbanan fortsätter fram till trappan.
+ const inner=[[77.4,-176],[76,-179.6],[75.85,-181.3],[76.5,-182.8],R(8.35,3.07),R(11.65,3.07),[92.4,-195.6],[98.2,-198.5],[105.2,-200],[111,-200.6],[116,-200.5]]
+ const outer=[[79.3,-176.8],[77.9,-180],[78,-181.5],R(9,4.92),R(12,4.92),[93.4,-194],[98.9,-196.7],[105.5,-198.2],[111,-198.8],[116,-198.7]]
+ area([...inner,...outer.reverse()],.081,0x94918b)
+ curb(inner.slice(0,5));curb(inner.slice(5))
+ // Gilliniels 0.77: Gästplatser vinkelrätt mot Tumbovägen med fri passage till rampen.
+ const T=(f,r)=>pt(69.75,-185.54,1.173,f,-r)
+ asphalt([T(6.6,2.95),T(6.6,4.9),[82,-179.8],[89,-180],[94.8,-177.5],[91.7,-170.3],T(18,9.3),T(41,9.3),T(41,2.95)])
+ hedge([[80,-180.6],[82,-182],[85,-185],[89,-188],[95,-191.5],[100,-194.5]])
+ area([[84,-173],[94,-177.7],[95.2,-175.1],[85.2,-170.4]],.064,0xb29c83)
+ for(let i=0;i<=7;i++)D.paint.push([...T(22+i*2.6,6.45),1.173-PI/2,5.05,.095])
+ hedge([T(22,10.05),T(41,10.05)])
+ for(const f of [22,37.6])D.realSigns.push([...T(f,9.22),1.173-PI/2,'park',176,2.1])
+}
+
 // ---------------------------------------------------------------- Södra Kvicksundsvägen, ICA–Tegelviken (Isak 0.66)
 // Efter Google Street View (juni 2026). Väg 119 går tätt längs vattnet från ICA: streckad mittlinje, ett gångfält med
 // heldragen linje och vägräcke mot vattnet, lyktstolparna på vattensidan, stenmur och häckar på andra sidan, ett gupp med
@@ -1930,7 +1996,7 @@ export function prepare(D,{wet}){
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
- D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);D.allBumps=D.bumps.concat(D.realBumps)
+ D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[

@@ -50,7 +50,7 @@ Har William eller Kevin ett förslag, så skriver AI:n in det **här i filen**:
 ## Läget just nu (uppdatera vid varje version)
 
 **Senaste version och nästa steg**
-- **Senaste version:** 0.76 (William): poängtavla på Tab med level, pengar och score (`board`, `levelOf`, `giveXP` och `KVSTATS` i `game.js`, `KVM.board` och `lv`/`pg`/`sc` i `world.js`, bästa driften `kvd.drift` i `garage.js`). Innan dess: 0.75 (Kevin): inget extra räcke på broarna över 56, träden vid Tegelvikens skola flyttade från vägen, kompisens motor stängs av när de kliver ur.
+- **Senaste version:** 0.77 (Gilliniels): parkeringar, trottoar och övergångsställe vid Piren och Papa Jun. Innan dess: 0.76 (William): poängtavla på Tab med level, pengar och score (`board`, `levelOf`, `giveXP` och `KVSTATS` i `game.js`, `KVM.board` och `lv`/`pg`/`sc` i `world.js`, bästa driften `kvd.drift` i `garage.js`). Innan dess: 0.75 (Kevin): inget extra räcke på broarna över 56, träden vid Tegelvikens skola flyttade från vägen, kompisens motor stängs av när de kliver ur.
 - **Versionen innan:** 0.74 (William): lastbilsjobb med GPS-rutt (`JOBS`, `nav` (vägnätet som graf, kortaste vägen) och `jobUI` i `game.js`). Innan dess: 0.73 (William): lastbilens släp står bakom ICA och kopplas med E (`KVSLAP` och `towTrailer` i `world.js`, `slapBlocked` och etiketterna i `game.js`). Innan dess: 0.72 (William): att byta startplats på kartan mitt i spelet kostar 10 kr (`MOVE_COST` och knappen `go` i `game.js`), gratis från startmenyn. Innan dess: 0.71 (William): ljudet på eller av sparas (`kvd.ljud` i `game.js`) och slås på vid första klicket. Innan dess: 0.70 (Isak): skjulet ("Tumbo-easteregg") står ensamt i gläntan, och ruset har reverb och zoom i stället för slowmotion. **Fortsätt här:** resten av Kevins lista ligger i *Omgång: Kevins lista från 0.64* direkt nedanför Läget just nu.
 - **Versionen innan:** 0.69 (Isak): skjulet flyttat till rätt ställe vid Väg 940. 0.67 (Kevin): lägre fördröjning online och riktig ping.
 - **0.64 (Kevin):** Hopp från Piren till Coral Ivory och åka med på däck, golf som går att spela flera online, dörrar i synk, lika långa gubbar och städning på kartan.
@@ -195,6 +195,7 @@ Görs först när vi släpper **1.0**, inte innan.
 | 0.74 | William | Lastbilsjobb: koppla släpet bakom ICA, välj 1–3 (Tegelviken 50 kr, Watts gård 150 kr, Stora Ekeby 270 kr, betalt efter vägens längd), GPS-rutt på minikartan (`nav` i `game.js`, kortaste vägen i vägnätet), betalt när släpet kopplas loss framme. Startplatserna på kartan är låsta under jobbet |
 | 0.75 | Kevin | Cykelvägarnas räcke ritas inte på cykelväg 19 och 22 (broarna över 56, `world.js`). Fem träd vid Tegelviken flyttade 6,8 m från vägens mitt. Andras motor tyst när de har klivit ur (`out` i `engine`), och man skickar ingen gas när man går (`g` i `myState`). |
 | 0.76 | William | Poängtavla på Tab (namn, level, pengar, score). XP bara av uppdrag (`giveXP`, `kvd.xp`), level enligt Kevins kurva, max 100. Score = bästa enskilda drift (`kvd.drift`). Skickas online som `lv`, `pg`, `sc` |
+| 0.77 | Gilliniels | Parkeringarna vid Piren och Papa Jun får asfalt och P-skyltar. Trottoar, kantsten och refuger vid övergångsstället. |
 
 ## Omgångar
 
@@ -298,6 +299,7 @@ William: "jag vill ha uppgraderade hus av alla grabbarna".
 
 ### Omgång 3: köra överallt där man ska kunna köra
 **Piren**
+- [x] Parkering och gångväg vid Piren och Papa Jun efter Street View och flygbild. Klart i 0.77.
 - [x] Piren, alltså betongblocket, ska vara hård, så att man kan köra ut på den med bilen. Klart i 0.34: `piren(D)` i `platser.js` lägger ett golv med pirens form på 2,7 m (`addPolyPad`, golv med valfri form), och räcket mot vattnet stoppar bilen.
 
 **Under stationen och bron**
