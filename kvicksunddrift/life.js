@@ -468,11 +468,11 @@ export function life(T,scene,D,cube,ball,heightAt){
  // William 0.99: frisyrer från Azitas Salong. st[5] = "frisyr.färg", till exempel "3.2" (samma listor som HAIRS i game.js)
  const HAIRCOL=['#553320','#1f1b1a','#d8b45a','#b5461f','#9a9a98','#2f6fd0','#e46aa5']
  function hairOn(r,code){
-  code=typeof code==='string'&&/^\d\.\d$/.test(code)?code:'0.0';if(r.hairCode===code)return
+  code=typeof code==='string'&&/^\d\.\d(\.\d)?$/.test(code)?code:'0.0';if(r.hairCode===code)return
   if(!r.hairBase){r.hairBase=r.head.children.find(m=>m.isMesh&&Math.abs(m.scale.x-.334)<.001&&Math.abs(m.scale.y-.194)<.001);if(!r.hairBase)return;r.hairBase.material=r.hairBase.material.clone();r.hairExtra=[]}
   r.hairCode=code
   for(const m of r.hairExtra)r.head.remove(m);r.hairExtra=[]
-  const [s,c]=code.split('.').map(Number),B=r.hairBase
+  const [s,c,gl=0]=code.split('.').map(Number),B=r.hairBase
   B.material.color.set(HAIRCOL[c]||HAIRCOL[0]);B.scale.set(.334,.194,.337);B.position.set(0,.112,-.032)
   const add=(x,y,z,w,h,d)=>{const m=piece(r.head,x,y,z,w,h,d,0x553320,true);m.material=B.material;r.hairExtra.push(m)}
   if(s===1){B.scale.set(.312,.05,.33);B.position.set(0,.172,-.01)}   // rakad
@@ -481,7 +481,21 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(s===4){B.scale.set(.47,.31,.47);B.position.set(0,.16,-.03)}   // afro
   if(s===5)add(0,.03,-.225,.11,.25,.11)   // hästsvans
   if(s===6)add(0,.1,.166,.31,.09,.035)   // lugg
+  // William 1.04: glasögon (1 solglasögon, 2 hippie, 3 googly eyes)
+  const put=(x,y,z,w,h,d,col,round)=>{const m=piece(r.head,x,y,z,w,h,d,col,round);r.hairExtra.push(m)}
+  if(gl===1){for(const k of [-1,1])put(k*.072,.012,.168,.12,.075,.02,0x101214);put(0,.025,.168,.05,.02,.02,0x101214);for(const k of [-1,1])put(k*.152,.02,.09,.012,.02,.16,0x101214)}
+  if(gl===2){for(const k of [-1,1])put(k*.075,.012,.168,.11,.11,.02,k<0?0xff7ad0:0xffb02e,true);put(0,.03,.168,.05,.015,.015,0xd8b45a)}
+  if(gl===3){for(const k of [-1,1]){put(k*.072,.015,.17,.12,.12,.05,0xffffff,true);put(k*.072+.02,-.01,.2,.05,.05,.02,0x111111,true)}}
  }
+ // William 1.04: gröna bubblor ur munnen (hicka när man är full). from = gubben, annars ens egen.
+ const bubs=[],bubMat=new T.MeshLambertMaterial({color:0x7ef25a,transparent:true,opacity:.85})
+ function bubbles(n,from){const g=from||player;if(!g?.head)return;const p=new T.Vector3();g.head.getWorldPosition(p)
+  for(let i=0;i<n;i++){const m=new T.Mesh(ball,bubMat);const s=.04+Math.random()*.05;m.scale.setScalar(s);m.position.set(p.x+(Math.random()-.5)*.15,p.y+.02,p.z+(Math.random()-.5)*.15);scene.add(m)
+   bubs.push({m,vx:(Math.random()-.5)*.4,vy:.22+Math.random()*.35,vz:(Math.random()-.5)*.4,t:0,life:1.2+Math.random()})}}
+ function bubTick(dt){for(let i=bubs.length-1;i>=0;i--){const b=bubs[i];b.t+=dt;b.m.position.x+=b.vx*dt;b.m.position.y+=b.vy*dt;b.m.position.z+=b.vz*dt
+  if(b.t>b.life){scene.remove(b.m);bubs.splice(i,1)}}}
+ globalThis.KVbubbles=n=>bubbles(n)
+ globalThis.KVbubblesAt=(g,n)=>bubbles(n,g)
  const player=person(1,true),room=group()
  const outfit=['#e3dfd1','#34383c','#e3dfd1',null],wardrobe=[]
  globalThis.KVOUTFIT=outfit
@@ -1015,7 +1029,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     b.hitAt=hit;b.hside=hs;b.downAt=dn;b.pu=pu?{side:ps,t0:pu}:null
     struckPose(b,{hit:!!hit&&now-hit<HURT*1000,down:!!dn&&now-dn<4000,gu},now,dt)
    }}
-  room.visible=!!P.shop
+  room.visible=!!P.shop;{const n=performance.now();bubTick(Math.min(.1,(n-(bubTick.at||n))/1000));bubTick.at=n}
   if(P.wardrobeChange!==P.style||!P.style){
    for(let [m,i] of wardrobe){
     const c=(P.style||outfit)[i]

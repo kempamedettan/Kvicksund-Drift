@@ -1259,9 +1259,9 @@ const VIT={hp:100,st:100,hurtAt:-1e9,tired:false}
 // William 0.94: grundstats. 100 HP, 100 stamina (= ungefär 10 sekunders sprint), slag som skadar 5, grundfart 100 %.
 // Gymmet gör staminan effektivare och slagen hårdare. Att lägga poäng själv (skill tree) kommer senare.
 const BASE={hp:100,st:100,dmg:5,speed:100}
-const hpMax=()=>BASE.hp+5*((globalThis.KVSTATS?.lv||1)-1)
+const hpMax=()=>Math.round((BASE.hp+5*((globalThis.KVSTATS?.lv||1)-1))*(1+(typeof buffs==='function'?buffs().hp:0)/100))
 const fitness=()=>1+Math.min(2,gymTotal/200)
-const strength=()=>BASE.dmg+Math.min(5,Math.floor(gymTotal/150))
+const strength=()=>Math.round((BASE.dmg+Math.min(5,Math.floor(gymTotal/150)))*(1+(typeof buffs==='function'?buffs().str:0)/100))
 globalThis.KVstats=()=>({lv:globalThis.KVSTATS?.lv||1,hp:Math.round(VIT.hp),hpMax:hpMax(),st:Math.round(VIT.st),stMax:BASE.st,sprint:(BASE.st/(10/fitness())).toFixed(1),dmg:strength(),speed:BASE.speed,reps:gymTotal,fit:fitness()})
 function damage(n,why){
  if(n<=0||home)return
@@ -1316,7 +1316,8 @@ function walkTick(dt){
  if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
  const sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&!VIT.tired&&!down,running=sprint&&(drive>0||side!==0)   // William 0.93: springa tar stamina
  vitalsTick(dt,running)
- const swim=!!P.swim,target=swim?(drive<0?-.6:drive*1.25):drive<0?-1.63:drive*(sprint?5.3*(P.kick>0?1.25:1):2.06)   // William 1.03: simma långsamt
+ const boost=1+buffs().spd/100   // William 1.04: full eller candy trip
+ const swim=!!P.swim,target=swim?(drive<0?-.6:drive*1.25):drive<0?-1.63:drive*boost*(sprint?5.3*(P.kick>0?1.25:1):2.06)   // William 1.03: simma långsamt
  // William 0.79: fordonen är lådor man kan hoppa upp på. Står man på ett tak åker man med fordonet.
  wb=walkBoxes()
  let roof=roofAt(P.x,P.z)
@@ -1332,6 +1333,7 @@ function walkTick(dt){
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
  const sideT=side*(swim?.8:sprint?4.2*(P.kick>0?1.25:1):1.9)*(drive?.75:1)
  P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
+ if(DRUNK.n&&!swim){const t=performance.now()/1000,k=Math.min(1,DRUNK.n/6);P.sideV+=Math.sin(t*1.7)*Math.sin(t*.6)*1.4*k*dt*8*Math.min(1,Math.abs(P.walkV)+.3);P.a+=Math.sin(t*.9)*.5*k*dt}   // William 1.04: full: vinglar
  walkUp=P.jumpY||0
  let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)-P.sideV*sin(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+P.sideV*cos(P.a)+(P.kbz||0))*dt
  if(P.kbx||P.kbz){const f=Math.exp(-dt*7);P.kbx*=f;P.kbz*=f;if(Math.hypot(P.kbx,P.kbz)<.05)P.kbx=P.kbz=0}   // Andersson 0.63: knuffen när man blir träffad
@@ -1696,21 +1698,59 @@ let cashT=0,cashFlash=0
 const MOVE_COST=10   // William 0.72: att byta startplats på kartan mitt i spelet kostar 10 kr
 const junDrinks=[],junDialog=$('junDeath')
 P.junTime=P.junSway=P.junDown=0
+// William 1.04: fyllan. Varje öl eller Kvicksundsraket stackar (DRUNK.n): sneare, fullare, och starkare. Man klarar
+// mellan 4 och 10 (slumpas när man börjar dricka) innan man stupar. Då blir det blackout: man somnar in och vaknar på
+// en slumpad gata, och har sedan bakis en stund (ljusare och lite snurrigt). Solglasögon från Azitas tar bort bakisen.
+const DRUNK={n:0,t:0,limit:0,hic:3,hang:0},BOOZE_T=150
+function drink(kind){
+ if(!DRUNK.n)DRUNK.limit=4+Math.floor(Math.random()*7)
+ DRUNK.n++;DRUNK.t=BOOZE_T;DRUNK.hang=0
+ VIT.st=BASE.st;VIT.tired=false;VIT.hp=Math.min(hpMax(),VIT.hp+15)
+ globalThis.KVmixed?.('drunk')
+ if(DRUNK.n>=DRUNK.limit)return junFall()
+ notify((kind==='ol'?'En kall öl':'Kvicksundsraketen')+' · skål! · du känner dig återhämtad');message=2.6
+}
+// plusen man får av att vara full (och senare av candy trip): procent styrka, fart och liv
+function buffs(){const n=Math.min(6,DRUNK.n),c=globalThis.KVcandy?.()||0;return {str:n*10+c*40,spd:n*5+c*40,hp:n*10+c*50}}
+function drunkTick(dt){
+ if(DRUNK.t>0){DRUNK.t-=dt;if(DRUNK.t<=0){DRUNK.t=0;DRUNK.n=0;notify('Fyllan har gått över')}}
+ const n=DRUNK.n,k=Math.min(1,n/6)
+ P.junTime=DRUNK.t;P.junSway=n?Math.min(1,.18+.16*n)*Math.min(1,DRUNK.t/8):0
+ const t=performance.now()/1000
+ // full bakom ratten: bilen drar åt sidorna
+ if(n&&!P.park&&!P.craft&&!P.splash){const sp=Math.hypot(P.vx||0,P.vz||0);P.a+=Math.sin(t*.83)*Math.sin(t*.31+1)*.16*k*dt*Math.min(1,sp/8)}
+ // hicka och gröna bubblor från två öl
+ if(n>=2){DRUNK.hic-=dt;if(DRUNK.hic<=0){DRUNK.hic=3+Math.random()*(9-n);notify('*hick*');message=1;globalThis.KVbubbles?.(4+n*2);P.hicAt=performance.now()}}
+ if(DRUNK.hang>0){DRUNK.hang=Math.max(0,DRUNK.hang-dt);if(!DRUNK.hang)notify('Bakisen har gått över')}
+ P.hangK=DRUNK.hang>0?Math.min(1,DRUNK.hang/10):0
+}
+function randomStreet(){
+ for(let k=0;k<80;k++){const s=segments[Math.floor(Math.random()*segments.length)];if(!s||s.bridge||s.dirt)continue
+  const t=.2+Math.random()*.6,x=s.x+s.u*t,z=s.z+s.v*t;if(KM.edge(x,z))continue;return [x,z,Math.atan2(s.v,s.u)]}
+ return icaSpawn().slice(1)
+}
 function junFall(){
- junDrinks.length=0
+ junDrinks.length=0;DRUNK.n=0;DRUNK.t=0
  P.junTime=P.junSway=P.vx=P.vz=P.walkV=P.step=0
- P.a=PL.junFallAngle(P);P.junDown=5;P.eye=false;P.chase=3
+ P.a=PL.junFallAngle(P);P.junDown=3.4;P.eye=false;P.chase=3
  P.emote={id:10,t0:performance.now()}
  keys={};message=0;$('note').textContent=''
  emoteMenu(false);globalThis.KVP?.close();unlockMouse();cursorState()
- $('junRespawn').disabled=true
- junDialog.showModal()
+ $('blackout').classList.add('on');notify('Du stupar …');message=3
 }
 function junRespawn(){
  if(!P.junDown||P.junDown>4)return
- P.junDown=0;P.emote=null
- junDialog.close();returnToCar();cursorState()
- notify('Tillbaka i spelet · '+junCash+' kr kvar')
+ P.junDown=0;P.emote=null;cursorState()
+ // vaknar på en slumpad gata bredvid bilen, liggande, och reser sig
+ warp(...randomStreet())
+ const s=Math.sin(P.a),c=Math.cos(P.a)
+ P.park={x:P.x,z:P.z,a:P.a,roadId:P.roadId,level:P.level,under:false,far}
+ P.x+=-s*2.4;P.z+=c*2.4;P.eye=false;P.step=0;P.vx=P.vz=P.walkV=0;P.camA=0
+ P.knock=2.8;P.emote={id:10,t0:performance.now()}
+ setTimeout(()=>$('blackout').classList.remove('on'),300)
+ setTimeout(()=>{notify('"Vad fuck hände precis?"');message=3.2},2600)
+ if(glassOn==='sun'){DRUNK.hang=0;setTimeout(()=>notify('Solglasögonen räddade dig från bakisen'),6000)}
+ else{DRUNK.hang=150;setTimeout(()=>notify('Du är bakis · solen sticker i ögonen'),6000)}
 }
 junDialog.oncancel=e=>e.preventDefault()
 $('junRespawn').onclick=junRespawn
@@ -1732,15 +1772,12 @@ const SAKER={
  bulle:{n:'Kanelbulle',k:'Bulle',i:'🥐',v:'Ät'},
  godis:{n:'Lösgodis',i:'🍬',v:'Ät'},
  raket:{n:'Kvicksundsraketen',k:'Raket',i:'🍹',v:'Drick',use:drinkRaket},
+ ol:{n:'Öl',i:'🍺',v:'Drick',use:()=>drink('ol')},   // William 1.04: Tikibaren
  weed:{n:'Weed',i:'🌿',v:'Rök',use:()=>smokeWeed()},   // Isak 0.67: köps i skjulet i skogen
 }
-// Gilliniels regel från 0.52/0.53, nu när man dricker raketen ur hotbaren: tre inom 60 sekunder och man dör
-function drinkRaket(){
- junDrinks.push(60)
- if(junDrinks.length===3)return junFall()
- P.junTime=60
- notify('Kvicksundsraketen · skål!');message=2.6
-}
+// William 1.04: raketen och ölen har samma effekt (drink ovan). Gilliniels gamla regel (tre inom 60 s) är borta.
+function drinkRaket(){drink('raket')}
+globalThis.KVdrink=drink
 const HOT=6,STACK=9,hotbar=Array(HOT).fill(null)   // varje ruta: {id,n} eller null
 // får sakerna i listan plats? (samma sak staplas upp till STACK i en ruta)
 function hotFits(ids){
@@ -1887,7 +1924,8 @@ function skjulTick(dt){
  P.highK+=((P.high>0?Math.min(1,P.high/4):0)-P.highK)*Math.min(1,dt*1.5)
  if(P.highK<.002)P.highK=0
  const k=P.highK,t=performance.now()/1000
- const f=k?'saturate('+(1+.8*k).toFixed(2)+') contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*22*Math.sin(t*.35)).toFixed(1)+'deg)':''
+ let f=k?'saturate('+(1+.8*k).toFixed(2)+') contrast('+(1+.08*k).toFixed(2)+') hue-rotate('+(k*22*Math.sin(t*.35)).toFixed(1)+'deg)':''
+ if(P.hangK)f+=' brightness('+(1+.2*P.hangK).toFixed(2)+') saturate('+(1-.2*P.hangK).toFixed(2)+')'   // William 1.04: bakis, solen sticker
  if(f!==skj.filter){skj.filter=f;$('view').style.filter=f}
  skjulVerb(k);skjulMusic()
 }
@@ -2397,13 +2435,7 @@ function update(dt){
  }
  if(P.shop||P.casino)return
  // Gilliniels 0.50: Effekten följer spelaren även vid bilbyte och tonar ut på slutet.
- if(P.junTime>0){
-  for(let i=0;i<junDrinks.length;i++)junDrinks[i]-=dt
-  while(junDrinks.length&&junDrinks[0]<=1e-8)junDrinks.shift()
-  P.junTime=junDrinks.at(-1)||0
-  P.junSway=P.junTime?Math.min(1,(60-junDrinks[0])/2,P.junTime/8):0
-  if(!P.junTime)notify('Kvicksundsraketen har gått ur')
- }
+ drunkTick(dt)
  if(P.splash){
   P.splash+=dt;P.day+=dt
   P.x+=P.vx*dt;P.z+=P.vz*dt;P.vx*=Math.exp(-dt*2.3);P.vz*=Math.exp(-dt*2.3)
@@ -3217,7 +3249,7 @@ const printNow=()=>prints.map((id,i)=>$('print'+i)&&P.shop?$('print'+i).value:id
 function fit(){
  P.style=fields.map(k=>fabrics[$(k).selectedIndex]?.[1]||null)
  P.style.push(printNow().join('.'))
- P.style.push(P.salon?hairPick:hair)   // William 0.99: frisyren från Azitas (st[5] = "frisyr.färg")
+ P.style.push((P.salon?hairPick:hair||'0.0')+glassCode())   // William 0.99: frisyren från Azitas (st[5] = "frisyr.färg.glasögon")
  if(P.shop&&!P.salon){const n=fields.filter((k,i)=>$(k).selectedIndex!==look[i]).length;$('lookCost').textContent=n?n+' plagg · '+n*100+' kr (du har '+junCash+' kr)':'Välj plagg från ställen'}
 }
 function saveMerch(){try{localStorage.setItem('kvd.merch',JSON.stringify(owned));localStorage.setItem('kvd.prints',JSON.stringify(prints));localStorage.setItem('kvd.look',JSON.stringify(look))}catch{}}
@@ -3251,12 +3283,23 @@ fit()
 // William 0.99: Azitas Salong. Sätt dig i stolen och välj frisyr och färg, 100 kr per klippning.
 const HAIRS=['Kort','Rakad','Lång','Tuppkam','Afro','Hästsvans','Lugg'],HAIRCOL=[['Brun','#553320'],['Svart','#1f1b1a'],['Blond','#d8b45a'],['Röd','#b5461f'],['Grå','#9a9a98'],['Blå','#2f6fd0'],['Rosa','#e46aa5']]
 var hair='0.0',hairPick='0.0';try{const v=localStorage.getItem('kvd.hair');if(/^\d\.\d$/.test(v||''))hair=v}catch{}
+// William 1.04: glasögon. Solglasögon köps på Azitas (inga bakis). Fler låses upp med achievements (merch-appen).
+var GLASSES=[{id:'',n:'Inga'},{id:'sun',n:'Solglasögon',pris:150},{id:'hippie',n:'Hippieglasögon'},{id:'googly',n:'Googly eyes'}]
+var glassOwned=[],glassOn=''
+try{const o=JSON.parse(localStorage.getItem('kvd.glasses')||'[]');if(Array.isArray(o))glassOwned=o.filter(id=>GLASSES.some(g=>g.id===id));const w=localStorage.getItem('kvd.glassOn')||'';if(glassOwned.includes(w))glassOn=w}catch{}
+function saveGlasses(){try{localStorage.setItem('kvd.glasses',JSON.stringify(glassOwned));localStorage.setItem('kvd.glassOn',glassOn)}catch{}}
+function glassCode(){return '.'+(GLASSES?Math.max(0,GLASSES.findIndex(g=>g.id===glassOn)):0)}
 function hairDraw(){
  const [s,c]=hairPick.split('.').map(Number)
  $('hairStyles').innerHTML=HAIRS.map((n,i)=>'<button data-s="'+i+'"'+(i===s?' class="on"':'')+'>'+n+'</button>').join('')
  $('hairCols').innerHTML=HAIRCOL.map(([n,hx],i)=>'<i title="'+n+'" data-c="'+i+'" style="background:'+hx+'"'+(i===c?' class="on"':'')+'></i>').join('')
  for(const b of $('hairStyles').children)b.onclick=()=>{hairPick=b.dataset.s+'.'+c;hairDraw();fit()}
  for(const b of $('hairCols').children)b.onclick=()=>{hairPick=s+'.'+b.dataset.c;hairDraw();fit()}
+ // William 1.04: solglasögonstället
+ $('glassRow').innerHTML=GLASSES.filter(q=>!q.id||q.id==='sun'||glassOwned.includes(q.id)).map(q=>'<button data-g="'+q.id+'"'+(q.id===glassOn?' class="on"':'')+'>'+q.n+(q.pris&&!glassOwned.includes(q.id)?' · '+q.pris+' kr':'')+'</button>').join('')
+ for(const b of $('glassRow').children)b.onclick=()=>{const q=GLASSES.find(q=>q.id===b.dataset.g)
+  if(q.pris&&!glassOwned.includes(q.id)){if(junCash<q.pris){notify('Du har inte råd · '+q.pris+' kr');return}junCash-=q.pris;saveWallet();glassOwned.push(q.id);notify(q.n+' · −'+q.pris+' kr · ingen bakis när du har dem på dig')}
+  glassOn=q.id;saveGlasses();hairDraw();fit()}
  $('hairCost').textContent=hairPick===hair?'Din frisyr nu: '+HAIRS[s]+', '+HAIRCOL[c][0].toLowerCase():'100 kr (du har '+junCash+' kr)'
 }
 function salon(open,save=false){
@@ -3446,10 +3489,16 @@ function updateMode(speed){
  const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+(P.loan.stolen?'':'  /  Lånebil'):P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':!hotFits(['raket'])?' · Hotbaren är full':''):''
- const warning=junDrinks.length===2&&hotbar.some(s=>s&&s.id==='raket')   // Isak 0.56: man kan dricka raketen var som helst
+ const warning=false
  icaTick();casinoTick();skjulTick(Math.min(.25,(performance.now()-(skj.t||performance.now()))/1000));skj.t=performance.now();gymTick()
- const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':P.junTime?'Kvicksundsraketen × '+junDrinks.length+' · '+Math.ceil(P.junTime)+' s'+(atBar?' · '+junCash+' kr':''):barInfo||gymInfo()||icaInfo()||hint
+ const info=P.junDown?'':warning?'En till inom '+Math.ceil(junDrinks[0])+' s och du dör · '+junCash+' kr':barInfo||gymInfo()||icaInfo()||hint
  $('activity').hidden=!info||!!P.aerial;$('activity').textContent=info
+ {const b=buffs(),tags=[]   // William 1.04: uppe till vänster syns vad man är påverkad av
+  if(DRUNK.n)tags.push('🍺 Full ×'+DRUNK.n+' · '+Math.ceil(DRUNK.t)+' s')
+  if(globalThis.KVfx)tags.push(...globalThis.KVfx())
+  if(b.str)tags.push('💪 +'+b.str+'% styrka');if(b.spd)tags.push('🦶 +'+b.spd+'% fart');if(b.hp)tags.push('❤️ +'+b.hp+'% HP')
+  if(DRUNK.hang)tags.push('🥴 Bakis · '+Math.ceil(DRUNK.hang)+' s')
+  const s=home?'':tags.join('\n');if($('buffs').textContent!==s)$('buffs').textContent=s;$('buffs').hidden=!s}
  $('hud').classList.toggle('walking',onFoot)
  doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)
  const close=nearDoor()
