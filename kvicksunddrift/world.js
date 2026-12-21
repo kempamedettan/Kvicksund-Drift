@@ -22,7 +22,7 @@ function nearestLayer(x,z){
 }
 const ren=!view.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})?soft(view):new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'})
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
+const scene=new T.Scene();globalThis.KVscene=scene;const cam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:170});sun.shadow.normalBias=.035;sun.shadow.bias=-.0002
 const hemi=new T.HemisphereLight(0xe4efff,0xc0ad9c,1.67);scene.add(sun,sun.target,hemi)
 scene.fog=new T.FogExp2(0xffe4bd,.0031)

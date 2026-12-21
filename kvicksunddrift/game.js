@@ -5,6 +5,7 @@ import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
+import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
 import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
 // söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
@@ -3643,7 +3644,15 @@ for(const [n,get,set] of [['P',()=>P],['home',()=>home],['playing',()=>playing],
  Object.defineProperty(globalThis,n,{get,set:set||(()=>{}),configurable:true})
 Object.assign(globalThis,{notify,settings,damageSetting,eventSetting,timeSetting,lightModes,lightNames,ENGINES,shapeCurve,advanceTraffic})
 let draw
-try{draw=world($('view'),D);D.padsOn=true}catch(e){console.error(e);let replacement=document.createElement('canvas');$('view').replaceWith(replacement);replacement.id='view';draw=topDown;$('eyebrow').textContent='2D-läge · WebGL saknas'}
+try{draw=world($('view'),D);D.padsOn=true
+ // William 1.08: tomtgränserna. Vägar (och gång- och cykelbanor), vatten och hus hoppas över.
+ try{const onRoad=(x,z)=>{const g=grid.get(cell(x,z));if(!g)return false
+   for(const s of g.r.concat(g.c)){const t=Math.max(0,Math.min(1,((x-s.x)*s.u+(z-s.z)*s.v)/s.l)),dx=s.x+s.u*t-x,dz=s.z+s.v*t-z;if(dx*dx+dz*dz<(s.w/2+1.6)**2)return true}
+   return false}
+  const t0=performance.now()
+  globalThis.KVtomter=tomter({T,D,scene:globalThis.KVscene,height:(x,z)=>heightAt(D,x,z),blocked:(x,z)=>onRoad(x,z)||solidAt(x,z),wet:(x,z)=>KM.wet(x,z),
+   onHit:fence=>{if(fence)globalThis.KVscare?.()}})
+  console.log('tomter',Math.round(performance.now()-t0)+' ms')}catch(e){console.error(e)}}catch(e){console.error(e);let replacement=document.createElement('canvas');$('view').replaceWith(replacement);replacement.id='view';draw=topDown;$('eyebrow').textContent='2D-läge · WebGL saknas'}
 $('ready').textContent='Kör nu';$('start').disabled=false
 const doorButton=$('door'),radarUI=$('radar')
 doorButton.onclick=door
@@ -3756,7 +3765,7 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
- if(!home){leftTick(dt);deadTick();achTick(dt)}
+ if(!home){leftTick(dt);deadTick();achTick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()
