@@ -78,8 +78,8 @@ const KM={x0,z0,W,H,ms,starts:KX.starts,labels:KX.labels,
   const i=Math.floor((x-x0)/20),j=Math.floor((z-z0)/20);if(i<0||j<0||i>=nx||j>=nz)return true
   const n=j*nx+i;if(solid[n])return false
   return !(coastAt.get(n)||[]).some(p=>pip(x,z,p))},
- land(ctx,path){ctx.fillStyle='#28463e';for(let n=0;n<nx*nz;n++)if(solid[n]&&!inOld(n))ctx.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20.6,20.6)
-  for(const p of KX.coast)path(p,'#28463e')},
+ land(ctx,path){ctx.fillStyle='#5b605c';for(let n=0;n<nx*nz;n++)if(solid[n]&&!inOld(n))ctx.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20.6,20.6)
+  for(const p of KX.coast)path(p,'#5b605c')},
  woods(ctx){for(let n=0;n<nx*nz;n++)if(wood[n])ctx.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)},
  // zoom: (ux,uy) är mitten av det man ser, i hela kartans bildpunkter (960×1060), zoom 1 = hela kartan
  bigX:x=>480+(box+(x-bx0)*bs-BV.ux)*BV.zoom,bigZ:z=>530+(boz+(z-bz0)*bs-BV.uy)*BV.zoom,
@@ -145,32 +145,32 @@ function bigRender(){
  const drive=KX.drive
  c.save()
  // vatten och land
- const water=c.createLinearGradient(0,bz0,0,bz1);water.addColorStop(0,'#1a5578');water.addColorStop(1,'#164a6a')
+ const water=c.createLinearGradient(0,bz0,0,bz1);water.addColorStop(0,'#4a78a4');water.addColorStop(1,'#3e6a93')   // William 0.90: GTA-färger
  c.fillStyle=water;c.fillRect(bx0,bz0,bx1-bx0,bz1-bz0)
- const LAND='#2e4038'
+ const LAND='#5d625e'
  c.fillStyle=LAND;for(let n=0;n<nx*nz;n++)if(solid[n]&&!inOld(n))c.fillRect(x0+n%nx*20-.3,z0+Math.floor(n/nx)*20-.3,20.6,20.6)
  fill(KX.coast,LAND);fill(oldLand,LAND)
  // strandlinje
  c.lineJoin=c.lineCap='round'
- c.strokeStyle='#5aa3c7';c.lineWidth=1.1*px;c.beginPath();for(const p of oldLand)if(p.length>2)poly(p);c.stroke()
- for(const l of KX.shore)line(l,'#5aa3c7',1.1)
+ c.strokeStyle='#8db8dc';c.lineWidth=1.1*px;c.beginPath();for(const p of oldLand)if(p.length>2)poly(p);c.stroke()
+ for(const l of KX.shore)line(l,'#8db8dc',1.1)
  // skog, ängar, åkrar, golf, sand, parkeringar
- c.fillStyle='#284035';for(let n=0;n<nx*nz;n++)if(wood[n])c.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)
- fill(D.meadows||[],'#3a4d3e');fill(D.fields,'#46573f')
- for(const [p,k] of D.golf)fill([p],['#4d7553','#5f9152','#7fb85e','#1a5578'][k])
- fill(D.sand,'#c9b27a');fill(D.parks.filter(p=>!p.race||p.race==='batsam'),'#59646a')
+ c.fillStyle='#3e6c44';for(let n=0;n<nx*nz;n++)if(wood[n])c.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)
+ fill(D.meadows||[],'#57874d');fill(D.fields,'#6a8b56')
+ for(const [p,k] of D.golf)fill([p],['#4f8a4f','#66a85a','#8fd26a','#4a78a4'][k])
+ fill(D.sand,'#cdbd86');fill(D.parks.filter(p=>!p.race||p.race==='batsam'),'#777c76')
  if(globalThis.KVRACE)for(const k of ['main','kart','skid','pad'])fill(KVRACE[k],'#4b5257')
  // hus
  c.fillStyle='#7d8c90'
- for(const [x,z,w,d,a,type] of D.houses){c.save();c.translate(x,z);c.rotate(a);c.fillStyle=type===1||type>=10?'#e8a35a':'#7d8c90';c.fillRect(-w/2,-d/2,w,d);c.restore()}
+ for(const [x,z,w,d,a,type] of D.houses){c.save();c.translate(x,z);c.rotate(a);c.fillStyle=type===1||type>=10?'#e8a35a':'#a2a7a2';c.fillRect(-w/2,-d/2,w,d);c.restore()}
  // järnväg: mörk linje med vita streck
  for(const p of D.rail){line(p,'#1b262c',3.2);c.setLineDash([5*px,5*px]);line(p,'#cfd6d8',1.6);c.setLineDash([])}
  // vägar: först alla kantlinjer, sedan fyllningen, de stora vägarna sist
  const R=D.roads.filter(r=>r[0].length>1)
- for(const [p,w,n,m,d] of R)if(!d)line(p,'#0f171d',m?6.2:4.2)
- for(const [p,w,n,m,d] of R)if(d)line(p,'#8d8f7a',1.4)
- for(const [p,w,n,m,d] of R)if(!d&&!m)line(p,'#d3dade',2.6)
- for(const [p,w,n,m,d] of R)if(m)line(p,'#f4a64a',4.2)
+ for(const [p,w,n,m,d] of R)if(!d)line(p,'#3a3e3c',m?6.2:4.2)
+ for(const [p,w,n,m,d] of R)if(d)line(p,'#b0a98c',1.4)
+ for(const [p,w,n,m,d] of R)if(!d&&!m)line(p,'#eceeea',2.6)
+ for(const [p,w,n,m,d] of R)if(m)line(p,'#f2c75a',4.2)
  // (cykelbanorna visas inte på kartan)
  c.restore()
  c.restore()
@@ -2467,24 +2467,33 @@ function update(dt){
 }
 let map=document.createElement('canvas');map.width=Math.ceil(KM.W*KM.ms);map.height=Math.ceil(KM.H*KM.ms)
 const ctx=map.getContext('2d')
-ctx.scale(KM.ms,KM.ms);ctx.translate(-KM.x0,-KM.z0);ctx.fillStyle='#13516a';ctx.fillRect(KM.x0,KM.z0,KM.W,KM.H)
+// William 0.90: kartan i GTA-stil: blått vatten, grått land, gröna parker och skogar, ljusa vägar och mörkare grå hus
+const MC={water:'#3f6b93',land:'#5b605c',wood:'#3f6e45',meadow:'#5f8f52',field:'#6c8c57',sand:'#c9b781',park:'#70756f',house:'#8f9590',open:'#e59a4b',rail:'#2e3231',main:'#f2e7c2',road:'#d9dbd6',dirt:'#a3a08f'}
+ctx.scale(KM.ms,KM.ms);ctx.translate(-KM.x0,-KM.z0);ctx.fillStyle=MC.water;ctx.fillRect(KM.x0,KM.z0,KM.W,KM.H)
 function path(p,c,w=0){ctx.beginPath();for(let [x,z] of p)ctx.lineTo(x,z);if(w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke()}else{ctx.fillStyle=c;ctx.fill()}}
-for(let p of D.land)path(p,'#28463e')
+for(let p of D.land)path(p,MC.land)
 KM.land(ctx,path)
-ctx.fillStyle='#103a2d'
+ctx.fillStyle=MC.wood
 KM.woods(ctx)
-for(let p of D.meadows||[])path(p,'#2f5040')
-for(let p of D.fields)path(p,'#365345')
-for(let [p,k] of D.golf)path(p,['#41664e','#609353','#90c967','#13516a','#ead19f','#7ec667'][k])
+for(let p of D.meadows||[])path(p,MC.meadow)
+for(let p of D.fields)path(p,MC.field)
+for(let [p,k] of D.golf)path(p,['#4f8a4f','#66a85a','#8fd26a',MC.water,'#e0cd94','#7ec667'][k])
 path([[1624,646],[1828,649],[1836,733],[1624,739]],'#7fb35a')
-for(let p of D.sand)path(p,'#f8d189')
+for(let p of D.sand)path(p,MC.sand)
 path(D.pier,'#e7ede3',3)
 for(let [x,z,X,Z] of D.marina.docks)path([[x,z],[X,Z]],'#f7e0b0',3)
-for(let p of D.parks)path(p,'#838f8b')
+for(let p of D.parks)path(p,MC.park)
 // Isak 0.54: hus man kan gå in i (open) syns också på kartan
-for(let [x,z,w,d,a,type] of [...outlines,...D.houses.filter(o=>o.open&&!o.gone)]){ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.fillStyle=type===1||type>=10?'#ffab54':'#597068';ctx.fillRect(-w/2,-d/2,w,d);ctx.restore()}
-for(let p of D.rail)path(p,'#172728',6)
-for(let [p,w,n,m,d] of D.roads)path(p,m?'#ffcd6a':d?'#809285':'#d7e5df',m?16:d?5:9)
+for(let [x,z,w,d,a,type] of [...outlines,...D.houses.filter(o=>o.open&&!o.gone)]){ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.fillStyle=type===1||type>=10?MC.open:MC.house;ctx.fillRect(-w/2,-d/2,w,d);ctx.restore()}
+for(let p of D.rail)path(p,MC.rail,6)
+for(let [p,w,n,m,d] of D.roads)path(p,m?MC.main:d?MC.dirt:MC.road,m?16:d?5:9)
+// William 0.90: platser på kartan med små symboler
+const POIS=[['🛒',67,-150,'ICA'],['🍺',65.6,-210,'Piren'],['🏫',929,193,'Tegelvikens skola'],['⛵',-197,-1355,'Båt-Sam'],['🌿',120.1,3026.9,'Skjulet'],
+ ['⛪',1114,2602,'Tumbo kyrka'],['⛪',86,-55.5,'Kyrkan'],['⛳',1601,638,'Golfbanan']]
+{const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['🏋️',h[0],h[1],'Gymmet'])}
+function poi(c,x,y,icon,s){c.save();c.shadowBlur=0;c.fillStyle='#111a20';c.beginPath();c.arc(x,y,s*.62,0,2*PI);c.fill()
+ c.strokeStyle='#ffffff';c.lineWidth=Math.max(1.5,s*.08);c.stroke()
+ c.font=Math.round(s*.72)+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(icon,x,y+s*.04);c.restore()}
 function mapSymbol(c,x,z,kind,size){
  c.save();c.translate(x,z);c.scale(size,size)
  c.fillStyle='#0a1a29';c.beginPath();c.arc(0,0,1.12,0,2*PI);c.fill()
@@ -2596,6 +2605,8 @@ function mini(){
   let b=Math.atan2(dz,dx)-P.a-PI/2,r=clamp(scale*d,31,151)
   mapSymbol(c,180+r*cos(b),180+r*sin(b),item!==trap,17)
  }
+ for(const [icon,x,z] of POIS){const dx=x-P.x,dz=z-P.z,r=scale*Math.hypot(dx,dz);if(r>146)continue
+  const b=Math.atan2(dz,dx)-P.a-PI/2;poi(c,180+r*cos(b),180+r*sin(b),icon,40)}
  pin(c,180,180,-PI/2)}
 let opts=[]
 const groups=['Vägar','Företag','Platser','Sjö']
@@ -2625,6 +2636,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  for(let [j,[name,x,z]] of starts.entries()){if(j!==i)continue;c.beginPath();c.arc(X(x),Z(z),i===j?19:8,0,PI*2);c.fillStyle=i===j?'#d6ff36':'white';c.fill()}
  if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc(X(x),Z(z),5,0,PI*2);c.fill()}}
  c.shadowBlur=0
+ {const zm=KM.view?.zoom||1;for(const [icon,x,z] of POIS)poi(c,X(x),Z(z),icon,Math.min(52,36+zm*4))}
  mapSymbol(c,X(trap.x),Z(trap.z),false,21)
  if(P.loan&&!P.loan.stolen)mapSymbol(c,X(P.loan.park.x),Z(P.loan.park.z),true,20)
  if(P.park||P.dock){let q=P.park||P.dock;mapSymbol(c,X(q.x),Z(q.z),true,20)}
