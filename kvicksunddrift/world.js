@@ -3139,21 +3139,37 @@ const truckInside=new T.Group(),truckSpin=new T.Group();truckInside.visible=fals
  const col=new T.Mesh(new T.CylinderGeometry(.035,.035,.5,8),dash);col.rotation.x=Math.PI/2;col.position.z=-.25;tilt.add(col)
 }
 const tow={x:0,z:0,ok:false},hv=new T.Vector3()
+// William 0.73 (Kevins lista): lastbilen har inget släp från början. Släpet står vid varumottagningen bakom ICA.
+// Backa fram till det och tryck E för att koppla (game.js). Frikopplat står det kvar där man lämnade det och är hårt att köra in i.
+// hx,hz = kopplingen (släpets främre ände), b = släpets riktning bakifrån och fram, tx,tz = lastbilens koppling just nu.
+const SL=globalThis.KVSLAP={hooked:false,hx:79.9,hz:-102.1,b:1.22,L:9.55,tx:null,tz:null,of:null,box:null,tow}
 function towTrailer(P,menu,dt){
- const on=P.model===8&&car.visible&&!menu&&!P.loan&&!P.small&&!P.golf&&!P.shop
- trailer.visible=on
- if(!on){tow.ok=false;return}
- car.updateMatrixWorld(true);truckBody.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))
- const L=9.55,q=P.park||P,a=q.a
- let dx=tow.x-hv.x,dz=tow.z-hv.z,d=Math.hypot(dx,dz)
- if(!tow.ok||Math.abs(d-L)>3){tow.x=hv.x-Math.cos(a)*L;tow.z=hv.z-Math.sin(a)*L;tow.ok=true}
- else{tow.x=hv.x+dx/d*L;tow.z=hv.z+dz/d*L}
- const b=Math.atan2(hv.z-tow.z,hv.x-tow.x),gy=hv.y-LASTBIL.hitch[1],ay=roadHeight(D,q.roadId??-1,tow.x,tow.z)+.104
- trailer.position.set(hv.x,gy,hv.z);trailer.rotation.set(Math.atan2(gy-ay,L),-b-Math.PI/2,0,'YXZ')
- const roll=P.park?0:(P.vx*Math.cos(a)+P.vz*Math.sin(a))*dt/.52
- for(const w of truckWheels)w.rotation.x-=roll
- for(const w of trailerWheels)w.rotation.x-=roll
+ const drive=P.model===8&&car.visible&&!menu&&!P.loan&&!P.small&&!P.golf&&!P.shop
+ trailer.visible=!menu&&!P.golf&&!P.shop
+ const L=SL.L,q=P.park||P,a=q.a
+ if(drive){car.updateMatrixWorld(true);truckBody.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))
+  const dx=hv.x-q.x,dz=hv.z-q.z;SL.tx=hv.x;SL.tz=hv.z;SL.of=[dx*Math.cos(a)+dz*Math.sin(a),dz*Math.cos(a)-dx*Math.sin(a)]}
+ else{SL.tx=SL.tz=null;if(SL.hooked&&P.model!==8)SL.hooked=false}   // bytte bil: släpet blir stående där det är
+ if(drive&&SL.hooked){
+  let dx=tow.x-hv.x,dz=tow.z-hv.z,d=Math.hypot(dx,dz)
+  if(!tow.ok||Math.abs(d-L)>3){tow.x=hv.x-Math.cos(a)*L;tow.z=hv.z-Math.sin(a)*L;tow.ok=true}
+  else{tow.x=hv.x+dx/d*L;tow.z=hv.z+dz/d*L}
+  const b=Math.atan2(hv.z-tow.z,hv.x-tow.x),gy=hv.y-LASTBIL.hitch[1],ay=roadHeight(D,q.roadId??-1,tow.x,tow.z)+.104
+  trailer.position.set(hv.x,gy,hv.z);trailer.rotation.set(Math.atan2(gy-ay,L),-b-Math.PI/2,0,'YXZ')
+  SL.hx=hv.x;SL.hz=hv.z;SL.b=b;SL.box=null
+  const roll=P.park?0:(P.vx*Math.cos(a)+P.vz*Math.sin(a))*dt/.52
+  for(const w of trailerWheels)w.rotation.x-=roll
+ }else{
+  // parkerat släp: står still, och är en låda som bilar krockar med
+  const c=Math.cos(SL.b),s=Math.sin(SL.b),gy=roadHeight(D,-1,SL.hx,SL.hz)+.104
+  tow.x=SL.hx-c*L;tow.z=SL.hz-s*L;tow.ok=true
+  trailer.position.set(SL.hx,gy,SL.hz);trailer.rotation.set(0,-SL.b-Math.PI/2,0,'YXZ')
+  if(!SL.box||SL.box.b!==SL.b||SL.box.hx!==SL.hx){const m=SL.mid??L/2;SL.box={x:SL.hx-c*m,z:SL.hz-s*m,w:SL.half??L/2+1,d:1.3,c,s,h:4,b:SL.b,hx:SL.hx}}
+ }
+ if(drive){const roll=P.park?0:(P.vx*Math.cos(a)+P.vz*Math.sin(a))*dt/.52;for(const w of truckWheels)w.rotation.x-=roll}
 }
+// släpets längd mätt på modellen: hur långt bakom kopplingen mitten är, och halva längden
+{const bx=new T.Box3().setFromObject(trailerBody),mn=bx.min.z,mx=bx.max.z;SL.mid=(mn+mx)/2;SL.half=(mx-mn)/2}   // +z i släpet är bakåt
 let sundTail=S56.tail,sundHead=S56.head,pilenTail=PRS.tail,pilenHead=PRS.head
 // vilken bil som är byggd i Blender (de andra är spelets egna lådbilar)
 const isBlender=m=>m===0||m===1||m===3||m===4||m===8
@@ -3661,6 +3677,7 @@ const KVM=(()=>{
    pu:P.punch&&walk?[P.punch.side,Math.round(clock()-(performance.now()-P.punch.t0))]:null,hu:P.hurt&&walk&&!(P.knock>0)&&performance.now()-P.hurt<600?[Math.round(clock()-(performance.now()-P.hurt)),P.hurtSide>0?1:-1]:0,   // Andersson 0.63: slag (hand, när) och träff (när, handen som slog)
    em:P.emote&&walk?[P.emote.id,Math.round(clock()-(performance.now()-P.emote.t0))]:null,   // Kevin 0.49: emote (nummer, när den började)
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
+   tl:SL.hooked&&P.model===8?1:0,   // William 0.73: lastbilens släp är kopplat
    rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
    cs:globalThis.KVCASINO?.me()||0,   // Kevin 0.61: vid vilket casinobord (1 roulette, 2 lyckohjulet) och hur mycket man satsat
    ...brawls(),   // Andersson 0.63: fotgängarna och föraren man slåss med
@@ -3673,7 +3690,7 @@ const KVM=(()=>{
  function clean(s){
   if(!s||typeof s!=='object')return null
   const n=(k,lo,hi,d=0)=>num(+s[k],lo,hi,d)
-  return {x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
+  return {tl:s.tl?1:0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,8)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,7),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
@@ -3853,7 +3870,7 @@ const KVM=(()=>{
     if(src){o.ride=src.clone();o.ride.visible=true;scene.add(o.ride)}}
    g.visible=!o.ride
    // Kevin: andra spelares lastbil drar ett eget släp (samma koppling som den egna i towTrailer)
-   if(s.m===8&&g.visible){
+   if(s.m===8&&g.visible&&s.tl){   // William 0.73: bara när släpet är kopplat
     if(!o.trl){o.trl=trailer.clone(true);o.trl.visible=true;scene.add(o.trl);o.tw={x:0,z:0,ok:false}}
     const tb=o.r.M(truckBody),tw=o.tw,L=9.55
     if(tb){g.updateMatrixWorld(true);tb.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))

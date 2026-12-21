@@ -1403,6 +1403,10 @@ function action(){
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(nearbyCar())return 'Ta bilen'
  if(P.park||Math.hypot(P.vx,P.vz)>1.1||P.airTime)return ''
+ // William 0.73: lastbilens släp. Backa så att lastbilens koppling hamnar vid släpets främre ände, rakt framför släpet.
+ if(P.model===8&&!P.loan){const S=globalThis.KVSLAP
+  if(S?.hooked)return 'Koppla loss släpet'
+  if(S&&S.tx!=null&&Math.hypot(S.tx-S.hx,S.tz-S.hz)<2.4&&cos(P.a-S.b)>.8)return 'Koppla släpet'}
  if(launchReady())return 'Sjösätt båten'
  if(P.small)return ''
  if(P.rig.hook)return 'Koppla loss'
@@ -1412,6 +1416,24 @@ function action(){
  return ''
 }
 // Test the trailer separately from the towing vehicle, including the stern and bow.
+// William 0.73: lastbilens kopplade släp på bilens läge (x,z,a): räkna ut var släpet hamnar (samma som towTrailer i world.js)
+// och prova punkter längs det mot husen och de fasta sakerna. I luften över dem (hus 6,5 m, annat sin höjd) tar det inte i.
+function slapBlocked(x,z,a){
+ const S=globalThis.KVSLAP;if(!S?.hooked||!S.of||P.model!==8||P.park)return 0
+ const hx=x+cos(a)*S.of[0]-sin(a)*S.of[1],hz=z+sin(a)*S.of[0]+cos(a)*S.of[1]
+ let dx=S.tow.x-hx,dz=S.tow.z-hz,d=Math.hypot(dx,dz)||1;dx/=d;dz/=d
+ const over=P.clearance||0
+ let n=0
+ for(let k=2.5;k<=S.mid+S.half-.5;k+=1.6){
+  const u=hx+dx*k,v=hz+dz*k,list=grid.get(cell(u,v))
+  for(let b of list?.b||[]){
+   if(over>b.h)continue
+   let ex=u-b.x,ez=v-b.z,h=Math.max(0,Math.abs(ex*b.c+ez*b.s)-b.w),q=Math.max(0,Math.abs(ez*b.c-ex*b.s)-b.d)
+   if(h*h+q*q<1.25*1.25)n+=1.25-Math.sqrt(h*h+q*q)   // hur djupt in punkten är
+  }
+ }
+ return n
+}
 function trailerBlocked(x,z,a,id){
  let c=cos(a),s=sin(a)
  for(let f of [-1.97,-1,0,1,1.93]){
@@ -1488,6 +1510,8 @@ function interact(){
   return
  }
  if(icaUse(label))return
+ if(label==='Koppla släpet'){KVSLAP.hooked=true;notify('Släpet är kopplat');return}
+ if(label==='Koppla loss släpet'){KVSLAP.hooked=false;notify('Släpet står kvar här');return}
  if(skjulUse(label))return   // Isak 0.67
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
@@ -1867,7 +1891,8 @@ function update(dt){
   let dx=r.x-x,dz=r.z-z,d=Math.hypot(dx,dz)
   if(d>r.s.w*.5-.91)repel(dx/d,dz/d,d-r.s.w*.5+.91)
  }
- for(let b of list?.b||[]){
+ const SLb=globalThis.KVSLAP?.box,slapBox=SLb&&Math.abs(x-SLb.x)<16&&Math.abs(z-SLb.z)<16?[SLb]:[]   // William 0.73: parkerat släp
+ for(let b of (list?.b||[]).concat(slapBox)){
  if(over>b.h)continue
  for(let i of [-1.23*P.spec[8],1.23*P.spec[8]]){
  let dx=x+i*cos(a)-b.x,dz=z+i*sin(a)-b.z,u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s
@@ -1932,6 +1957,11 @@ function update(dt){
   }}
  Object.assign(P,{x,z,a,vx,vz})
  if(!tow()){
+  if(speed>1.8){notify('Släpet tog i');score.crash()}
+  Object.assign(P,{x:oldX,z:oldZ,a:oldA,vx:0,vz:0,yaw:0})
+ }
+ // William 0.73: lastbilens kopplade släp kan inte köra igenom hus och fasta saker
+ if(slapBlocked(x,z,a)>slapBlocked(oldX,oldZ,oldA)){   // aldrig djupare in (står det redan i något kan man köra därifrån)
   if(speed>1.8){notify('Släpet tog i');score.crash()}
   Object.assign(P,{x:oldX,z:oldZ,a:oldA,vx:0,vz:0,yaw:0})
  }
