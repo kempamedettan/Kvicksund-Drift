@@ -636,6 +636,73 @@ export function life(T,scene,D,cube,ball,heightAt){
   })
   if(g.mode==='leave'&&g.kids.every((k,i)=>{const side=(i-1)*.85;return Math.hypot(cx+Math.cos(f)*side-k.x,cz-Math.sin(f)*side-k.z)<1.2}))g.mode='walk'
  }
+
+ // Kevin 0.81: den långa mannen (2 m, orange hår). Han bor i Stensjöpärlan och går fram och tillbaka till ICA Nära Bron
+ // över Kvicksundsbron. Varannan gång går han in, köper en dubbelnougat i kassan och äter den på vägen hem.
+ // Allt räknas fram ur nätets gemensamma klocka (KVM.now), så alla i Spela tillsammans ser honom på samma ställe.
+ const tall=(()=>{
+  const D2=(h,f,r)=>{const [x,z,,,a]=h;return [x+Math.cos(a)*f-Math.sin(a)*r,z+Math.sin(a)*f+Math.cos(a)*r]}
+  const ica=D.houses.find(o=>o[5]===1),home=D.houses[96]
+  if(!ica||!home||home[5]!==40)return null
+  // ena sidan av vägen: flytta varje punkt åt sidan (off > 0 = vänster i gångriktningen)
+  const side=(p,off)=>p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1
+   return [q[0]+dz/l*off,q[1]-dx/l*off]})
+  const R=(i,k=0)=>D.roads[i]?.[k]||[],C=i=>D.cycles[i]?.[0]||[]
+  const r34=R(34),i0=r34.findLastIndex(q=>q[1]>-440)+1,stig=r34.slice(i0)   // västra delen av slingan, ner till korsningen
+  const out=[D2(home,-.8,6.9),D2(home,-.8,9.6),...side(stig,-2.9),...side(R(33).slice().reverse(),-2.9).slice(1),
+   ...C(8),...C(28).slice(1),...C(29).slice(1),...C(2).slice(1),...C(4).slice(1),...C(31).slice().reverse().slice(1),...C(10).slice(0,1),
+   ...side(R(176).filter(q=>q[1]<-150&&q[1]>-186).reverse(),-4.2),[74,-151],D2(ica,3.2,-19)]
+  const shop=[D2(ica,3.2,-19),D2(ica,3.2,-14.8),D2(ica,3.2,-12.8),D2(ica,4.6,-10.4),D2(ica,7.7,-10.4)]
+  const way=route(out),inside=route(shop),V=1.3,WAIT=45,BUY=7,LOOK=6
+  const legs=[]
+  const add=(n,o)=>{legs.push({...o,t0:legs.length?legs.at(-1).t1:0,t1:(legs.length?legs.at(-1).t1:0)+n})}
+  for(const buy of [true,false]){
+   add(WAIT,{home:true})
+   add(way.length/V,{line:way})
+   if(buy){add(inside.length/V,{line:inside});add(BUY,{stand:inside,at:inside.length});add(inside.length/V,{line:inside,back:true,bar:true})}
+   else add(LOOK,{stand:way,at:way.length})
+   add(way.length/V,{line:way,back:true,bar:buy,eat:buy})
+  }
+  const cycle=legs.at(-1).t1
+  const body=person(5),HAIR=0xe8661c
+  body.g.scale.setScalar(1.14)   // ungefär 2 meter
+  body.head.traverse(m=>{if(m.isMesh&&m.material?.color?.getHex()===[0x563421,0x211d1c,0xcc9334,0x553320][(5*3)%4])m.material=new T.MeshLambertMaterial({color:HAIR})})
+  piece(body.head,0,.06,-.15,.31,.2,.08,HAIR,true)   // lite längre i nacken
+  // dubbelnougaten i högra handen: rött omslag med gult band, chokladen tittar fram i änden man äter på
+  const hand=body.arms.find(a=>a[1]<0)[2],bar=new T.Group();hand.add(bar);bar.position.set(0,-.33,.05)
+  const wrap=piece(bar,0,0,-.05,.075,.045,.2,0xd8202a),band=piece(bar,0,.002,-.05,.078,.048,.04,0xf5c518),choc=piece(bar,0,0,.08,.068,.04,.07,0x4a2a17)
+  bar.visible=false;body.g.visible=false
+  const pos={x:0,z:0,on:false,legs,cycle,len:way.length}   // legs/cycle: för test
+  globalThis.KVlang=pos;Object.defineProperty(pos,'body',{value:body})
+  return {legs,cycle,body,bar,wrap,choc,band,pos,ica,way,inside}
+ })()
+ function tallTick(P){
+  const m=tall;if(!m)return
+  const now=(globalThis.KVM?.now?.()??Date.now())/1000,t=(now%m.cycle+m.cycle)%m.cycle
+  const leg=m.legs.find(l=>t<l.t1)||m.legs.at(-1),u=t-leg.t0,{body,bar}=m
+  if(leg.home){body.g.visible=false;m.pos.on=false;return}
+  let d,L,moving=false
+  if(leg.stand){L=leg.stand;d=leg.at}
+  else{L=leg.line;const s=Math.min(L.length,u*1.3);d=leg.back?L.length-s:s;moving=true}
+  const [x,z]=L.at(Math.min(L.length,Math.max(0,d))),e=leg.back?-.6:.6,[x2,z2]=L.at(Math.min(L.length,Math.max(0,d+e)))
+  let yaw=Math.atan2(x2-x,z2-z)
+  if(!moving||Math.hypot(x2-x,z2-z)<.05){const [a,b]=L.at(Math.max(0,L.length-.8));yaw=Math.atan2(x-a,z-b)}
+  if(leg.stand===m.inside){const a=m.ica[4];yaw=Math.atan2(Math.sin(a),-Math.cos(a))}   // står vänd mot kassan
+  m.pos.x=x;m.pos.z=z;m.pos.on=true
+  const near=Math.hypot(P.x-x,P.z-z)<190
+  body.g.visible=near;if(!near)return
+  const ph=(leg.back?(L.length-d):d)*4.68/1.14
+  pose(body,x,z,heightAt(D,x,z),yaw,moving?ph:0,moving?1:0,0)
+  // äter: lyfter handen till munnen en stund var sjätte sekund, och kakan blir kortare
+  const has=!!leg.bar||leg.stand===m.inside&&u>BUYAT
+  let left=1
+  if(leg.eat){left=Math.max(0,1-u/80)}
+  bar.visible=has&&left>0
+  if(bar.visible){m.choc.scale.z=.07*left+.005;m.choc.position.z=.05+.035*left
+   const [arm,,el]=body.arms.find(a=>a[1]<0),q=leg.eat?u%6:9,lift=q<1.3?Math.sin(Math.PI*q/1.3):0
+   arm.rotation.x=-.35-.85*lift;arm.rotation.z=-.1+.45*lift;el.rotation.x=-.9-1.35*lift}
+ }
+ const BUYAT=3.5
  // Lightweight vehicles use the road physics and the player's jointed character.
  const cart=group(),moped=group(),rider=person(1,true),paints=[],front=[]
  const tyre=new T.CylinderGeometry(.26,.26,1,16),hub=new T.CylinderGeometry(.14,.14,1,14)
@@ -852,6 +919,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(s.busy&&!rb&&brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox||0,w.oz||0,w.angle,stride,act?act.run:0,w.hitAt||0,w.hside||-1,w.pu?w.pu.t0:0,w.pu?w.pu.side:-1,w.downAt||0,w.gu||0])   // Andersson 0.63: till de andra
   }
   gangTick(P,dt)   // Isak 0.66: kidsgänget
+  tallTick(P)   // Kevin 0.81: den långa mannen
  }
  return function animate(P,menu,t){
   stroll(P,P.day)

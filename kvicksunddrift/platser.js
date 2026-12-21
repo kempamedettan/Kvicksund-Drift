@@ -2329,7 +2329,7 @@ export function prepare(D,{wet}){
    }
    // Isak 0.54: ICA:s skjutdörrar glider isär när någon är nära
    for(const o of SLIDES){
-    const near=hypot(P.x-o.x,P.z-o.z)<3.6||others.some(q=>hypot(q[0]-o.x,q[1]-o.z)<3.6)
+    const near=hypot(P.x-o.x,P.z-o.z)<3.6||others.some(q=>hypot(q[0]-o.x,q[1]-o.z)<3.6)||!!globalThis.KVlang?.on&&hypot(KVlang.x-o.x,KVlang.z-o.z)<3.6   // Kevin 0.81: den långa mannen
     o.open+=((near?1:0)-o.open)*min(1,dt*6)
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
