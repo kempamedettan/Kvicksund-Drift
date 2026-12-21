@@ -546,6 +546,71 @@ export function life(T,scene,D,cube,ball,heightAt){
    walkers.push({...personOnPath,line,lane:j?-.27:.27,t:(.14+.52*j+.07*(i%4))*line.length,speed:1.04+.095*(index%5),wave:0})
   }
  }
+ // Isak 0.66: kidsgänget. Ett enda gäng (tre kids) går fram och tillbaka mellan ICA och Tegelvikens skola, längs
+ // gångfältet på Södra Kvicksundsvägen och sedan cykelbanan. Pratar man med dem (E) blir de arga och jagar en i 20 s och
+ // vill ha pengarna. Hinner de ikapp och man står still slår de ner en och tar hälften (KVgangRob i game.js). Springer man
+ // (Shift) hinner man undan. Sitter man i bilen eller är 45 m bort ger de upp. Varje dator har sitt eget gäng.
+ const gang=(()=>{
+  const r119=D.roads[119]?.[2]==='Södra Kvicksundsvägen'&&D.roads[119],gc=D.cycles[18]
+  if(!r119||!gc)return null
+  const first=r119[0],line=route([...first,...gc[0].slice().reverse()]),along=route(first).length
+  const kids=[0,1,2].map(i=>{const k=person(11+i*2);k.g.scale.setScalar(.74+.03*i);k.g.visible=false;return k})
+  return {line,along,kids,t:line.length*.3,mode:'walk',until:0,said:0,still:0,calm:0}
+ })()
+ const GANG_SAY=['Ge oss dina pengar!','Vi vill ha dina pengar!','Stå still, vi vill bara låna lite cash!','Swisha hit nu!']
+ function gangSpot(d){
+  const g=gang,L=g.line.length,[u,v]=g.line.at(Math.max(0,d-.5)),[a,b]=g.line.at(Math.min(L,d+.5)),f=Math.atan2(a-u,b-v)
+  const lane=d<g.along?2.3:.6,[x,z]=g.line.at(d)
+  return [x+lane*Math.cos(f),z-lane*Math.sin(f),f]
+ }
+ globalThis.KVgang=gang&&{
+  near:P=>gang.mode==='walk'&&performance.now()>gang.calm&&gang.kids.some(k=>k.g.visible&&Math.hypot(k.g.position.x-P.x,k.g.position.z-P.z)<3.2),
+  where:()=>{const L=gang.line.length;return gangSpot(gang.t<L?gang.t:Math.max(0,2*L-gang.t))},   // var gänget är (för test)
+  talk:()=>{gang.mode='chase';gang.until=performance.now()+20000;gang.said=performance.now();gang.still=0;globalThis.KVgangSay?.('Kidsen: "Vad glor du på? Ge oss dina pengar!"')}
+ }
+ function gangTick(P,dt){
+  const g=gang;if(!g)return
+  const L=g.line.length,now=performance.now(),onFoot=P.park&&!P.foot
+  // var gänget är på sin väg: fram till skolan, vänder och går tillbaka (som fotgängarna)
+  const d=g.t<L?g.t:Math.max(0,2*L-g.t),back=g.t>=L
+  const [cx,cz,f]=gangSpot(d),yaw=f+(back?Math.PI:0)
+  const close=Math.hypot(P.x-cx,P.z-cz)<160
+  if(g.mode==='walk'){g.t=(g.t+dt*1.05)%(2*L);if(!close){for(const k of g.kids)k.g.visible=false;return}}
+  if(g.mode==='chase'){
+   const far=g.kids.every(k=>Math.hypot(P.x-k.x,P.z-k.z)>45)
+   if(now>g.until||!onFoot||far){g.mode='leave';globalThis.KVgangSay?.(onFoot?'Kidsen tröttnade och går därifrån':'Kidsen ger upp')}
+   else if(now-g.said>3500){g.said=now;globalThis.KVgangSay?.('Kidsen: "'+GANG_SAY[Math.floor(now/3500)%GANG_SAY.length]+'"')}
+   const lead=Math.min(...g.kids.map(k=>Math.hypot(P.x-k.x,P.z-k.z)))
+   g.still=lead<1.6&&Math.hypot(P.vx||0,P.vz||0)<.6&&!(P.knock>0)?g.still+dt:0
+   if(g.still>1.5&&g.mode==='chase'){
+    const k=g.kids.reduce((a,b)=>Math.hypot(P.x-a.x,P.z-a.z)<Math.hypot(P.x-b.x,P.z-b.z)?a:b)
+    k.pu={side:-1,t0:now};g.mode='leave';g.calm=now+60000
+    globalThis.KVgangRob?.(k.x,k.z)
+   }
+  }
+  g.kids.forEach((k,i)=>{
+   const side=(i-1)*.85,back2=i===1?-.9:0
+   let hx=cx+Math.cos(f)*side+Math.sin(f)*back2*(back?-1:1),hz=cz-Math.sin(f)*side+Math.cos(f)*back2*(back?-1:1)
+   if(k.x===undefined||!k.g.visible&&g.mode==='walk'){k.x=hx;k.z=hz;k.angle=yaw}
+   let face=yaw,speed=0,run=0
+   if(g.mode==='chase'){
+    const ax=P.x+Math.cos(i*2.1)*.9,az=P.z+Math.sin(i*2.1)*.9,dist=Math.hypot(ax-k.x,az-k.z)
+    face=Math.atan2(P.x-k.x,P.z-k.z)
+    if(dist>.35){const dir=steer(k.x,k.z,Math.atan2(ax-k.x,az-k.z));speed=Math.min(4.3,dist/Math.max(dt,1e-3));run=speed>2.5?1:.3;k.x+=Math.sin(dir)*speed*dt;k.z+=Math.cos(dir)*speed*dt;face=dist>2?dir:face}
+   }else{
+    const dist=Math.hypot(hx-k.x,hz-k.z)
+    if(dist>.25&&g.mode==='leave'){const dir=steer(k.x,k.z,Math.atan2(hx-k.x,hz-k.z));speed=Math.min(1.6,dist/Math.max(dt,1e-3));k.x+=Math.sin(dir)*speed*dt;k.z+=Math.cos(dir)*speed*dt;face=dir}
+    else{k.x=hx;k.z=hz;speed=g.mode==='walk'?1.05:0}
+   }
+   k.angle+=Math.atan2(Math.sin(face-k.angle),Math.cos(face-k.angle))*(1-Math.exp(-dt*9))
+   k.ph=(k.ph||i*1.7)+speed*dt*(run>.9?2.6:4.68)
+   k.g.visible=Math.hypot(P.x-k.x,P.z-k.z)<155
+   pose(k,k.x,k.z,heightAt(D,k.x,k.z),k.angle,k.ph,speed>.05?1:0,run)
+   if(g.mode==='chase')guardUp(k.arms,.6)
+   if(k.pu){const tt=(now-k.pu.t0)/1000;if(tt<PUNCH)punch(k,k.pu.side,tt);else k.pu=null}
+  })
+  if(g.mode==='leave'&&g.kids.every((k,i)=>{const side=(i-1)*.85;return Math.hypot(cx+Math.cos(f)*side-k.x,cz-Math.sin(f)*side-k.z)<1.2}))g.mode='walk'
+ }
  // Lightweight vehicles use the road physics and the player's jointed character.
  const cart=group(),moped=group(),rider=person(1,true),paints=[],front=[]
  const tyre=new T.CylinderGeometry(.26,.26,1,16),hub=new T.CylinderGeometry(.14,.14,1,14)
@@ -761,6 +826,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    struckPose(w,s,now,dt)
    if(s.busy&&!rb&&brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox||0,w.oz||0,w.angle,stride,act?act.run:0,w.hitAt||0,w.hside||-1,w.pu?w.pu.t0:0,w.pu?w.pu.side:-1,w.downAt||0,w.gu||0])   // Andersson 0.63: till de andra
   }
+  gangTick(P,dt)   // Isak 0.66: kidsgänget
  }
  return function animate(P,menu,t){
   stroll(P,P.day)

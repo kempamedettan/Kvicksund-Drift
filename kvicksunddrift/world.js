@@ -322,7 +322,19 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  let c=dirt?0xb19970:main?0x444957:0x57595e,y=dirt?.037:main?.063:.043
  strip(x,z,a,l,w+1,0,.033,0x928977);strip(x,z,a,l,w,0,y,c)
  for(let i=0;i<10;i++)tri([x,z],point(x,z,i*.62832,w/2,0),point(x,z,(i+1)*.62832,w/2,0),y,c)
- if(main&&!dirt){
+ // Isak 0.66: vägar med egen målning efter Street View (look sätts i platser.js, t.ex. Södra Kvicksundsvägen):
+ // center = streckad mittlinje, edge = 'dash' (streckade kantlinjer) eller 'none', walk = heldragen linje för gångfältet
+ // på den sidan (-1 vänster, 1 höger), lamps = vilken sida lyktstolparna står på
+ const look=D.roads[id].look
+ if(look&&!dirt){
+  const paint=(r,dash,gapLen,width)=>{for(let f=dash?(gapLen-steps%gapLen)%gapLen:0;f<l;f+=dash?gapLen:3){const n=Math.min(dash||3,l-f),[u,v]=point(x,z,a,f,0);if(!gap(...point(u,v,a,n/2,r)))strip(u,v,a,n,width,r,.086,0xeee9d9)}}
+  if(look.center)paint(0,3,9,.13)
+  if(look.edge==='dash')for(const s of [-1,1])paint(s*(w/2-.3),1,4,.12)
+  else for(const s of [-1,1])if(s!==look.walk)paint(s*(w/2-.35),0,0,.13)
+  if(look.walk)paint(look.walk*(w/2-1.25),0,0,.14)
+  const ls=look.lamps||1
+  if(Math.abs(z)<1350)for(let f=(48-steps%48)%48;f<l;f+=48){let [u,v]=point(x,z,a,f,ls*(w/2+.63));if(!gap(u,v,3))lamp(u,v,a,ls)}
+ }else if(main&&!dirt){
  for(let side of [-1,1]){
  let start=0
  for(let f=0;f<l;f+=3){
@@ -383,6 +395,8 @@ for(let [i,[p,lane,bridge,loose,tunnel]] of D.cycles.entries()){
  if(i===29)continue
  // Kevin: cykelväg 3 är samma sträcka som Grilltunneln (ritas nedsänkt längre ner) – uppe på marken låg den ovanpå nedfarten
  if(i===3)continue
+ // Isak 0.66: cykelfält som ritas som en del av vägen i stället (look.walk, t.ex. längs vattnet på Södra Kvicksundsvägen)
+ if(D.cycles[i].hide)continue
  let offset=0
  link(p,(x,z,a,l)=>{
  if(lane){
@@ -1124,6 +1138,8 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
 })()
 layer=-1
 placesGround({area})
+// Isak 0.66: vita fält på vägen från platser.js (övergångsställe, parkeringsrutor), före surface() så att de kommer med
+for(const [x,z,a,l,w] of D.paint||[])strip(...point(x,z,a,-l/2,0),a,l,w,0,.088,0xf2efe4)
 surface();flush()
 const tiles=new Map()
 function put(o){
@@ -2842,11 +2858,27 @@ flush()
 const roadSigns=[],signMats=new Map(),humpMeshes=[]
 function board(x,z,a,text,kind,y=2.2,id=-1){
  const speed=kind==='speed',warning=kind==='hump',street=kind==='street',key=kind+text
- let w=speed?1.06:warning?1.25:street?Math.max(2.7,text.length*.188):4.4,h=speed?w:warning?1.16:street?.56:1.04
+ // Isak 0.66: fyrkantiga skyltar (övergångsställe, parkering, busshållplats) och tilläggstavlan "Farthinder"
+ const square=kind==='cross'||kind==='park'||kind==='bus',plaque=kind==='plaque'
+ let w=square?.7:plaque?.95:speed?1.06:warning?1.25:street?Math.max(2.7,text.length*.188):4.4,h=square?.7:plaque?.3:speed?w:warning?1.16:street?.56:1.04
  if(!signMats.has(key)){
-  let cv=document.createElement('canvas');cv.width=speed||warning?256:768;cv.height=speed||warning?256:160
+  let cv=document.createElement('canvas');cv.width=speed||warning||square?256:768;cv.height=speed||warning||square?256:160
   let c=cv.getContext('2d')
-  if(speed){
+  if(square){
+   c.fillStyle=kind==='bus'?'#3f9a46':'#1364a0';c.fillRect(0,0,256,256);c.strokeStyle='#ffffff';c.lineWidth=10;c.strokeRect(8,8,240,240)
+   c.fillStyle='#ffffff';c.textAlign='center'
+   if(kind==='park'){c.font='bold 200px sans-serif';c.fillText('P',128,200)}
+   else if(kind==='bus'){c.fillRect(48,70,160,96);c.fillStyle='#3f9a46';c.fillRect(62,84,58,34);c.fillRect(136,84,58,34);c.beginPath();c.arc(84,176,16,0,7);c.arc(172,176,16,0,7);c.fill();c.fillStyle='#ffffff';c.font='bold 44px sans-serif';c.fillText('BUSS',128,238)}
+   else{
+    c.beginPath();c.moveTo(128,34);c.lineTo(226,214);c.lineTo(30,214);c.closePath();c.fill()
+    c.fillStyle='#12181c';c.beginPath();c.arc(132,98,13,0,7);c.fill();c.lineWidth=13;c.lineCap='round';c.strokeStyle='#12181c';c.beginPath()
+    c.moveTo(128,118);c.lineTo(120,160);c.lineTo(100,196);c.moveTo(120,160);c.lineTo(148,196);c.moveTo(126,130);c.lineTo(104,150);c.moveTo(126,130);c.lineTo(152,146);c.stroke()
+    c.fillStyle='#f2f2ea';for(let i=0;i<5;i++)c.fillRect(54+i*32,200,18,8)
+   }
+  }else if(plaque){
+   c.fillStyle='#ffdb36';c.fillRect(0,0,768,160);c.strokeStyle='#12181c';c.lineWidth=8;c.strokeRect(8,8,752,144)
+   c.fillStyle='#12181c';c.font='bold 104px sans-serif';c.textAlign='center';c.fillText(text||'Farthinder',384,116,700)
+  }else if(speed){
    c.fillStyle='#cc1e20';c.beginPath();c.arc(128,128,127,0,Math.PI*2);c.fill()
    c.fillStyle='#ffdc33';c.beginPath();c.arc(128,128,100,0,Math.PI*2);c.fill()
    c.fillStyle='#131416';c.textAlign='center';c.font='bold 130px sans-serif';c.fillText(String(text),128,174,174)
@@ -2881,9 +2913,12 @@ function board(x,z,a,text,kind,y=2.2,id=-1){
   m.userData.roadSign={w,h,warning,back};roadSigns.push(m);scene.add(m)
  }
  facePanel(a,false);facePanel(a+Math.PI,!street)
+ if(plaque)return   // tilläggstavlan sitter på samma stolpe som skylten ovanför
  for(let r of kind==='town'?[-1.28,1.28]:[0]){
   let [u,v]=point(x,z,a,0,r),foot=heightAt(D,u,v)-.28
-  box(u,(foot+baseY+y)/2,v,.093,baseY+y-foot,.093,0x69757a)
+  // Isak 0.66: övergångsstället har svartvita stolpar, som på riktigt
+  if(kind==='cross'){for(let k=0,top=baseY+y-.36;foot+k*.4<top;k++){const b=foot+k*.4,e=Math.min(top,b+.4);box(u,(b+e)/2,v,.1,e-b,.1,k%2?0x15171a:0xf2f2ee)}}
+  else box(u,(foot+baseY+y)/2,v,.093,baseY+y-foot,.093,0x69757a)
  }
 }
 for(let [x,z,a,val,id] of D.signs)board(x,z,a,val,'speed',2.2,id)
@@ -2901,15 +2936,21 @@ for(const [[x1,z1],[x2,z2]] of D.closures||[]){
 }
 flush()
 // Independent geometry for optional fictional humps. Their cross sections match the tire contacts.
-let beforeBumps=scene.children.length
-for(let [x,z,a,w] of D.bumps){
+function hump(x,z,a,w){
  let n=14
  for(let i=0;i<n;i++){
   let f=-1.85+3.7*(i+.5)/n
   beam(x,z,a,f,0,.063+.075*(1+Math.cos(Math.PI*f/1.85))-.038,3.7/n+.01,.076,w*.975,0x343a43)
   if(i===2||i===11)for(let k=-4;k<=4;k++)beam(x,z,a,f,k*w*.1,.063+.075*(1+Math.cos(Math.PI*f/1.85))+.014,.32,.022,w*.062,0xfff4da)
  }
- }
+}
+// Isak 0.66: riktiga gupp, skyltar och vägmålning från Street View (platser.js) syns alltid, inte bara med låtsasguppen på.
+// D.realBumps [x,z,a,bredd], D.realSigns [x,z,a,sort,väg,höjd,text], D.paint [x,z,a,längd,bredd] (vita fält på vägen)
+for(const [x,z,a,w] of D.realBumps||[])hump(x,z,a,w)
+for(const [x,z,a,kind,id,y,text] of D.realSigns||[])board(x,z,a,text||'',kind,y||2.2,id)
+flush()
+let beforeBumps=scene.children.length
+for(let [x,z,a,w] of D.bumps)hump(x,z,a,w)
 for(let [u,v,a,id] of D.warning)board(u,v,a,'','hump',2.21,id)
 flush()
 for(let m of scene.children.slice(beforeBumps))if(m.isInstancedMesh){m.userData.bump=true;humpMeshes.push(m)}

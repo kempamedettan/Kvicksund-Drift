@@ -861,7 +861,7 @@ function shipDrive(dt){
  const S=globalThis.KVS
  let [a,vx,vz]=controls(P,keys,dt,0,0,0),x=P.x+vx*dt,z=P.z+vz*dt
  suspension(P,dt,null,0);P.day+=dt
- if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}}
+ if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}
  const p=S.pose(),c=cos(p.a),s=sin(p.a),th=a-p.a,ef=2.25*Math.abs(cos(th))+.95*Math.abs(sin(th)),er=2.25*Math.abs(sin(th))+.95*Math.abs(cos(th))
  let [f,r]=S.local(x,z),vf=vx*c+vz*s,vr=vz*c-vx*s
  const F=clamp(f,S.FREE[0]+ef,S.FREE[1]-ef),R=clamp(r,-5.65+er,5.65-er),hard=Math.max(F!==f?Math.abs(vf):0,R!==r?Math.abs(vr):0)
@@ -954,7 +954,7 @@ function climbIn(){
 function doorTick(dt){
  const S=P.doorSeq,turn=(w,k)=>Math.atan2(sin(w),cos(w))*(1-Math.exp(-dt*k))
  S.t+=dt;P.day+=dt;P.gas=P.stop=P.slip=false
- if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}}
+ if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}
  const F=P.foot
  if(S.mode==='out'){
   P.vx=P.vz=0;P.doorOpen=S.t<1.2?1:0
@@ -1008,7 +1008,7 @@ function walkTick(dt){
  P.day+=dt
  if(traffic){
   trafficTick+=dt
-  if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}
+  if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}
  }
  road=null
  score.tick(P,[],dt,false,D)
@@ -1307,6 +1307,7 @@ function action(){
  {const l=icaLabel();if(l)return l}
  {const l=casinoLabel();if(l)return l}
  if(P.park&&!(P.loan&&!P.loan.ride)){const l=PL.label(P);if(l)return l}
+ if(P.park&&!P.foot&&globalThis.KVgang?.near(P))return 'Prata med kidsen'   // Isak 0.66
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
@@ -1398,6 +1399,7 @@ function interact(){
   return
  }
  if(icaUse(label))return
+ if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
  if(label==='Ta bilen')return changeCar(nearbyCar())
@@ -1682,7 +1684,7 @@ function update(dt){
   A[1]=clamp(A[1]+step*(-f*Math.sin(ang)-side*Math.cos(ang)),KM.z0,KM.z0+KM.H)
   if(up)P.zoom=clamp((P.zoom||1)*Math.exp(up*dt*1.3),.31,12)
   // Kevin: trafiken fortsätter köra medan man tittar i fågelvyn
-  if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}}
+  if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}
   P.day+=dt;P.gas=false;P.slip=false;return
  }
  // Kevin: kameran stannar där man tittade tills man börjar köra, sedan glider den mjukt tillbaka bakom bilen
@@ -1736,11 +1738,11 @@ function update(dt){
   if(Math.abs(x+133)<3.15&&z>=-1242.4&&vz>0&&sin(a)<-.75){vx=vz=0;P.yaw=0}
  }
  let speed=Math.hypot(vx,vz)
- suspension(P,dt,humps?D.bumps:null,Math.max(grass,r?.s.dirt?.48:0))
+ suspension(P,dt,humps?D.allBumps:D.realBumps,Math.max(grass,r?.s.dirt?.48:0))
  P.day+=dt
  if(traffic){
   trafficTick+=dt
-  if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.bumps:null);trafficTick=0}
+  if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}
  }
  x+=vx*dt;z+=vz*dt
  function repel(nx,nz,over,arm=0){x+=nx*over;z+=nz*over;let impact=vx*nx+vz*nz;if(impact<0){if(impact< -1.5)score.crash();hit(P,-impact,nx,nz,arm);vx-=nx*impact*1.3;vz-=nz*impact*1.3}}
@@ -2462,6 +2464,19 @@ function gotHit(name,x,z,side=-1){
  notify(name+' slog dig')
 }
 globalThis.KVgotHit=gotHit
+// Isak 0.66: kidsgänget på Södra Kvicksundsvägen (life.js). Står man still när de hunnit ikapp slår de ner en och tar
+// hälften av pengarna (minst 20 kr, aldrig mer än man har). Svarar hur mycket de tog.
+globalThis.KVgangRob=(x,z)=>{
+ if(home||!P.park||P.foot||P.knock>0)return -1
+ const now=performance.now(),d=Math.hypot(P.x-x,P.z-z)||1
+ P.kbx=(P.x-x)/d*2.4;P.kbz=(P.z-z)/d*2.4;P.hurt=now;P.hurtSide=-1;P.hits=[];P.knock=3;P.punch=null;P.emote={id:10,t0:now};punchSound(true)
+ const take=Math.min(junCash,Math.max(20,Math.floor(junCash/2)))
+ junCash-=take;saveWallet()
+ notify(take?'Kidsen slog ner dig och tog '+take+' kr':'Kidsen slog ner dig, men du hade inga pengar');message=3.2
+ if(take)globalThis.KVP?.note?.('Banken','−'+take+' kr · rånad av kidsgänget på Södra Kvicksundsvägen')
+ return take
+}
+globalThis.KVgangSay=t=>{notify(t);message=2}
 // Andersson 0.63: där fotgängare som flyr eller slåss inte kan gå (hus och vatten), för steer i life.js
 globalThis.KVnpcBlocked=(x,z)=>solidAt(x,z,.15)||KM.wet(x,z)&&!PL.walk(x,z)
 // kort ljud: ett sus när man slår, en duns när det träffar

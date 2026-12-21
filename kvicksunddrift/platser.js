@@ -1717,6 +1717,74 @@ function ica(D){
  sign('★ Kvalitetscertifierad butik',-.4,r0+.36,FL+2.2,1.5,.4,0,'#0f2a2a','#d8b65a')
 }
 
+// ---------------------------------------------------------------- Södra Kvicksundsvägen, ICA–Tegelviken (Isak 0.66)
+// Efter Google Street View (juni 2026). Väg 119 går tätt längs vattnet från ICA: streckad mittlinje, ett gångfält med
+// heldragen linje och vägräcke mot vattnet, lyktstolparna på vattensidan, stenmur och häckar på andra sidan, ett gupp med
+// varningsskyltar "Farthinder". Väg 120/437 upp mot skolan: bredare, streckade kantlinjer, busshållplats, cykelbanan bakom en
+// gräsremsa med egna låga lampor, en parkering och ett övergångsställe där cykelbanan korsar vägen.
+// Vägmålningen och lyktstolparna ritas i world.js (D.roads[id].look), guppet och skyltarna via D.realBumps/D.realSigns/D.paint.
+// Kidsgänget som går här finns i life.js (gang).
+function sodra(D){
+ const ids=[119,436,120,437]
+ if(!ids.every(i=>D.roads[i]?.[2]==='Södra Kvicksundsvägen'))return
+ const [r1,r2,r3,r4]=ids.map(i=>D.roads[i])
+ r1.look={center:true,walk:-1,lamps:-1};r2.look={center:true,lamps:-1}
+ r3.look={center:true,edge:'dash',lamps:-1};r4.look={center:true,edge:'dash',lamps:1}   // 437 är ritad baklänges
+ if(D.cycles[6]?.[1])D.cycles[6].hide=true   // gångfältet längs vattnet är målat på vägen i stället (look.walk)
+ // punkten f meter längs vägen p och r åt sidan (positivt = höger i färdriktningen), med vägens vinkel där
+ const at=(p,f,r=0)=>{for(let i=1;i<p.length;i++){const [x,z]=p[i-1],[u,v]=p[i],l=hypot(u-x,v-z),a=atan2(v-z,u-x);if(f<=l||i===p.length-1)return [...pt(x,z,a,f,r),a];f-=l}}
+ const len=p=>p.slice(1).reduce((s,q,i)=>s+hypot(q[0]-p[i][0],q[1]-p[i][1]),0)
+ const gap=(x,z,r=0)=>D.junctions.some(([u,v,s])=>hypot(x-u,z-v)<s+r)
+ const p1=r1[0],w1=r1[1],p3=r3[0],w3=r3[1],p4=r4[0]
+ const S=site(0,0,0,0,D),Y=(x,z)=>heightAt(D,x,z)
+ const piece=(x,z,a,h,w,l,d,c)=>S.b(x,z,Y(x,z)+h,w,l,d,c,0,0,a)
+ // ---- vägräcke mot vattnet, från strax efter ICA till backen vid nr 31
+ const wet=len(p1.slice(0,19))
+ for(let f=22;f+5<=wet;f+=5){const [x,z]=at(p1,f,-(w1/2+.3)),[X,Z]=at(p1,f+5,-(w1/2+.3));if(!gap(x,z,2)&&!gap(X,Z,2))D.rails.push([[x,z],[X,Z],119,0])}
+ // ---- guppet och skyltarna "Farthinder" åt båda hållen (de riktiga, syns alltid)
+ D.realBumps=[];D.realSigns=[];D.paint=[]
+ {const [x,z,a]=at(p1,72);D.realBumps.push([x,z,a,w1])
+  const [ex,ez,ea]=at(p1,45,w1/2+.9),[vx,vz,va]=at(p1,100,-(w1/2+.9))
+  D.realSigns.push([ex,ez,ea,'hump',119,2.21],[ex,ez,ea,'plaque',119,1.42,'Farthinder'])
+  D.realSigns.push([vx,vz,va+PI,'hump',119,2.21],[vx,vz,va+PI,'plaque',119,1.42,'Farthinder'])}
+ // ---- stenmur med häck ovanpå (nr 10) och fler häckar längre fram, på sidan bort från vattnet
+ for(let f=50;f<110;f+=3){const [x,z,a]=at(p1,f+1.5,w1/2+.8);if(gap(x,z,4))continue
+  piece(x,z,a,.45,3.05,.9,.55,0x8d8a83);piece(x,z,a,.93,3.05,.06,.6,0x9b978f)
+  const [u,v]=at(p1,f+1.5,w1/2+1.45);piece(u,v,a,1.2,3.1,2.4,.9,0x3f7a35);S.solid(x+(u-x)/2,z+(v-z)/2,3.05,1.6,a)}
+ for(let f=150;f<225;f+=3.5){const [x,z,a]=at(p1,f+1.75,w1/2+1.6);if(gap(x,z,5))continue;piece(x,z,a,.9,3.6,1.8,1.1,0x3d7334);S.solid(x,z,3.6,1.1,a)}
+ // soptunnor vid infarterna (två gröna och en brun) och en flaggstång på vattensidan
+ for(const f of [188,236]){const [x,z,a]=at(p1,f,w1/2+1.1);[0x2f6b3a,0x2f6b3a,0x6b4a2e].forEach((c,i)=>{const [u,v]=pt(x,z,a,(i-1)*.75,0);piece(u,v,a,.52,.62,1.04,.72,c);piece(u,v,a,1.06,.66,.06,.76,c)})}
+ {const [x,z]=at(p1,182,-(w1/2+4.5));piece(x,z,0,4.5,.12,9,.12,0xf2f2ee);piece(x+.7,z,0,8.3,1.3,.8,.04,0x2a63b8);piece(x+.7,z,0,8.3,1.32,.16,.05,0xf2c230);piece(x+.45,z,0,8.3,.16,.82,.05,0xf2c230)}
+ // ---- busshållplatsen på högra sidan efter backen
+ {const [x,z,a]=at(p3,72,w3/2+1.2);D.realSigns.push([x,z,a,'bus',120,2.05])}
+ // ---- övergångsställe där cykelbanan korsar vägen vid parkeringen: vita block och skyltar på svartvita stolpar
+ const cross=(a,b)=>{for(let i=1;i<a.length;i++)for(let j=1;j<b.length;j++){const [x1,z1]=a[i-1],[x2,z2]=a[i],[x3,z3]=b[j-1],[x4,z4]=b[j]
+  const d=(x2-x1)*(z4-z3)-(z2-z1)*(x4-x3);if(abs(d)<1e-9)continue
+  const t=((x3-x1)*(z4-z3)-(z3-z1)*(x4-x3))/d,u=((x3-x1)*(z2-z1)-(z3-z1)*(x2-x1))/d
+  if(t>=0&&t<=1&&u>=0&&u<=1)return [x1+t*(x2-x1),z1+t*(z2-z1),atan2(z2-z1,x2-x1)]}
+  // slutar cykelbanan strax bredvid vägen (som vid skolan): övergångsstället där den möter vägen
+  let best=null
+  for(const [qx,qz] of [b[0],b[b.length-1]])for(let i=1;i<a.length;i++){const [x1,z1]=a[i-1],[x2,z2]=a[i],l=hypot(x2-x1,z2-z1),t=max(0,min(l,((qx-x1)*(x2-x1)+(qz-z1)*(z2-z1))/l)),px=x1+(x2-x1)*t/l,pz=z1+(z2-z1)*t/l,d=hypot(qx-px,qz-pz)
+   if(d<12&&(!best||d<best[3]))best=[px,pz,atan2(z2-z1,x2-x1),d]}
+  return best}
+ const gc=D.cycles[18]?.[0]
+ for(const [p,w,id] of [[p3,w3,120],[p4,r4[1],437]]){const c=gc&&cross(p,gc);if(!c)continue
+  const [x,z,a]=c
+  for(let k=-(w/2-.6);k<=w/2-.55;k+=1)D.paint.push([...pt(x,z,a,0,k),a,3,.5])
+  D.realSigns.push([...pt(x,z,a,-2,w/2+.9),a,'cross',id,2.05],[...pt(x,z,a,2,-(w/2+.9)),a+PI,'cross',id,2.05])}
+ // ---- parkeringen till höger vid nr 9 (på väg mot skolan), med P-skylt. Väg 437 är ritad från skolan och nedåt,
+ // så "höger på väg mot skolan" är vänster (r negativt) längs p4.
+ {const [x,z,a]=at(p4,34,-(r4[1]/2+12))
+  if(!D.houses.some(h=>hypot(h[0]-x,h[1]-z)<16)){area(rectP(x,z,a,30,18),.03,0x5c5e61)
+   for(let i=-5;i<=5;i++){const [u,v]=pt(x,z,a,i*2.6,-3);D.paint.push([u,v,a+PI/2,5,.12])}}
+  const [sx,sz]=at(p4,44,-(r4[1]/2+1.3));D.realSigns.push([sx,sz,a+PI,'park',437,2.05])}
+ // ---- cykelbanans egna låga lampor, på sidan bort från vägen
+ if(gc){const road=[...p3,...p4],far=(x,z)=>Math.min(...road.map(([u,v])=>hypot(x-u,z-v)))
+  const L=len(gc)
+  for(let f=12;f<L-8;f+=28){const A=at(gc,f,2.1),B=at(gc,f,-2.1),[x,z,a]=far(A[0],A[1])>far(B[0],B[1])?A:B
+   if(far(x,z)<5)continue
+   piece(x,z,a,2.25,.11,4.5,.11,0x5d6670);const [u,v]=pt(x,z,a,0,(x===A[0]?-1:1)*.35);piece(u,v,a,4.45,.42,.14,.24,0x3e4650);piece(u,v,a,4.37,.36,.03,.2,0xfff0c4)}}
+}
 // ---------------------------------------------------------------- körs från game.js
 // ---------------------------------------------------------------- Hemliga casinot (Kevin 0.61)
 // Det lilla röda garaget vid den långa byggnaden öster om ICA (huset vid x 270.23, z -70.11). Utifrån ser det ut som förut:
@@ -1791,6 +1859,8 @@ export function prepare(D,{wet}){
  grillen(D);papaJun(D);ica(D);casino(D)
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
+ // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
+ D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);D.allBumps=D.bumps.concat(D.realBumps)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
