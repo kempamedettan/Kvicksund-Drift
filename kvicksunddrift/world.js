@@ -3797,6 +3797,19 @@ const KVM=(()=>{
   g.visible=true;scene.add(g)
   return {g,beam,beam2,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),gnistanDoor:M(gnistanDoor),sidvindDoor:M(sidvindDoor),cab:M(PK.cab),driver:dp?.g,dp}
  }
+ // William 0.82: bilar som står kvar där man lämnade dem (KVCARS i game.js), egna saker i världen
+ const leftRigs=new Map()
+ function left(list,P){
+  const seen=new Set()
+  for(const e of list){seen.add(e.id);let r=leftRigs.get(e.id)
+   if(!r){r=e.traffic!=null?commuter(e.traffic):buildCar();leftRigs.set(e.id,r);if(r.driver)r.driver.visible=false;if(r.glow)r.glow.visible=false}
+   const g=r.g||r.m
+   g.visible=Math.hypot(e.x-P.x,e.z-P.z)<400
+   g.position.set(e.x,roadHeight(D,e.roadId??-1,e.x,e.z)+(e.traffic!=null?.10:.104),e.z);g.rotation.set(0,-e.a-Math.PI/2,0,'YXZ')
+   if(e.traffic==null){g.scale.set(e.spec[10],e.spec[9],e.spec[8]);look(r,{m:e.m,c:e.c,r:e.r,k:e.k})}
+  }
+  for(const [id,r] of leftRigs)if(!seen.has(id)){scene.remove(r.g||r.m);leftRigs.delete(id)}
+ }
  function look(r,s){
   const sig=s.m+s.c+s.r+s.k;if(r.look===sig)return;r.look=sig
   KVKIT.apply(r.M,s.k,s.m)   // tillvalen (20-tillval.js)
@@ -4605,6 +4618,7 @@ const KVM=(()=>{
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0})}return l},
   // William 0.75: poängtavlan, jag själv först och sedan de andra
   get board(){const S=globalThis.KVSTATS,l=[{me:true,n:myName||'Du',lv:S?.lv||1,pg:S?.pg||0,sc:S?.sc||0}];for(const o of others.values())if(o.s)l.push({n:o.name,lv:o.s.lv||1,pg:o.s.pg||0,sc:o.s.sc||0});return l},
+  left,
   get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,punch,get watching(){return !!watched()},get room(){return net?.code||null},
   get table(){const l=[];for(const o of others.values())if(o.s?.cs)l.push([o.name,o.s.cs[0],o.s.cs[1],o.s.cs[2]||{}]);return l},   // Kevin 0.61: vilka som sitter vid casinots bord (0.62: och var de har lagt markerna)
   get players(){return others.size+1},
@@ -5220,7 +5234,7 @@ globalThis.PL?.frame(P,dt)
 KVD.frame(P,menu||P.park||P.dock||P.craft||P.golf||P.shop||P.loan?0:far,dt,menu,t)
 if(P.park||P.dock||P.craft||P.golf||P.loan)KVD.parts.driver.g.visible=false
 towTrailer(P,menu,dt)
-KVM.frame(P,dt,menu)
+KVM.left(globalThis.KVCARS||[],P);KVM.frame(P,dt,menu)
 if(pilenTail)pilenTail.material.color.set(stop?0xff5a44:0xb0101e)
 if(gnistanTail)gnistanTail.material.color.set(stop?0xff5a44:0x8a121c)
 if(sidvindTail)sidvindTail.material.color.set(stop?0xff5a44:0xb0101e)

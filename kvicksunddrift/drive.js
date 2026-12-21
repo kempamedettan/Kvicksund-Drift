@@ -192,6 +192,10 @@ export function advanceTraffic(cars,ME,dt,bumps){
    let u=ME.x-o.x,v=ME.z-o.z,f=u*c+v*s,a=v*c-u*s
    if(Math.abs(a)<3.9&&f> -2.6&&f<16+o.front)wanted=Math.min(wanted,Math.max(0,(f-o.front-1.32)*.43))
   }
+  for(const q of globalThis.KVCARS||[]){   // William 0.82: bilar som står kvar där man lämnade dem
+   const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
+   if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-o.front-2.9)*.74))
+  }
   if(ME.loan){
    let q=ME.loan.park,x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
    if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5)*.74))

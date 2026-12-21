@@ -927,12 +927,14 @@ function rideBoxes(){
  const l=[]
  if(traffic)for(const o of cars){if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40)continue;for(const u of units(o))l.push(u)}
  for(const r of globalThis.KVM?.rides||[])if(Math.abs(r.x-P.x)<40&&Math.abs(r.z-P.z)<40)l.push(r)
+ for(const e of KVCARS)if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat
+  l.push({x:e.x,z:e.z,a:e.a,L:t?2.13:2.13*e.spec[8]+.05,W:t?.92:.95*e.spec[10],h:t?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e})}
  return l
 }
 // till fots: alla fordon man kan gå in i eller stå på, med nivån de står på (null = samma som min)
 function walkBoxes(){
  const l=[]
- for(const u of rideBoxes())l.push({...u,level:u.o?deck(D,trafficRoad(u.o),u.x,u.z):null})
+ for(const u of rideBoxes())l.push({...u,level:u.o?deck(D,trafficRoad(u.o),u.x,u.z):u.left?u.left.level||0:null})
  if(P.loan&&!P.loan.stolen&&!P.loan.ride)l.push({...P.loan.park,L:2.3,W:1.0,h:1.45*P.loan.spec[9]})
  if(P.park&&!P.loan?.ride&&!P.small)l.push({...P.park,L:2.13*P.spec[8]+.05,W:.95*P.spec[10],h:P.model===8?3.1:1.4*P.spec[9]})
  return l
@@ -1254,9 +1256,10 @@ function changeCar(o){
  }
  if(trail.length<2){notify('Ingen plats vid dörren');return}
  P.departed={trail,at:P.day,side,a,x,z,level}
- // William 0.79: bilen du tar blir din. Din gamla bil försvinner och R tar dig inte tillbaka till den
- // (Garaget ger dig din egen bil igen). Föraren blir stående utan bil.
+ // William 0.79: bilen du tar blir din, och R tar dig inte tillbaka till den gamla. Föraren blir stående utan bil.
+ // William 0.82: den gamla bilen står kvar där du lämnade den, som en egen sak i världen (KVCARS)
  const spec=P.loan?.spec||P.spec
+ leaveCar()
  P.loan={id,spec,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true}
  const wagon=id%3===0,tall=id%4===2
  P.spec=[wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]
@@ -1265,6 +1268,41 @@ function changeCar(o){
  o.place(o);o.speed=o.target;o.pass=null
  returnToCar();save={x,z,a}
  notify('Föraren  ·  Hallå!');message=2.3
+}
+// William 0.82: bilen och människan är två olika saker. Varje bil man har lämnat står kvar i världen som en egen
+// sak (KVCARS) med eget utseende, egen skada och eget läge, och gubben kan kliva in i vilken som helst av dem (E).
+// Bilen man sitter i (eller just klev ur, P.park) är spelarens aktiva bil; byter man bil ställs den förra ut i KVCARS.
+// Personbilar från trafiken som man har tagit står kvar som trafikbilar (traffic = deras utseende).
+const KVCARS=globalThis.KVCARS=[],CARS_MAX=8
+let carSeq=1
+try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&Number.isFinite(e.x)&&Number.isFinite(e.z)&&Array.isArray(e.spec)){e.id=carSeq++;KVCARS.push(e)}}catch{}
+function saveCars(){try{localStorage.setItem('kvd.bilar',JSON.stringify(KVCARS.map(({id,...e})=>e)))}catch{}}
+// bilen jag har nu (den jag klev ur, P.park) som en sak i världen
+function carHere(){
+ const s=P.park,pose={x:s.x,z:s.z,a:s.a,roadId:s.roadId,level:s.level||0,under:!!s.under,far:s.far||0}
+ if(P.loan)return {...pose,id:carSeq++,traffic:P.loan.id,spec:P.spec}
+ return {...pose,id:carSeq++,m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
+}
+function leaveCar(){   // ställ ut bilen jag klev ur i världen
+ if(!P.park||P.loan?.ride||P.small)return
+ KVCARS.push(carHere());while(KVCARS.length>CARS_MAX)KVCARS.shift();saveCars()
+}
+function nearbyLeft(){
+ if(!P.park||P.loan?.ride||P.small||P.under)return null
+ let best=null,d0=3.6
+ for(const e of KVCARS){const d=Math.hypot(P.x-e.x,P.z-e.z);if(d<d0&&Math.abs((e.level||0)-P.level)<1.1){best=e;d0=d}}
+ return best
+}
+function enterLeft(e){
+ if(!e)return
+ const own=P.loan?P.loan.spec:P.spec   // min egen bils egenskaper (för garaget)
+ leaveCar()
+ KVCARS.splice(KVCARS.indexOf(e),1);saveCars()
+ if(e.traffic!=null){P.loan={id:e.traffic,spec:own,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true};P.spec=e.spec}
+ else{P.loan=null;P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}
+ P.park={x:e.x,z:e.z,a:e.a,roadId:e.roadId,level:e.level||0,under:!!e.under,far:e.far||0}
+ save={x:e.x,z:e.z,a:e.a}
+ climbIn()
 }
 function rig(){return {x:-133,z:-1264.5,a:-PI/2,hook:false}}
 function marinaDistance(x,z){return Math.hypot(P.x-x,P.z-z)}
@@ -1587,6 +1625,7 @@ function action(){
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
+ if(nearbyLeft())return 'Kliv in'   // William 0.82: en bil man har lämnat
  if(nearbyCar())return 'Ta bilen'
  if(P.park||Math.hypot(P.vx,P.vz)>1.1||P.airTime)return ''
  // William 0.73: lastbilens släp. Backa så att lastbilens koppling hamnar vid släpets främre ände, rakt framför släpet.
@@ -1703,6 +1742,7 @@ function interact(){
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
+ if(label==='Kliv in')return enterLeft(nearbyLeft())
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
  if(PL.use(label,P,takeRide))return
