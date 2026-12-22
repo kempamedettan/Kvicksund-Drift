@@ -1057,9 +1057,9 @@ export function life(T,scene,D,cube,ball,heightAt){
    return
   }
   if(player.chair)player.chair.visible=false
-  globalThis.KVgubbe=player
+  globalThis.KVgubbe=player;globalThis.KVakare=rider;globalThis.KVsjoman=sailor   // Kevin 1.30: selfie på moppen och i båten
   const syns=!P.passenger&&!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
-  player.g.visible=syns||!!P.park&&!!globalThis.KVselfie?.()   // Kevin 1.15: gubben ställs i ordning för selfien även i förstaperson
+  player.syns=syns;player.g.visible=syns||!!P.park&&!P.passenger&&!!globalThis.KVselfie?.()   // Kevin 1.15: gubben ställs i ordning för selfien även i förstaperson
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))

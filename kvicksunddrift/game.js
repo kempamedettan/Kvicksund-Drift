@@ -2530,7 +2530,7 @@ const KVC=(()=>{
  function on(){
   let ok=!home&&$('overlay').hidden&&!P.garage&&!P.aerial&&!P.splash&&!P.doorSeq
   if(!ok){if(active)wake();last=performance.now();return false}
-  if(!active&&performance.now()-last>IDLE){active=true;start=performance.now();document.body.classList.add('kvc-film')}
+  if(!active&&!globalThis.KVP?.isOpen&&performance.now()-last>IDLE){active=true;start=performance.now();document.body.classList.add('kvc-film')}
   return active
  }
  const V=(x,y,z)=>({x,y,z}),ray=new T.Raycaster(),rv=new T.Vector3(),rd=new T.Vector3()

@@ -5083,6 +5083,15 @@ const KVP=(()=>{
 #kvp .call .cs{font-size:13px;opacity:.75;margin-top:4px}
 #kvp .cb.mute{background:#ffffff33}#kvp .cb.mute.on{background:#fff;filter:grayscale(1)}
 #kvp .call .btns{margin-top:auto;margin-bottom:34px;display:flex;gap:46px}
+#kvp .fv,#kvp .fme{display:none}   /* Kevin 1.30: FaceTime */
+#kvp .ft .fv{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}#kvp .ft.bild .fv{opacity:1}
+#kvp .ft.bild .big,#kvp .ft.stor .big{visibility:hidden}
+#kvp .ft .fme{display:block;position:absolute;top:38px;right:10px;width:66px;height:88px;object-fit:cover;border-radius:12px;box-shadow:0 2px 10px #0008;z-index:2;background:#223}
+#kvp .ft.stor .fme{inset:0;width:100%;height:100%;border-radius:0;z-index:0}#kvp .ft.dolj .fme{display:none}
+#kvp .ft .nm,#kvp .ft .cs,#kvp .ft .btns{position:relative;z-index:3;text-shadow:0 1px 5px #000c}
+#kvp .ft.bild .big{margin:0;height:14px}#kvp .ft.bild .nm{font-size:15px;align-self:flex-start;margin-left:14px;max-width:115px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kvp .ft.bild .cs{align-self:flex-start;margin-left:14px;font-size:11px;max-width:115px}
+#kvp .call.ft .btns{gap:16px;margin-bottom:28px}#kvp .ft .cb{width:48px;height:48px;font-size:20px;text-shadow:none}
+#kvp .row .fcam{margin-left:auto;width:30px;height:30px;border-radius:50%;background:#34c759;display:grid;place-items:center;font-size:14px}#kvp .row .fcam+.dot{margin-left:4px}
 #kvp .cb{width:58px;height:58px;border-radius:50%;border:0;color:#fff;font-size:24px;cursor:pointer;display:grid;place-items:center}
 #kvp .red{background:#ff3b30}#kvp .green{background:#34c759}
 #kvp .cam{background:#000}
@@ -5194,6 +5203,7 @@ const KVP=(()=>{
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
    <div class="app" data-go="ach"><div class="ico" style="background:linear-gradient(#ffd34a,#e08a00)">🏆</div>Achievements</div>
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
+   <div class="app" data-go="ft"><div class="ico" style="background:linear-gradient(#5df07a,#1fb141)">📹</div>FaceTime</div>
    <div class="app" data-go="sl"><div class="ico" style="background:linear-gradient(#4fb35a,#2a6c3a);font:900 15px Arial;color:#fff">SL</div>SL</div>
    <div class="app" data-go="vader"><div class="ico" style="background:linear-gradient(#5ab8ff,#2a6cd6)">⛅</div>Väder</div>
    <div class="app" data-go="set"><div class="ico" style="background:linear-gradient(#a3a7af,#5f636b)">⚙️</div>Inställningar</div>
@@ -5204,6 +5214,7 @@ const KVP=(()=>{
    <div class="app" data-go="cam"><div class="ico" style="background:#8e8e93">📷</div>Kamera</div>
   </div></div>
  <div class="page light" data-p="ring"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Ring</span></div><div class="list"></div></div>
+ <div class="page light" data-p="ft"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">FaceTime</span></div><div class="list"></div></div>
  <div class="page light" data-p="sms"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Meddelanden</span></div><div class="list"></div></div>
  <div class="page light" data-p="chat"><div class="head"><span class="back" data-go="sms">‹ Tillbaka</span><span class="t"></span></div>
   <div class="msgs"></div><div class="send"><input maxlength="300" placeholder="Meddelande"><button title="Skicka">↑</button><button class="pic" title="Skicka en bild">📷</button></div></div>
@@ -5226,7 +5237,7 @@ const KVP=(()=>{
   <label>Till</label><div class="ppl"></div><label>Belopp</label><div class="amt"><input class="kr" inputmode="numeric" maxlength="6" placeholder="0" aria-label="Belopp">kr</div>
   <input class="txt" maxlength="50" placeholder="Meddelande" aria-label="Meddelande"><button class="go">Swisha</button><div class="err"></div><label>Historik</label><div class="hist"></div></div></div>
 <div class="page light" data-p="swkv"><div class="swk"><div class="ring"></div><div class="st"></div><div class="kr"></div><div class="wh"></div><div class="ms"></div><div class="ti"></div><button>Klar</button></div></div>
-<div class="page call" data-p="call"><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
+<div class="page call" data-p="call"><video class="fv" playsinline muted autoplay></video><canvas class="fme" width="240" height="320"></canvas><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
  <div class="page cam" data-p="cam"><div class="vf"><canvas width="360" height="640"></canvas><div class="flash"></div><div class="cmode"><span data-c="self">🤳 Selfie</span><span data-c="land">▭ Liggande</span></div></div>
   <div class="camb"><div class="thumb" title="Bilder"></div><div class="shut" title="Ta bild"></div><span class="back" data-go="home" style="color:#ffd60a">Klar</span></div></div>
  <div class="page light" data-p="gal"><div class="head"><span class="back galb">‹ Kamera</span><span class="t">Bilder</span></div><div class="pickhint" hidden>Välj en bild att skicka</div><div class="gal"></div></div>
@@ -5281,14 +5292,14 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set'].includes(p)
+  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
   if(p==='set')drawSet()
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='vader')globalThis.KVVADER?.draw(q('.vaderlist'))   // Kevin 1.11: väder-appen (vader.js)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
-  if(p==='ring'||p==='sms')lists()
+  if(p==='ring'||p==='sms'||p==='ft')lists()
   if(p==='swish'){swNew=0;swDraw(true)}
   if(p==='chat')drawChat(true)
   if(p==='gal')drawGal()
@@ -5333,13 +5344,14 @@ const KVP=(()=>{
  function lists(){
   const x=X(),people=x&&x.me?x.list:[]
   for(const p of people)chatOf(p.id,p.name)
-  const ring=q('[data-p="ring"] .list'),sms=q('[data-p="sms"] .list')
+  const ring=q('[data-p="ring"] .list'),sms=q('[data-p="sms"] .list'),ft=q('[data-p="ft"] .list')
   const none='<div class="empty">Ingen att '+'%s'+' än.<br>Starta <b>Spela tillsammans</b> på startskärmen och bjud in dina kompisar med rumskoden.</div>'
-  ring.innerHTML=people.length?'':none.replace('%s','ringa')
+  ring.innerHTML=ft.innerHTML=people.length?'':none.replace('%s','ringa')
   for(const p of people){
    const r=document.createElement('div');r.className='row'
    r.innerHTML=`<div class="av" style="${avBg(p.id,colorOf(p.id))}">${esc(initial(p.name))}</div><div><div class="n">${esc(p.name)}</div><div class="l">${esc(statusOf(p.id))}</div></div><div class="dot show" style="background:#34c759"></div>`
    r.onclick=()=>startCall(p.id,p.name);ring.appendChild(r)
+   const f=r.cloneNode(true);f.querySelector('.dot').insertAdjacentHTML('beforebegin','<div class="fcam">📹</div>');f.onclick=()=>startCall(p.id,p.name,true);ft.appendChild(f)
   }
   sms.innerHTML=x&&x.me?'':none.replace('%s','skriva till')
   if(!(x&&x.me))return
@@ -5399,6 +5411,7 @@ const KVP=(()=>{
   const act=(ico,t,fn)=>{const d=document.createElement('div');d.innerHTML=`<b>${ico}</b>${t}`;d.onclick=fn;acts.appendChild(d)}
   act('💬','Meddelande',()=>{chat=p.id;chatOf(p.id,p.name);go('chat')})
   act('📞','Ring',()=>startCall(p.id,p.name))
+  act('📹','FaceTime',()=>startCall(p.id,p.name,true))
   act('💸','Swisha',()=>{swTo=p.id;go('swish')})
   go('card')
  }
@@ -5538,8 +5551,10 @@ const KVP=(()=>{
   q('.call .nm').textContent=c.name
   const btns=q('.call .btns');btns.innerHTML=''
   const btn=(cls,ico,fn)=>{const b=document.createElement('button');b.className='cb '+cls;b.textContent=ico;b.onclick=fn;btns.appendChild(b)}
-  if(c.state==='in'){q('.call .cs').textContent='Ringer dig …';btn('red','✕',()=>endCall('no'));btn('green','📞',answer)}
-  else{btn('red','✕',()=>endCall('end'));if(c.state==='on')btn(muted?'mute on':'mute','🎤',()=>{muted=!muted;mic?.getAudioTracks().forEach(t=>t.enabled=!muted);callPage()})}
+  faceUi()
+  if(c.state==='in'){q('.call .cs').textContent=c.video?'FaceTime …':'Ringer dig …';btn('red','✕',()=>endCall('no'));btn('green',c.video?'📹':'📞',answer)}
+  else{btn('red','✕',()=>endCall('end'));if(c.state==='on')btn(muted?'mute on':'mute','🎤',()=>{muted=!muted;mic?.getAudioTracks().forEach(t=>t.enabled=!muted);callPage()})
+   if(c.video)btn(camOff?'mute on':'mute','📷',()=>{camOff=!camOff;X()?.send(c.id,'ftcam',camOff?'0':'1');callPage()})}
   if(page!=='call')go('call')
  }
  function callText(){
@@ -5549,9 +5564,9 @@ const KVP=(()=>{
   if(c.state==='on'){const s=Math.floor((Date.now()-c.at)/1000);cs.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+(voiceErr?' · '+voiceErr:muted?' · ljudlös':'')}
  }
  let ringT=0
- function startCall(id,name){
+ function startCall(id,name,video=false){
   const x=X();if(!x||!x.me||callS)return
-  callS={id,name,state:'out',at:Date.now()};x.send(id,'call','');callPage()
+  camOff=false;callS={id,name,state:'out',at:Date.now(),video};x.send(id,'call',video?'video':'');callPage();micOn()   // Kevin 1.30: fråga om mikrofonen redan medan det ringer
   clearTimeout(ringT);ringT=setTimeout(()=>{if(callS&&callS.state==='out'){x.send(id,'hang','');endLocal('Inget svar')}},30000)
  }
  function answer(){const x=X();if(!callS||!x)return;const c=callS;clearInterval(ringI);q('.call .cs').textContent='Kopplar …'
@@ -5561,14 +5576,30 @@ const KVP=(()=>{
  let mic=null,media=null,voiceErr='',muted=false,peerSeen=null
  const ear=new Audio();ear.autoplay=true
  async function micOn(){if(mic)return mic;voiceErr='';if(!X()?.peer){voiceErr='Ingen röst i lokalt läge';return null}
-  try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});mic.getAudioTracks().forEach(t=>t.enabled=!muted);return mic}catch(e){voiceErr='Ingen mikrofon';return null}}
- function hear(c){media=c;c.on('stream',st=>{ear.srcObject=st;ear.play?.().catch(()=>{})});c.on('close',()=>{if(media===c)media=null})}
- function voiceOff(){try{media?.close()}catch(e){};media=null;ear.srcObject=null;if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}}
+  try{const m=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});if(!callS||mic){m.getTracks().forEach(t=>t.stop());return mic}mic=m;mic.getAudioTracks().forEach(t=>t.enabled=!muted);return mic}catch(e){voiceErr='Ingen mikrofon';return null}}
+ function hear(c){media=c;const samtal=callS;c.on('stream',st=>{if(callS!==samtal||media!==c)return;if(samtal)samtal.hor=true;ear.srcObject=st;ear.play?.().catch(()=>{});if(st.getVideoTracks().length){fv.srcObject=st;fv.play?.().catch(()=>{})}faceUi()});c.on('close',()=>{if(media===c)media=null})}
+ function voiceOff(){try{media?.close()}catch(e){};media=null;ear.srcObject=null;fv.srcObject=null;if(faceSt){faceSt.getTracks().forEach(t=>t.stop());faceSt=null};if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}}
  setInterval(()=>{const p=X()?.peer;if(!p||p===peerSeen)return;peerSeen=p
-  p.on('call',c=>{if(callS&&c.peer===callS.id&&callS.state==='on'){c.answer(mic||undefined);hear(c)}else try{c.close()}catch(e){}})},1000)
- async function voiceCall(c){const m=await micOn(),p=X()?.peer;if(!p||callS!==c)return;try{const k=p.call(c.id,m||new MediaStream());if(k)hear(k)}catch(e){}}
+  p.on('call',c=>{if(callS&&c.peer===callS.id&&callS.state==='on'){const gammal=media;hear(c);c.answer(minStrom(callS));if(gammal)try{gammal.close()}catch(e){}}else try{c.close()}catch(e){}})},1000)
+ async function voiceCall(c){await micOn();const p=X()?.peer;if(!p||callS!==c)return;c.forsok=(c.forsok||0)+1
+  try{const g=media,k=p.call(c.id,minStrom(c));if(k)hear(k);if(g)g.close()}catch(e){}
+  setTimeout(()=>{if(callS===c&&!c.hor&&c.forsok<3)voiceCall(c)},8000)}   // Kevin 1.30: kom inget ljud fram, försök igen
+ // Kevin 1.30: FaceTime. Bilden är gubben i spelet, filmad med telefonens frontkamera (selfieRita), aldrig datorns kamera.
+ // Den ritas på .fme och skickas som video tillsammans med rösten.
+ const fv=q('.fv'),fme=q('.fme'),fctx=fme.getContext('2d');let faceSt=null,camOff=false,tystSpar=null
+ // utan mikrofon skickas ett tyst ljudspår, annars hör man inte den andra heller
+ function tyst(){try{if(!tystSpar||tystSpar.readyState==='ended'){ac=ac||new (window.AudioContext||window.webkitAudioContext)();tystSpar=ac.createMediaStreamDestination().stream.getAudioTracks()[0]}return tystSpar}catch(e){return null}}
+ function minStrom(c){const s=new MediaStream(),a=mic?.getAudioTracks()[0]||tyst();if(a)s.addTrack(a)
+  if(c?.video){try{if(!faceSt)faceSt=fme.captureStream(15);s.addTrack(faceSt.getVideoTracks()[0])}catch(e){}}
+  return s}
+ const face=()=>!!callS?.video&&callS.state!=='in'&&!camOff
+ function faceFrame(v){try{fctx.drawImage(v,0,v.height-320,240,320,0,0,240,320)}catch(e){}}
+ function faceUi(){const k=q('.call').classList,c=callS;k.toggle('ft',!!c?.video);k.toggle('stor',!!c?.video&&c.state==='out');k.toggle('dolj',!!c?.video&&(c.state==='in'||camOff))
+  k.toggle('bild',!!c?.video&&c.state==='on'&&!c.utanBild&&!!fv.srcObject&&fv.videoWidth>0)
+  if(camOff){fctx.fillStyle='#111';fctx.fillRect(0,0,240,320)}}
+ for(const e of ['playing','resize','emptied'])fv.addEventListener(e,()=>faceUi())
  function endCall(why){const x=X();if(callS&&x)x.send(callS.id,why==='no'?'no':'hang','');endLocal(why==='no'?'Avvisat':'Samtalet avslutat')}
- function endLocal(text){clearInterval(ringI);clearTimeout(ringT);voiceOff();if(!callS)return;q('.call .cs').textContent=text;q('.call .btns').innerHTML='';callS=null;setTimeout(()=>{if(!callS&&page==='call')go('home')},1400)}
+ function endLocal(text){clearInterval(ringI);clearTimeout(ringT);voiceOff();if(!callS)return;q('.call .cs').textContent=text;q('.call .btns').innerHTML='';callS=null;camOff=false;faceUi();setTimeout(()=>{if(!callS&&page==='call')go('home')},1400)}
  let ringI=0
  // ---- det som kommer från de andra
  function onX(d){
@@ -5585,12 +5616,13 @@ const KVP=(()=>{
   }
   if(d.k==='call'){
    const x=X();if(callS){x?.send(d.from,'busy','');return}
-   callS={id:d.from,name:d.name,state:'in',at:Date.now()};setOpen(true);callPage()
+   callS={id:d.from,name:d.name,state:'in',at:Date.now(),video:d.text==='video'};camOff=false;setOpen(true);callPage()
    ping('ring');clearInterval(ringI);ringI=setInterval(()=>ping('ring'),2200)
    clearTimeout(ringT);ringT=setTimeout(()=>{if(callS&&callS.state==='in')endLocal('Missat samtal')},30000)
   }
   if(!callS||d.from!==callS.id)return
   if(d.k==='ans'&&callS.state==='out'){callS.state='on';callS.at=Date.now();clearTimeout(ringT);callPage();voiceCall(callS)}
+  if(d.k==='ftcam'){callS.utanBild=d.text==='0';faceUi()}
   if(d.k==='no')endLocal('Upptaget – avvisat')
   if(d.k==='busy')endLocal('Upptaget')
   if(d.k==='hang')endLocal(callS.state==='in'?'Missat samtal':'Samtalet avslutat')
@@ -5619,11 +5651,11 @@ const KVP=(()=>{
   }
  }
  q('.shut').onclick=()=>{shoot=true}
- // Kevin 1.11: selfie (kameran vänds mot gubben, bara till fots) och liggande sökare
+ // Kevin 1.11: selfie (kameran vänds mot gubben, Kevin 1.30: även när man kör) och liggande sökare
  function camModes(){q('[data-c="self"]').classList.toggle('on',camSelf);q('[data-c="land"]').classList.toggle('on',camLand);q('[data-c="land"]').textContent=camLand?'▭ Liggande':'▯ Stående'
   q('.vf').classList.toggle('land',camLand);vf.width=camLand?640:360;vf.height=camLand?360:640}
- globalThis.KVselfie=()=>isOpen&&page==='cam'&&camSelf
- q('[data-c="self"]').onclick=()=>{camSelf=!camSelf;if(camSelf&&!globalThis.KVPLAYER?.park)banner('KAMERA','Selfie funkar när du går');camModes()}
+ globalThis.KVselfie=()=>isOpen&&page==='cam'&&camSelf?'cam':face()?'ft':false
+ q('[data-c="self"]').onclick=()=>{camSelf=!camSelf;camModes()}
  q('[data-c="land"]').onclick=()=>{camLand=!camLand;camModes()}
  camModes()
  // Kevin 1.11: egen bakgrundsbild på telefonen (kvd.bakgrund)
@@ -5728,13 +5760,13 @@ const KVP=(()=>{
  function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+text,()=>go('bro'));ping('msg')}}
  // Isak 0.54: notis på telefonen från något annat än en person, till exempel Ollkens Åkeri (paket på ICA)
  function note(title,text){banner(title,text,null);ping('msg')}
- return {broSay,note,frame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
+ return {broSay,note,frame,face,faceFrame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
 })()
 globalThis.KVP=KVP
 const animate=life(T,scene,D,cube,ball,heightAt)
 
 const placeGolf=golfView(T,scene,cam,(x,z)=>heightAt(D,x,z))
-let cameraSpeed=0,selfieT=0,selfieCam=null
+let cameraSpeed=0,selfieT=0,faceT=0,selfieCam=null
 // Kevin 1.22: garaget. Bilen står i en egen studio (lager 7, så att kartan inte ritas) mitt i rutan #garCar och man kan snurra på den.
 const GAR=7,garBox=document.getElementById('garCar');let studio=null
 function garageCam(P,dt,x,h,z,a){
@@ -5768,7 +5800,56 @@ function garageRender(x,h,z,a){
  sun.intensity=s0[0];sun.color.set(s0[1]);hemi.intensity=s0[2];hemi.color.set(s0[3]);hemi.groundColor.set(s0[4])
 }
 const PLAYERTRUCK=()=>globalThis.KVPLAYER?.model===8
-const selfieP=new T.Vector3(),rightArmOf=b=>{const a=b.arms.find(a=>a[1]<0);return [a[0],a[2]]}
+const selfieP=new T.Vector3()
+// Kevin 1.30: vem som ska synas i selfien och i FaceTime: gubben som går, föraren i bilen, den på moppen eller i båten,
+// eller mig själv som passagerare. En tagen trafikbil har ingen egen förare, så där sätts en gubbe in bara för bilden.
+let lanad=null
+function selfieVem(P){
+ if(P.golf||P.shop||P.splash||P.foot||P.junDown||P.casino)return null
+ if(P.passenger){const r=globalThis.KVM?.carOf?.(P.passenger.who);return r?.bp?{b:r.bp,sitter:true,glas:KVD.parts.glassy.map(r.M).filter(Boolean)}:null}
+ if(P.craft)return globalThis.KVsjoman?{b:KVsjoman,sitter:true}:null
+ if(P.park)return globalThis.KVgubbe?{b:KVgubbe}:null
+ if(P.small)return globalThis.KVakare?{b:KVakare,sitter:true}:null
+ if(P.loan){const m=borrowed.get(P.loan.id)?.m;if(!m||!globalThis.KVrider)return null
+  if(!lanad){lanad=KVD.parts.person(scene);lanad.g.visible=false;for(const [hip,knee] of lanad.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}for(const [arm,fore] of lanad.arms){arm.rotation.set(-1.4,0,0);fore.rotation.x=-.12}}
+  lanad.dress(P.style||globalThis.KVOUTFIT);lanad.g.scale.setScalar(.9);lanad.g.position.set(-.36,-.2,.1).applyQuaternion(m.quaternion).add(m.position);lanad.g.quaternion.copy(m.quaternion).multiply(selfieVand)
+  return {b:lanad,sitter:true}}
+ return {b:P.model===8?KVD.parts.trucker:KVD.parts.driver,sitter:true,glas:KVD.parts.glassy}
+}
+const selfieVand=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI),selfieQ=new T.Quaternion(),selfieU=new T.Vector3()
+// ritar bilden från frontkameran. ruta = [bredd,höjd] i bildpunkter ritar bara i ett hörn (FaceTime), annars hela skärmen.
+function selfieRita(P,ruta,klar){
+ const v=selfieVem(P);if(!v)return false
+ const b=v.b,arms=b.arms.map(a=>typeof a[1]==='number'?[a[0],a[2],a[1]]:a),hog=arms.find(a=>a[2]<0),heads=[].concat(b.head),grip=KVD.parts.grip,walker=KVD.parts.walker.g
+ const spar=[[b.g,b===globalThis.KVgubbe?!!b.syns:b.g.visible],...heads.map(m=>[m,m.visible]),...arms.map(a=>[a[0],a[0].visible]),...grip.map(m=>[m,m.visible]),...(v.glas||[]).map(m=>[m,m.visible]),[walker,walker.visible]],ljus=hemi.intensity
+ for(const m of v.glas||[])m.visible=false   // vindrutan ska inte hamna mellan telefonen och ansiktet
+ if(v.sitter)hemi.intensity=ljus*1.6+(globalThis.KVT?.night||0)*5   // skärmen lyser upp ansiktet inne i bilen
+ for(const m of grip)m.visible=false;walker.visible=false;b.g.visible=true;for(const m of heads)m.visible=true;for(const a of arms)a[0].visible=true
+ const [arm,fore]=hog,ar=arm.rotation.clone(),fr=fore.rotation.clone(),ph=fore.userData.phone,pv=ph?.visible,sk=ren.shadowMap?.autoUpdate
+ if(ph)ph.visible=false
+ if(v.sitter){arm.rotation.set(-1.12,0,-.1);fore.rotation.set(-.5,0,0)}else{arm.rotation.set(-1.5,0,.12);fore.rotation.set(-.08,0,0)}
+ b.g.updateWorldMatrix(true,true)
+ if(!selfieCam)selfieCam=new T.PerspectiveCamera(58,1,.05,1000)
+ const C=selfieCam;C.aspect=ruta?ruta[0]/ruta[1]:cam.aspect;C.far=cam.far;C.fov=v.sitter?66:58;C.up.set(0,1,0)
+ if(v.sitter){   // telefonen följer med bilen, så att bilden lutar med i kurvor och backar
+  b.g.getWorldQuaternion(selfieQ);C.up.copy(selfieU.set(0,1,0).applyQuaternion(selfieQ))
+  C.position.copy(b.g.localToWorld(selfieP.set(-.16,1.6,.68)));b.g.localToWorld(selfieP.set(0,1.47,0));C.lookAt(selfieP)
+ }else{
+  heads[0].getWorldPosition(selfieP);const ga=P.a
+  C.position.set(selfieP.x+Math.cos(ga)*1.05-Math.sin(ga)*.2,selfieP.y+.16,selfieP.z+Math.sin(ga)*1.05+Math.cos(ga)*.2);C.lookAt(selfieP.x,selfieP.y-.1,selfieP.z)
+ }
+ C.updateProjectionMatrix()
+ if(sk)ren.shadowMap.autoUpdate=false
+ if(ruta){const p=ren.getPixelRatio();ren.setViewport(0,0,ruta[0]/p,ruta[1]/p);ren.setScissor(0,0,ruta[0]/p,ruta[1]/p);ren.setScissorTest(true)}
+ try{ren.render(scene,C);klar()}finally{
+  if(ruta){ren.setScissorTest(false);ren.setViewport(0,0,innerWidth,innerHeight)}
+  if(sk)ren.shadowMap.autoUpdate=true
+  for(const [m,s] of spar)m.visible=s
+  hemi.intensity=ljus
+  if(ph)ph.visible=pv;arm.rotation.copy(ar);fore.rotation.copy(fr)
+ }
+ return true
+}
 let mi=0,plumes=[],last=[],cameraYaw=0,previous=0,backTurn=0,backGoal=0
 function draw(P,menu,dt,far){
 let {x,z,a,vx,vz,steer,slip,stop}=P,t=performance.now()/1000
@@ -6006,19 +6087,10 @@ else if(menu){
  if(!menu)globalThis.TORN?.bilder(ren,scene,PL)   // Isak 1.13: kameraskärmarna i brotornet
  // Kevin 1.15: selfie. Telefonens skärm visar det frontkameran ser (gubben framifrån, på en arms avstånd). Spelets egen vy ändras inte,
  // och gubben syns i telefonen även i förstaperson. Ritas först, kopieras till telefonen, sedan ritas den vanliga bilden över.
- const selfie=!menu&&globalThis.KVselfie?.()&&P.park&&globalThis.KVgubbe
- if(selfie&&performance.now()-selfieT>30){selfieT=performance.now()
-  const b=KVgubbe,vis=b.g.visible,wv=KVD.parts.walker.g.visible,[arm,fore]=rightArmOf(b),ar=arm.rotation.clone(),fr=fore.rotation.clone(),ph=fore.userData.phone,pv=ph?.visible,sk=ren.shadowMap?.autoUpdate
-  b.g.visible=true;KVD.parts.walker.g.visible=false;if(ph)ph.visible=false
-  arm.rotation.set(-1.5,0,.12);fore.rotation.set(-.08,0,0);b.g.updateMatrixWorld(true)
-  b.head.getWorldPosition(selfieP)
-  if(!selfieCam)selfieCam=new T.PerspectiveCamera(58,1,.05,1000)
-  const C=selfieCam,ga=P.a;C.aspect=cam.aspect;C.far=cam.far;C.updateProjectionMatrix()
-  C.position.set(selfieP.x+Math.cos(ga)*1.05-Math.sin(ga)*.2,selfieP.y+.16,selfieP.z+Math.sin(ga)*1.05+Math.cos(ga)*.2);C.lookAt(selfieP.x,selfieP.y-.1,selfieP.z)
-  if(sk)ren.shadowMap.autoUpdate=false
-  ren.render(scene,C);globalThis.KVP?.frame(view)
-  if(sk)ren.shadowMap.autoUpdate=true
-  b.g.visible=vis;KVD.parts.walker.g.visible=wv;if(ph)ph.visible=pv;arm.rotation.copy(ar);fore.rotation.copy(fr)}
+ // Kevin 1.30: fungerar även i bilen, och FaceTime ritar en liten bild 15 gånger i sekunden.
+ let selfie=false
+ if(!menu&&globalThis.KVselfie?.()==='cam'){if(performance.now()-selfieT>30){selfie=selfieRita(P,null,()=>globalThis.KVP?.frame(view));if(selfie)selfieT=performance.now()}else selfie=!!selfieVem(P)}
+ if(!menu&&!ren.cpu&&globalThis.KVP?.face?.()&&performance.now()-faceT>64&&view.width>=240&&view.height>=320){faceT=performance.now();selfieRita(P,[240,320],()=>KVP.faceFrame(view))}
  if(menu&&P.garage&&!ren.cpu)garageRender(x,h,z,a)
  else ren.render(scene,cam,menu)
  if(!selfie)globalThis.KVP?.frame(view)}
