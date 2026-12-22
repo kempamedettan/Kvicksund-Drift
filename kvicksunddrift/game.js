@@ -3667,7 +3667,7 @@ window.onkeydown=e=>{
   if(e.code==='Enter'&&e.target.tagName!=='BUTTON')dress(false,true)
   return
  }
- if(P.garage){if(e.target?.id==='takeCart'&&['Enter','Space'].includes(e.code))return;if(e.code==='Escape'||e.code==='Enter')$('done').click();return}
+ if(P.garage){if(e.code==='Escape'||e.code==='Enter'&&e.target?.tagName!=='BUTTON')$('done').click();return}   // Kevin 1.22: Enter på en knapp trycker på knappen
  let k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))e.preventDefault()
  if(k==='Tab'&&!e.target?.closest?.('input,textarea'))e.preventDefault()   // Kevin 1.16: även när man håller in Tab, annars hoppade webbläsaren runt mellan knapparna
  if(e.repeat){
