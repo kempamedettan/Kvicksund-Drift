@@ -9,7 +9,7 @@ const G={x:0,z:0,a:0,y:0},portar=[{o:0},{o:0}]
 const ut=(f,r)=>[G.x+cos(G.a)*f-sin(G.a)*r,G.z+sin(G.a)*f+cos(G.a)*r]
 const TIPS=['Tappar du bort din bil kan du alltid ringa mig, så kommer jag med bilen.','Tryck E här inne, så plockar jag fram vilken av dina bilar du vill.',
  'Bilen är lagad och tvättad varje gång du tar ut den. Repa den inte!','Din egen bil syns på kartan. Tryck M så hittar du den.',
- 'Fälgar, neon och klistermärken hittar du under Färg och tillval.','Fastnar du med bilen? Vänta fem sekunder, så står den på vägen igen.',
+ 'Fälgar, neon och dekaler hittar du under Färg och tillval.','Fastnar du med bilen? Vänta fem sekunder, så står den på vägen igen.',
  'Snor någon din bil? Ring mig, så ordnar jag en ny. Den kostar dock en slant.','Cyklar och mopeder får du hitta själv. Jag kan bara bilar.',
  'Rör inget på bänken. Det ser rörigt ut, men jag har koll.','Provkör gärna. Men inte inne på ICA den här gången.']
 const KLADER=['#e08a1e','#27405e','#22262a','#1c3f7a',null,'0.1','181.86.1.1.0']   // samma som i mekaniker.js

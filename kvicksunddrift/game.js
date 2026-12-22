@@ -74,7 +74,7 @@ D.closures=KX.closures
  globalThis.KVRACE=R}
 // Båt-Sams båtupplag söder om verkstaden: grusplan med stängsel runt båtarna och fler båtar på bockar (19-batsam.js ritar).
 // Läget efter OpenStreetMap (verkstaden och Småbåtsvägen) och satellitbilder. Infarten från Småbåtsvägen vid verkstaden är öppen.
-// Gilliniels 0.167: Nätet följer insidan av Småbåtsvägen. Grinden står öppen längs butiken.
+// Gilliniels 0.168: Nätet följer insidan av Småbåtsvägen. Grinden står öppen längs butiken.
 {const fence=[[-204.2,-1325.3],[-207.7,-1321.5],[-221.5,-1290.5],[-229.8,-1270],[-232.7,-1252.5],[-233.2,-1237],[-233,-1228],[-172,-1228],[-152,-1266],[-118,-1272],[-104,-1281],[-116,-1292],[-138,-1305]]
  const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=[]
  for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)if(Math.abs(x+133)>8)boats.push([x,z0+(x-x0)*.0693,1.64])
@@ -4055,7 +4055,7 @@ const ACH=[
  {id:'dealer',i:'🌿',n:'Känner en kille',how:'Hitta snubben i skjulet i skogen vid Tumbo.',gives:'Tröjan "Weed" i merch-appen'},
  {id:'candy',i:'🍭',n:'Candy trip',how:'Var full och hög på samma gång.',gives:'Hippieglasögon i merch-appen'},
  {id:'bad',i:'👹',n:'Bad trip',how:'Ha otur med svampen.',gives:'Googly eyes-glasögon i merch-appen'},
- {id:'isak',i:'🕺',n:'Hemma hos Isak',how:'Åk hem till Isaks stuga och dansa.',gives:'Klistermärket "RB1" i garaget'},   // Isak 1.38
+ {id:'isak',i:'🕺',n:'Hemma hos Isak',how:'Åk hem till Isaks stuga och dansa.',gives:'RB1-lackeringen till alla bilar'},   // Isak 1.38
  {id:'ica',i:'🛒',n:'Stammis',get how(){return 'Handla för totalt '+ICAMAL+' kr på ICA. Du har handlat för '+Math.min(ICAMAL,icaKopt)+' kr.'},gives:'ICA-lacken till Pilen RS'},   // Kevin 1.40
  {id:'icalast',i:'🚚',n:'Åkarn',get how(){return 'Kör '+10+' leveranser med lastbilen. Du har kört '+Math.min(10,globalThis.KVleveranser?.()||0)+'.'},gives:'ICA-lacken till lastbilen'},
  {id:'gammel',i:'🐟',n:'Du fångade den',how:'Något stort sägs simma runt i Kvicksund. Fråga dem som fiskar.',gives:'Något hemligt till Pilen RS i garaget'},   // William 0.160

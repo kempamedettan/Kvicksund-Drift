@@ -4,7 +4,7 @@ export function heightAt(D,x,z){
  if(D.padsOn){const h=D.pads(x,z,g);if(h!=null)return h}
  return g
 }
-// Gilliniels 0.167: Håll vägarna i plan och skär ned cykelbanan fram till kurvan på västsidan.
+// Gilliniels 0.168: Håll vägarna i plan och skär ned cykelbanan fram till kurvan på västsidan.
 function batDjup(x,z){
  const f=.99743*(x+249.7)-.07164*(z+1324.41)
  const r=Math.abs(.99743*(z+1324.41)+.07164*(x+249.7)+Math.max(0,-f-23.8)*.29)
@@ -47,7 +47,7 @@ export function deck(D,id,x,z){
  let y=D.tun?D.tun(id,x,z):0
  for(let [u,v,h,start,end,ids,cycles] of D.decks){
   if(Math.abs(x-u)>end||Math.abs(z-v)>end)continue
-  // Gilliniels 0.167: Brobanan kompenserar bara för skärningen under 56:an.
+  // Gilliniels 0.168: Brobanan kompenserar bara för skärningen under 56:an.
   if(u===-250&&v===-1324)return id===352||id===353?batDjup(x,z):0
   if(id>=0?!ids.includes(id):!cycles.includes(-id-2))continue
   let t=Math.max(0,Math.min(1,(end-Math.hypot(x-u,z-v))/(end-start)))

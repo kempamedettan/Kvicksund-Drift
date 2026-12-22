@@ -66,7 +66,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `racebana.js` – Eskilstuna Track & Resort i Gröndal (från 1.40): banans form (`BANA`), allt runt den (`resort`) och bilarna som kör varv (`KVNPC`)
 - `resorthus.js` – husen på Eskilstuna Track & Resort som man kan gå in i (från 1.43): huvudhuset, tävlingsledningen med två våningar (`VAN`), karthallen och skärmarna
 - `speedway.js` – speedwaybanan och den lilla banan bredvid (från 1.43): banformen (`STOR`, `LITEN`), jorden (`jord`), läktarna och depån
-- `klister.js` + `marken/` – klistermärkena på bilarna (från 1.38): märkena, var de sitter på varje bil och bilderna
+- `livery.js` + `marken/` – RB1-lackeringen (från 0.167): mönstret, var loggan sitter på dörrarna på varje bil och bilden
 - `brotorn.js` – röda tornet på Kvicksundsbron: utsidan, trapporna, kontrollrummet och kameraskärmarna
 - `vader.js` – vädret (från 1.11): värden bestämmer vädret för hela rummet (1.15), men alla i rummet kan ändra det i Väder-appen (1.28): valet skickas till värden som meddelandet `vader`. Väder-appen, regn och snö, snö på marken, greppet. `ljud/` – motorljuden och bandets låt (CC0 från OpenGameArt, upphovspersonerna står här och i kommentarerna i `game.js`; bandets inspelade låt är "Groovy Goblins" av Ragnar Random).
 - `himmel.js` – himlen (från 1.27): atmosfär, sol, dis, moln som rör sig och stjärnor i en GLSL-shader (`ShaderMaterial`), översatt från threejs-water-free (Florin Badita, MIT, licensen i `threejs-water-free-LICENSE.txt`). Färgerna för dag, skymning och natt står överst. För att jämföra: `#fps` i adressen visar bilder per sekund, `#utanhimmel` den gamla himlen och `#pr1` lägre upplösning.
