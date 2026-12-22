@@ -6,7 +6,7 @@
 // prepare(D) körs i game.js innan kollisionerna byggs: den räknar ut allt och lägger väggar, golv och vägar i D.
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
-import {heightAt} from './terrain.js'
+import {heightAt,roadHeight} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
@@ -1770,6 +1770,66 @@ function ica(D){
  ball(4.4,-9.6,CH-.12,.9,.5,.9,0xc3ccd2)
 }
 
+// Gilliniels 0.163: Gångporten under 56:an. f följer cykelbanan, r följer riksvägen.
+function batPort(D){
+ const x=-249.7,z=-1324.41,a=-.0717,y=heightAt(D,x,z)
+ const {P,b,s,cyl,ground,quad}=site(x,z,a,y,D)
+ const wall=0xb3b1a6,steel=0x65727a
+ const top=(f,r)=>roadHeight(D,r>2.9?352:353,...P(f,r))-y
+ D.batPort=(X,Z)=>[cos(a)*(X-x)+sin(a)*(Z-z),cos(a)*(Z-z)-sin(a)*(X-x)]
+ area([[-17,-1.37],[-5.2,-2.46],[5.2,-2.46],[17,-1.37],[17,1.37],[5.2,2.46],[-5.2,2.46],[-17,1.37]].map(q=>P(...q)),.041,0x707173)
+ D.realSigns.push([...P(19.2,2.35),a+PI,'gc',-1,2.15],[-241,-1354.65,PI-.07,'yield',75,2.15])
+ b(0,0,3.32,10.36,.32,5.75,0x858681)
+ for(const k of [-1,1]){
+  b(0,2.73*k,1.42,10.4,3.68,.48,wall)
+  b(0,2.48*k,.23,10.36,.44,.06,0x777971)
+  b(0,2.27*k,.09,10.4,.15,.46,0xaaa79a)
+  b(0,2.42*k,2.94,10.4,.48,.22,0x858781,k*PI/4)
+  for(const f of [-3.5,0,3.5])b(f,2.47*k,1.53,.022,2.96,.028,0x848582)
+  b(k*2,0,3.135,1.65,.07,.27,0xfff2c7)
+  for(const h of [3.53,3.79])b(k*5.01,0,h,.52,.32,6.42,h<3.6?0xa9a89f:0xd1d0c7)
+  for(let i=-2;i<=2;i++){
+   b(k*4.86,i*1.16,4.38,.085,1.03,.095,steel)
+   b(k*4.91,i*1.16,4.33,.06,.65,1.13,0xc0c5bf)
+  }
+  b(k*4.86,0,4.91,.094,.1,6.02,steel)
+  // Gilliniels 0.163: Väggarna stoppar spelaren nere i porten men lämnar vägen ovanpå fri.
+  const path=[P(-12,5.45*k),P(-5.2,2.5*k),P(5.2,2.5*k),P(12,5.45*k)]
+  for(let i=1;i<path.length;i++)D.rails.push([path[i-1],path[i],-47,1])
+  for(const j of [-1,1]){
+   const wing=(u,v)=>[u*k,v*j]
+   for(const u of [0,.28])quad([[5.15,2.5+u,-.45],[12,5.45+u,-.45],[12,5.45+u,.36],[5.15,2.5+u,3.86]].map(([f,r,h])=>[...wing(f,r),h]),wall)
+   quad([[5.15*k,2.5*j,3.86],[5.15*k,2.8*j,3.86],[12*k,5.75*j,.36],[12*k,5.45*j,.36]],0xe0ded2)
+   // Gilliniels 0.163: Slänterna möter brons verkliga höjd längs båda sidor.
+   const bank=(r,t)=>{
+    const f=k*(4.56+7.7*t),v=j*(r+3*t),h=ground(f,v)
+    return [f,v,h+(top(4.56*k,r*j)-h-.11)*(1-t)-.08*t]
+   }
+   for(let r=2.7;r<35;r+=2)quad([bank(r,0),bank(r,1),bank(r+2,1),bank(r+2,0)],0x809750)
+   for(let n=0;n<11;n++){
+    const [f,r,h]=bank(7+n*1.62,.55+.23*sin(n*3.4))
+    s(f,r,h+.16,1.25,1.38,1.68,n%2?0x55713b:0x68803a)
+   }
+  }
+ }
+ // Gilliniels 0.163: Gräsremsan framför OKQ8 lämnar infarten från Rasholmsvägen öppen.
+ const verge=[[-236,-1359],[-229,-1355],[-216,-1356.3],[-213,-1357.4],[-214,-1358.6],[-231,-1358.4]]
+ area(verge,.054,0x809546)
+ for(let i=0;i<6;i++){
+  const X=-229+i*2.7,Z=-1356.3-i*.25,h=heightAt(D,X,Z)
+  const post=site(X,Z,0,h,D)
+  post.cyl(0,0,.54,.046,1.08,0xf6f5f2);post.cyl(0,0,.93,.05,.13,0x325691)
+ }
+ const fore=[[-214,-1354.95],[-205,-1364],[-183,-1366],[-181,-1357],[-190,-1356],[-194,-1358],[-200,-1357],[-204,-1355.2]]
+ D.parks.push(fore)
+ area(fore,.046,0x696b6c)
+ const shop=pt(-168,-1318.14,.8196,-28,0)
+ const lot=rectP(...pt(...shop,.8196,-5.7,0),.8196,11.8,28.5)
+ D.parks.push(lot);area(lot,.047,0x737576)
+ const gate=[[-199,-1353],[-184,-1355],[-177,-1346],[-191,-1337],[-200,-1335],[-203,-1341]]
+ D.parks.push(gate);area(gate,.044,0x777878)
+}
+
 // Gilliniels 0.77: Parkeringarna delar kontur med körunderlaget och kartan.
 function pirPark(D){
  const S=site(0,0,0,0,D),Y=(x,z)=>heightAt(D,x,z)
@@ -2440,7 +2500,7 @@ export function prepare(D,{wet}){
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
- D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
+ D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
  garaget(D)   // William 0.154

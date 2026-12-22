@@ -390,7 +390,7 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  }}
  if(l>start)strip(...point(x,z,a,start,0),a,l-start,.13,side*(w/2-.35),.086,0xeee9d9)
  }
- if(w>=7)for(let f=(9-steps%9)%9;f<l;f+=9){let [u,v]=point(x,z,a,f,0);if(!gap(u,v))strip(u,v,a,Math.min(3.2,l-f),.16,0,.09,0xfff9ea)}
+ if(w>=7)for(let f=(9-steps%9)%9;f<l;f+=9){let [u,v]=point(x,z,a,f,0);if((id===352||id===353)&&Math.abs(v+1324)<29)continue;if(!gap(u,v))strip(u,v,a,Math.min(3.2,l-f),.16,0,.09,0xfff9ea)}
  if(name!=='Kvicksundsbron'&&Math.abs(z)<1350)for(let f=(48-steps%48)%48;f<l;f+=48){let [u,v]=point(x,z,a,f,w/2+.63);if(!gap(u,v,3)&&Math.hypot(u-682,v-478)>19)lamp(u,v,a,1)}
  }
  if(main&&!bridge&&!D.roads[id].noPosts)for(let f=(32-steps%32)%32;f<l;f+=32){
@@ -425,7 +425,16 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  }
  })
 }
-for(let [p,id] of D.fillets){layer=id;area(p,.068,D.roads[id][3]?0x444957:0x57595e)}
+// Gilliniels 0.163: Snedstrecken följer vägens höjd över cykelporten.
+{
+ const a=1.52
+ for(let f=-19;f<27;f+=2.45){
+  layer=f<2.9?353:352
+  const [x,z]=point(-249.7,-1324.41,a,f,-.83)
+  strip(x,z,a+.79,2.28,.27,0,.108,0xe9e5d7)
+  for(const k of [-1,1])strip(x,z,a,2.47,.12,.83+k*.87,.106,0xeee9d9)
+ }
+}for(let [p,id] of D.fillets){layer=id;area(p,.068,D.roads[id][3]?0x444957:0x57595e)}
 layer=-99
 for(let p of D.rail)link(p,(x,z,a,l)=>{
 if(Math.abs(x+28.21)<.1&&Math.abs(z+257.71)<.1)return
@@ -1696,7 +1705,17 @@ function premises(x,z,w,d,a,type){
   b(f,r+.13*side,h,.055,L-.15,.05,white)
  }
  if(type===25){
-  // Unmanned OKQ8 with a clear lane between the pump islands.
+  // Gilliniels 0.163: Röd taklist, vita pelare och skyddsbågar vid automatpumparna.
+  for(const k of [-1,1]){
+   b(0,k*3.99,4.93,11.8,.14,.18,red)
+   b(k*3.6,0,3.54,.8,2.77,1.02,white)
+   for(const j of [-1,1]){
+    b(k*3.6+j*.61,0,1.56,.055,.32,.54,ink)
+    b(k*3.6,j*1.56,.64,1.42,.09,.09,red)
+    b(k*3.6,j*1.56,.8,.25,.32,.12,white)
+    b(k*3.6,j*2.35,4.84,1.72,.1,.7,0xfff9d5)
+   }
+  }
   b(0,0,5.08,w,.4,d,white);b(0,0,5.12,w+.065,.12,d+.065,red)
   for(let k of [-1,1]){
    b(3.6*k,0,2.38,.71,5.08,.94,metal)
@@ -1713,9 +1732,9 @@ function premises(x,z,w,d,a,type){
    b(0,4.04*k,5.19,3.8,1,.12,white)
    sign('OKQ8',0,4.15*k,5.19,3.74,.94,k>0?0:2,'#fffdf7','#d51924')
   }
-  b(-8,-4,2.88,2.12,6.6,.48,ink);b(-8,-4,5.86,2.36,1.57,.66,white)
+  b(-8,-4,2.88,2.12,6.6,.48,0xb41e29);b(-8,-4,5.86,2.36,1.57,.66,white)
   sign('OKQ8',-8,-3.62,5.86,2.24,1.15,0,'#fffdfa','#c82429')
-  for(let j=0;j<3;j++)sign(['95  E10','98  E5','DIESEL'][j],-8,-3.68,4.5-j*.8,1.91,.56,0,'#263448','#ffdcb8')
+  for(let j=0;j<3;j++)sign(['95  E10','98  E5','DIESEL'][j],-8,-3.68,4.5-j*.8,1.91,.56,0,'#ab1724','#fff0e4')
   return
  }
  b(0,0,-.8,w+.09,2.2,d+.09,0x807d72)
@@ -1742,13 +1761,12 @@ function premises(x,z,w,d,a,type){
    sign('SJÖGRÄVNING',w/2+.1,0,3.48,4.37,.93,1,'#242936','#ffffff')
   }
  }else if(type===22){
-  b(0,0,3.69,w,7.44,d,0x5a4a40);b(0,0,7.51,w+.48,.35,d+.46,ink)
-  b(-w/2+2,5.4,3.75,4.14,7.42,7.46,0x56443a)
+  b(0,0,3.69,w,7.44,d,0xd3d2c9);b(0,0,7.51,w+.48,.35,d+.46,ink)
+  b(-w/2+2,5.4,3.75,4.14,7.42,7.46,0xad5943)
 
   for(let j=-25;j<=24;j+=3.8)pane(j,-d/2-.11,2.8,3.55,4.4,-1)
 
-  sign('BÅT-SAM',-w/2-.27,0,5.97,9.19,1.62,-1,'#ffffff','#184873')
-  sign('BÅT-SAM',-12,-d/2-.28,6.26,10.75,1.76,2,'#ffffff','#184873')
+  sign('XTREME CARGO',-12,-d/2-.28,6.26,10.75,1.76,2,'#ffffff','#96382c')
  }else if(type===23){
   b(0,0,1.77,w,3.56,d,0xe6e1d4);gable(3.57,2.26,0x39383a)
   for(let k of [-1,1]){
@@ -2233,32 +2251,35 @@ function premises(x,z,w,d,a,type){
    bays(...pos(12,18),Math.PI/2-.124,5)
    tree(...pos(-8.6,6),7.8,2)
   }
-  // The shop faces south. Brand plates above a dark, horizontal timber front.
   {
-   let m=frame(-223.64,-1426.01,-1.6423),{b,pos}=m
-   let front=frame(...pos(-29.97,0),-1.6423+Math.PI/2,H(-223.64,-1426.01))
-   for(let i=0;i<24;i++)front.b(0,.034,i*.19+.22,18,.035,.038,0x423731)
-   for(let k of [-1,1]){
-    front.pane(3.59*k,.14,2.07,4.42,1.51,1,0x493c30)
-    front.b(.55*k,.15,1.44,1.07,2.8,.22,0x302a25)
-    for(let i of [.91,2.09])front.b(.55*k,.29,i,.88,1.02,.08,0x897d62)
-    front.b(.14*k,.37,1.41,.054,.43,.09,cream)
-    pots(front,k*6.66,1.09)
-   }
-   front.b(0,1.07,.15,3.29,.34,1.87,steel,.074)
-   front.b(0,1.13,3.26,17.92,.17,2.46,0x342f2b)
-   for(let j=0;j<5;j++)front.sign(['BÅTAR','MOTORER','SERVICE','MARIN','TILLBEHÖR'][j],(j-2)*3.36,.16,4.04,3.05,.78,0,'#efece6',j%2?'#a43628':'#21507b')
-   front.sign('BÅT-SAM',-3.59,.34,.97,4.37,.81,0,'#f8f7ed','#196ca4')
-   for(let k of [-1,1])b(0,k*4.54,7.93,60.27,.13,9.34,0x454b4d,k*.064)
-   for(let k of [-1,1])b(k*29.57,9.21,3.56,.17,7.21,.15,iron)
+   // Gilliniels 0.163: Xtreme Cargo bakom automaten, butiken vetter mot marinan.
+   const m=frame(-223.64,-1426.01,-1.6423),front=frame(...m.pos(-29.97,0),-.0715,H(-223.64,-1426.01))
+   front.b(5.85,.17,3.8,6.52,.98+6.6,.47,0xad5943)
+   for(let h of [2.16,5.25])front.pane(6.14,.45,h,2.4,1.42,1)
+   for(let f=-8;f<1;f+=2)for(let h of [1.71,4.49])front.pane(f,.21,h,2,2.78,1)
+   front.sign('XTREME CARGO',4,.47,6.39,7.36,1.16,0,'#f8f6ec','#96382c')
+   for(const k of [-1,1])m.b(0,k*4.54,7.93,60.27,.13,9.34,0x454b4d,k*.064)
    bays(...front.pos(0,4.39),-.0715,6)
+   // Gilliniels 0.163: Mörk panel, skyltfönster, skärmtak och märkesraden på Båt-Sams gavel.
+   const shop=frame(...point(-168,-1318.14,.8196,-27.92,0),.8196+Math.PI/2,H(-168,-1318.14))
+   shop.b(0,.05,3.5,28.2,7.34,.24,0x372f2e)
+   for(let f=-13.8;f<14;f+=.48)shop.b(f,.19,3.51,.045,7.06,.08,0x493c34)
+   for(let k of [-1,1]){
+    for(let i=0;i<3;i++)shop.pane(k*(3.28+3.46*i),.27,1.98,3.35,1.72,1,steel)
+    shop.pane(k*.65,.31,1.32,1.26,2.65,1,steel)
+    shop.b(k*.17,.49,1.09,.05,.54,.06,0xeee9d9)
+   }
+   shop.b(0,.88,3.21,26.8,.18,1.85,0x292d30)
+   for(const [i,t] of ['Båt-Sam','Buster','CROSS','YAMARIN','Jeanneau'].entries())
+    shop.sign(t,(i-2)*5.24,.32,4.75,4.53,1.04,0,'#fffdf9',i<2?'#b53925':'#203f65')
+   bays(...shop.pos(0,4.35),.8196+Math.PI/2,8)
    // Workshop service doors and intake.
    let w=frame(-168,-1318.14,.8196)
    for(let f=-22;f<=22;f+=7.3){
     for(let h of [1,1.83,2.66,4.18,5])w.b(f,14.31,h,5.52,.053,.08,steel)
     w.b(f,14.54,5.92,1.33,.16,.46,cream)
    }
-   w.sign('Inlämning',-28.68,1,3.68,3.57,.79,-1,'#20578b')
+   w.sign('Inlämning',-22,14.61,6.06,3.57,.79,0,'#20578b')
   }
   {
    let m=frame(-225.9,-1370.68,-.1364),{b,sign}=m
@@ -2811,11 +2832,6 @@ for(let o of D.houses){
    block(j,d/2+.12,2.84,5.7,5.56,.18,0x7d8486)
    block(j,d/2+.27,3.4,5.42,.84,.12,0x293b45)
   }
-  block(-w/2-.24,0,2,.5,4,d-.6,0x284153)
-  let front=textboard('BÅT-SAM  VERKSTAD',-w/2-.77,0,5.63,10,1.65,'#ffffff','#114a7e')
-  front.rotation.y=-Math.PI/2-a;front.userData.roadSign.a=a
-  for(let r=-12;r<=12;r+=3)block(-w/2-.54,r,2,.19,4.1,.16,0xa5aaa2)
-  block(-w/2-.61,1,1.64,.12,3,2.37,0x2353a2)
   textboard('BÅT-SAM  VERKSTAD',-16,d/2+.35,6.42,12,1.54,'#ffffff','#114a7e')
  }else{
   block(0,0,3.7,w,7.4,d,0xf2e5c7);roof(7.41,5,0x304244,0xf1dfbd)
@@ -2854,13 +2870,20 @@ const roadSigns=[],signMats=new Map(),humpMeshes=[]
 function board(x,z,a,text,kind,y=2.2,id=-1){
  const speed=kind==='speed',warning=kind==='hump',street=kind==='street',key=kind+text
  // Isak 0.66: fyrkantiga skyltar (övergångsställe, parkering, busshållplats) och tilläggstavlan "Farthinder"
- const square=kind==='cross'||kind==='park'||kind==='bus',plaque=kind==='plaque',rund=kind==='keep'||kind==='yield'   // Isak 1.29: påbjuden körbana och väjningsplikt
+ const square=kind==='cross'||kind==='park'||kind==='bus',plaque=kind==='plaque',rund=kind==='keep'||kind==='yield'||kind==='gc'   // Isak 1.29: påbjuden körbana och väjningsplikt
  let w=rund?.8:square?.7:plaque?.95:speed?1.06:warning?1.25:street?Math.max(2.7,text.length*.188):4.4,h=rund?.8:square?.7:plaque?.3:speed?w:warning?1.16:street?.56:1.04
  if(!signMats.has(key)){
   let cv=document.createElement('canvas');cv.width=speed||warning||square||rund?256:768;cv.height=speed||warning||square||rund?256:160
   let c=cv.getContext('2d')
   if(rund){
-   if(kind==='keep'){c.fillStyle='#ffffff';c.beginPath();c.arc(128,128,126,0,7);c.fill();c.fillStyle='#1364a0';c.beginPath();c.arc(128,128,114,0,7);c.fill()
+   // Gilliniels 0.163: Gemensam gång- och cykelbana vid mynningen.
+   if(kind==='gc'){
+    c.fillStyle='#1464aa';c.strokeStyle='#fff';c.lineWidth=9
+    c.beginPath();c.arc(128,128,120,0,7);c.fill();c.stroke()
+    for(const x of [88,168]){c.beginPath();c.arc(x,169,25,0,7);c.stroke()}
+    c.stroke(new Path2D('M88 169L112 134H150L128 169H88M128 169L105 122H94M168 169L144 119H158M128 60V83M108 78L128 67L148 78M114 104L128 83L142 104'))
+    c.fillStyle='#fff';c.beginPath();c.arc(128,44,10,0,7);c.fill()
+   }else if(kind==='keep'){c.fillStyle='#ffffff';c.beginPath();c.arc(128,128,126,0,7);c.fill();c.fillStyle='#1364a0';c.beginPath();c.arc(128,128,114,0,7);c.fill()
     c.translate(128,128);c.rotate(Math.PI/4);c.fillStyle='#ffffff';c.fillRect(-84,-15,110,30);c.beginPath();c.moveTo(92,0);c.lineTo(22,-52);c.lineTo(22,52);c.fill()}
    else{c.lineJoin='round';c.beginPath();c.moveTo(20,32);c.lineTo(236,32);c.lineTo(128,226);c.closePath();c.fillStyle='#ffdb36';c.strokeStyle='#d21b21';c.lineWidth=30;c.fill();c.stroke()}
   }else if(square){
@@ -6461,6 +6484,19 @@ else if(menu){
  if(P.golf){
   [x,z]=P.golf.ball;h=P.golf.y
   scene.fog.density=.0022
+ }
+ // Gilliniels 0.163: Håll följekameran under taket även på väg ut ur porten.
+ if(!menu&&!P.aerial&&!P.shop&&!P.golf&&!P.splash&&!P.craft&&P.level<1&&Math.abs(P.x+250)<23&&Math.abs(P.z+1324)<8){
+  const [f,r]=D.batPort(P.x,P.z),near=Math.max(0,Math.min(1,(18-Math.abs(f))/5,(5-Math.abs(r))/2))
+  if(near&&(P.park?!P.eye&&!P.closeCam:far!==2)&&!globalThis.KVM?.watchAt()){
+   const [u,v]=D.batPort(cam.position.x,cam.position.z)
+   const k=Math.min(1,8/Math.max(.01,Math.abs(u-f)),Math.max(0,1.95-Math.abs(r))/Math.max(.01,Math.abs(v-r)))
+   cam.position.x+=(P.x-cam.position.x)*(1-k)*near
+   cam.position.z+=(P.z-cam.position.z)*(1-k)*near
+   cam.position.y-=Math.max(0,cam.position.y-groundAt(D,P.x,P.z)-2.27)*near
+   const yaw=P.a+(P.park?P.camA||0:P.orbit||0)
+   cam.lookAt(P.x+Math.cos(yaw)*2,groundAt(D,P.x,P.z)+1.16,P.z+Math.sin(yaw)*2)
+  }
  }
  // Gilliniels 0.50: Gunga bara spelkameran, inte menyer och kartor.
  if(P.junSway&&!menu&&!P.aerial&&!P.shop&&!P.golf&&!P.splash&&!globalThis.KVM?.watchAt()){
