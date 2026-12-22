@@ -72,8 +72,10 @@ for(const [[x1,z1],[x2,z2]] of KX.closures){const a=Math.atan2(z2-z1,x2-x1),l=Ma
 // Minikartan: skala (px per meter) så att bilden inte blir för stor för mobiler
 const ms=.38,W=nx*20,H=nz*20
 // Stora kartan i menyn visar området man kan köra i
-const bx0=-4470,bx1=3410,bz0=-5470,bz1=5450,bs=Math.min(960/(bx1-bx0),1060/(bz1-bz0)),box=(960-(bx1-bx0)*bs)/2,boz=(1060-(bz1-bz0)*bs)/2
+const bx0=-4470,bx1=3410,bz0=-5870,bz1=5450,bs=Math.min(960/(bx1-bx0),1060/(bz1-bz0)),box=(960-(bx1-bx0)*bs)/2,boz=(1060-(bz1-bz0)*bs)/2
 const inOld=n=>{const i=n%nx,j=(n-i)/nx;return i>=oi&&i<oi+ON&&j>=oj&&j<oj+OZ}
+// Kevin 1.16: vägen ner till Stora Ekeby (lastbilsjobbet) hör till kartan, förut tog den slut 250 m före målet
+KX.drive.push([[-1760,-5430],[-1760,-5860],[-1290,-5860],[-1290,-5430]])
 const KM={x0,z0,W,H,ms,starts:KX.starts,labels:KX.labels,
  // utanför vägarna man får köra på
  edge:(x,z)=>!KX.drive.some(p=>pip(x,z,p))||KX.nodrive.some(p=>pip(x,z,p)),
@@ -841,6 +843,7 @@ const jobPick=()=>{const a=JOBS.map((_,i)=>i);for(let i=a.length-1;i>0;i--){cons
 // Varje level kräver ca 7 % mer än den förra (Kevin), så level 90–100 kräver lika mycket som 1–90. Maxlevel 100.
 const LV_MAX=100,lvNeed=l=>Math.round(100*1.07166**(l-1))
 let xp=0;try{xp=Math.max(0,Math.floor(+localStorage.getItem('kvd.xp')||0))}catch{}
+let lvlXp=-1
 function levelOf(x){let l=1;while(l<LV_MAX&&x>=lvNeed(l)){x-=lvNeed(l);l++}return {l,into:x,need:l<LV_MAX?lvNeed(l):0}}
 function giveXP(n){const before=levelOf(xp).l;xp+=n;try{localStorage.setItem('kvd.xp',String(xp))}catch{}
  const now=levelOf(xp).l;if(now>before)setTimeout(()=>{notify('Level '+now+'!');message=3},2200)}
@@ -977,11 +980,12 @@ function takeJob(i){
 function jobUnhook(){
  if(!job.on)return false
  if(Math.hypot(P.x-job.on.x,P.z-job.on.z)<JOB_NEAR){
-  junCash+=job.on.pay;saveWallet();giveXP(jobXP(job.on.i));notify('Jobbet klart! +'+job.on.pay+' kr · +'+jobXP(job.on.i)+' XP · hämta släpet igen och kör det tillbaka till ICA');message=4
+  junCash+=job.on.pay;saveWallet();giveXP(jobXP(job.on.i));notify('Jobbet klart! +'+job.on.pay+' kr · +'+jobXP(job.on.i)+' XP · hämta ett nytt släp bakom ICA');message=4
   job.on=null;job.route=null;return true}
  if(Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35){notify('Jobbet avbrutet');job.on=null;job.route=null;return true}
  return false
 }
+globalThis.KVslapLost=t=>{notify(t+(job.on?' · jobbet avbrutet':''));message=3;job.on=null;job.route=null}   // Kevin 1.16
 function jobUI(el,dt,hide){
  if(job.on){
   job.t-=dt
@@ -1037,7 +1041,9 @@ function walkBoxes(){
  if(P.loan&&!P.loan.stolen&&!P.loan.ride)l.push({...P.loan.park,L:2.3,W:1.0,h:1.45*P.loan.spec[9]})
  if(P.park&&!P.loan?.ride&&!P.small)l.push({...P.park,L:2.13*P.spec[8]+.05,W:.95*P.spec[10],h:P.model===8?3.1:1.4*P.spec[9]})
  // Kevin 1.11: lastbilens släp (kopplat eller parkerat) går inte att gå igenom, och man kan stå på det
- {const S=globalThis.KVSLAP;if(S&&(S.hooked&&P.park&&P.model===8||!S.hooked)){const m=S.mid??4.8;l.push({x:S.hx-cos(S.b)*m,z:S.hz-sin(S.b)*m,a:S.b,L:S.half??5.8,W:1.3,h:3.9,level:null})}}
+ {const S=globalThis.KVSLAP;if(S){const m=S.mid??4.8,add=(x,z,b)=>l.push({x:x-cos(b)*m,z:z-sin(b)*m,a:b,L:S.half??5.8,W:1.3,h:3.9,level:null})
+  if(S.hooked&&P.park&&P.model===8)add(S.hx,S.hz,S.b)
+  for(const q of S.list)if(q.on&&!q.ghost&&Math.hypot(q.x-P.x,q.z-P.z)<30)add(q.x,q.z,q.b)}}   // Kevin 1.16: alla släp som står still
  return l
 }
 let wb=[],walkUp=0
@@ -2234,7 +2240,7 @@ function action(){
  // William 0.73: lastbilens släp. Backa så att lastbilens koppling hamnar vid släpets främre ände, rakt framför släpet.
  if(P.model===8&&!P.loan){const S=globalThis.KVSLAP
   if(S?.hooked)return 'Koppla loss släpet'
-  if(S&&S.tx!=null&&Math.hypot(S.tx-S.hx,S.tz-S.hz)<2.4&&cos(P.a-S.b)>.8)return 'Koppla släpet'}
+  if(S?.near(P.a))return 'Koppla släpet'}
  if(launchReady())return 'Sjösätt båten'
  if(P.small)return ''
  if(P.rig.hook)return 'Koppla loss'
@@ -2349,8 +2355,10 @@ function interact(){
   return
  }
  if(icaUse(label))return
- if(label==='Koppla släpet'){KVSLAP.hooked=true;notify('Släpet är kopplat');return}
- if(label==='Koppla loss släpet'){KVSLAP.hooked=false;if(!jobUnhook())notify('Släpet står kvar här');return}
+ if(label==='Koppla släpet'){const q=KVSLAP.near(P.a);if(q){KVSLAP.take(q);notify('Släpet är kopplat')}return}
+ if(label==='Koppla loss släpet'){KVSLAP.drop()   // Kevin 1.16: avlämnat eller tillbaka vid ICA: då står det på sin plats bakom ICA igen
+  const hade=job.on,vid=Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35
+  if(jobUnhook()||vid)KVSLAP.home();else notify('Släpet står kvar här');if(vid&&!hade)notify('Släpet står bakom ICA');return}
  if(KLUBB.use(label))return   // Isak 1.09
  if(skjulUse(label))return   // Isak 0.67
  if(gymUse(label))return   // Kevin 0.79
@@ -2737,7 +2745,7 @@ function update(dt){
   let dx=r.x-x,dz=r.z-z,d=Math.hypot(dx,dz)
   if(d>r.s.w*.5-.91)repel(dx/d,dz/d,d-r.s.w*.5+.91)
  }
- const SLb=globalThis.KVSLAP?.box,slapBox=SLb&&Math.abs(x-SLb.x)<16&&Math.abs(z-SLb.z)<16?[SLb]:[]   // William 0.73: parkerat släp
+ const slapBox=(globalThis.KVSLAP?.boxes||[]).filter(b=>Math.abs(x-b.x)<16&&Math.abs(z-b.z)<16)   // William 0.73: parkerat släp (Kevin 1.16: alla fyra)
  {const TL=trainLeaf();if(TL&&Math.abs(x-TL.x)<45&&Math.abs(z-TL.z)<45)slapBox.push(TL)}   // William 0.96: tågbrons klaff när den är uppe
  {const B=icaPot();if(B&&Math.abs(x-B.x)<14&&Math.abs(z-B.z)<14)slapBox.push(B)}   // William 1.00: blomkrukan vid ICA
  for(let b of (list?.b||[]).concat(slapBox)){
@@ -3637,6 +3645,7 @@ window.onkeydown=e=>{
  }
  if(P.garage){if(e.target?.id==='takeCart'&&['Enter','Space'].includes(e.code))return;if(e.code==='Escape'||e.code==='Enter')$('done').click();return}
  let k=e.code;if(['Space','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(k))e.preventDefault()
+ if(k==='Tab'&&!e.target?.closest?.('input,textarea'))e.preventDefault()   // Kevin 1.16: även när man håller in Tab, annars hoppade webbläsaren runt mellan knapparna
  if(e.repeat){
   if(!home&&$('overlay').hidden&&['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))keys[k]=true
   return
@@ -3819,6 +3828,8 @@ function loop(t){
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()
+ // Kevin 1.16: liten levelmätare ovanför pengarna
+ if(lvlXp!==xp){lvlXp=xp;const l=levelOf(xp);$('lvlT').textContent='Level '+l.l;$('lvlB').style.width=(l.need?Math.round(l.into/l.need*100):100)+'%';$('lvl').title=l.need?l.into+' / '+l.need+' XP till nästa level':'Högsta level'}
  const cashTxt=junCash+' kr'+(cashFlash?'   +10':'')
  if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
  $('hint').style.opacity=clock<8?1:0

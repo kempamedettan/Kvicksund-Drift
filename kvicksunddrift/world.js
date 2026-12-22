@@ -3306,10 +3306,10 @@ let sidvindTail=SVD.tail,sidvindHead=SVD.head
 // Kevin 1.15: Viken 4×4 är en stor pickup från Blender (flakkåpa, dragspeglar, ljusramp). Den är byggd i riktig storlek,
 // så den skalas tillbaka med Vikens mått i garaget (bredd 1.04, höjd 1.25, längd 1.16). Hjulen är spelets vanliga.
 const VKC=Object.fromEntries(Object.entries(VIKEN.colors).map(([k,v])=>[k,parseInt(v.slice(1),16)]));delete VKC.paint
-const VKN=blenderCar({static:VIKEN.static,doorL:{},hinge:[0,0,0]},VKC),vikenBody=VKN.body
+const VKN=blenderCar(VIKEN,VKC),vikenBody=VKN.body,vikenDoor=VKN.door   // Kevin 1.16: egen förardörr och urholkad kupé
 vikenBody.scale.set(1/1.04,1/1.25,1/1.16)
 let vikenTail=VKN.tail
-const VK_CAB=[0,.2,-.2]   // där spelets kupé (stolar, ratt, förare) sitter i Viken: högre upp och lite längre fram
+const VK_CAB=[0,.1,-.17]   // där spelets kupé (stolar, ratt, förare) sitter i Viken: högre upp och lite längre fram
 // Kevin: lastbil med släp (bil 8) från blender/build_lastbil.py. Karossen sitter i bilen men skalas tillbaka till verklig
 // storlek (spelets bil skalas med fordonets mått i garage.js), släpet är en egen grupp som dras efter kopplingen.
 const LBC=Object.fromEntries(Object.entries(LASTBIL.colors).map(([k,v])=>[k,parseInt(v.slice(1),16)]));delete LBC.paint
@@ -3387,29 +3387,56 @@ const tow={x:0,z:0,ok:false},hv=new T.Vector3()
 // William 0.73 (Kevins lista): lastbilen har inget släp från början. Släpet står vid varumottagningen bakom ICA.
 // Backa fram till det och tryck E för att koppla (game.js). Frikopplat står det kvar där man lämnade det och är hårt att köra in i.
 // hx,hz = kopplingen (släpets främre ände), b = släpets riktning bakifrån och fram, tx,tz = lastbilens koppling just nu.
-const SL=globalThis.KVSLAP={hooked:false,hx:79.9,hz:-102.1,b:1.22,L:9.55,tx:null,tz:null,of:null,box:null,tow}
+// Kevin 1.16: det finns alltid fyra släp, samma för alla. Varje spelare kan ha ett (SL.id, -1 = inget) och skickar det i sitt läge (tl).
+// Ett släp som ingen har står på sin plats bakom ICA. Lämnar man av det, eller går ut ur spelet, står det där igen.
+// Vill två ha samma släp vinner den som har det kopplat, annars den som tog det först.
+const SLAP_HOME=[0,1,2,3].map(i=>({x:79.9-Math.sin(1.22)*4.5*i,z:-102.1+Math.cos(1.22)*4.5*i,b:1.22}))
+const SL=globalThis.KVSLAP={id:-1,ts:0,hooked:false,hx:79.9,hz:-102.1,b:1.22,L:9.55,tx:null,tz:null,of:null,tow,
+ list:SLAP_HOME.map((h,i)=>({i,...h,on:true,home:true,ghost:false,box:null,m:null})),
+ // släpen som står still (inte bakom någon lastbil) och som man krockar med
+ get boxes(){return SL.list.filter(q=>q.on&&!q.ghost&&q.box).map(q=>q.box)},
+ // släpet som lastbilen står rätt framför
+ near(a){if(SL.tx==null)return null;let r=null,bd=2.4;for(const q of SL.list){if(!q.on)continue;const d=Math.hypot(SL.tx-q.x,SL.tz-q.z);if(d<bd&&Math.cos(a-q.b)>.8){bd=d;r=q}}return r},
+ take(q){Object.assign(SL,{id:q.i,ts:globalThis.KVM?.now?.()||Date.now(),hooked:true,hx:q.x,hz:q.z,b:q.b,away:0});tow.x=q.x-Math.cos(q.b)*SL.L;tow.z=q.z-Math.sin(q.b)*SL.L;tow.ok=true},
+ drop(){SL.hooked=false},
+ home(){SL.id=-1;SL.hooked=false;tow.ok=false}}
 function towTrailer(P,menu,dt){
- const drive=P.model===8&&car.visible&&!menu&&!P.loan&&!P.small&&!P.golf&&!P.shop
- trailer.visible=!menu&&!P.golf&&!P.shop
+ const show=!menu&&!P.golf&&!P.shop,drive=P.model===8&&car.visible&&!menu&&!P.loan&&!P.small&&!P.golf&&!P.shop
  const L=SL.L,q=P.park||P,a=q.a
  if(drive){car.updateMatrixWorld(true);truckBody.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))
   const dx=hv.x-q.x,dz=hv.z-q.z;SL.tx=hv.x;SL.tz=hv.z;SL.of=[dx*Math.cos(a)+dz*Math.sin(a),dz*Math.cos(a)-dx*Math.sin(a)]}
  else{SL.tx=SL.tz=null;if(SL.hooked&&P.model!==8)SL.hooked=false}   // bytte bil: släpet blir stående där det är
- if(drive&&SL.hooked){
+ // vem har vilket släp?
+ const own=[null,null,null,null],better=(p,q)=>!q||p.h>q.h||p.h===q.h&&(p.ts<q.ts||p.ts===q.ts&&p.who<q.who)
+ const claims=(globalThis.KVM?.trailers||[]).slice()
+ if(SL.id>=0)claims.push({i:SL.id,h:SL.hooked?1:0,x:SL.hx,z:SL.hz,b:SL.b,ts:SL.ts,who:globalThis.KVM?.me||'',me:true})
+ for(const c of claims)if(better(c,own[c.i]))own[c.i]=c
+ if(SL.id>=0&&!own[SL.id].me){SL.home();globalThis.KVslapLost?.('Någon annan tog släpet')}
+ // ett släp man ställt av och kört ifrån hamnar bakom ICA igen efter tre minuter, så att det inte är borta för de andra
+ if(SL.id>=0&&!SL.hooked){SL.away=Math.hypot(P.x-SL.hx,P.z-SL.hz)>60?(SL.away||0)+dt:0;if(SL.away>180){SL.home();globalThis.KVslapLost?.('Släpet du lämnade står bakom ICA igen')}}
+ for(const t of SL.list){
+  const c=own[t.i],was=t.home;t.home=!c;t.on=!c||!c.h
+  const p=c||SLAP_HOME[t.i];t.x=p.x;t.z=p.z;t.b=p.b
+  if(!t.m){t.m=trailer.clone(true);t.m.visible=false;scene.add(t.m)}
+  t.m.visible=show&&t.on&&Math.hypot(P.x-t.x,P.z-t.z)<600
+  if(!t.on){t.box=null;t.sig='';t.ghost=false;continue}
+  const co=Math.cos(t.b),si=Math.sin(t.b),m=SL.mid??L/2,w=SL.half??L/2+1,sig=t.x+','+t.z+','+t.b
+  if(t.sig!==sig){t.sig=sig;t.m.position.set(t.x,roadHeight(D,-1,t.x,t.z)+.104,t.z);t.m.rotation.set(0,-t.b-Math.PI/2,0,'YXZ')
+   t.box={x:t.x-co*m,z:t.z-si*m,w,d:1.3,c:co,s:si,h:4,b:t.b}}
+  // står man där släpet kommer tillbaka går det att köra igenom tills man har flyttat sig
+  if(t.home&&!was)t.ghost=true
+  if(t.ghost){const dx=P.x-t.box.x,dz=P.z-t.box.z;if(Math.abs(dx*co+dz*si)>w+4.5||Math.abs(dz*co-dx*si)>4)t.ghost=false}
+ }
+ trailer.visible=show&&SL.id>=0&&SL.hooked
+ if(drive&&SL.hooked&&SL.id>=0){
   let dx=tow.x-hv.x,dz=tow.z-hv.z,d=Math.hypot(dx,dz)
   if(!tow.ok||Math.abs(d-L)>3){tow.x=hv.x-Math.cos(a)*L;tow.z=hv.z-Math.sin(a)*L;tow.ok=true}
   else{tow.x=hv.x+dx/d*L;tow.z=hv.z+dz/d*L}
   const b=Math.atan2(hv.z-tow.z,hv.x-tow.x),gy=hv.y-LASTBIL.hitch[1],ay=roadHeight(D,q.roadId??-1,tow.x,tow.z)+.104
   trailer.position.set(hv.x,gy,hv.z);trailer.rotation.set(Math.atan2(gy-ay,L),-b-Math.PI/2,0,'YXZ')
-  SL.hx=hv.x;SL.hz=hv.z;SL.b=b;SL.box=null
+  SL.hx=hv.x;SL.hz=hv.z;SL.b=b
   const roll=P.park?0:(P.vx*Math.cos(a)+P.vz*Math.sin(a))*dt/.52
   for(const w of trailerWheels)w.rotation.x-=roll
- }else{
-  // parkerat släp: står still, och är en låda som bilar krockar med
-  const c=Math.cos(SL.b),s=Math.sin(SL.b),gy=roadHeight(D,-1,SL.hx,SL.hz)+.104
-  tow.x=SL.hx-c*L;tow.z=SL.hz-s*L;tow.ok=true
-  trailer.position.set(SL.hx,gy,SL.hz);trailer.rotation.set(0,-SL.b-Math.PI/2,0,'YXZ')
-  if(!SL.box||SL.box.b!==SL.b||SL.box.hx!==SL.hx){const m=SL.mid??L/2;SL.box={x:SL.hx-c*m,z:SL.hz-s*m,w:SL.half??L/2+1,d:1.3,c,s,h:4,b:SL.b,hx:SL.hx}}
  }
  if(drive){const roll=P.park?0:(P.vx*Math.cos(a)+P.vz*Math.sin(a))*dt/.52;for(const w of truckWheels)w.rotation.x-=roll}
 }
@@ -3737,7 +3764,7 @@ sundBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.positi
 pilenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===pilenDoor?PILEN.hinge:null})})
 gnistanBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===gnistanDoor?GNISTAN.hinge:null})})
 sidvindBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===sidvindDoor?SIDVIND.hinge:null})})
-vikenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:null})})
+vikenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===vikenDoor?VIKEN.hinge:null})})
 for(let m of chassis.children)if(m.isMesh)boxes.push({m,p:m.position.clone(),r:m.rotation.clone()})
 const hz=(x,y,z)=>{let s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)}
 const cl=v=>Math.min(1,Math.max(0,v))
@@ -3777,7 +3804,7 @@ function frame(P,far,dt,menu,t){
  // dörren
  stepDoor.v+=((P.doorOpen||0)-stepDoor.v)*(1-Math.exp(-dt*10))
  let swing=-1.1*stepDoor.v*stepDoor.v*(3-2*stepDoor.v)
- sundDoor.rotation.y=swing;pilenDoor.rotation.y=swing;gnistanDoor.rotation.y=swing;sidvindDoor.rotation.y=swing;doorIn.rotation.y=0;gen.visible=!isBlender(P.model)
+ sundDoor.rotation.y=swing;pilenDoor.rotation.y=swing;gnistanDoor.rotation.y=swing;sidvindDoor.rotation.y=swing;vikenDoor.rotation.y=swing;doorIn.rotation.y=0;gen.visible=!isBlender(P.model)
  // Pilen RS är låg: kupén (stolar, ratt, förare) sitter lägre och längre bak, under det låga taket
  if(P.model===1)cab.position.set(0,-.12,.30);else if(P.model===2)cab.position.set(...VK_CAB);else cab.position.set(0,0,0)
  // Sund 56 och Pilen: inga solskydd. I Pilen hänger backspegeln i taket strax bakom vindrutans överkant
@@ -3914,16 +3941,18 @@ const KVM=(()=>{
    dr:B.dr?(([x,y,z,yaw,st,run,hit,hs,pu,ps,dn,gu])=>[r3(x),r3(y),r3(z),r3(yaw),r3(st),r3(run),T(hit),hs,T(pu),ps,T(dn),r3(gu)])(B.dr):null}
  }
  function myState(){
-  const q=car.quaternion,w=PK.walker.g,r3=v=>Math.round(v*1000)/1000
+  const q=P.loan&&!P.loan.ride&&borrowed.has(P.loan.id)?borrowed.get(P.loan.id).m.quaternion:car.quaternion,w=PK.walker.g,r3=v=>Math.round(v*1000)/1000
   // Gubben man går med (P.park betyder att bilen står parkerad och man går), och fordonet man åker på
   const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!P.shop&&!P.passenger&&!P.bus,   // Kevin 0.64: go = golfrundan
    ride=P.small&&!P.park?P.small:0
+  // Kevin 1.16: har jag tagit en trafikbil är det den som skickas (min egen bil finns inte då)
+  const lent=!!P.loan&&!P.loan.ride&&borrowed.has(P.loan.id),cp=lent?borrowed.get(P.loan.id).m.position:car.position
   const foot=go?[r3(go[1]+Math.sin(go[4])),r3(heightAt(D,go[1],go[2])),r3(go[2]-Math.cos(go[4])),r3(-go[4])]:walk?[r3(P.x),r3(roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
   // fordonen jag har tagit: där de faktiskt står (åker jag eller har ställt av den: min plats, inte där jag tog den)
   const rd=[];(globalThis.PL?.rides||[]).forEach((v,i)=>{if(!v.mine||!v.ts)return
    const q=P.loan?.ride===v?P.park||P:v;rd.push([i,r3(q.x),r3(q.z),r3(q.a),P.loan?.ride===v&&!P.park?1:0,v.ts])})
   return {v:ride,ou:P.style||globalThis.KVOUTFIT||null,   // Kevin: kläderna heter ou (sy är bilens höjd – samma namn gjorde andras bilar platta)
-  rd,x:r3(car.position.x),y:r3(car.position.y),z:r3(car.position.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
+  rd,x:r3(cp.x),y:r3(cp.y),z:r3(cp.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
    g:!P.foot&&!walk&&!ride&&!P.craft&&!go&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot&&!walk?1:0,   // Kevin 0.75: ingen gas när man har klivit ur
@@ -3933,7 +3962,8 @@ const KVM=(()=>{
    pu:P.punch&&walk?[P.punch.side,Math.round(clock()-(performance.now()-P.punch.t0))]:null,hu:P.hurt&&walk&&!(P.knock>0)&&performance.now()-P.hurt<600?[Math.round(clock()-(performance.now()-P.hurt)),P.hurtSide>0?1:-1]:0,   // Andersson 0.63: slag (hand, när) och träff (när, handen som slog)
    em:P.emote&&walk?[P.emote.id,Math.round(clock()-(performance.now()-P.emote.t0))]:null,   // Kevin 0.49: emote (nummer, när den började)
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
-   tl:SL.hooked&&P.model===8?1:0,   // William 0.73: lastbilens släp är kopplat
+   tl:SL.id>=0?[SL.id,SL.hooked&&P.model===8&&!P.loan?1:0,r3(SL.hx),r3(SL.hz),r3(SL.b),Math.round(SL.ts)]:0,   // Kevin 1.16: vilket släp jag har, om det är kopplat och var det står
+   ri:P.park?P.park.roadId??-1:P.roadId??-1,ln:lent?P.loan.id|0:-1,ai:P.airTime&&!P.park?[r3(P.vertical||0)]:0,   // Kevin 1.16: vägen jag är på (broar), och trafikbilen jag har tagit
    ps:P.passenger?String(P.passenger.who):0,   // Kevin 1.11: vems bil jag sitter bredvid i
    lc:(globalThis.KVCARS||[]).map(e=>[e.uid||'',r3(e.x),r3(e.z),r3(e.a),e.traffic!=null?0:e.m|0,e.c||'#ed3925',e.r||'',e.traffic??-1,r3(e.level||0),e.k||'']),   // William 0.83: mina lämnade bilar
    lv:globalThis.KVSTATS?.lv||1,pg:globalThis.KVSTATS?.pg||0,sc:globalThis.KVSTATS?.sc||0,   // William 0.75: poängtavlan (level, pengar, bästa drift)
@@ -3951,7 +3981,8 @@ const KVM=(()=>{
   const n=(k,lo,hi,d=0)=>num(+s[k],lo,hi,d)
   const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,8)),
    /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF]):[]
-  return {lc,tl:s.tl?1:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
+  return {lc,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,3)|0,s.tl[1]?1:0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
+   ri:Math.round(n('ri',-1e4,1e4,-1)),ln:Math.round(n('ln',-1,1e4,-1)),ai:Array.isArray(s.ai)&&Number.isFinite(+s.ai[0])?[num(+s.ai[0],-60,60)]:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,8)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
@@ -3998,7 +4029,7 @@ const KVM=(()=>{
   // Kevin: en ljuskägla från varje lykta
   {const c2=new T.Mesh(cone.geometry,cone.material);c2.rotation.copy(cone.rotation);c2.position.set(.62,.6,-9.3);glow.add(c2)}
   g.visible=true;scene.add(g)
-  return {g,beam,beam2,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),gnistanDoor:M(gnistanDoor),sidvindDoor:M(sidvindDoor),cab:M(PK.cab),driver:dp?.g,dp,bp}
+  return {g,beam,beam2,glow,glowMat,cone,M,each,cv,tex,look:'',door:0,wheels:wheels.map(M).filter(Boolean),sundDoor:M(sundDoor),pilenDoor:M(pilenDoor),gnistanDoor:M(gnistanDoor),sidvindDoor:M(sidvindDoor),vikenDoor:M(vikenDoor),cab:M(PK.cab),driver:dp?.g,dp,bp}
  }
  // William 0.82: bilar som står kvar där man lämnade dem (KVCARS i game.js), egna saker i världen
  const leftRigs=new Map()
@@ -4034,7 +4065,7 @@ const KVM=(()=>{
   if(r.M(PK.gen))r.M(PK.gen).visible=!isBlender(s.m)
   r.each(PK.big,c=>c.visible=!isBlender(s.m))
   if(r.cab){if(s.m===2)r.cab.position.set(...VK_CAB);else r.cab.position.set(0,s.m===1?-.12:0,s.m===1?.30:0)}
-  for(const b of [r.dp,r.bp])if(b)for(const [h,k] of b.legs){h.rotation.x=s.m===0||s.m===3||s.m===4?-1.7:-1.42;k.rotation.x=s.m===0||s.m===3||s.m===4?.55:1.2}
+  for(const b of [r.dp,r.bp])if(b)for(const [h,k] of b.legs){h.rotation.x=isBlender(s.m)?-1.7:-1.42;k.rotation.x=isBlender(s.m)?.55:1.2}
   const c=r.cv.getContext('2d')
   c.fillStyle='#fffcf6';c.fillRect(0,0,768,192);c.fillStyle='#0c1922';c.font='bold 165px Arial';c.textAlign='center'
   c.fillText(s.r,384,155,738);r.tex.needsUpdate=true
@@ -4058,7 +4089,7 @@ const KVM=(()=>{
   if(o.ride)scene.remove(o.ride)
   if(o.rider)o.rider.g.removeFromParent()
   o.boat?.remove();if(o.gb)scene.remove(o.gb)
-  if(o.trl)scene.remove(o.trl);if(o.r)scene.remove(o.r.g);if(o.w)scene.remove(o.w.g);if(o.tag)scene.remove(o.tag)
+  if(o.trl)scene.remove(o.trl);if(o.lm)scene.remove(o.lm);if(o.r)scene.remove(o.r.g);if(o.w)scene.remove(o.w.g);if(o.tag)scene.remove(o.tag)
   dropEngine(o)
   others.delete(id);roster()
  }
@@ -4112,6 +4143,20 @@ const KVM=(()=>{
   B.position.x+=(go[1]-B.position.x)*k;B.position.y+=(go[3]+.115-B.position.y)*k;B.position.z+=(go[2]-B.position.z)*k
   B.scale.setScalar(Math.max(.15,Math.min(1.2,d*.008)));B.visible=go[5]!==3
  }
+ // Kevin 1.16: andras bilar följer marken där de ritas. Förut användes höjden från senaste paketet, och i hög fart hann
+ // bilen långt på en tiondel: då åkte den ner i backen eller svävade över krönet. o.oh = hur högt över vägen bilen är.
+ const RH=(s,x,z)=>{const l=globalThis.KB?.lift(x,z);return roadHeight(D,s.ri,x,z)+(l==null?0:typeof l==='number'?l:l.h)}
+ const pq=new T.Quaternion(),sideX=new T.Vector3(1,0,0)
+ function ground(o,s,x,z,age,dt){
+  const h=RH(s,x,z),off=s.y-RH(s,s.x,s.z);let want=off
+  if(s.ai){const t=Math.min(age,.6);want=Math.max(.104,s.y+s.ai[0]*t-4.9*t*t-h)}   // i luften: kastbana
+  o.oh=o.fresh||o.oh==null||Math.abs(want-o.oh)>6?want:o.oh+(want-o.oh)*(1-Math.exp(-dt*(s.ai?30:14)))
+  return h+o.oh
+ }
+ // hur mycket mer vägen lutar där bilen ritas än där senaste paketet kom ifrån
+ function tilt(s,x,z,a){if(s.ai||s.f)return 0
+  const p=(u,v,b)=>{const c=Math.cos(b)*1.46,d=Math.sin(b)*1.46;return Math.atan2(RH(s,u+c,v+d)-RH(s,u-c,v-d),2.92)}
+  return num(p(x,z,a)-p(s.x,s.z,s.a),-.5,.5)}
  let lastF=0
  function frame(P,dt,menu){
   if(!net)return
@@ -4143,10 +4188,11 @@ const KVM=(()=>{
     else{const q=guess(o,o.prevS,num((clock()-o.prevS.ts)/1000,0,1)),e0=o.err
      o.err=[q[0]+e0[0]-tx,q[1]+e0[1]-ty,q[2]+e0[2]-tz];if(Math.hypot(o.err[0],o.err[2])>Math.max(8,Math.hypot(s.vx,s.vz)*.4))o.err=[0,0,0]}
    }
-   const e=o.err||[0,0,0],em=Math.hypot(e[0],e[2]),fade=Math.exp(-dt*(em>2?10:em>.5?6:4));e[0]*=fade;e[1]*=fade;e[2]*=fade
-   g.position.set(tx+e[0],ty+e[1],tz+e[2])
+   const e=o.err||[0,0,0],em=Math.hypot(e[0],e[2]),fade=Math.exp(-dt*(em>2?10:em>.5?6:4));e[0]*=fade;e[1]=0;e[2]*=fade
+   g.position.set(tx+e[0],ground(o,s,tx+e[0],tz+e[2],age,dt),tz+e[2])
    tq.set(s.qx,s.qy,s.qz,s.qw).normalize();yq.setFromAxisAngle(upY,-(o.yr||0)*Math.min(age,.6));tq.premultiply(yq)
-   if(o.fresh)g.quaternion.copy(tq);else g.quaternion.slerp(tq,1-Math.exp(-dt*18))
+   tq.multiply(pq.setFromAxisAngle(sideX,tilt(s,g.position.x,g.position.z,s.a+(o.yr||0)*Math.min(age,.6))))
+   if(o.fresh)g.quaternion.copy(tq);else g.quaternion.slerp(tq,1-Math.exp(-dt*24))
    g.scale.set(s.sx,s.sy,s.sz)
    look(o.r,s)
    // framlysen när det är mörkt
@@ -4157,21 +4203,24 @@ const KVM=(()=>{
    if(o.rideKind!==s.v){o.rideKind=s.v;if(o.ride){scene.remove(o.ride);o.ride=null}
     const src=s.v===3?globalThis.PL?.tractor:s.v===2?RM?.moped:s.v===1?RM?.cart:null
     if(src){o.ride=src.clone();o.ride.visible=true;scene.add(o.ride)}}
-   g.visible=!o.ride&&!s.ps
+   // Kevin 1.16: någon kör en trafikbil den har tagit (förut syntes den inte alls)
+   if(o.ln!==s.ln){o.ln=s.ln;if(o.lm){scene.remove(o.lm);o.lm=null}if(s.ln>=0){o.lm=commuter(s.ln,true).m;scene.add(o.lm)}}
+   if(o.lm){o.lm.visible=!s.ps;o.lm.position.copy(g.position);o.lm.quaternion.copy(g.quaternion)}
+   g.visible=!o.ride&&!s.ps&&!o.lm
    // Kevin: andra spelares lastbil drar ett eget släp (samma koppling som den egna i towTrailer)
-   if(s.m===8&&g.visible&&s.tl){   // William 0.73: bara när släpet är kopplat
+   if(s.m===8&&g.visible&&s.tl&&s.tl[1]){   // William 0.73: bara när släpet är kopplat
     if(!o.trl){o.trl=trailer.clone(true);o.trl.visible=true;scene.add(o.trl);o.tw={x:0,z:0,ok:false}}
     const tb=o.r.M(truckBody),tw=o.tw,L=9.55
     if(tb){g.updateMatrixWorld(true);tb.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))
      const dx=tw.x-hv.x,dz=tw.z-hv.z,d=Math.hypot(dx,dz)
-     if(!tw.ok||Math.abs(d-L)>3){tw.x=hv.x-Math.cos(s.a)*L;tw.z=hv.z-Math.sin(s.a)*L;tw.ok=true}
+     if(!tw.ok||Math.abs(d-L)>3){tw.x=hv.x-Math.cos(s.tl[4])*L;tw.z=hv.z-Math.sin(s.tl[4])*L;tw.ok=true}
      else{tw.x=hv.x+dx/d*L;tw.z=hv.z+dz/d*L}
-     const b=Math.atan2(hv.z-tw.z,hv.x-tw.x),gy=hv.y-LASTBIL.hitch[1],ay=roadHeight(D,-1,tw.x,tw.z)+.104
+     const b=Math.atan2(hv.z-tw.z,hv.x-tw.x),gy=hv.y-LASTBIL.hitch[1],ay=roadHeight(D,s.ri,tw.x,tw.z)+.104
      o.trl.position.set(hv.x,gy,hv.z);o.trl.rotation.set(Math.atan2(gy-ay,L),-b-Math.PI/2,0,'YXZ');o.trl.visible=true}
    }else if(o.trl){o.trl.visible=false;if(o.tw)o.tw.ok=false}
    if(o.ride){const x=s.px+s.vx*age,z=s.pz+s.vz*age
     const wh=s.v===2?(o.wh=(o.wh||0)+((s.wh||0)-(o.wh||0))*(1-Math.exp(-dt*10))):0   // stegring på moppen, vrids kring bakhjulet
-    o.ride.position.set(x-Math.cos(s.a)*.66*(1-Math.cos(wh)),roadHeight(D,-1,x,z)+.079+.66*Math.sin(wh),z-Math.sin(s.a)*.66*(1-Math.cos(wh)));o.ride.rotation.set(-wh,Math.PI/2-s.a,0,'YXZ')}
+    o.ride.position.set(x-Math.cos(s.a)*.66*(1-Math.cos(wh)),roadHeight(D,s.ri,x,z)+.079+.66*Math.sin(wh),z-Math.sin(s.a)*.66*(1-Math.cos(wh)));o.ride.rotation.set(-wh,Math.PI/2-s.a,0,'YXZ')}
    // båten, vattenskotern och båttrailern
    let boatAt=null
    if(s.cr||s.rg||o.boat){if(!o.boat&&globalThis.KVboat)o.boat=globalThis.KVboat();boatAt=o.boat?.set(s,now/1000)}
@@ -4180,7 +4229,7 @@ const KVM=(()=>{
    const fwd=s.vx*Math.cos(s.a)+s.vz*Math.sin(s.a)
    for(const w of o.r.wheels){w.rotation.order='YXZ';w.rotation.y=w.position.z<0?-s.st*.55:0;w.rotation.x-=fwd*dt*2.7}
    o.r.door+=(s.d-o.r.door)*(1-Math.exp(-dt*10))
-   {const v=o.r.door,sw=-1.1*v*v*(3-2*v);if(o.r.sundDoor)o.r.sundDoor.rotation.y=sw;if(o.r.pilenDoor)o.r.pilenDoor.rotation.y=sw;if(o.r.gnistanDoor)o.r.gnistanDoor.rotation.y=sw;if(o.r.sidvindDoor)o.r.sidvindDoor.rotation.y=sw}
+   {const v=o.r.door,sw=-1.1*v*v*(3-2*v);if(o.r.sundDoor)o.r.sundDoor.rotation.y=sw;if(o.r.pilenDoor)o.r.pilenDoor.rotation.y=sw;if(o.r.gnistanDoor)o.r.gnistanDoor.rotation.y=sw;if(o.r.sidvindDoor)o.r.sidvindDoor.rotation.y=sw;if(o.r.vikenDoor)o.r.vikenDoor.rotation.y=sw}
    if(o.r.driver)o.r.driver.visible=!s.f
    if(o.r.dp){const [arm,fore]=globalThis.KVrightArm(o.r.dp);if(!s.ph){arm.rotation.set(-1.5,0,0);fore.rotation.set(-.12,0,0)};globalThis.KVphoneHold(arm,fore,!!s.ph)}
    // gubben
@@ -4841,10 +4890,10 @@ const KVM=(()=>{
   // William 0.79: de andra spelarnas bilar som lådor (hitbox), även när de står parkerade
   // William 0.83: de andra spelarnas lämnade bilar
   get leftRemote(){const l=[];for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k] of o.s?.lc||[])l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k});return l},
-  get rides(){const l=[],e=new T.Euler();for(const [who,o] of others){const s=o.s;if(!o.r||!s||s.cr||!o.r.g.visible)continue
+  get rides(){const l=[],e=new T.Euler();for(const [who,o] of others){const s=o.s;if(!o.r||!s||s.cr||!(o.r.g.visible||o.lm?.visible))continue
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
-    who,name:o.name,m:s.m|0,c:s.c,r:s.r,empty:!!s.f,small:!!s.v})
+    who,name:o.name,m:s.m|0,c:s.c,r:s.r,empty:!!s.f,small:!!s.v||s.ln>=0})
    // Kevin 1.11: släpet efter de andras lastbil är också en låda man krockar med (utan who, så att man inte kan ta det eller sätta sig i det)
    if(o.trl?.visible){const b=-o.trl.rotation.y-Math.PI/2,m=SL.mid??4.8;l.push({x:o.trl.position.x-Math.cos(b)*m,z:o.trl.position.z-Math.sin(b)*m,a:b,L:SL.half??5.8,W:1.3,h:3.9,vx:s.vx||0,vz:s.vz||0,trailer:true})}}return l},   // William 0.87: vem som kör, för Ta bilen och Sätt dig bredvid
   // William 0.89: de andra som går till fots (för att kunna köra på dem)
@@ -4852,6 +4901,8 @@ const KVM=(()=>{
   // William 0.75: poängtavlan, jag själv först och sedan de andra
   get board(){const S=globalThis.KVSTATS,l=[{me:true,n:myName||'Du',lv:S?.lv||1,pg:S?.pg||0,sc:S?.sc||0}];for(const o of others.values())if(o.s)l.push({n:o.name,lv:o.s.lv||1,pg:o.s.pg||0,sc:o.s.sc||0});return l},
   left,
+  // Kevin 1.16: släpen de andra har (vilket, kopplat, var, när de tog det)
+  get trailers(){const l=[];for(const [who,o] of others){const t=o.s?.tl;if(t)l.push({i:t[0],h:t[1],x:t[2],z:t[3],b:t[4],ts:t[5],who})}return l},get me(){return net?.me||''},
   get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,punch,get watching(){return !!watched()},get room(){return net?.code||null},
   get table(){const l=[];for(const o of others.values())if(o.s?.cs)l.push([o.name,o.s.cs[0],o.s.cs[1],o.s.cs[2]||{}]);return l},   // Kevin 0.61: vilka som sitter vid casinots bord (0.62: och var de har lagt markerna)
   get players(){return others.size+1},
