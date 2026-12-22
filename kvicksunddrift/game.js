@@ -3240,6 +3240,7 @@ globalThis.KVknuff=text=>{if(globalThis.KVM?.isGuest)return;try{const [i,vx,vz,w
 function update(dt){
  // Gilliniels 0.171: Sluta burna även när föraren lämnar bilen.
  P.burnout=false
+ if(P.park||P.airTime||P.craft||P.doorSeq||P.splash)keys.rull=0
  globalThis.KB?.tick(dt)
  if(P.junDown){
   if(P.junDown<=dt){junRespawn();return}
@@ -4387,12 +4388,22 @@ window.onkeydown=e=>{
  if(k==='KeyL'&&!home&&!e.target?.closest?.('input,textarea')&&POLIS.vaxlaBla())return   // Andersson 1.41: blåljus (B är bron)
  if(k==='KeyK'){$('damage').click();notify($('damage').textContent);return}
  if(k==='Enter'&&P.aerial&&!home&&!P.park&&!P.craft){if(jobbSparr())return;let [u,v]=P.aerial,r=nearest(u,v,segments);if(r&&r.dist<80){warp(r.x,r.z,r.a);notify('Bilen står här nu')}else notify('Ingen väg i närheten');return}
- keys[k]=true}
-window.onkeyup=e=>{if(P.golf)return golfUI.key(e,false);if(!e.repeat)keys[e.code]=false}
+ pedal(k,true)}
+// Gilliniels 0.172: Fånga även korta bromstryck mellan två bildrutor.
+function pedal(k,down){
+ if(k==='KeyS'||k==='ArrowDown'){
+  if(down&&!keys[k]&&(keys.KeyW||keys.ArrowUp)&&!P.park&&!P.airTime&&P.vx*cos(P.a)+P.vz*sin(P.a)>1){
+   keys.bromsTid=performance.now();keys.rull=1.1
+  }
+  if(!down&&performance.now()-keys.bromsTid>250)keys.rull=0
+ }
+ keys[k]=down
+}
+window.onkeyup=e=>{if(P.golf)return golfUI.key(e,false);if(!e.repeat)pedal(e.code,false)}
 window.onblur=()=>{if(P.golf)return golfUI.blur();if(P.shop)return;keys={};P.dragging=false}
 for(let b of document.querySelectorAll('[data-key]')){
- b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;b.classList.add('active')}
- b.onlostpointercapture=()=>{keys[b.dataset.key]=false;b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pedal(b.dataset.key,true);b.classList.add('active')}
+ b.onlostpointercapture=()=>{pedal(b.dataset.key,false);b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}
 P.lost='hemma'   // William 0.154: man börjar till fots och bilen står i garaget
 starts[0]=icaSpawn();warp(...starts[0].slice(1));ingenKopia()
 function topDown(P,menu){

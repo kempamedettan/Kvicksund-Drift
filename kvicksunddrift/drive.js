@@ -23,16 +23,26 @@ export function controls(P,keys,dt,grade,drag,grass){
   return [a+P.yaw*dt,vx,vz]
  }
  // Gilliniels 0.171: Bromsa till stillastående med W + S och låt bakhjulen spinna.
- const both=gas&&brake&&!P.small&&!P.park&&!P.craft&&(P.loan||P.model!==5&&P.model!==8)
+ const car=!P.small&&!P.park&&!P.craft&&(P.loan||P.model!==5&&P.model!==8)
+ const both=gas&&brake&&car
+ // Gilliniels 0.172: Ett kort tryck ger hjulspinn i fart. Håll kvar för att bromsa.
+ if(keys.rull){
+  keys.rull=car&&gas&&!hand&&f>0&&(!brake||keys.rull>1.1-.25)?Math.max(0,keys.rull-dt):0
+  P.burnout=keys.rull>0
+ }
  if(both&&speed<1){
-  P.burnout=true;P.yaw=P.slide=P.grip=0;P.slip=false
+  keys.rull=0;P.burnout=true;P.slide=P.grip=0;P.slip=false
   spring(P,'steer',turn,14,.87,dt);P.wheel=P.steer*turnRate*.565
   spring(P,'lean',0,10,.53,dt);spring(P,'dive',0,12,.57,dt)
   P.shake*=Math.exp(-dt*6.4)
-  return [a,0,0]
+  // Gilliniels 0.172: Låt bakänden svänga ut när föraren rattar från stillastående.
+  P.yaw+=((turn?P.steer*2.35:0)-P.yaw)*(1-Math.exp(-9*dt))
+  const v=-P.yaw*.4
+  return [a+P.yaw*dt,-s*v,c*v]
  }
  let engine=brake?(f>0?-17:-6.5):gas?(f<0?15:power):-Math.sign(f)*Math.min(2.15,Math.abs(f)/dt)
- if(both)engine=-Math.sign(f)*Math.min(17,Math.abs(f)/dt)
+ if(P.burnout)engine=brake?-2:power*.48
+ else if(both)engine=-Math.sign(f)*Math.min(17,Math.abs(f)/dt)
  let acc=engine-f*(.036+((power/(top/3.6)-.036)/(top/3.6))*speed+drag*rough+(hand?.43:0))
  if(Math.abs(f)>.7||brake||gas)acc-=9.81*grade
  f=Math.max(-11,Math.min(top/3.6,f+acc*dt))
@@ -43,7 +53,7 @@ export function controls(P,keys,dt,grade,drag,grass){
  spring(P,'steer',turn*(1-.18*sway)+drift,(turn?14:19)*(1-.55*sway),.87,dt)
  const delta=(P.steer+(P.dmg?(P.dmg.right-P.dmg.left)*.12:0))*turnRate*(.075+.49/(1+.012*speed*speed))*(speed>40?(40/speed)**2.6:1)
  P.wheel=delta
- P.grip=hand&&speed>3?Math.min(1,P.grip+dt*9):Math.max(0,P.grip-dt*1.12)
+ P.grip=P.burnout||hand&&speed>3?Math.min(1,P.grip+dt*9):Math.max(0,P.grip-dt*1.12)
  const slide=P.grip,off=grip*Math.max(.47,1-grass*.43*rough)*(P.model===1||P.model===9?1+.6*Math.min(1.7,(speed/100)**2):1)
  if(P.model===6&&gas&&!brake&&!hand&&f>0){
   const pull=Math.min(.52,Math.abs(lateral)/(abs+1)*.92+grass*.22)
@@ -65,6 +75,11 @@ export function controls(P,keys,dt,grade,drag,grass){
  if(gn&&abs>3){const ang=Math.atan2(lateral,abs+1),over=Math.max(0,Math.abs(ang)-.7);torque+=Math.sign(f)*Math.sign(ang)*over*24-P.yaw*over*2.2}
  P.yaw+=torque*dt
  P.yaw+=(f*Math.tan(delta)/2.9-P.yaw)*(1-Math.exp(-dt*slow*17*(1-.8*los)))
+ // Gilliniels 0.172: Med lösa bakhjul kan man hålla kvar sladden eller styra emot.
+ if(car&&turn&&(P.burnout||P.slip||hand&&speed>3)){
+  const target=P.steer*Math.min(2.2,32/Math.max(1,speed))
+  P.yaw+=(target-P.yaw)*(1-Math.exp(-dt*(P.burnout?9:5)))*(1-los)
+ }
  const mx=2.2+3.2*los;P.yaw=Math.max(-mx,Math.min(mx,P.yaw))
  if(P.tapp){P.tapp.f=Math.max(0,P.tapp.f-dt*.75);P.tapp.b=Math.max(0,P.tapp.b-dt*.62);if(!P.tapp.f&&!P.tapp.b)P.tapp=null}
  const da=P.yaw*dt,sideAcc=front+rear

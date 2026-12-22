@@ -3021,7 +3021,8 @@ let plate=label('KVD  056',.016,.724,2.355,0,.46,.115,'#ffffff','#111525');car.a
 const lowWing=part(0,1.15,2.17,1.94,.065,.24,black);part(-.6,.273,2.24,.23,.12,.19,silver)
 part(-.6,.269,2.34,.189,.09,.03,black)
 // Gilliniels 0.171: Bara bakhjulen spinner, även på lånade bilar och för andra spelare.
-const hjulFart=(w,burnout,v)=>burnout&&w.position.z>0?16:v
+// Gilliniels 0.172: Bakhjulen ska snurra fortare än bilen även i fart.
+const hjulFart=(w,burnout,v)=>burnout&&w.position.z>0?Math.max(16,v+10):v
 let wheels=[],brakes=[],rearPillars=[]
 for(let s of [-1,1]){
  part(s*.65,1.079,2.16,.06,.12,.12,black)
