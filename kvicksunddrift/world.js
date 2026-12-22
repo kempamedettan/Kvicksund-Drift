@@ -2,6 +2,7 @@ import {golfView} from './golf.js'
 import {DEKOR,dekorMat} from './dekor.js'
 import {PILEN,SUND56,GNISTAN,LASTBIL,SIDVIND,VIKEN,SUNDWR,BARGARE} from './kevin-bilar.js'
 import {BERGLUND} from './berglund.js'   // Kevin 0.161: Berglunds lastbil
+import {RUM} from './icagarage.js'
 import {TRAIL} from './drive.js'
 import {BUSS} from './buss.js'   // Kevin 0.159: länsbussen
 import {TJUREN} from './tjuren.js'
@@ -425,7 +426,7 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  }
  })
 }
-// Gilliniels 0.163: Snedstrecken följer vägens höjd över cykelporten.
+// Gilliniels 0.164: Snedstrecken följer vägens höjd över cykelporten.
 {
  const a=1.52
  for(let f=-19;f<27;f+=2.45){
@@ -1705,7 +1706,7 @@ function premises(x,z,w,d,a,type){
   b(f,r+.13*side,h,.055,L-.15,.05,white)
  }
  if(type===25){
-  // Gilliniels 0.163: Röd taklist, vita pelare och skyddsbågar vid automatpumparna.
+  // Gilliniels 0.164: Röd taklist, vita pelare och skyddsbågar vid automatpumparna.
   for(const k of [-1,1]){
    b(0,k*3.99,4.93,11.8,.14,.18,red)
    b(k*3.6,0,3.54,.8,2.77,1.02,white)
@@ -2176,11 +2177,8 @@ function premises(x,z,w,d,a,type){
    box(x,H(x,z)+.65,z,.18,.12,.18,ivory)
   }
   let ic=frame(70.52,-127.75,-.35)
-  // Isak 1.29: taket, skyltarna och framsidan ritas i icaUte (platser.js). Här finns bara varumottagningen på baksidan.
-  ic.b(3,14.91,1.91,12,3.87,.21,iron)
-  for(let f of [0,6])for(let i=0;i<8;i++)ic.b(f,15.11,.22+i*.45,5.35,.41,.38,i===4?blue:ivory)
+  // Isak 1.29: taket, skyltarna och framsidan ritas i icaUte (platser.js). Här finns bara skärmtaket på baksidan (portarna och garaget: icagarage.js).
   ic.b(3,16.3,4.16,14,.32,3.43,ink)
-  ic.sign('Varumottagning',3,18.07,4.23,6,.87,0,'#a11a1b')
  }
 
  // Street elevations and equipment. Keep lines and entrance steps on the playable grade.
@@ -2252,7 +2250,7 @@ function premises(x,z,w,d,a,type){
    tree(...pos(-8.6,6),7.8,2)
   }
   {
-   // Gilliniels 0.163: Xtreme Cargo bakom automaten, butiken vetter mot marinan.
+   // Gilliniels 0.164: Xtreme Cargo bakom automaten, butiken vetter mot marinan.
    const m=frame(-223.64,-1426.01,-1.6423),front=frame(...m.pos(-29.97,0),-.0715,H(-223.64,-1426.01))
    front.b(5.85,.17,3.8,6.52,.98+6.6,.47,0xad5943)
    for(let h of [2.16,5.25])front.pane(6.14,.45,h,2.4,1.42,1)
@@ -2260,7 +2258,7 @@ function premises(x,z,w,d,a,type){
    front.sign('XTREME CARGO',4,.47,6.39,7.36,1.16,0,'#f8f6ec','#96382c')
    for(const k of [-1,1])m.b(0,k*4.54,7.93,60.27,.13,9.34,0x454b4d,k*.064)
    bays(...front.pos(0,4.39),-.0715,6)
-   // Gilliniels 0.163: Mörk panel, skyltfönster, skärmtak och märkesraden på Båt-Sams gavel.
+   // Gilliniels 0.164: Mörk panel, skyltfönster, skärmtak och märkesraden på Båt-Sams gavel.
    const shop=frame(...point(-168,-1318.14,.8196,-27.92,0),.8196+Math.PI/2,H(-168,-1318.14))
    shop.b(0,.05,3.5,28.2,7.34,.24,0x372f2e)
    for(let f=-13.8;f<14;f+=.48)shop.b(f,.19,3.51,.045,7.06,.08,0x493c34)
@@ -2771,16 +2769,18 @@ for(let o of D.houses){
    block(f,zside*(d/2+.19),height,.065,1.71,.05,0xf6f2e6)
   }
  }
- block(0,0,-.7,w+.12,2,d+.12,0x736e67)
+ // William 0.163: sockeln och väggen har ett hål där garaget är (icagarage.js)
+ const runt=(h,l,c,e)=>{const {f0,f1,r0}=RUM,W=w/2+e,R=d/2+e;block((f0-W)/2,R/2,h,f0+W,l,R,c);block((f1+W)/2,R/2,h,W-f1,l,R,c);block((f0+f1)/2,r0/2,h,f1-f0,l,r0,c)}
+ if(type===1){runt(-.7,2,0x736e67,.06);block(0,-d/4-.03,-.7,w+.12,2,d/2+.06,0x736e67)}else block(0,0,-.7,w+.12,2,d+.12,0x736e67)
  if(type===1){
   // Isak 1.29: här ritas bara de gula väggarna med öppningen för entrén. Tak, skärmtak, skyltar och allt runt om finns i
   // icaUte(D) i platser.js, och insidan i ica(D). Huset är ihåligt framtill (Isak 0.54).
   const YEL=0xe3b866,E0=-5.3,E1=-1.1
-  block(0,d/4,1.8,w,3.6,d/2,YEL)
+  runt(1.8,3.6,YEL,0)
   for(let s of [-1,1])block(s*(w/2-.15),-d/4,1.8,.3,3.6,d/2,YEL)
   block((-w/2+E0)/2,-d/2+.15,1.8,E0+w/2,3.6,.3,YEL);block((E1+w/2)/2,-d/2+.15,1.8,w/2-E1,3.6,.3,YEL)
   block((E0+E1)/2,-d/2+.15,3.25,E1-E0,.7,.3,YEL)
-  for(let k=-w/2+.4;k<w/2-.2;k+=.42)for(let s of [-1,1])if(s>0||k<-9.4||k>-.8)block(k,s*(d/2+.02),1.78,.05,3.46,.05,0xc99c4f)
+  for(let k=-w/2+.4;k<w/2-.2;k+=.42)for(let s of [-1,1])if(s>0?k<RUM.f0-.1||k>RUM.f1+.1:k<-9.4||k>-.8)block(k,s*(d/2+.02),1.78,.05,3.46,.05,0xc99c4f)
   for(let k=-d/2+.4;k<d/2-.2;k+=.42)for(let s of [-1,1]){let [u,v]=point(x,z,a,s*(w/2+.02),k);box(u,y+1.78,v,.05,3.46,.05,0xc99c4f,-a)}
   // Kevin 0.64: busskuren som stod mitt på parkeringen är flyttad till Södra Kvicksundsvägen (busStops i platser.js)
  }else if(type===11){
@@ -2876,7 +2876,7 @@ function board(x,z,a,text,kind,y=2.2,id=-1){
   let cv=document.createElement('canvas');cv.width=speed||warning||square||rund?256:768;cv.height=speed||warning||square||rund?256:160
   let c=cv.getContext('2d')
   if(rund){
-   // Gilliniels 0.163: Gemensam gång- och cykelbana vid mynningen.
+   // Gilliniels 0.164: Gemensam gång- och cykelbana vid mynningen.
    if(kind==='gc'){
     c.fillStyle='#1464aa';c.strokeStyle='#fff';c.lineWidth=9
     c.beginPath();c.arc(128,128,120,0,7);c.fill();c.stroke()
@@ -5927,7 +5927,7 @@ const KVP=(()=>{
   },900+Math.random()*700)
  }
  // William 0.154: Micke, mekanikern (mekaniker.js)
- const mekLog=[{me:false,text:'Hej! Ring mig så kör jag fram din bil. Vill du byta bil får du åka till garaget bakom ICA.',ts:Date.now()}]
+ const mekLog=[{me:false,text:'Hej! Ring mig så kör jag fram din bil. Vill du byta bil får du åka till garaget i ICAs baksida.',ts:Date.now()}]
  let mekSig=''
  function mekDraw(){const st=globalThis.KVMEK?.status()||'Mekaniker',sig=st+mekLog.length;if(sig===mekSig)return;mekSig=sig
   q('.ms').textContent=st;q('.broacts .mk').disabled=!!globalThis.KVMEK?.pa
@@ -6460,6 +6460,7 @@ else if(menu){
  if(P.level<.3&&h<3.5&&globalThis.KVPIR?.under(x,z))cam.position.y=Math.min(cam.position.y,h+1.95)
  // William 0.96: i luften (till exempel hopp över den öppna bron) följer kameran bilen och stannar inte kvar vid vägen
  const carY=h+air;if(free||air>.4)cam.position.y=Math.max(cam.position.y,carY+2.3-.7*rush)
+ globalThis.KVICAGAR?.kamera(cam.position,x,z,h)   // William 0.163: kameran stannar inne i garaget
  let targetAhead=P.rig?.hook?-2.8:4,tx=x+Math.cos(angle)*targetAhead,tz=z+Math.sin(angle)*targetAhead
  cam.lookAt(tx,Math.max(CH(tx,tz)+air*.76+.64+.12*rush,free||air>.4?carY+.5:-1e9),tz);cam.rotateZ(-P.lean*.18+wobble*.048*Math.sin(t*46))}}
  cam.near=!menu&&far===2&&!P.loan&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.aerial&&!P.splash?.06:.12
@@ -6485,7 +6486,7 @@ else if(menu){
   [x,z]=P.golf.ball;h=P.golf.y
   scene.fog.density=.0022
  }
- // Gilliniels 0.163: Håll följekameran under taket även på väg ut ur porten.
+ // Gilliniels 0.164: Håll följekameran under taket även på väg ut ur porten.
  if(!menu&&!P.aerial&&!P.shop&&!P.golf&&!P.splash&&!P.craft&&P.level<1&&Math.abs(P.x+250)<23&&Math.abs(P.z+1324)<8){
   const [f,r]=D.batPort(P.x,P.z),near=Math.max(0,Math.min(1,(18-Math.abs(f))/5,(5-Math.abs(r))/2))
   if(near&&(P.park?!P.eye&&!P.closeCam:far!==2)&&!globalThis.KVM?.watchAt()){
