@@ -10,7 +10,7 @@ const KB=.090,KH=.126                                                      // ko
 const VALOR=[500,100,50,25,10,5,1],FARG={500:0x7a3bb5,100:0x1c1d21,50:0xb81d2a,25:0x23874a,10:0x2a63c4,5:0xd9772b,1:0xd9d5c8},VALJ=[10,25,50,100,500]
 const BRED=n=>n>2?.122:.15   // avståndet mellan delade händer
 const pol=(v,r)=>[r*cos(v),r*sin(v)],mjuk=k=>{k=min(1,max(0,k));return k*k*k*(k*(k*6-15)+10)},ut=k=>1-(1-min(1,max(0,k)))**3
-const kr=n=>n.toLocaleString('sv-SE')+' kr',kassa=()=>globalThis.KVCASH?.get()??0,nu=()=>globalThis.KVM?.now?.()??Date.now()
+const krText=new Map(),kr=n=>{let s=krText.get(n);if(!s){if(krText.size>400)krText.clear();krText.set(n,s=n.toLocaleString('sv-SE')+' kr')}return s},kassa=()=>globalThis.KVCASH?.get()??0,nu=()=>globalThis.KVM?.now?.()??Date.now()
 const TECKEN=['♠','♥','♦','♣'],RANG=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],ROD=c=>{const s=floor(c/13);return s===1||s===2}
 
 const B=bord(nu)
@@ -27,7 +27,7 @@ function gor(vad,x=0,y=0){
  else globalThis.KVM.x.send(globalThis.KVM.x.host,'bj',JSON.stringify([vad,x,y]))
 }
 // har värden en äldre version av spelet utan bordet kommer inget läge: då kör jag bordet själv i stället
-let gammal=true
+let gammal=true,sist='',sistT=0
 let kopplad=false,idNu='jag'
 function koppla(){
  const X=globalThis.KVM?.x;if(kopplad||!X?.on)return;kopplad=true
@@ -252,10 +252,26 @@ function sattIhop(lista){   // flera former till en
  const p=[],n=[];for(const [geo,x,y,z,ry=0] of lista){const g=geo.index?geo.toNonIndexed():geo.clone();g.rotateY(ry);g.translate(x,y,z);p.push(...g.attributes.position.array);n.push(...g.attributes.normal.array)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));return g
 }
+// alla fasta delar med samma material blir en enda sak att rita (förut över hundra)
+function smalt(rot,utom){
+ const m=new Map(),bort=[],M=new T.Matrix4();rot.updateMatrixWorld(true);const inv=new T.Matrix4().copy(rot.matrixWorld).invert()
+ rot.traverse(o=>{if(!o.isMesh||o===utom)return;const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();g.applyMatrix4(M.multiplyMatrices(inv,o.matrixWorld));if(!m.has(o.material))m.set(o.material,[]);m.get(o.material).push(g);bort.push(o)})
+ for(const o of bort)o.parent.remove(o)
+ for(const [mat,l] of m){const g=new T.BufferGeometry();for(const [k,n] of [['position',3],['normal',3],['uv',2]]){const a=new Float32Array(l.reduce((s,q)=>s+q.attributes.position.count*n,0));let i=0;for(const q of l){if(q.attributes[k])a.set(q.attributes[k].array,i);i+=q.attributes.position.count*n}g.setAttribute(k,new T.BufferAttribute(a,n))}
+  const o=new T.Mesh(g,mat);o.receiveShadow=true;rot.add(o)}
+}
+// en figur som aldrig byter kläder: varje kroppsdel blir en enda sak med färgerna i hörnen
+function smaltFigur(rot){
+ const mat=new T.MeshLambertMaterial({vertexColors:true}),grupper=[];rot.traverse(o=>{if(!o.isMesh)grupper.push(o)})
+ for(const p of grupper){const l=p.children.filter(o=>o.isMesh&&o.visible&&!o.children.length&&!Array.isArray(o.material)&&!o.material.map&&!o.material.transparent);if(l.length<2)continue
+  const P_=[],N=[],C=[];for(const o of l){o.updateMatrix();const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrix),c=o.material.color;P_.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)C.push(c.r,c.g,c.b);p.remove(o)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P_,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));const o=new T.Mesh(g,mat);o.receiveShadow=true;p.add(o)}
+ rot.traverse(o=>{if(o.isMesh)o.castShadow=false})
+}
 function bygg(T_,scene,plats){
  T=T_;G=new T.Group();G.position.set(plats.x,plats.y,plats.z);G.rotation.y=-plats.a;scene.add(G)
  const lam=(c,o={})=>new T.MeshLambertMaterial({...(typeof c==='number'?{color:c}:{map:c}),...o}),fong=(c,s=60,sp=0x666666)=>new T.MeshPhongMaterial({color:c,shininess:s,specular:sp})
- const satt_=(geo,mat,x,y,z,o={})=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;m.castShadow=o.skugga!==false;m.receiveShadow=true;(o.i||G).add(m);return m}
+ const satt_=(geo,mat,x,y,z,o={})=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);if(o.ry)m.rotation.y=o.ry;if(o.rx)m.rotation.x=o.rx;if(o.rz)m.rotation.z=o.rz;m.receiveShadow=true;(o.i||G).add(m);return m}
  const MORK=fong(0x2a1710,45,0x554433),TRA=fong(0x4a2a18,50,0x665544),LADER=fong(0x1a1412,35,0x4a4038),MASS=fong(0xc9a24a,90,0xffe9b0),SVART=fong(0x131316,70),KROM=fong(0xb9bec6,110,0xffffff)
  // ---- skivan: halvcirkel med rak kant mot dealern
  {const p=[],uv=[],ix=[],N=56,D=-.14,W=2.12,H=1.24;const lagg_=(x,z)=>{p.push(x,0,z);uv.push((1.06-z)/W,1-(x+.2)/H)}
@@ -288,13 +304,14 @@ function bygg(T_,scene,plats){
  // ---- taklampan över bordet
  satt_(new T.CylinderGeometry(.006,.006,.36,6),MASS,.42,2.15,0,{skugga:false})
  {const s=satt_(new T.CylinderGeometry(.07,.30,.17,28,1,true),new T.MeshPhongMaterial({color:0x0f4a2a,shininess:80,side:T.DoubleSide}),.42,1.90,0,{skugga:false});satt_(new T.TorusGeometry(.30,.008,6,32),MASS,0,-.085,0,{i:s,rx:PI/2,skugga:false});satt_(new T.CircleGeometry(.20,24),new T.MeshBasicMaterial({color:0xfff0c4}),0,-.03,0,{i:s,rx:PI/2,skugga:false})}
+ smalt(G,V0.slask)
  // ---- det som rör sig
  const blad=kortblad(),kortMat=new T.MeshLambertMaterial({map:blad.tex,alphaTest:.5,emissive:0xffffff,emissiveMap:blad.tex,emissiveIntensity:.16})
  const sida=(c,ned)=>{const g=new T.PlaneGeometry(KB,KH);g.rotateX(-PI/2);if(ned)g.rotateZ(PI);g.translate(0,ned?-.0004:.0004,0);const [k,r]=c<0?[0,4]:[c%13,floor(c/13)],u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,(k+u.getX(i))/13,(4-r+u.getY(i))/5);return g}
  const geo=new Map(),fram=c=>{if(!geo.has(c))geo.set(c,sida(c,false));return geo.get(c)},bak=sida(-1,true)
  const inst=(g,m,n)=>{const o=new T.InstancedMesh(g,m,n);o.count=0;o.frustumCulled=false;o.receiveShadow=true;o.instanceMatrix.setUsage(T.DynamicDrawUsage);G.add(o);return o}
  const CR=.0205,CT=.0046,kropp=new T.CylinderGeometry(CR,CR,CT*.94,20),flack=sattIhop([0,1,2,3,4,5].map(i=>[new T.BoxGeometry(.004,CT*.97,.0085),cos(i*PI/3)*(CR-.0014),0,sin(i*PI/3)*(CR-.0014),-i*PI/3]))
- const marker=inst(kropp,new T.MeshPhongMaterial({color:0xffffff,shininess:40,specular:0x333333}),900),flackar=inst(flack,new T.MeshLambertMaterial({color:0xf4f0e4}),900);marker.castShadow=true
+ const marker=inst(kropp,new T.MeshPhongMaterial({color:0xffffff,shininess:40,specular:0x333333}),900),flackar=inst(flack,new T.MeshLambertMaterial({color:0xf4f0e4}),900)
  const lock={};for(const v of VALOR){const t=duk(128,128,g=>{const f='#'+FARG[v].toString(16).padStart(6,'0');g.fillStyle='#f4f0e4';g.fillRect(0,0,128,128);g.fillStyle=f;g.beginPath();g.arc(64,64,64,0,7);g.fill();g.fillStyle='#f4f0e4';for(let i=0;i<6;i++){g.beginPath();g.moveTo(64,64);g.arc(64,64,64,i*PI/3-.2,i*PI/3+.2);g.fill()}g.fillStyle=f;g.beginPath();g.arc(64,64,48,0,7);g.fill();g.fillStyle='#f8f4e8';g.beginPath();g.arc(64,64,38,0,7);g.fill();g.fillStyle='#17181c';g.font='bold '+(v>99?36:44)+'px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(v,64,67)})
   const c=new T.CircleGeometry(CR,24);c.rotateX(-PI/2);lock[v]=inst(c,lam(t,{emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12}),90)}
  // dealerns markerlåda är full av marker som ligger på högkant
@@ -351,6 +368,7 @@ function dealern(dt){
   l(0,1.09,0,.428,.47,.296,0x1b1c22);for(const k of [-1,1])l(k*.135,1.29,.02,.10,.14,.27,0x1b1c22)   // väst
   l(0,1.355,.152,.05,.045,.03,0x9c1424);for(const k of [-1,1])l(k*.043,1.355,.150,.045,.062,.026,0xb5182a)   // fluga
   l(-.12,1.22,.15,.075,.028,.008,0xc9a24a)   // namnskylt
+  smaltFigur(f.g)
   D=V.dealer={f,huvud:0,lut:.12,h:[null,null].map(()=>new T.Vector3()),mal:[new T.Vector3(),new T.Vector3()],start:false}}
  const f=D.f,t=performance.now()/1000,S=B.syn(),q=V.akt,u=q?(performance.now()-q.t)/1000:9
  f.g.position.set(-.40,-.012+.004*sin(t*1.7),0)
@@ -380,8 +398,8 @@ function korten(dt){
  const m=kortMal(),t=performance.now()
  for(const [id,[c,x,z,lager,fi]] of m){
   let k=V.kort.get(id)
-  if(!k){const o=new T.Group(),a=new T.Mesh(V.fram(c),V.kortMat),b=new T.Mesh(V.bak,V.kortMat);a.castShadow=b.castShadow=true;o.add(a,b);G.add(o)
-   k={o,a,c,fran:[.12,TOPP+.03,-.63,PI/2-.42,PI],x:0,z:0,t:t+(V.kort.size&&V.fasT&&t-V.fasT<150?0:90),len:360,nytt:true};V.kort.set(id,k);akt('kort',x,z);ljud('kort',V.lang)}
+  if(!k){const o=new T.Group(),a=new T.Mesh(V.fram(c),V.kortMat),b=new T.Mesh(V.bak,V.kortMat);o.add(a,b);G.add(o)
+   k={o,a,b,c,fran:[.12,TOPP+.03,-.63,PI/2-.42,PI],x:0,z:0,t:t+(V.kort.size&&V.fasT&&t-V.fasT<150?0:90),len:360,nytt:true};V.kort.set(id,k);akt('kort',x,z);ljud('kort',V.lang)}
   const ned=c<0?PI:0
   if(k.nytt||k.x!==x||k.z!==z||k.fi!==fi||k.ned!==ned){
    if(!k.nytt){const o=k.o;k.fran=[o.position.x,o.position.y,o.position.z,o.rotation.y,o.rotation.z];k.t=t;k.len=k.ned!==ned?520:300;if(k.ned!==ned){akt('vand',x,z,.7);ljud('vand',V.lang)}}
@@ -393,6 +411,7 @@ function korten(dt){
   const u=(t-k.t)/k.len,e=ut(u),f=k.fran,o=k.o;o.visible=u>0||f[4]!==PI||f[2]!==-.63
   const vik=mjuk(min(1,max(0,k.vand?u:(u-.35)/.65)));let dy=k.fi-f[3];dy=atan2(sin(dy),cos(dy))
   o.position.set(f[0]+(k.x-f[0])*e,f[1]+(k.y-f[1])*e+sin(PI*min(1,max(0,u)))*(k.vand?.055:.02),f[2]+(k.z-f[2])*e);o.rotation.set(0,f[3]+dy*e,f[4]+(k.ned-f[4])*vik,'YXZ')
+  {const upp=cos(o.rotation.z);k.a.visible=upp>-.98;k.b.visible=upp<.98}   // bara sidan som syns ritas
   if(k.bort&&u>=1){G.remove(o);V.kort.delete(id)}
  }
  const s=min(1,V.slaskN/200);V.slask.scale.y=.004+.05*s;V.slask.position.y=.009+.025*s;if(B.syn().b)V.slaskN=0
@@ -414,7 +433,11 @@ function hogMal(){   // namn → {n: summa, x, z, fran}
  return m
 }
 function markerna(){
- const m=hogMal(),t=performance.now(),{marker,flackar,lock,o,c,CT}=V;let n=0;const nl={};for(const v of VALOR)nl[v]=0
+ const m=hogMal(),t=performance.now(),{marker,flackar,lock,o,c,CT}=V;let n=0,ror=false,sig=''
+ for(const [id,q] of m){const h=V.hogar.get(id);sig+=id+q.n+(q.bort?1:0)+',';if(!h||h.n!==q.n||t-h.t<520||h.p[0]!==q.p[0]||h.p[1]!==q.p[1])ror=true}
+ if(sitter)for(const q of V.trick)if(q.v&&abs((mus.pa===q?1:0)-q.k)>.01)ror=true
+ sig+=[kassa(),minPlats(),B.syn().p,min_()?.ok,!!sitter,L.inne];if(!ror&&sig===V.sig&&m.size===V.hogar.size)return   // inget har rört sig: låt markerna ligga
+ V.sig=sig;const nl={};for(const v of VALOR)nl[v]=0
  const lasr=v=>atan2(cos(v),sin(v)),hog=(l,x,z,vrid,las)=>{l.forEach((v,j)=>{if(n>=900)return;const jx=sin(j*12.9+vrid)*.0011,jz=cos(j*7.7+vrid)*.0011;o.position.set(x+jx,TOPP+.001+CT*(j+.5),z+jz);o.rotation.set(0,vrid+j*2.3,0);o.scale.setScalar(1);o.updateMatrix();marker.setMatrixAt(n,o.matrix);flackar.setMatrixAt(n,o.matrix);marker.setColorAt(n++,c.set(FARG[v]))})
   if(l.length){const v=l[l.length-1];if(nl[v]<90){o.position.y+=CT*.5+.0004;o.rotation.set(0,las,0);o.updateMatrix();lock[v].setMatrixAt(nl[v]++,o.matrix)}}}
  for(const [id,q] of m){let h=V.hogar.get(id);if(!h)V.hogar.set(id,h={f:q.fran,p:q.fran,t:0,n:0})
@@ -430,8 +453,8 @@ function markerna(){
      // den översta lyfter när man pekar på den
      const y=CT*(ant-1)+q.k*.014;if(n>n0){for(const a of [marker,flackar]){a.getMatrixAt(n-1,o.matrix);o.matrix.elements[13]+=y;a.setMatrixAt(n-1,o.matrix)}const a=lock[w];a.getMatrixAt(nl[w]-1,o.matrix);o.matrix.elements[13]+=y;a.setMatrixAt(nl[w]-1,o.matrix)}}})
   const b=V.trick.find(a=>a.bet);b.pa=S.p==='bet'&&L.inne>0&&!min_().ok;b.yta.position.set(bx,TOPP+.03,bz)}
- marker.count=flackar.count=n;marker.instanceMatrix.needsUpdate=flackar.instanceMatrix.needsUpdate=true;if(marker.instanceColor)marker.instanceColor.needsUpdate=true
- for(const v of VALOR){lock[v].count=nl[v];lock[v].instanceMatrix.needsUpdate=true}
+ const upp=(a,s)=>{a.clearUpdateRanges();a.addUpdateRange(0,max(1,n)*s);a.needsUpdate=true};marker.count=flackar.count=n;upp(marker.instanceMatrix,16);upp(flackar.instanceMatrix,16);if(marker.instanceColor)upp(marker.instanceColor,3)
+ for(const v of VALOR){const a=lock[v].instanceMatrix;lock[v].count=nl[v];a.clearUpdateRanges();a.addUpdateRange(0,max(1,nl[v])*16);a.needsUpdate=true}
 }
 
 // ---------------------------------------------------------------- små skyltar över händerna: summan och hur det gick
@@ -461,7 +484,7 @@ function plattorna(dt){
 // ---------------------------------------------------------------- varje bildruta
 function frame(P,dt){
  if(!V)return
- V.nara=hypot(P.x-G.position.x,P.z-G.position.z)<26;G.visible=V.nara
+ V.nara=hypot(P.x-G.position.x,P.z-G.position.z)<17;G.visible=V.nara
  if(!V.nara)return
  dt=min(dt,.1);V.lang=sitter?1:max(0,.6-hypot(P.x-G.position.x,P.z-G.position.z)/12)
  const S=B.syn(),t=performance.now()
@@ -469,7 +492,10 @@ function frame(P,dt){
  // gester: se vad varje spelare gjorde sedan sist
  S.s.forEach((q,i)=>{const o=V.forr?.[i],a=q?{b:q.b,n:q.h.reduce((s,h)=>s+h.c.length,0),k:q.h.filter(h=>h.k==='stannar').length,h:q.h.length}:null;(V.forr||(V.forr=[]))[i]=a
   if(!o||!a||i===minPlats())return;if(S.p==='bet'&&a.b>o.b)V.gest[i]={vad:'bet',t};if(S.p==='play'){if(a.n>o.n)V.gest[i]={vad:'kort',t};else if(a.k>o.k)V.gest[i]={vad:'stanna',t}}})
- korten(dt);markerna();skyltarna();plattorna(dt);dealern(dt)
+ // ingen vid bordet och inga kort framme: då finns bara dealern att röra på, och på håll räcker var fjärde bildruta
+ const tomt=!sitter&&!V.kort.size&&!V.hogar.size&&!S.s.some(Boolean)
+ if(!tomt||!V.tomt){korten(dt);markerna();skyltarna();plattorna(dt)}
+ V.tomt=tomt;V.nr=(V.nr||0)+1;V.dt=(V.dt||0)+dt;if(!tomt||V.nr%4===0){dealern(V.dt);V.dt=0}
  {const tu=S.p==='play'&&S.tu,m=V.sken;m.material.opacity+=((tu?.5+.3*sin(t/180):0)-m.material.opacity)*.15;if(tu){const [x,z]=pol(VINKEL[S.tu[0]],R_BET),q=S.s[S.tu[0]],n=q?.h.length||1,s=n>1?(S.tu[1]-(n-1)/2)*BRED(n):0;m.position.set(x+sin(VINKEL[S.tu[0]])*s,TOPP+.0015,z-cos(VINKEL[S.tu[0]])*s)}}
  if(sitter){
   // min egen gubbe på pallen: man ser sina armar när man tittar ner
@@ -478,8 +504,8 @@ function frame(P,dt){
     // bara underarmarna och benen syns: resten skulle skymma bordet när man tittar med gubbens egna ögon
     f.dolj=[];const del=[...armar(f).map(a=>a[1]),...f.legs.map(l=>l[0])];f.g.traverse(m=>{if(!m.isMesh)return;let b=m;while(b&&!del.includes(b))b=b.parent;if(!b)f.dolj.push(m)});for(const a of armar(f))a[1].scale.set(.8,1,.8)}for(const m of f.dolj)m.visible=false;f.g.visible=true;const [x,z]=pol(VINKEL[i],R_PALL+.05);f.g.position.set(x,-.115,z);f.g.rotation.set(0,riktning(VINKEL[i]),0);benen(f);handerna(f,i,.29)}
   const [a,b,c]=not&&t<notT?[not,'']:replik(),e=h$('.sag');satTxt(e.firstChild,a);satTxt(e.lastChild,b||'');e.classList.toggle('vann',!!c)
-  satTxt(h$('.pl'),'');h$('.pl').innerHTML=kr(kassa())+'<small>Bordet tar '+MIN+'–'+MAX+' kr</small>'
-  const mt=S.p==='play'&&S.tu?.[0]===minPlats()?25000:S.p==='bet'&&S.t?15000:S.p==='ins'?9000:0;h$('.tid i').style.width=mt?min(100,max(0,(S.t-nu())/mt*100))+'%':'0'
+  {const p=kr(kassa());if(V.plTxt!==p){V.plTxt=p;h$('.pl').innerHTML=p+'<small>Bordet tar '+MIN+'–'+MAX+' kr</small>'}}
+  const mt=S.p==='play'&&S.tu?.[0]===minPlats()?25000:S.p==='bet'&&S.t?15000:S.p==='ins'?9000:0;{const w=mt?Math.round(min(100,max(0,(S.t-nu())/mt*100)))+'%':'0';if(V.tidW!==w)h$('.tid i').style.width=V.tidW=w}
   satTxt(h$('.tips'),S.p==='bet'?'1–5 lägger marker · Enter delar ut · högerklick tar tillbaka':S.p==='play'&&S.tu?.[0]===minPlats()?'K kort · S stanna · D dubbla · P dela':'')
   if(mus.nytt){mus.nytt=false;peka()}else if(mus.pa&&!mus.pa.pa)peka()
  }
@@ -511,6 +537,8 @@ function kamera(cam,dt){
  k.pos.copy(cam.position);k.q.copy(cam.quaternion);k.fov=cam.fov;cam.updateMatrixWorld()
 }
 const K=globalThis.KVBJ={bygg,frame,kamera,sitt,satt,res,onclose:null,get sitter(){return !!sitter},get plats(){return sitter?sitter.i:-1},
- pack:()=>B.pack(),unpack(d){gammal=d===undefined;if(!gammal)B.unpack(d)},
+ // läget skickas bara när något har hänt, och en gång i sekunden för den som just kommit in. 1 = inget nytt
+ pack(){const d=B.pack();if(!d){sist='';return 0}const s=JSON.stringify(d),t=performance.now();if(s===sist&&t-sistT<1000)return 1;sist=s;sistT=t;return d},
+ unpack(d){gammal=d===undefined;if(!gammal&&d!==1)B.unpack(d)},
  // finns det en ledig plats, och hur många sitter där?
  get antal(){return B.syn().s.filter(Boolean).length},_test:{B,L,get V(){return V},get G(){return G},handling,lagg,puls}}

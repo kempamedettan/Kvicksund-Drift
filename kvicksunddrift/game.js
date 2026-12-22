@@ -3228,7 +3228,9 @@ function update(dt){
   if($('junSeconds').textContent!==String(sec))$('junSeconds').textContent=sec
   return
  }
- if(P.shop||P.casino)return
+ // Filip 0.165: trafiken och världens klocka går vidare medan man sitter i casinot eller på Azitas. Förut stod allt stilla, och för alla i
+ // rummet om det var värden som satt där.
+ if(P.shop||P.casino){P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}
  // Gilliniels 0.50: Effekten följer spelaren även vid bilbyte och tonar ut på slutet.
  drunkTick(dt)
  if(P.splash){
@@ -3762,7 +3764,7 @@ const ENGINES=[
 const CIVILMOTOR={cyl:4,idle:780,red:5600,half:.2,sub:.32,lope:.1,drive:1.7,tone:220,toneRpm:.11,ex:.07,clat:.03,vol:.1,pops:false}
 const SMAMOTOR={1:{...ENGINES[4],vol:.04},2:{cyl:1,idle:1500,red:8200,half:.3,sub:.15,lope:.25,drive:2.6,tone:480,toneRpm:.15,ex:.1,clat:.04,vol:.07,pops:false},3:{...ENGINES[5],red:2400},4:KARTMOTOR,5:{...KARTMOTOR,vol:0}}
 const KVmotor=globalThis.KVmotor={
- nyckel:(modell,lan=-1,litet=0)=>litet?'liten'+litet:lan>=0?lan===HUSBIL||sort(lan)==='suv'?'diesel':'civil':modell|0,
+ nyckel:(modell,lan=-1,litet=0)=>litet?'liten'+litet:lan>=0?lan===BERG?8:lan===HUSBIL||sort(lan)==='suv'?'diesel':'civil':modell|0,
  siffror:k=>typeof k==='number'?ENGINES[k]||ENGINES[0]:k==='diesel'?ENGINES[2]:SMAMOTOR[+k.slice(5)]||CIVILMOTOR}
 // Kevin: volymreglage (sparas) och ljud av/på som gäller allt ljud i spelet, även telefonens notiser
 const KVVOL=globalThis.KVVOL={v:.8,on:()=>playing&&!home&&!paused&&$('overlay').hidden}
