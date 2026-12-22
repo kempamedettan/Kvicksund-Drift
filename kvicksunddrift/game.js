@@ -3353,7 +3353,6 @@ function update(dt){
  let drag=(r?.s.dirt?.092:0)+grass*.38
  if(P.onTak)grade=clamp(grade,-1,1)
  ;[a,vx,vz]=controls(P,keys,dt,grade,drag,grass)
- if(BOTER.hjullas(keys)){const k=Math.hypot(vx,vz)<3?0:Math.exp(-dt*4);vx*=k;vz*=k;a=P.a;P.yaw=0}   // Oskar 0.177: Kronofogdens hjullås
  if(P.onTak&&!P.airTime){const e=.8,sx=clamp((Y(x+e,z)-Y(x-e,z))/(2*e),-1.2,1.2),sz=clamp((Y(x,z+e)-Y(x,z-e))/(2*e),-1.2,1.2),l=Math.hypot(sx,sz),k=l>.2?9.81*(1-.2/l)*dt:0;vx-=sx*k;vz-=sz*k}   // glider på branta tak
  if(P.rig.hook){
   if(P.z< -1244&&(keys.KeyS||keys.ArrowDown))P.rig.secured=false
