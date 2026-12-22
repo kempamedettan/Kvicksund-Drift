@@ -2,6 +2,8 @@ import {golfView} from './golf.js'
 import {PILEN,SUND56,GNISTAN,LASTBIL,SIDVIND,VIKEN,SUNDWR} from './kevin-bilar.js'
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {ground as placesGround,build as placesBuild} from './platser.js'
+import {klister,MARKEN,markeOk,PLATSER} from './klister.js'   // Isak 1.38: klistermärken
+import {vehicles} from './garage.js'
 import {soft} from './soft.js'
 import * as T from './three.js'
 import {life} from './life.js'
@@ -3496,7 +3498,9 @@ const KVKIT=(()=>{
   ['last','Last på bil och släp',['Skåp','Kapell','Timmer','Tank'],0,4],
   ['lastfarg','Lastens färg',['Vit','Som hytten','Svart','Silver','Röd','Gul','Blå','Grön','Lime','Rosa'],0,4,['#f2f1ec',,'#1b1e24','#b9c0c7','#c8231a','#fab623','#2964d8','#2c6b3f','#c4fc37','#f07db0']],
   ['motiv','Motiv på sidorna (skåp och kapell)',['Inget','Ränder','Vågor','Pilar','Flammor','Rutor'],1,4],
-  ['motivfarg','Motivets färg',['Blå','Vit','Svart','Röd','Gul','Orange','Grön','Lime','Rosa'],0,4,['#1f4f8f','#f2f1ec','#15171c','#d8261c','#fab623','#ff7a1a','#2c6b3f','#c4fc37','#f07db0']]]
+  ['motivfarg','Motivets färg',['Blå','Vit','Svart','Röd','Gul','Orange','Grön','Lime','Rosa'],0,4,['#1f4f8f','#f2f1ec','#15171c','#d8261c','#fab623','#ff7a1a','#2c6b3f','#c4fc37','#f07db0']],
+  // Isak 1.38: klistermärken (klister.js), ett val per plats
+  ...[['mhuv','Motorhuven (stort)'],['mdorr','Dörrarna'],['mtak','Taket'],['mbak','Baktill']].map(([k,n])=>[k,n,['Inget',...MARKEN.slice(1).map(m=>m.namn)],0,5])]
  const GENERIC=['falg','lack','rutor','lyktor','neon','skylt'],AT=Object.fromEntries(SORTS.map((s,i)=>[s[0],i]))
  const hexes=k=>[...SORTS[AT[k]][5]].map(c=>c?parseInt(c.slice(1),16):0),RIM=hexes('falg'),LAMP=hexes('lyktor'),NEON=hexes('neon'),RAND=hexes('rand'),KROK=hexes('krok'),LAST=hexes('lastfarg'),MOTIV=hexes('motivfarg')
  const SKYLT=[['#fffcf6','#0c1922'],['#ffcf2b','#0c1922'],['#15171c','#f4f6f8']]
@@ -3518,6 +3522,7 @@ const KVKIT=(()=>{
  function choices(m,i){
   const [key,label,names]=SORTS[i],o=CARS[m],own=NAMES[m]?.[key]
   if(GENERIC.includes(key))return own||[label,names]
+  if(SORTS[i][4]===5)return PLATSER[m]?.[key]?[m===8&&key==='mhuv'?'Fronten (stort)':label,names]:null
   if(key==='camber')return m===8?null:[label,names]
   if(key==='lastfarg'||key==='motivfarg')return m===8?[label,names]:null
   if(!o?.[key+'_1'])return null
@@ -3557,6 +3562,7 @@ const KVKIT=(()=>{
    for(let n=0;n<9;n++){const g=CARS[m][key+'_'+n];if(!g)continue;for(const q of [g,CARS[m][key+'_'+n+'_d']]){const c=q&&M(q);if(!c)continue;c.visible=model===+m&&want===n
     if(stripe!=null&&n===1&&c.visible)for(const p of c.children)if(p.userData.sund==='white')p.material.color.set(stripe)
     if(hook&&c.visible)for(const p of c.children)if(p.userData.sund==='hook')p.material.color.set(hook)}}})
+  API.klister?.visa(M,v,model)   // Isak 1.38
   const rim=RIM[v('falg')]
   for(const m of rims){const c=M(m);if(c)c.material.color.set(model===7&&!v('falg')?0x505664:rim)}
   for(const m of truckRims){const c=M(m);if(c)c.material.color.set(v('falg')?rim:LBC.rim)}
@@ -3571,29 +3577,33 @@ const KVKIT=(()=>{
  }
  // ---- garaget: en rad knappar per sort. Vilka som visas styrs av vald flik (data-f på #garS2)
  const $g=id=>document.getElementById(id),box=$g('tillval'),skylt=$g('skyltval'),tabs=$g('garFlik'),page=$g('garS2')
- const FLIK=['Färg','Delar','Hjul och ljus',,'Last och släp'];let flik=0
- const row=(i,[label,names])=>'<div class="kvk-row" data-f="'+SORTS[i][4]+'"><span>'+label+'</span><div>'+names.map((n,j)=>{const c=SORTS[i][5]?.[j];return '<button data-i="'+i+'" data-j="'+j+'">'+(c?'<i style="background:'+c+'"></i>':'')+n+'</button>'}).join('')+'</div></div>'
+ const FLIK=['Färg','Delar','Hjul och ljus',,'Last och släp','Märken'];let flik=0
+ const row=(i,[label,names])=>'<div class="kvk-row" data-f="'+SORTS[i][4]+'"><span>'+label+'</span><div>'+names.map((n,j)=>{const c=SORTS[i][5]?.[j];if(SORTS[i][4]===5&&j){const m=MARKEN[j],l=!markeOk(j);return '<button class="marke'+(l?' last':'')+'" data-i="'+i+'" data-j="'+j+'"'+(l?' disabled title="Låst: '+m.hur+'"':'')+'><i style="background-image:url('+m.bild+')"></i>'+(l?'🔒 ':'')+n+'</button>'}return '<button data-i="'+i+'" data-j="'+j+'">'+(c?'<i style="background:'+c+'"></i>':'')+n+'</button>'}).join('')+'</div></div>'
  function show(){page.dataset.f=flik;for(const r of box.children)r.hidden=+r.dataset.f!==flik;for(const b of tabs.children)b.setAttribute('aria-pressed',+b.dataset.f===flik)}
  function fill(m){
   const have=SORTS.map((_,i)=>choices(m,i))
-  box.innerHTML=have.map((c,i)=>c&&SORTS[i][4]!==3?row(i,c):'').join('');skylt.innerHTML=have.map((c,i)=>c&&SORTS[i][4]===3?row(i,c):'').join('')
+  box.innerHTML=have.map((c,i)=>c&&SORTS[i][4]!==3?row(i,c):'').join('');
+  const las=MARKEN.filter((m,j)=>m&&!markeOk(j));if(las.length)box.insertAdjacentHTML('beforeend','<div class="kvk-row" data-f="5"><span>'+las.map(m=>'🔒 '+m.namn+': '+m.hur).join('<br>')+'</span></div>')   // Isak 1.38
+  skylt.innerHTML=have.map((c,i)=>c&&SORTS[i][4]===3?row(i,c):'').join('')
   tabs.innerHTML=FLIK.map((n,f)=>!f||have.some((c,i)=>c&&SORTS[i][4]===f)?'<button data-f="'+f+'">'+n+'</button>':'').join('')
   if(![...tabs.children].some(b=>+b.dataset.f===flik))flik=0
   show();mark()}
  function mark(){for(const b of document.querySelectorAll('#tillval button,#skyltval button'))b.setAttribute('aria-pressed',+mine[+b.dataset.i]===+b.dataset.j)}
  tabs.onclick=e=>{const b=e.target.closest('button');if(b){flik=+b.dataset.f;show()}}
- box.onclick=skylt.onclick=e=>{const b=e.target.closest('button');if(!b)return
+ box.onclick=skylt.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return
   const a=[...mine];a[+b.dataset.i]=b.dataset.j;mine=a.join('')
   saved[cur]=mine;try{localStorage.setItem(KEY[cur],mine)}catch{}
   mark()}
  // Kevin 1.23: neonljuset tänds i skymningen, samtidigt som strålkastarna
  const natt=()=>.85*Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35))
- return {code:()=>mine,ok,DEF,apply,neon,natt,slap,kod:m=>m===cur?mine:saved[m],get flik(){return flik},
+ const API={code:()=>mine,ok,DEF,apply,neon,natt,slap,kod:m=>m===cur?mine:saved[m],get flik(){return flik},
   camber:(c,m)=>m===8?0:CAMBER[+full(c??mine,m)[AT.camber]||0],   // hur mycket hjulen lutar inåt upptill
   skylt:c=>SKYLT[+(c||'')[AT.skylt]||0],lamp:c=>LAMP[+(c??mine)[AT.lyktor]||0],
   glas:(c,fp)=>(fp?[.1,.2]:[.45,.72])[+(c??mine)[AT.rutor]||0],   // hur mörka rutorna är, inifrån alltid genomskinliga
   // anropas av customize: visa delarna och raderna i garaget
-  own(model,tint){if(model!==cur){cur=model;mine=saved[cur];fill(cur)}apply(o=>o,mine,model);if(model===8)slap(truckBody,mine,tint)}}
+  own(model,tint){if(model!==cur){cur=model;mine=saved[cur];fill(cur)}apply(o=>o,mine,model);if(model===8)slap(truckBody,mine,tint)},
+  rita(){if(cur>=0)fill(cur)}}   // Isak 1.38: när ett märke har låsts upp
+ return API
 })()
 globalThis.KVKIT=KVKIT
 
@@ -3677,6 +3687,15 @@ for(let i of [-.54,-.18,.18,.54]){
 }
 kit([7],0,.735,-2.32,1.211,.44,.113,black)
 for(let h of [.6,.73,.86])kit([7],0,h,-2.389,1.19,.052,.086,silver)
+// Isak 1.38: klistermärkena klipps ut ur bilarnas lackade ytor (och ur huvarna som är tillval)
+{const lack=(B,o={})=>{const L=[];B.traverse(m=>{if(m.isMesh&&m.userData.sund==='paint'&&(m.parent===B||!/^opt_/.test(m.parent.name)))L.push(m)})
+  for(const k in o)if(/^huv_/.test(k))for(const m of o[k].children)if(['paint','carbon','black','trim'].includes(m.userData.sund))L.push(m);return L}
+ const gammal=nr=>chassis.children.filter(m=>m.isMesh&&painted.includes(m)&&(extras.find(q=>q.m===m)?.ids.includes(nr)??(m!==lowWing||nr!==7)))
+ const bak=(B,...sorter)=>B.children.filter(m=>m.isMesh&&sorter.includes(m.userData.sund))
+ const lador=nr=>chassis.children.filter(m=>m.isMesh&&!m.material.transparent&&m.material!==plate.material&&(extras.find(q=>q.m===m)?.ids.includes(nr)??(m!==lowWing||nr!==7)))
+ KVKIT.klister=klister(T,car,{0:{ytor:lack(sundBody,S56.opt)},1:{ytor:lack(pilenBody,PRS.opt)},2:{ytor:lack(vikenBody,VKN.opt),bak:bak(vikenBody,'paint','black','plastic')},3:{ytor:lack(gnistanBody,GNS.opt)},4:{ytor:lack(sidvindBody)},6:{ytor:lack(wrBody,WRC.opt),bak:bak(wrBody,'glass')},8:{ytor:lack(truckBody)},
+  5:{ytor:gammal(5),bak:lador(5),fore(){hardtop.position.z=.21;hardtop.scale.z=1.91}},7:{ytor:gammal(7),bak:lador(7),fore(){hardtop.position.z=-.111;hardtop.scale.z=1.30}}},vehicles)
+}
 // Förarvyn: Kevins kupé (KVD) används i stället för Backastigens.
 let previousLook=''
 function customize(P){

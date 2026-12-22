@@ -3477,6 +3477,7 @@ const ACH=[
  {id:'dealer',i:'🌿',n:'Känner en kille',how:'Hitta snubben i skjulet i skogen vid Tumbo.',gives:'Tröjan "Weed" i merch-appen'},
  {id:'candy',i:'🍭',n:'Candy trip',how:'Var full och hög på samma gång.',gives:'Hippieglasögon i merch-appen'},
  {id:'bad',i:'👹',n:'Bad trip',how:'Ha otur med svampen.',gives:'Googly eyes-glasögon i merch-appen'},
+ {id:'isak',i:'🕺',n:'Hemma hos Isak',how:'Åk hem till Isaks stuga och dansa.',gives:'Klistermärket "RB1" i garaget'},   // Isak 1.38
  {id:'jump',i:'🪂',n:'Parkbänkshoppet',how:'Hoppa från bordet på Piren och landa på gräset vid Stensjöpärlan inom fem sekunder.',gives:'20 % snabbare springfart, för alltid'},
 ]
 let achDone=[];try{const a=JSON.parse(localStorage.getItem('kvd.ach')||'[]');if(Array.isArray(a))achDone=a.filter(id=>ACH.some(q=>q.id===id))}catch{}
@@ -3486,7 +3487,7 @@ globalThis.KVach=id=>{
  const a=ACH.find(a=>a.id===id);if(!a||achHas(id))return
  achDone.push(id);try{localStorage.setItem('kvd.ach',JSON.stringify(achDone))}catch{}
  notify('🏆 Achievement: '+a.n+' · låste upp '+a.gives.charAt(0).toLowerCase()+a.gives.slice(1));message=4.5
- globalThis.KVGARAGE?.refresh();globalThis.KVP?.note?.('ACHIEVEMENTS · nu','🏆 '+a.n+' · '+a.gives)
+ globalThis.KVGARAGE?.refresh();globalThis.KVKIT?.rita();globalThis.KVP?.note?.('ACHIEVEMENTS · nu','🏆 '+a.n+' · '+a.gives)
 }
 globalThis.KVachHas=achHas
 globalThis.KVACH={draw(list){
@@ -3497,6 +3498,13 @@ globalThis.KVACH={draw(list){
 // parkbänkshoppet: först bordet på Piren (i farten), sedan gräset vid Stensjöpärlan inom fem sekunder
 // Kevin 1.25: tiden startar när bilen lämnar bordet (tick), och hela stranden vid Stensjöpärlan räknas. Förut räknades
 // bara gräset nära husen, och dit når man inte: bilen landar vid vattnet.
+// Isak 1.38: dansa (Dansa eller Flossa) på Isaks tomt eller inne i huset i en och en halv sekund
+const ISAKTOMT=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
+function isakDans(){
+ if(achHas('isak')||!P.park||!P.emote||P.emote.id!==1&&P.emote.id!==9||performance.now()-P.emote.t0<1500)return
+ let inne=false;ISAKTOMT.forEach(([x,z],i)=>{const [u,w]=ISAKTOMT[(i+5)%6];if(z>P.z!==w>P.z&&P.x<(u-x)*(P.z-z)/(w-z)+x)inne=!inne})
+ if(inne)globalThis.KVach('isak')
+}
 const benchJump={t:0}
 function achTick(dt){
  if(achHas('jump')||P.park)return
@@ -3912,7 +3920,7 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
- if(!home){leftTick(dt);deadTick();achTick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ if(!home){leftTick(dt);deadTick();achTick(dt);isakDans();globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()
