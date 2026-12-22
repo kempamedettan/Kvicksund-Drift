@@ -51,6 +51,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `tak.js` – hustakens form (från 0.146). Läser av klossarna som ritar husen, så nya hus får rätt tak av sig själva. `KVTAK.at(x,z)` ger takets höjd.
 - `ragdoll.js` – ragdollen (från 0.145): kroppen blir femton punkter med egen fysik. Startas med `startRag` i `game.js` (spelaren), `throwBody` i `life.js` (NPC:er) och `s.ra` i `world.js` (online)
 - `buss.js` – länsbussen (linje 61) från Blender. Ändras i Kevins `build_buss.py`, inte för hand
+- `berglund.js` – Berglunds lastbil och trailer från Blender. Ändras i Kevins `build_berglund.py`, inte för hand
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `tjuren.js` + `bygg-tjuren.py` – bilen Tjuren V12 (från 1.42). Ändra formen i skriptet och kör `python bygg-tjuren.py tjuren.js`, inte i `tjuren.js`
 - `v12-ljud.js` + `v12.js` – Tjurens motorljud (från 1.42): räknas fram i en egen ljudtråd, `v12.js` skickar varvtal, gas och växel. Volymen är `VOL` i `v12.js`

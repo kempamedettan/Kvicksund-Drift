@@ -130,7 +130,9 @@ export function tumbling(P,dt){
 export const KINDS={car:{L:2.13,W:.92,h:1.45},truck:{L:3.05,W:1.25,h:3.15,ratio:.84,vmax:80/3.6},bus:{L:6.1,W:1.28,h:3.2,ratio:.86,vmax:80/3.6},
  moped:{L:.95,W:.42,h:1.3,ratio:.9,vmax:45/3.6},quad:{L:1.08,W:.64,h:1.25,ratio:.9,vmax:60/3.6},
  pickup:{L:2.35,W:.95,h:1.62},van:{L:2.85,W:1.1,h:2.65,ratio:.86,vmax:90/3.6},golf:{L:1.3,W:.62,h:1.8,ratio:.9,vmax:24/3.6}}
-export const TRAIL={L:4.8,W:1.27,h:3.55,hitch:2.65}
+// Kevin 0.161: måtten på släpet från Blender: L = halva längden, hitch = kopplingen bakom dragbilens mitt, mid = släpets mitt bakom kopplingen, ax = punkten som dras
+export const TRAIL={L:5.76,W:1.28,h:3.75,hitch:1.93,mid:4.58,ax:6.5}
+export const BERG=globalThis.KVBERGID=4998   // Kevin 0.161: numret på en lastbil från Berglunds som någon har tagit
 // William 0.91: på de stora vägarna (56:an och E20) personbilar, pickuper, lätta och stora lastbilar. På småvägarna
 // personbilar (sedan, SUV, kombi), och ibland en moppe, fyrhjuling eller golfbil. Inga bussar i trafiken: länsbussen är en egen sak (KVBUS).
 // William 0.147: varje rutt har en klass. 'stor' = 56:an och E20, 'lv' = Tumbovägen, väg 939 och väg 940 (lastbilar får köra där),
@@ -145,10 +147,11 @@ const kindOf=(n,klass)=>{
 export function trailer(o){
  const c=Math.cos(o.a),s=Math.sin(o.a),hx=o.x-c*TRAIL.hitch,hz=o.z-s*TRAIL.hitch
  let T=o.tr
- if(!T||Math.hypot(T.x-hx,T.z-hz)>TRAIL.L*1.6)T=o.tr={x:hx-c*TRAIL.L,z:hz-s*TRAIL.L,a:o.a}
+ if(!T||Math.hypot(T.x-hx,T.z-hz)>TRAIL.ax*1.6)T=o.tr={x:hx-c*TRAIL.mid,z:hz-s*TRAIL.mid,a:o.a}
  // släpet dras: mitten ligger alltid en släplängd bakom kopplingen, i riktning mot den
- const dx=hx-T.x,dz=hz-T.z,l=Math.hypot(dx,dz)||1
- T.a=Math.atan2(dz,dx);T.x=hx-dx/l*TRAIL.L;T.z=hz-dz/l*TRAIL.L
+ // Kevin 0.161: punkten som dras sitter längre bak än mitten (ax)
+ const k=TRAIL.ax-TRAIL.mid,dx=hx-(T.x-Math.cos(T.a)*k),dz=hz-(T.z-Math.sin(T.a)*k),l=Math.hypot(dx,dz)||1
+ T.a=Math.atan2(dz,dx);T.x=hx-dx/l*TRAIL.mid;T.z=hz-dz/l*TRAIL.mid
  return T
 }
 export function units(o){
@@ -191,7 +194,7 @@ export function fleet(D){
    const klass=KLASS[index]||(KLASS[index]='liten'),kind=index===16&&!i?'truck':kindOf(antal[klass]=(antal[klass]??-1)+1,klass)   // 16 = Tumbovägen: där syns alltid en lastbil
    const K=KINDS[kind]
    let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
-    kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+2*TRAIL.L-K.L:0),vmax:K.vmax}
+    kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+TRAIL.mid+TRAIL.L-K.L:0),vmax:K.vmax}
    place(o);o.speed=o.target;cars.push(o)
   }
  }
@@ -226,7 +229,7 @@ export function knuffa(o,vx,vz,w){
  const k=o.knuff;k.vx+=vx;k.vz+=vz;k.w=Math.max(-5,Math.min(5,k.w+w));k.t=0;k.still=0;k.sl=Math.abs(k.w)   // ju mer den vrids, desto längre släpper däcken
 }
 // Kevin 0.152: bärgningsbilen (bil 5) är lång och fäller ner flaket bakåt, så trafiken håller mer avstånd till den
-const extraBak=q=>(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
+const extraBak=q=>q.model===99||q.traffic===BERG||q.loan?.id===BERG?10:(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
 export function advanceTraffic(cars,ME,dt,bumps){
  if(globalThis.KVM?.follow(cars,dt))return
  globalThis.KVTR?.natt(dt,ME,cars)   // Kevin 0.159: ICA stänger på natten
