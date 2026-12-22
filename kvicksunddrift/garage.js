@@ -23,6 +23,8 @@ export function garage(P,ui){
  const open=i=>i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
  // William 1.07: Coral Ivory-lacken (orangeröd med "Coral Ivory" på sidan), bara till Pilen RS, låst tills man landat på båten
  const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
+ // Kevin 1.40: ICA-lacken. Pilen RS: handla för 1000 kr på ICA. Lastbilen: kör 10 leveranser
+ const ICARED='#e2001a',ICAKRAV={1:'ica',8:'icalast'},icaBil=()=>!!ICAKRAV[P.model],icaOk=()=>{const k=ICAKRAV[P.model];return !!k&&(!!globalThis.KVachHas?.(k)||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes(k)}catch{return false}})())}
  if(!open(P.model))P.model=0
  let buttons=vehicles.map(([name,desc],i)=>{
   let b=document.createElement('button')
@@ -40,6 +42,9 @@ export function garage(P,ui){
  })
  const coralBtn=document.createElement('button');coralBtn.className='coral';coralBtn.style.background='linear-gradient(160deg,'+CORAL+' 45%,#fff3e2 45% 53%,#14263a 53%)';coralBtn.textContent='CI'
  coralBtn.onclick=()=>{if(!coralOk()||P.model!==1)return;P.tint=CORAL;change()};ui('swatches').append(coralBtn)
+ const icaBtn=document.createElement('button');icaBtn.className='coral';icaBtn.style.background='linear-gradient(160deg,'+ICARED+' 55%,#fff 55%)';icaBtn.textContent='ICA'
+ const icaText=()=>{icaBtn.title=icaOk()?'ICA Nära Bron':P.model===8?'🔒 Låst · kör 10 leveranser med lastbilen ('+(globalThis.KVleveranser?.()||0)+' av 10)':'🔒 Låst · handla för totalt 1000 kr på ICA ('+(globalThis.KVica?.()||0)+' kr hittills)'};icaBtn.onpointerenter=icaText
+ icaBtn.onclick=()=>{if(!icaOk()||!icaBil())return;P.tint=ICARED;change()};ui('swatches').append(icaBtn)
  function change(){
   let v=vehicles[P.model]
   // Hemlis: svart Pilen RS går lite bättre (1 % fart och acceleration, 10 % grepp och terräng). Visas inte i statsen.
@@ -47,6 +52,9 @@ export function garage(P,ui){
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===P.model))
   swatches.forEach((b,i)=>b.setAttribute('aria-pressed',P.tint===palette[i]))
   if(P.model!==1&&P.tint===CORAL){P.tint=palette[0]}
+  if(P.tint===ICARED&&!(icaBil()&&icaOk()))P.tint=palette[0]
+  icaBtn.hidden=!icaBil();icaBtn.classList.toggle('locked',!icaOk());icaBtn.setAttribute('aria-pressed',P.tint===ICARED)
+  icaText()
   coralBtn.hidden=P.model!==1;coralBtn.classList.toggle('locked',!coralOk());coralBtn.setAttribute('aria-pressed',P.tint===CORAL)
   coralBtn.title=coralOk()?'Coral Ivory':'🔒 Låst · landa bilen på Coral Ivory (achievementet Ombord!)'
   ui('color').value=P.tint

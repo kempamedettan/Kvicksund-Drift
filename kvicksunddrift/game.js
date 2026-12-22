@@ -15,6 +15,7 @@ import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {JOBB} from './jobb.js'   // Andersson 1.39: alla jobb (lastbil, paketbud, taxi)
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
+import {BANA,KVNPC} from './racebana.js'   // Kevin 1.40: Eskilstuna Track & Resort och NPC-bilarna
 import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
 // söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
@@ -42,6 +43,8 @@ D.coast.push(...KX.coast)
 // Sandkanten mot vattnet ritas längs D.land: strandlinjerna läggs in som platta "fram och tillbaka"-slingor (ingen yta)
 for(const l of KX.shore)D.land.push(l.concat(l.slice(1,-1).reverse()))
 D.fields.push(...KX.fields);D.meadows=KX.meadows
+// Kevin 1.40: vägen genom depån vid racingbanan är en öppen asfaltplan på flygbilden, så bara infarten är kvar
+for(const r of KX.roads){const i=r[0].findIndex(([x,z])=>Math.hypot(x-2937,z-3906)<2);if(i>0&&Math.hypot(r[0].at(-1)[0]-3095,r[0].at(-1)[1]-3809)<3){r[0].splice(i+1);if(Array.isArray(r[6]))r[6].splice(i)}}
 D.roads.push(...KX.roads);D.junctions.push(...KX.junctions);D.houses.push(...KX.houses);D.trees.push(...KX.trees)
 D.rail.push(...KX.rail);D.train.push(...KX.train);D.pine2=KX.pine
 D.routes[0]=KX.routes[0];D.routes[1]=KX.routes[1]
@@ -49,11 +52,12 @@ D.routes[0]=KX.routes[0];D.routes[1]=KX.routes[1]
 D.closures=KX.closures
 // Eskilstuna Track & Resort: banan och depån räknas som asfalt (grepp som på väg), väggar, räcken och hus går inte att köra igenom.
 // Ytorna markeras med race så att spelets vanliga parkeringsfärg inte ritas på dem (17-racingbana.js ritar dem i stället).
-{const R=KX.race
+{const R=Object.assign(KX.race,BANA,{blds:KX.race.blds.filter(b=>b[5].startsWith('lakt')).concat([[2987.5,3898.7,42,13.5,2.971,'depa'],[3069.5,3790,36,5.4,-.57,'talt'],[3049.8,3807,15.5,13,-.52,'torn'],[3116,3798,25,11.5,1.34,'hall']])})   // Kevin 1.40: banan efter Lantmäteriets flygbild (racebana.js)
  for(const k of ['main','kart','skid','pad'])for(const p of R[k]){p.race=k;D.parks.push(p)}
  const wall=(l,w)=>{for(let i=1;i<l.length;i++){const [x1,z1]=l[i-1],[x2,z2]=l[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
   for(let k=0;k<n;k++){const f=(k+.5)/n;D.fixtures.push([x1+(x2-x1)*f,z1+(z2-z1)*f,L/n+.2,w,Math.atan2(z2-z1,x2-x1)])}}}
- for(const l of R.walls)wall(l,.7);for(const l of R.armco)wall(l,.5);for(const l of R.fence)wall(l,.3)
+ for(const l of R.walls)wall(l,.7);for(const l of R.armco)wall(l,.5);for(const l of R.fence)wall(l,.3);for(const l of R.dack)wall(l,.6);for(const l of R.plast)wall(l,.6)
+ for(const p of R.betong){p.race='betong';D.parks.push(p)}
  for(const [x,z,L,W,a] of R.blds)D.fixtures.push([x,z,L,W,a])
  globalThis.KVRACE=R}
 // Båt-Sams båtupplag söder om verkstaden: grusplan med stängsel runt båtarna och fler båtar på bockar (19-batsam.js ritar).
@@ -651,6 +655,7 @@ KVlanes(D)
 const score=points(),cars=fleet(D)
 garage(P,$)
 let traffic=true,humps=false,trafficTick=0
+try{KVNPC.on=localStorage.getItem('kvd.banbilar')!=='0'}catch{}   // Kevin 1.40
 P.cars=cars;P.traffic=traffic;P.humps=humps;P.day=0;P.nextBird=38
 const grid=new Map()
 function cell(x,z){return Math.floor(x/64)*1000+Math.floor(z/64)}
@@ -986,6 +991,7 @@ function rideBoxes(){
  const l=[]
  if(traffic)for(const o of cars){if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40||o.hideUntil>performance.now())continue;for(const u of units(o))l.push(u)}
  for(const r of globalThis.KVM?.rides||[])if(Math.abs(r.x-P.x)<40&&Math.abs(r.z-P.z)<40)l.push(r)
+ if(KVNPC.near)for(const o of KVNPC.cars)if(Math.abs(o.x-P.x)<40&&Math.abs(o.z-P.z)<40)l.push(o)   // Kevin 1.40: NPC-bilarna på racingbanan
  for(const b of KVBUS.list())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push({x:b.x,z:b.z,a:b.a,L:6.1,W:1.28,h:3.2,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z)})   // William 0.86: länsbussen
  for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
   l.push({x:e.x,z:e.z,a:e.a,L:t&&e.traffic!==HUSBIL?2.13:2.13*e.spec[8]+.05,W:t&&e.traffic!==HUSBIL?.92:.95*e.spec[10],h:t&&e.traffic!==HUSBIL?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e})}
@@ -1870,6 +1876,9 @@ const ICAV={cola:[15,'en Coca-Cola'],energi:[15,'en energidryck'],pizza:[45,'en 
 // parcels: framme på ICA och väntar på att hämtas. Varje paket: {id (i MERCH), color (i fabrics), due, code}
 const ica={korg:[],orders:[],parcels:[],t:0,last:0,was:false}
 P.kick=P.energi=0
+// Kevin 1.40: allt man har handlat för i kassan räknas ihop. Vid 1000 kr låses ICA-lacken upp (achievementet Stammis)
+const ICAMAL=1000;let icaKopt=0;try{icaKopt=Math.max(0,parseInt(localStorage.getItem('kvd.ica'))||0)}catch{}
+globalThis.KVica=()=>icaKopt
 const korgSum=()=>ica.korg.reduce((s,k)=>s+ICAV[k][0],0)
 function icaLabel(){
  const q=PL.ica(P);if(!q)return ''
@@ -1881,7 +1890,9 @@ function icaLabel(){
 }
 function icaUse(label){
  if(label.startsWith('Ta ')&&label.endsWith(' kr')){const z=PL.ica(P)?.zone;if(!ICAV[z])return false;ica.korg.push(z);notify(SAKER[z].n+' i korgen · betala hos ICA-Jocke');return true}
- if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.korg.forEach(giveItem);ica.korg=[];notify('ICA-Jocke: Tack för handeln! −'+sum+' kr · varorna ligger i hotbaren');message=2.6;return true}
+ if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.korg.forEach(giveItem);ica.korg=[]
+  icaKopt+=sum;try{localStorage.setItem('kvd.ica',icaKopt)}catch{}
+  notify('ICA-Jocke: Tack för handeln! −'+sum+' kr · varorna ligger i hotbaren'+(achHas('ica')||icaKopt>=ICAMAL?'':' · '+icaKopt+' av '+ICAMAL+' kr till ICA-lacken'));message=2.6;if(icaKopt>=ICAMAL)globalThis.KVach('ica');return true}
  if(label.startsWith('Hämta paket')){
   const got=ica.parcels.splice(0)
   for(const p of got)wearMerch(p.id,p.color)
@@ -2073,7 +2084,7 @@ function skjulMusic(){
 // ===== William 1.06: musik. Livebandet på Papa Jun och en väldigt tyst temamelodi för hela spelet. =====
 // Båda byggs med Web Audio som skj-musiken ovan. Temat går långsamt genom åtta ackord (två takter var) och melodin
 // slumpas fram ton för ton längs skalan, så den låter likadan men aldrig upprepar sig exakt.
-const band={bus:null,src:null,song:null,told:null},theme={bus:null,next:0,step:0,deg:4}
+const band={bus:null,src:null,song:null},theme={bus:null,next:0,step:0,deg:4}
 function musicBus(gain,lpf){const ac=sound.ac,g=ac.createGain(),lp=ac.createBiquadFilter();g.gain.value=0;lp.type='lowpass';lp.frequency.value=lpf;g.connect(lp).connect(sound.out)
  const N=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),c=N.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1
  return {g,lp,N}}
@@ -2103,7 +2114,7 @@ function bandMusic(){
   }
  }else if(c.left<25)bandLoad(c.next,ac)   // nästa låt görs klar i god tid
  for(const q of bandBuf.keys())if(q!==c.song&&q!==c.next)bandBuf.delete(q)
- if(band.src&&d<22&&band.told!==c.song){band.told=c.song;notify('♪ Bandet spelar '+c.song.name+(c.song.by?' · '+c.song.by:''))}
+ // Kevin 1.40: låten står på tv:n vid högtalaren (junBand i platser.js) i stället för som text
  return vol&&d<65?1:0   // 1 = temamelodin tystnar
 }
 const TH_CH=[[0,2,4],[5,7,9],[3,5,7],[4,6,8],[0,2,4],[5,7,9],[1,3,5],[4,6,8]]   // skalsteg i D-dur
@@ -2528,6 +2539,16 @@ const KVC=(()=>{
   }
   return {px,py:Math.max(py,H(px,pz)+.3),pz,L,fov}
  }
+ // Kevin 1.40: bara det som finns nära bilen letas igenom (förut hela kartan, och då hackade det till när man stod stilla)
+ let naraL=[],naraT=0
+ function nara(scene,Tg){
+  if(performance.now()-naraT<250)return naraL
+  naraT=performance.now()
+  return naraL=scene.children.filter(o=>{
+   if(!o.visible)return false
+   if(o.still){const s=o.boundingSphere||o.geometry.boundingSphere;return !s||Math.hypot(s.center.x-Tg.x,s.center.z-Tg.z)<s.radius+30}
+   return !o.isGroup||!o.position.lengthSq()||Math.hypot(o.position.x-Tg.x,o.position.z-Tg.z)<60})
+ }
  // står något (en annan bil, ett hus, ett träd) mellan kameran och bilen?
  function blocked(scene,p,Tg){
   rv.set(p.px,p.py,p.pz);rd.set(Tg.x-p.px,Tg.y-p.py,Tg.z-p.pz)
@@ -2542,7 +2563,7 @@ const KVC=(()=>{
    }
   }
   // båda hållen: ytor syns bara från ena sidan, så ett räcke eller en vägg kan annars missas
-  const hit=()=>ray.intersectObjects(scene.children,true).some(h=>h.object.visible!==false)
+  const hit=()=>ray.intersectObjects(nara(scene,Tg),true).some(h=>h.object.visible!==false)
   rd.normalize();ray.set(rv,rd);ray.near=.2;ray.far=d-2.7
   if(hit())return true
   ray.set(rv.set(Tg.x,Tg.y,Tg.z),rd.negate());ray.near=2.7;ray.far=d-.05
@@ -3010,6 +3031,7 @@ const vitUI=(()=>{
   hpEl.setAttribute('stroke-dasharray',h.toFixed(1)+' 100');hpEl.setAttribute('stroke',h<30?'#ff5a4a':h<60?'#ffc23d':'#5be36b')
   stEl.setAttribute('stroke-dasharray',s.toFixed(1)+' 100');stEl.setAttribute('stroke',VIT.tired?'#8aa4b3':'#4fc3ff')}
 })()
+let miniT=0
 function mini(){
  vitUI()
  let c=$('mini').getContext('2d'),scale=(P.craft?(P.z< -2760?2.16:1.04):.85)*miniZoom
@@ -3101,10 +3123,12 @@ function option(id,enabled,label){
 }
 function settings(){
  option('traffic',traffic,'Trafik');option('humps',humps,'Spelgupp')
+ option('banbilar',KVNPC.on,'Bilar på racingbanan')   // Kevin 1.40
  P.traffic=traffic;P.humps=humps
 }
 $('traffic').onclick=()=>{traffic=!traffic;settings()}
 $('humps').onclick=()=>{humps=!humps;settings()}
+$('banbilar').onclick=()=>{KVNPC.on=!KVNPC.on;try{localStorage.setItem('kvd.banbilar',KVNPC.on?'1':'0')}catch{}settings()}
 settings()
 function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent=JOBB.aktiv&&!home?'Inte under ett jobb':home?'Kör här':'Kör här · '+MOVE_COST+' kr';$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
@@ -3432,6 +3456,8 @@ const ACH=[
  {id:'candy',i:'🍭',n:'Candy trip',how:'Var full och hög på samma gång.',gives:'Hippieglasögon i merch-appen'},
  {id:'bad',i:'👹',n:'Bad trip',how:'Ha otur med svampen.',gives:'Googly eyes-glasögon i merch-appen'},
  {id:'isak',i:'🕺',n:'Hemma hos Isak',how:'Åk hem till Isaks stuga och dansa.',gives:'Klistermärket "RB1" i garaget'},   // Isak 1.38
+ {id:'ica',i:'🛒',n:'Stammis',get how(){return 'Handla för totalt '+ICAMAL+' kr på ICA. Du har handlat för '+Math.min(ICAMAL,icaKopt)+' kr.'},gives:'ICA-lacken till Pilen RS'},   // Kevin 1.40
+ {id:'icalast',i:'🚚',n:'Åkarn',get how(){return 'Kör '+10+' leveranser med lastbilen. Du har kört '+Math.min(10,globalThis.KVleveranser?.()||0)+'.'},gives:'ICA-lacken till lastbilen'},
  {id:'jump',i:'🪂',n:'Parkbänkshoppet',how:'Hoppa från bordet på Piren och landa på gräset vid Stensjöpärlan inom fem sekunder.',gives:'20 % snabbare springfart, för alltid'},
 ]
 let achDone=[];try{const a=JSON.parse(localStorage.getItem('kvd.ach')||'[]');if(Array.isArray(a))achDone=a.filter(id=>ACH.some(q=>q.id===id))}catch{}
@@ -3440,7 +3466,7 @@ if(trap.best>=MISSION&&!achHas('speed'))achDone.push('speed')
 globalThis.KVach=id=>{
  const a=ACH.find(a=>a.id===id);if(!a||achHas(id))return
  achDone.push(id);try{localStorage.setItem('kvd.ach',JSON.stringify(achDone))}catch{}
- notify('🏆 Achievement: '+a.n+' · låste upp '+a.gives.charAt(0).toLowerCase()+a.gives.slice(1));message=4.5
+ notify('🏆 Achievement: '+a.n+' · låste upp '+(a.gives.startsWith('ICA')?a.gives:a.gives.charAt(0).toLowerCase()+a.gives.slice(1)));message=4.5
  globalThis.KVGARAGE?.refresh();globalThis.KVKIT?.rita();globalThis.KVP?.note?.('ACHIEVEMENTS · nu','🏆 '+a.n+' · '+a.gives)
 }
 globalThis.KVachHas=achHas
@@ -3884,7 +3910,7 @@ function loop(t){
  if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
  $('hint').style.opacity=clock<8?1:0
  message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
- KLUBB.karta(mini)}
+ if(P.warp||t-miniT>32){miniT=t;KLUBB.karta(mini)}}   // Kevin 1.40: minikartan ritas 30 gånger i sekunden, det räcker
  if(!home||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
 KVC.next(loop)

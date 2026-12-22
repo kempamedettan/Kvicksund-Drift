@@ -9,6 +9,8 @@
 import {heightAt} from './terrain.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
+import {resort} from './racebana.js'   // Kevin 1.40
+import {current as currentSong} from './band.js'   // Kevin 1.40: låten på tv:n vid bandet
 import {grondal} from './grondal.js'   // Kevin 1.37: motorområdet i Gröndal
 import {tumbo} from './tumbo.js'   // Isak 1.35: kyrkan, möbelaffären, husvagnarna och anstalten
 import {GAS_WALK,GAS_BRIDGE,GAS_PATHS,GAS_ISLET,KSK_PITCHES,PIERS} from './platser-data.js'
@@ -2397,7 +2399,7 @@ function zon(x,z,R,bygg){
  const L=[BOX,BALL,CYL,CONE,GLASS,SIGNS,POLY,GLOW],n=L.map(l=>l.length)
  bygg();ZONER.push({x,z,R,L:L.map((l,i)=>l.splice(n[i])),m:[]})
 }
-function tumboPlatser(D){const K={site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,SLIDES,labels,GLANTOR};tumbo(D,K);grondal(D,K)}   // Kevin 1.37: grondal
+function tumboPlatser(D){const K={site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,SLIDES,labels,GLANTOR};tumbo(D,K);grondal(D,K);resort(D,K)}   // Kevin 1.40: resort   // Kevin 1.37: grondal
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
  // husen som fanns här förut ersätts av de nya
@@ -3179,6 +3181,28 @@ function junBand(T,scene,cube,ball,cyl){
    piece(g.base,0,1.56,.43,.075,.075,.41,black)
   }
  }
+ // Kevin 1.40: en tv på golvet bredvid högtalaren. Tv:n visar vilken låt som spelas och hur långt den har kommit.
+ const tv=(()=>{
+  const s=pivot(root,-11.9,0,-15.15,PI/2-.12);for(const k of [-1,1])piece(s,k*.5,.05,.02,.1,.1,.5,black)
+  piece(s,0,.56,0,1.6,.94,.08,black);piece(s,0,.56,-.07,.9,.5,.08,0x23262d)
+  const cv=document.createElement('canvas');cv.width=768;cv.height=432;const g=cv.getContext('2d'),tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8
+  const m=new T.Mesh(new T.PlaneGeometry(1.52,.855),new T.MeshBasicMaterial({map:tx}));m.matrixAutoUpdate=false;m.visible=false;scene.add(m)   // root ligger inte i världen, så läget kopieras
+  const plats=pivot(s,0,.56,.047)
+  let nasta=0;return tid=>{
+   if(!(m.visible=tid!=null))return
+   m.matrix.copy(plats.matrixWorld);m.matrixWorldNeedsUpdate=true
+   if(tid<nasta)return;nasta=tid+.25
+   const c=currentSong(Date.now()+(globalThis.KVbandHopp||0)),q=c.song,paus=c.at>=q.len,visa=paus?c.next:q,mm=v=>floor(v/60)+':'+String(floor(v%60)).padStart(2,'0')
+   const gr=g.createLinearGradient(0,0,768,432);gr.addColorStop(0,'#1c2c63');gr.addColorStop(1,'#0c1024');g.fillStyle=gr;g.fillRect(0,0,768,432)
+   g.textAlign='left';g.textBaseline='middle';g.fillStyle='#ffcf5a';g.font='bold 34px sans-serif';g.fillText(paus?'STRAX SPELAS':'NU SPELAS',44,58);g.textAlign='right';g.fillStyle='#8fa3d8';g.font='bold 28px sans-serif';g.fillText('PAPA JUN LIVE',724,58)
+   g.textAlign='left';g.fillStyle='#fff';g.font='bold 74px sans-serif'
+   const rader=[];let rad='';for(const o of visa.name.split(' ')){if(rad&&g.measureText(rad+' '+o).width>680){rader.push(rad);rad=o}else rad=rad?rad+' '+o:o}rader.push(rad)
+   rader.slice(0,2).forEach((t,i)=>g.fillText(t,44,(rader.length>1?142:178)+i*80,680))
+   if(visa.by){g.fillStyle='#b9c6ee';g.font='36px sans-serif';g.fillText(visa.by,44,rader.length>1?290:248,680)}
+   if(!paus){for(let i=0;i<16;i++){const b=14+34*abs(sin(tid*(3+i%5)+i*1.7));g.fillStyle=i%3?'#4f7bff':'#ffcf5a';g.fillRect(470+i*16,322-b,10,b)}
+    g.fillStyle='#33406f';g.fillRect(44,340,680,14);g.fillStyle='#ffcf5a';g.fillRect(44,340,680*min(1,c.at/q.len),14);g.fillStyle='#dfe6ff';g.font='28px sans-serif';g.fillText(mm(c.at)+' / '+mm(q.len),44,388)}
+   g.textAlign='right';g.fillStyle='#8fa3d8';g.font='26px sans-serif';if(!paus)g.fillText('Sen: '+c.next.name,724,388,470);tx.needsUpdate=true}
+ })()
  const batches=[]
  for(const [geo,list] of pieces){
   const alpha=geo===haze?.24:geo===lenses?.13:1
@@ -3194,8 +3218,9 @@ function junBand(T,scene,cube,ball,cyl){
  return (P,dt)=>{
   const near=hypot(P.x-x,P.z-z)<105
   for(const [mesh] of batches)mesh.visible=near
-  if(!near)return
+  if(!near){tv(null);return}
   t+=min(dt,.1);for(const move of beats)move(t)
+  tv(t)
   root.updateMatrixWorld(true)
   for(const [mesh,list] of batches){
    list.forEach(([o],i)=>mesh.setMatrixAt(i,o.matrixWorld))

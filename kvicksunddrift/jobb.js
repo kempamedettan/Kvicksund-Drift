@@ -72,8 +72,10 @@ const tumbo=q=>q.length>2?{name:q[0],x:q[1],z:q[2]}:plats(q)
 const vagLangd=(x0,z0,x,z)=>A.nav.path(x0,z0,x,z)?.len??Math.hypot(x-x0,z-z0)*1.3
 const blanda=l=>{const a=l.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 function nyttMal(m){gps.t=0;gps.hela=0;gps.rutt=null;if(U)U.mal=m;else vag=m}
+globalThis.KVleveranser=()=>stat.lastbil
 function klart(typ,kr,xp,text){
  stat.kr+=kr;stat[typ]++;try{localStorage.setItem('kvd.jobb',JSON.stringify(stat))}catch{}
+ if(stat.lastbil>=10)globalThis.KVach?.('icalast')   // Kevin 1.40: tio leveranser med lastbilen låser upp ICA-lacken
  A.pengar(kr);A.xp(xp);A.notify(text+' +'+kr+' kr · +'+xp+' XP',4)
 }
 function sluta(text){U=null;nyttMal(null);if(figur)figur.g.visible=false;if(snack){snack=false;A.stang()}if(text)A.notify(text,3)}
