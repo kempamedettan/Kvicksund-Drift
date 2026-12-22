@@ -276,13 +276,13 @@ function ui(el,dt,hide){
  if(m){
   gps.t-=dt
   if(gps.t<=0){gps.t=3;const r=A.nav.path(P.x,P.z,m.x,m.z);gps.rutt=r?[[P.x,P.z],...r.pts,[m.x,m.z]]:null;gps.kvar=Math.max(r?r.len:0,avst(m.x,m.z));gps.hela||=gps.kvar}
-  if(!U&&avst(m.x,m.z)<16){nyttMal(null);A.notify('Framme · här börjar jobbet',3)}
+  if(!U&&avst(m.x,m.z)<16){const t=vag?.framme||'Framme · här börjar jobbet';nyttMal(null);A.notify(t,3)}
  }
  const text=$=>document.getElementById($),stopp=text('missionStop');if(!U)saker=0
  if(stopp){stopp.hidden=!U&&!vag;stopp.className=fragar()?'saker':'';const s=!U?'J · Stäng av GPS':fragar()?'J · Säker? Tryck igen':'J · Avbryt jobbet';if(stopp.textContent!==s)stopp.textContent=s;stopp.onclick??=()=>{stopp.blur();avbryt()}}
  if(U||vag){
   el.hidden=hide;if(hide)return true
-  const [a,b]=U?rubrik():['Till jobbet: '+vag.name,meter(gps.kvar)+' kvar · följ GPS:en']
+  const [a,b]=U?rubrik():[(vag.framme?'Till: ':'Till jobbet: ')+vag.name,meter(gps.kvar)+' kvar · följ GPS:en']
   el.classList.remove('done');text('missionText').textContent=a;text('missionInfo').textContent=b
   text('missionBar').style.width=(U?.typ==='polis'&&!U.mal?0:WATZ.andel!==null?WATZ.andel*100:Math.max(0,Math.min(100,100-gps.kvar/Math.max(1,gps.hela)*100)))+'%'
   return true
@@ -342,6 +342,7 @@ globalThis.KVJOBB={draw,taxi:id=>{const s=TAXISC.find(q=>q.id===id);if(s)starta(
 
 export const JOBB={
  init(a){A=a;P=a.P;try{const s=JSON.parse(localStorage.getItem('kvd.jobb')||'{}');for(const k in stat)stat[k]=Math.max(0,Math.floor(+s[k]||0))}catch{}},
+ gps(m){if(U)return false;nyttMal(m);return true},   // William 0.154
  label,use,ui,siffra,kopplaLoss,avbryt,
  watz:{ledig:()=>!U,uppdrag:()=>U?.typ==='watz'?U:null,lon:(x0,z0,x,z)=>lon('watz',vagLangd(x0,z0,x,z)),starta({i,kr,mal}){vag=null;U={typ:'watz',steg:'klipp',i,kr};nyttMal(mal)},
   klippt(m){U.steg='hem';nyttMal(m)},betalt(){const {kr}=U;sluta();klart('watz',kr,jobbXP('watz',kr),'Per Watz: "Snyggt jobbat!"')}},   // Andersson 1.41

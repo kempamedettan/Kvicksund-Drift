@@ -5434,6 +5434,10 @@ const KVP=(()=>{
   <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
+ <div class="page light" data-p="mek"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t">Micke</span></div>
+  <div class="brostat"><div class="av" style="background:#e08a1e">🔧</div><div><div class="n">Micke</div><div class="l ms">Mekaniker</div></div></div>
+  <div class="msgs mekmsgs"></div>
+  <div class="broacts"><button class="mk">Ring · kör fram min bil</button><button class="mg">Visa vägen till garaget</button></div></div>
  <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
  <div class="page light" data-p="sl"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">SL · Sörmlands Länstrafik</span></div><div class="list sllist"></div></div>
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
@@ -5501,7 +5505,7 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set','jobb'].includes(p)
+  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set','jobb','mek'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
   if(p==='set')drawSet()
@@ -5516,6 +5520,7 @@ const KVP=(()=>{
   if(p==='cam')camLoop()
   if(p==='contacts')contacts()
   if(p==='bro')broDraw()
+  if(p==='mek')mekDraw()
   if(p==='sl')slDraw()
   if(p==='stats')statsDraw()
  }
@@ -5569,6 +5574,7 @@ const KVP=(()=>{
   const ring=q('[data-p="ring"] .list'),sms=q('[data-p="sms"] .list'),ft=q('[data-p="ft"] .list')
   const none='<div class="empty">Ingen att '+'%s'+' än.<br>Starta <b>Spela tillsammans</b> på startskärmen och bjud in dina kompisar med rumskoden.</div>'
   ring.innerHTML=ft.innerHTML=people.length?'':none.replace('%s','ringa')
+  {const r=document.createElement('div');r.className='row';r.innerHTML='<div class="av" style="background:#e08a1e">🔧</div><div><div class="n">Micke</div><div class="l">Mekaniker · kör fram din bil</div></div><div class="dot show" style="background:#34c759"></div>';r.onclick=()=>go('mek');ring.prepend(r)}   // William 0.154
   for(const p of people){
    const r=document.createElement('div');r.className='row'
    r.innerHTML=`<div class="av" style="${avBg(p.id,colorOf(p.id))}">${esc(initial(p.name))}</div><div><div class="n">${esc(p.name)}</div><div class="l">${esc(statusOf(p.id))}</div></div><div class="dot show" style="background:#34c759"></div>`
@@ -5618,6 +5624,7 @@ const KVP=(()=>{
   const x=X(),people=x&&x.me?x.list:[],box=q('[data-p="contacts"] .list');box.innerHTML=''
   const row=(bg,ico,n,l,fn)=>{const r=document.createElement('div');r.className='row'
    r.innerHTML=`<div class="av" style="${bg.includes(':')?bg:'background:'+bg}">${ico}</div><div><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`;r.onclick=fn;box.appendChild(r)}
+  row('#e08a1e','🔧','Micke',globalThis.KVMEK?.status()||'Mekaniker',()=>go('mek'))
   row('#c9341a','🌉','Tim','Brovakt på Kvicksundsbron · öppnar och stänger bron',()=>go('bro'))
   for(const p of people)row(avBg(p.id,colorOf(p.id)),esc(initial(p.name)),p.name,statusOf(p.id),()=>card(p))
   {const d=document.createElement('div');d.className='mystat';d.innerHTML='Min status <input maxlength="40" placeholder="Vad gör du?">';const i=d.querySelector('input');i.value=myStatus
@@ -5740,6 +5747,17 @@ const KVP=(()=>{
    if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+reply,()=>go('bro'));ping('msg')}
   },900+Math.random()*700)
  }
+ // William 0.154: Micke, mekanikern (mekaniker.js)
+ const mekLog=[{me:false,text:'Hej! Ring mig så kör jag fram din bil. Vill du byta bil får du åka till garaget bakom ICA.',ts:Date.now()}]
+ let mekSig=''
+ function mekDraw(){const st=globalThis.KVMEK?.status()||'Mekaniker',sig=st+mekLog.length;if(sig===mekSig)return;mekSig=sig
+  q('.ms').textContent=st;q('.broacts .mk').disabled=!!globalThis.KVMEK?.pa
+  const box=q('.mekmsgs');box.innerHTML='';for(const m of mekLog){const b=document.createElement('div');b.className='msg '+(m.me?'me':'them');b.textContent=m.text;box.appendChild(b)}box.scrollTop=box.scrollHeight}
+ setInterval(()=>{if(isOpen&&page==='mek')mekDraw()},500)
+ q('.broacts .mk').onclick=()=>{mekLog.push({me:true,text:'📞 Kan du köra fram min bil?',ts:Date.now()});mekDraw()
+  setTimeout(()=>{const t=globalThis.KVMEK.ring();mekLog.push({me:false,text:t,ts:Date.now()});if(mekLog.length>30)mekLog.splice(1,2)
+   if(isOpen&&page==='mek')mekDraw();else banner('MICKE · nu','Micke: '+t,()=>go('mek'));ping('msg')},900)}
+ q('.broacts .mg').onclick=()=>{globalThis.KVMEK.garage();globalThis.KVP?.close?.()}
  q('.broacts .bo').onclick=()=>askBro(true)
  q('.broacts .bc').onclick=()=>askBro(false)
  q('.broacts .bk').onclick=()=>askBro('crash')
@@ -6095,7 +6113,7 @@ sun.intensity=1.18+Math.max(0,sunVector.y)*1.95
 if(!P.golf)KVT.apply()
 globalThis.KLUBB?.light(sun,hemi,scene,cam,P)   // Isak 1.09: klubbens ljus
 const personX=x,personZ=z,personA=a,personHeight=P.park?(P.swim?-1.2:heightAt(D,x,z)+(P.level||0)+(P.jumpY||0)):H(x,z)   // William 1.03: simmar i ytan
-const parked=P.park||P.dock
+const parked=menu&&P.park?.gone?{x:53.9,z:-158.7,a:-1.89,roadId:-1,level:0}:P.park||P.dock   // William 0.154: står bilen i garaget visas den ändå i startmenyn
 if(parked){x=parked.x;z=parked.z;a=parked.a;layer=parked.roadId}
 const HC=(u,v)=>{const tk=(parked?parked.tak:P.onTak)?globalThis.KVTAK?.at(u,v):null;if(tk!=null&&tk>heightAt(D,u,v)+1)return tk;const l=globalThis.KB?.lift(u,v);return roadHeight(D,layer,u,v)+(l==null?0:typeof l==='number'?l:l.h)}
 let h=HC(x,z),slope=(f,r)=>HC(...point(x,z,a,f,r))
