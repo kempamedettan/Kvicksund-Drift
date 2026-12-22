@@ -75,13 +75,7 @@ export function bil(id,borrow=false){
  nat(G.b,LACK,m);const ruta=nat(G.g,RUTA,m,false);ruta.renderOrder=2;nat(G.l,LYS,m,false)
  const lamps=[nat(G.q,lampa(),m,false)],r=.335+H*.45,W=[-1.34,1.34].flatMap(z=>[-1,1].map(s=>bhjul(m,s*.835,r,z,r,[0,1,2,0][id%4],id%3?0:1)))
  const forare=nat(figurGeo(vr,id,0),MATT,m,false),out={m,lamps,hjul:W,forare,sort:vr,hinge:null,lining:null}
- if(globalThis.KVTAXIIDN?.includes(id)){   // William 0.153: taxiskylten på taket och rutiga dekaler
-  taxiMat??=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.getContext('2d');x.fillStyle='#ffd21f';x.fillRect(0,0,128,48);x.fillStyle='#14181c';x.font='900 36px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('TAXI',64,26);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const s=new T.MeshBasicMaterial({map:t}),g=new T.MeshLambertMaterial({color:0xffd21f});return [g,g,g,g,s,s]})()
-  const tak=new T.Mesh(new T.BoxGeometry(.62,.2,.2),taxiMat);tak.position.set(0,F[vr].h+.13,.35);m.add(tak)
-  for(const s of [-1,1])for(let i=0;i<14;i++){const r=new T.Mesh(rutGeo,i%2?svart:taxiMat[0]);r.position.set(s*.925,F[vr].by-.27,-1+i*.16);m.add(r)}}
  return out}
-let taxiMat=null
-const rutGeo=new T.BoxGeometry(.012,.09,.16),svart=new T.MeshLambertMaterial({color:0x14181c})
 // ---- pickup, skåpbil, golfbil, moppe och fyrhjuling
 const VLACK=[0x1f4e8c,0xe9e7e0,0x7c2a26,0x2a2f36,0x9a7b45,0x3d5a45]
 export function fordon(kind,id){

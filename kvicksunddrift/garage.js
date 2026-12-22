@@ -36,7 +36,7 @@ export function garage(P,ui){
   try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]));localStorage.setItem('kvd.pengar',String(KVCASH.get()))}catch{}
   locks();return true
  }
- const open=i=>PRIS[i]?kopta.has(i):i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
+ const open=i=>PRIS[i]?kopta.has(i):i===8?globalThis.KVTJANST.niva('last')>1:i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
  // William 1.07: Coral Ivory-lacken (orangeröd med "Coral Ivory" på sidan), bara till Pilen RS, låst tills man landat på båten
  const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
  // Kevin 1.40: ICA-lacken. Pilen RS: handla för 1000 kr på ICA. Lastbilen: kör 10 leveranser
@@ -54,6 +54,11 @@ export function garage(P,ui){
   }
   ui('models').append(b);return b
  })
+ // William 0.169: tjänstens bilar, i samma lista. Tryck på en upplåst så kör man ut med den direkt.
+ const TJ=globalThis.KVTJANST,tjKnapp=[...TJ.taxi,...TJ.last].map(id=>{const b=document.createElement('button');b.innerHTML='<strong>'+TJ.spec[id][0]+'</strong><span></span>'
+  b.onclick=()=>{if(!TJ.oppen(id))return;ui('done').onclick();if(!globalThis.KVtjanstUt?.(id)){ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true}}
+  ui('models').append(b);return [id,b]})
+ function tjanstLocks(){for(const [id,b] of tjKnapp){const l=!TJ.oppen(id);b.classList.toggle('locked',l);b.querySelector('span').textContent=l?'🔒 '+TJ.krav(id):TJ.spec[id][1]+' · kör ut'}}
  let swatches=palette.map((color,i)=>{
   let b=document.createElement('button');b.style.background=color;b.title=['Röd','Gul','Lime','Turkos','Blå','Lila','Rosa','Vit','Grå','Svart'][i]
   b.onclick=()=>{P.tint=color;change()};ui('swatches').append(b);return b
@@ -105,10 +110,10 @@ export function garage(P,ui){
   box.addEventListener('wheel',e=>{e.preventDefault();G.zoom=Math.max(.7,Math.min(2.2,G.zoom*Math.exp(-e.deltaY*.0011)))},{passive:false})
   ui('garVy').onclick=e=>{const b=e.target.closest('button');if(b){G.goal=+b.dataset.v;G.auto=false}}}
  ui('garageBtn').onclick=()=>{fraga=-1;locks();steg(1);Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
- function locks(){buttons.forEach((b,i)=>{const l=!open(i)
+ function locks(){tjanstLocks();buttons.forEach((b,i)=>{const l=!open(i)
   if(PRIS[i]){const kr=kronor(),rad=kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
    b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
-  b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 270 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 270 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
+  b.classList.toggle('locked',l);const krav=i===8?'klara 5 lastbilsuppdrag för Olles åkeri':'270 km/h i fartkameran';b.title=l?'Låst · '+krav:'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · '+krav;else sp.textContent=vehicles[i][1]})}
  globalThis.KVGARAGE={refresh(){locks();change()}}
  // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)
  globalThis.KVegenBil=()=>{let q;try{q=JSON.parse(localStorage.getItem('kvd.garage'))}catch{}

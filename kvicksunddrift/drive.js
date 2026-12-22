@@ -256,7 +256,7 @@ export function knuffa(o,vx,vz,w){
  const k=o.knuff;k.vx+=vx;k.vz+=vz;k.w=Math.max(-5,Math.min(5,k.w+w));k.t=0;k.still=0;k.sl=Math.abs(k.w)   // ju mer den vrids, desto längre släpper däcken
 }
 // Kevin 0.152: bärgningsbilen (bil 5) är lång och fäller ner flaket bakåt, så trafiken håller mer avstånd till den
-const extraBak=q=>q.model===99||q.traffic===BERG||q.loan?.id===BERG?10:(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
+const extraBak=q=>q.model===99||q.traffic===BERG||q.loan?.id===BERG?10:globalThis.KVTJANST?.lastbil(q.traffic??q.loan?.id)?(q.loan&&globalThis.KVSLAP?.hooked?10:1.5):(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
 export function advanceTraffic(cars,ME,dt,bumps){
  if(globalThis.KVM?.follow(cars,dt))return
  globalThis.KVTR?.natt(dt,ME,cars)   // Kevin 0.159: ICA stänger på natten

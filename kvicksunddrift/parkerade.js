@@ -33,8 +33,5 @@ export function parkerade(D,upptaget=[]){
    if(D.fixtures.some(q=>hypot(q[0]-X,q[1]-Z)<Math.max(q[2],q[3])/2+2.4)||D.houses.some(q=>hypot(q[0]-X,q[1]-Z)<Math.max(q[2],q[3])/2+2.5))continue
    if(D.roads.some(([q,w])=>q.some(([u,v],i)=>{if(!i)return false;const [r,t]=q[i-1],e=u-r,g=v-t,h=Math.max(0,Math.min(1,((X-r)*e+(Z-t)*g)/(e*e+g*g||1)));return hypot(X-r-e*h,Z-t-g*h)<w/2+2.2})))continue
    lagg(X,Z,B.a+PI/2*(k%3===1?s:-s));k++}}
- // taxibilarna vid stolpen bakom ICA, alltid sist i listan och med egna nummer
- globalThis.KVTAXIIDN=[5901,5904]
- const taxi=[[87.6,-113.6,1.23],[90.7,-114.6,1.23]].map(([x,z,a],i)=>({id:'taxi'+i,uid:'taxi'+i,park:true,traffic:5901+i*3,x,z,a,hem:[x,z,a],roadId:-1,level:0,under:false,far:0}))
- return l.map(([x,z,a],i)=>({id:'park'+i,uid:'park'+i,park:true,traffic:PARKNR+i,x,z,a,hem:[x,z,a],roadId:-1,level:0,under:false,far:0})).concat(taxi)
+ return l.map(([x,z,a],i)=>({id:'park'+i,uid:'park'+i,park:true,traffic:PARKNR+i,x,z,a,hem:[x,z,a],roadId:-1,level:0,under:false,far:0}))
 }
