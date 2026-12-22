@@ -3173,16 +3173,7 @@ $('mute').onclick=()=>{
   popTone.frequency.value=72;popTone.connect(gPopTone).connect(cabin)
   let gTyre=amp(0);noise().connect(filter('bandpass',1650,6)).connect(gTyre).connect(out)
   let wLow=filter('lowpass',420,.6),gWind=amp(0);noise().connect(wLow).connect(gWind).connect(out)
-  sound={ac,out,gain:eng,fire,half,sub,lfo,gHalf,gSub,lopeAmt,mix,exBand,gEx,gClat,clMod,shaper,tone,eng,cabin,gPop,gPopTone,gTyre,popAt:0,gWind,wLow,rpm:800,gear:0,model:-1,last:0,was:false,miss:0,shift:0,smp:{}}
-  // Kevin 1.11: riktiga motorljud för Sund 56 och Pilen RS ("racing car engine sound loops" av domasx2 på OpenGameArt, CC0,
-  // gjorda av en public domain-inspelning). Slingan spelas snabbare ju högre varv; syntljudet fyller i uppe på höga varv.
-  // base = slingans varvtal, k = hur högt den ska spelas (slingorna är olika starka)
-  for(const [m,file,base,k] of [[0,'ljud/sund56-motor.wav',650,2.2],[1,'ljud/pilen-motor.wav',980,5.2]])
-   fetch(file).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{
-    const d=buf.getChannelData(0),n=Math.min(600,d.length>>3)   // mjuk övergång i slutet så att slingan inte klickar
-    for(let i=0;i<n;i++){const w=i/n;d[d.length-n+i]=d[d.length-n+i]*(1-w)+d[i]*w}
-    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=0;src.loopEnd=buf.duration-n/buf.sampleRate
-    const g=amp(0),lp=filter('lowpass',900,.7);src.connect(lp).connect(g).connect(cabin);src.start();sound.smp[m]={src,g,lp,base,k}}).catch(()=>{})
+  sound={ac,out,gain:eng,fire,half,sub,lfo,gHalf,gSub,lopeAmt,mix,exBand,gEx,gClat,clMod,shaper,tone,eng,cabin,gPop,gPopTone,gTyre,popAt:0,gWind,wLow,rpm:800,gear:0,model:-1,last:0,was:false,miss:0,shift:0}
  }
  playing=!playing;sound.ac.resume();$('mute').classList.toggle('on',playing)
  try{localStorage.setItem('kvd.ljud',playing?'1':'0')}catch(_){}}
@@ -3224,12 +3215,7 @@ function audio(s=0){if(!sound)return
  let vol=E.vol*(.55+.45*load)*(.8+.4*S.rpm/E.red)*(S.miss>0?.25:1)*(E.ev?Math.min(1,.15+v/12):1)   // elbilen är nästan tyst när den står still
  if(P.park||P.golf||P.shop)vol=0
  else if(P.foot){let r=Math.hypot(P.foot.x-P.x,P.foot.z-P.z);vol*=1.4/(1+r*r*.06)}
- const smp=S.smp[P.model]   // Kevin 1.11: riktiga motorljudet, när det finns för bilen
- for(const [m,o] of Object.entries(S.smp)){const on=+m===P.model
-  const r=Math.min(3.2,Math.max(.75,S.rpm/o.base)),share=1-.55*Math.min(1,Math.max(0,(r-1.4)/1.8))
-  o.src.playbackRate.setTargetAtTime(r,T,.03);o.lp.frequency.setTargetAtTime(700+S.rpm*.55*(.6+load*.5),T,.05)
-  o.g.gain.setTargetAtTime(live&&on?vol*o.k*share:0,T,.04)}
- S.eng.gain.setTargetAtTime(live?vol*(smp?.6:1):0,T,.04)
+ S.eng.gain.setTargetAtTime(live?vol:0,T,.04)
  S.cabin.frequency.setTargetAtTime(cab?1250:foot?3000:16000,T,.1)
  // Släpper man gasen på högt varv kommer ibland 1–3 dova smällar som klingar av mjukt (inga hårda klick)
  if(E.pops&&live&&S.was&&!gas&&S.rpm>E.red*.62&&T>S.popAt&&Math.random()<.6){
