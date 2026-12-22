@@ -4590,6 +4590,7 @@ const KVM=(()=>{
     else if(o.puWas){o.puWas=false;if(!s.em)o.w.head[0].rotation.set(0,0,0)}
     if(o.up){o.up.t+=dt;const k3=Math.min(1,o.up.t/.85),px=W.position.x,pz=W.position.z;o.up.blend(k3);if(k3>=1)o.up=null;else W.position.x=px,W.position.z=pz}
     globalThis.KVPOLIS?.annan(o.name+s.r,o.w,s);globalThis.KVWATZ?.annan(o.w,s)   // Andersson 1.41
+    if(globalThis.KVBJ?.sitt(o.w,id))o.bjWas=true;else if(o.bjWas){o.bjWas=false;o.w.head[0].rotation.set(0,0,0);for(const [hip] of o.w.legs)hip.rotation.y=hip.rotation.z=0}   // Filip 0.158: sitter vid blackjackbordet
     o.tag.position.set(W.position.x,W.position.y+2.35,W.position.z)
    }else if(o.ride){
     // sitter på fordonet: samma förare och ställning som man ser på sig själv (life.js)
@@ -4775,6 +4776,7 @@ const KVM=(()=>{
    c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet(),
    dr:globalThis.PL?.packDoors?.()||'',   // Kevin 0.64: dörrarnas läge
    va:globalThis.KVVADER?.pack()||0,   // Kevin 1.15: vädret, samma för alla i rummet
+   bj:globalThis.KVBJ?.pack()||0,   // Filip 0.158: blackjackbordet (korten, insatserna och vems tur)
    ca:globalThis.KVCASINO?.pack()||0}   // Kevin 0.61: casinots roulette och lyckohjul (resultaten värden slumpat)
  }
  // bil utanför rutten (parkering, U-sväng): [x,z,a,gubbe|0]
@@ -4789,7 +4791,7 @@ const KVM=(()=>{
   if(world&&w.ts<world.ts)return
   world=w;world.at=performance.now()
  globalThis.KVVADER?.unpack(d.va)   // Kevin 1.15
- globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVCASINO?.unpack(d.ca)   // Kevin 0.61: samma hjul för alla
+ globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVBJ?.unpack(d.bj);globalThis.KVCASINO?.unpack(d.ca)   // Kevin 0.61: samma hjul för alla
   if(d.set&&typeof d.set==='object'){lockSettings(true);applySet({tr:d.set.tr?1:0,hu:d.set.hu?1:0,dm:d.set.dm?1:0,li:String(d.set.li||''),ev:d.set.ev==null?null:d.set.ev?1:0},setSeen);setSeen=true}
  }
  const wAge=()=>world?num((clock()-world.ts)/1000,0,1):0
@@ -5182,7 +5184,7 @@ const KVM=(()=>{
   if(d.k==='nudge'&&net&&d.to===net.me&&typeof d.text==='string')globalThis.KVnudged?.(d.text)   // William 1.00
   if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name)   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
  })
- const xApi={send,on(fn){xHandlers.push(fn)},get me(){return net?.me||null},get name(){return myName||'Jag'},
+ const xApi={send,on(fn){xHandlers.push(fn)},get me(){return net?.me||null},get host(){return net?net.host?net.me:net.conn?.peer||net.hid||null:null},get name(){return myName||'Jag'},
   pending:u=>xWait.has(u),get peer(){return net?.peer||null},get list(){return [...others].map(([id,o])=>({id,name:o.name}))}}
  // ---------- följ en annan spelare med kameran (knappen överst i mitten när man är minst två)
  // Bakom bilen när den kör sakta; i fart väljer kameran ibland en plats vid vägkanten en bit framåt och
@@ -6044,6 +6046,7 @@ const KVP=(()=>{
   if(!show&&isOpen)setOpen(false)
   const sp=$('speed')?.getBoundingClientRect()
   if(sp&&sp.width)el.style.right=Math.max(8,innerWidth-sp.left+18)+'px'
+  else if(!el.style.right)el.style.right='18px'   // Filip 0.158: börjar man till fots finns ingen hastighetsmätare, då hamnade telefonen över kartan
   const now=new Date(),t=hhmm(now)
   q('.bar .tm').textContent=t;q('.clock').textContent=t;q('.date').textContent=days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()]
   callText()
@@ -6375,6 +6378,7 @@ else if(menu){
   cam.rotateZ(.035*k*(1+.6*n)*Math.sin(q*.79));cam.rotateY(.016*k*(1+.5*n)*Math.sin(q*.53))
   cam.fov=Math.max(18,Math.min(138,cam.fov*(1+k*(.36+.07*n)*Math.sin(q)+k*.03*n*Math.sin(q*2.7))))}
  if(P.vrid&&!menu&&!P.aerial&&!P.golf&&!P.splash)cam.rotateZ(P.vrid)   // Isak 1.09: mystisk drink, upp och ner
+ if(!menu)globalThis.KVBJ?.kamera(cam)   // Filip 0.158: glider ner till blackjackbordet
  cam.updateProjectionMatrix();if(sky)sky.position.copy(cam.position)
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27
  sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)

@@ -40,6 +40,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `strand.js` – strandkanterna runt hela kartan: sanden som ritas och botten man går på, vadar i och simmar från (William 0.157)
 - `taxi.js` – taxijobbets femton körningar (från 0.153): vilka som åker, varifrån och vart, vad de säger och vad de vill (`krav`). Själva jobbet sköts i `jobb.js`.
 - `sittare.js` – folk som sitter och äter (från 0.150): platserna läggs in med `satt(...)`, gubbarna byggs när man kommer nära.
+- `bjbord.js` – blackjackbordet i casinot (från 0.158): bordet, dealern, korten, kameran och din kassa. Byggs i `casinoBuild` i `platser.js`
+- `bjregler.js` – blackjackreglerna (från 0.158): insatser, vems tur, dealern och utbetalningen. Värden i rummet kör den
 - `parkerade.js` – parkerade bilar som går att köra (från 0.149): `stall(x,z,a)` ställer ut en, resten kommer från de målade rutorna. Nummer från 5000.
 - `trafikbilar.js` – modellerna för NPC-fordonen och cykeln (från 0.148): `bil(id)`, `fordon(kind,id)`, `cykel(färg,typ)`. Hopslagna nät med färg per yta.
 - `tak.js` – hustakens form (från 0.146). Läser av klossarna som ritar husen, så nya hus får rätt tak av sig själva. `KVTAK.at(x,z)` ger takets höjd.

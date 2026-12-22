@@ -8,6 +8,7 @@
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
+import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
@@ -2389,7 +2390,11 @@ function casino(D){
  b(IN-.01,0,(2.52+CH)/2,.04,CH-2.52,gw,PAPER)
  b(0,0,CH+.03,L-.2,.06,W-.2,CEIL)
  // tre lampor i taket
- for(const [f,r] of [[-1.6,.4],[.6,.6],[.8,-2.2]]){b(f,r,CH-.05,.5,.06,.5,GOLD);b(f,r,CH-.11,.38,.05,.38,0xfff1c4);light(f,r,CH-.3,0xffcf8a,1.1)}
+ for(const [f,r] of [[-1.6,.4],[.6,.6]]){b(f,r,CH-.05,.5,.06,.5,GOLD);b(f,r,CH-.11,.38,.05,.38,0xfff1c4);light(f,r,CH-.3,0xffcf8a,1.1)}
+ // Filip 0.158: blackjackbordet för sex i hörnet vid porten (bjbord.js). Dealern står i hörnet, den tredje lampan hänger nu över bordet.
+ casSite.bj=[2.25,-2.5,PI*.75]
+ {const [f,r,v]=casSite.bj,c=cos(v),s=sin(v);light(f+c*.42,r+s*.42,2.0,0xffe2b8,.62)
+  solid(f+c*.16,r+s*.16,.62,1.98,v);solid(f+c*.62,r+s*.62,.42,1.5,v);solid(f-c*.42,r-s*.42,.5,.7,v)}
  // ---- spelen
  // roulettebordet: bord i trä med grön filt, hjulet i ena änden (hjulet och filtens tryck ritas i build)
  b(-.5,.5,FL+.37,1.7,.74,.75,WOOD);b(-.5,.5,FL+.77,2.0,.06,1.06,WOOD);b(-.5,.5,FL+.805,1.9,.012,.96,FELT);solid(-.5,.5,2.0,1.06)
@@ -2410,8 +2415,8 @@ function casino(D){
  for(const [f,r] of [[-1.1,1.35],[-.3,1.35],[.5,1.35],[-1.1,-.35],[.2,-.35],[-2.7,1.65],[-1.7,1.65],[.2,1.9],[1.0,1.7],[1.8,1.9],[-2.6,-.9]]){b(f,r,FL+.33,.08,.66,.08,DARK);b(f,r,FL+.68,.4,.06,.4,0x7a1626)}
  // en neonskylt på högra väggen och en palm i hörnet
  sign('CASINO',-.4,IW-.05,FL+1.62,1.5,.38,2,'#16101a','#ff4fd8')
- b(IN-.4,-IW+.4,FL+.25,.4,.5,.4,0x6b4a2e);for(let i=0;i<5;i++)b(IN-.4,-IW+.4,FL+.6+i*.25,.08,.3,.08,0x5b3b20)
- for(let k=0;k<5;k++){const t=k*1.25;b(IN-.4+cos(t)*.35,-IW+.4+sin(t)*.35,FL+1.78,.65,.05,.2,0x2f7a3a,0,0,t)}
+ b(IN-.4,IW-.4,FL+.25,.4,.5,.4,0x6b4a2e);for(let i=0;i<5;i++)b(IN-.4,IW-.4,FL+.6+i*.25,.08,.3,.08,0x5b3b20)   // Filip 0.158: palmen står nu i andra hörnet
+ for(let k=0;k<5;k++){const t=k*1.25;b(IN-.4+cos(t)*.35,IW-.4+sin(t)*.35,FL+1.78,.65,.05,.2,0x2f7a3a,0,0,t)}
  CAS.door={f:L/2+.065,gw,open:0,target:0}
 }
 // ---------------------------------------------------------------- Tumbo och Gröndal (Isak 1.35, tumbo.js)
@@ -2551,6 +2556,7 @@ export function prepare(D,{wet}){
    else if(r<-W/2+1.6&&abs(f+.5)<.45)zone='poker'
    else if(f<-L/2+1.85&&abs(r+.3)<1.0)zone='hjulet'
    else if(f>-1.75&&f<.75&&r>-.45&&r<1.75)zone='roulette'
+   else if(casSite.bj&&hypot(f-casSite.bj[0],r-casSite.bj[1])<2.1)zone='bord'   // Filip 0.158
    else if(hypot(f-1.0,r-3.25)<1.85)zone='blackjack'
    else if(f>-3.2&&f<-1.2&&r>1.55)zone='baccarat'
    return {zone,f,r}
@@ -2615,6 +2621,7 @@ export function prepare(D,{wet}){
     const g=globalThis.KVCASINO?.angles?.()
     if(CAS.spin)CAS.spin.rotation.y=g?-g.rl:CAS.spin.rotation.y+dt*.6
     if(CAS.wheel&&g)CAS.wheel.rotation.z=-g.wh
+    globalThis.KVBJ?.frame(P,dt)   // Filip 0.158
    }
    // figuren i husvagnen rör sig bara när man är i närheten
    if(PL.seller&&hypot(P.x-PL.seller.g.position.x,P.z-PL.seller.g.position.z)<45)PL.seller.step(min(dt,.1))   // Isak 0.67
@@ -3081,6 +3088,7 @@ function casinoBuild(T,scene,cube,cyl){
  for(let j=1;j<=5;j++){const m=new T.Mesh(cube,lam(0x53606b));m.scale.set(.02,.031,gw);m.position.set(.076,j*.45-2.52,0);door.add(m)}
  pivot.add(door);put(pivot,D0.f,0,2.52)
  D0.mesh=door;CAS.spin=spin;CAS.wheel=wheel
+ {const [f,r,v]=casSite.bj,[u,w]=pt(x,z,a,f,r);globalThis.KVBJ?.bygg(T,scene,{x:u,y:y0+FL,z:w,a:a+v})}   // Filip 0.158
 }
 function junBand(T,scene,cube,ball,cyl){
  const haze=ball.clone(),lenses=cube.clone()

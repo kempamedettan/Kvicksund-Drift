@@ -1413,7 +1413,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   if(player.chair)player.chair.visible=false
   globalThis.KVgubbe=player;globalThis.KVakare=rider;globalThis.KVsjoman=sailor   // Kevin 1.30: selfie på moppen och i båten
-  const syns=!P.passenger&&!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
+  const syns=!P.passenger&&!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))&&!globalThis.KVBJ?.sitter   // Filip 0.158: vid blackjackbordet sitter gubben på pallen (bjbord.js)
   player.syns=syns;player.g.visible=syns||!!P.park&&!P.passenger&&!!globalThis.KVselfie?.()   // Kevin 1.15: gubben ställs i ordning för selfien även i förstaperson
   if(P.rag)P.rag.sim.apply()
   else if(player.g.visible){

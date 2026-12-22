@@ -2517,10 +2517,11 @@ function gymInfo(){
 // Spelen använder samma plånbok (junCash) via KVCASH. Medan ett spel är öppet står man still (P.casino).
 globalThis.KVCASH={get:()=>junCash,add:n=>{junCash=Math.max(0,Math.round(junCash+n))}}
 const casino={was:false}
-function casinoLabel(){const q=PL.casino?.(P);return q?.zone?'Spela '+KVCASINO.names[q.zone].toLowerCase():''}
+function casinoLabel(){const q=PL.casino?.(P);if(q?.zone==='bord')return 'Sätt dig vid blackjackbordet';return q?.zone?'Spela '+KVCASINO.names[q.zone].toLowerCase():''}
 function casinoUse(label){
  const q=PL.casino?.(P);if(!q?.zone||label!==casinoLabel())return false
  keys={};P.casino=true;P.vx=P.vz=P.walkV=0;unlockMouse();emoteMenu(false);globalThis.KVP?.close?.()
+ if(q.zone==='bord'){KVBJ.onclose=()=>{P.casino=false;keys={};cursorState()};if(!KVBJ.satt(P))P.casino=false;cursorState();return true}   // Filip 0.158: riktigt bord, ingen meny
  KVCASINO.onclose=()=>{P.casino=false;keys={};cursorState()}
  KVCASINO.open(q.zone);cursorState();return true
 }
@@ -4092,6 +4093,7 @@ function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:p
 window.onkeydown=e=>{
  if(!carBox.hidden){if(e.code==='Escape')carBox.hidden=true;return}   // Kevin 1.17
  if(P.golf)return golfUI.key(e,true)
+ if(P.casino&&globalThis.KVBJ?.sitter)return   // Filip 0.158: bjbord.js tar tangenterna
  if(P.casino){if(e.code==='Escape')KVCASINO.close();return}   // Kevin 0.61
  if(P.salon){if(e.code==='Escape')salon(false);return}   // Andersson 1.33: Esc går ut från Azitas (förut stängdes bara Navet)
  if(P.shop){
