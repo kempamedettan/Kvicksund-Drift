@@ -233,6 +233,7 @@ for(let p of D.land)for(let j=0;j<p.length;j++){
  if(Math.abs(u-.37*(v+220))<29&&v< -135&&v> -407)continue
  if(v>2629||v<-4289||Math.abs(u)>2999)continue
  let t0=i/n,t1=(i+1)/n,aa=[x+t0*(X-x),z+t0*(Z-z)],bb=[x+t1*(X-x),z+t1*(Z-z)],a=Math.atan2(Z-z,X-x)
+ if(!(v< -2760&&u> -2290&&u<690))continue   // William 0.157: sanden ritas av strand.js, här är bara kanalens klippor kvar
  for(let sign of [-1,1]){
  if(sign<0&&v< -141&&v> -200&&u<22&&u> -24)continue
  // Kevin 1.11: inte heller i viken nedanför stationen (där är marken omgjord, game.js). Sandremsorna stack ut som spetsar över vattnet.
@@ -268,10 +269,12 @@ for(let p of D.land)for(let j=0;j<p.length;j++){
   }
   continue
  }
- geo.p.push(aa[0],g-.04,aa[1],bb[0],b-.04,bb[1],U,-.1,V,U,-.1,V,bb[0],b-.04,bb[1],W,-.1,Q)
- col.set(0xbba477);for(let n=0;n<6;n++)geo.c.push(col.r,col.g,col.b)
  }}
 }
+KVSTRAND.rita((a,b,c,k)=>{
+ const i=Math.floor(a[0]/144),j=Math.floor(a[2]/144),q=i*1000+j;let g=ground.get(q);if(!g)ground.set(q,g={i,j,p:[],c:[]})
+ if((b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])<0)[b,c]=[c,b]
+ g.p.push(...a,...b,...c);col.set(k);for(let n=0;n<3;n++)g.c.push(col.r,col.g,col.b)})
 for(let p of D.fields)area(p,.012,0xc3b75b)
 for(let p of D.meadows||[])area(p,.012,0x9db552)
 
@@ -4161,7 +4164,7 @@ const KVM=(()=>{
    ride=P.small&&!P.park?P.small:0
   // Kevin 1.16: har jag tagit en trafikbil är det den som skickas (min egen bil finns inte då)
   const lent=!!P.loan&&!P.loan.ride&&borrowed.has(P.loan.id),cp=lent?borrowed.get(P.loan.id).m.position:car.position
-  const foot=go?[r3(go[1]+Math.sin(go[4])),r3(heightAt(D,go[1],go[2])),r3(go[2]-Math.cos(go[4])),r3(-go[4])]:walk?[r3(P.x),r3(P.swim?-.06:roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.bus&&P.park?[r3(P.x),r3(heightAt(D,P.x,P.z)+(P.level||0)+.36),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
+  const foot=go?[r3(go[1]+Math.sin(go[4])),r3(heightAt(D,go[1],go[2])),r3(go[2]-Math.cos(go[4])),r3(-go[4])]:walk?[r3(P.x),r3(P.swim?-.06:(P.strand?heightAt(D,P.x,P.z)+P.level:roadHeight(D,P.roadId??-1,P.x,P.z))+(P.jumpY||0)),r3(P.z),r3(Math.PI/2-P.a)]:P.bus&&P.park?[r3(P.x),r3(heightAt(D,P.x,P.z)+(P.level||0)+.36),r3(P.z),r3(Math.PI/2-P.a)]:P.foot&&w.visible?[r3(w.position.x),r3(w.position.y),r3(w.position.z),r3(w.rotation.y)]:null
   // fordonen jag har tagit: där de faktiskt står (åker jag eller har ställt av den: min plats, inte där jag tog den)
   const rd=[];(globalThis.PL?.rides||[]).forEach((v,i)=>{if(!v.mine||!v.ts)return
    const q=P.loan?.ride===v?P.park||P:v;rd.push([i,r3(q.x),r3(q.z),r3(q.a),P.loan?.ride===v&&!P.park?1:0,v.ts,...(v.reserv&&v.f!=null?[v.f,v.typ|0]:[])])})
@@ -6165,7 +6168,7 @@ sunVector.set(Math.cos(bearing)*Math.cos(altitude),Math.sin(altitude),Math.sin(b
 sun.intensity=1.18+Math.max(0,sunVector.y)*1.95
 if(!P.golf)KVT.apply()
 globalThis.KLUBB?.light(sun,hemi,scene,cam,P)   // Isak 1.09: klubbens ljus
-const personX=x,personZ=z,personA=a,personHeight=P.park?(P.swim?-1.2:heightAt(D,x,z)+(P.level||0)+(P.jumpY||0)):H(x,z)   // William 1.03: simmar i ytan
+const personX=x,personZ=z,personA=a,personHeight=P.park?(P.swim?-1.2:heightAt(D,x,z)+(P.level||0)+(P.jumpY||0))+(P.simOff||0):H(x,z)   // William 1.03: simmar i ytan
 const parked=menu&&P.park?.gone?{x:53.9,z:-158.7,a:-1.89,roadId:-1,level:0}:P.park||P.dock   // William 0.154: står bilen i garaget visas den ändå i startmenyn
 if(parked){x=parked.x;z=parked.z;a=parked.a;layer=parked.roadId}
 const HC=(u,v)=>{const tk=(parked?parked.tak:P.onTak)?globalThis.KVTAK?.at(u,v):null;if(tk!=null&&tk>heightAt(D,u,v)+1)return tk;const l=globalThis.KB?.lift(u,v);return roadHeight(D,layer,u,v)+(l==null?0:typeof l==='number'?l:l.h)}
@@ -6301,7 +6304,7 @@ else if(menu){
   let cx=personX-c*dist,cz=personZ-s*dist
   cam.fov=eye?73:62
   const sway=eye?Math.sin(P.step*2)*.018:0
-  const y=eye?personHeight+1.6*(P.krymp||1)*(P.langd||1)+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+P.look*2.7,roadHeight(D,P.roadId,cx,cz)+1.55))
+  const y=eye?personHeight+1.6*(P.krymp||1)*(P.langd||1)+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+P.look*2.7,(P.strand?KVSTRAND.vat(cx,cz)?0:heightAt(D,cx,cz):roadHeight(D,P.roadId,cx,cz))+1.55))
   cam.position.set(cx,y,cz)
   cam.lookAt(personX+c*2,eye?y-.11-P.look*2.2:personHeight+1.01,personZ+s*2)
  }else if(far===2&&!P.loan){

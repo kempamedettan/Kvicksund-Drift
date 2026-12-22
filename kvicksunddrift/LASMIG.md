@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `life.js` – folk, trafik och fordonen man åker
 - `dekor.js` – dekalerna till Pilen RS (från 0.152): ny dekal är en rad sist i `DEKOR` och en funktion i `RITA`
 - `mekaniker.js` – Micke som kör fram den personliga bilen (från 0.154). `P.lost`: false = bilen är ute, `hemma` = den står i garaget, true = snodd. Garaget byggs av `garaget` i `platser.js` och öppnas av `iGaraget` i `game.js`.
+- `strand.js` – strandkanterna runt hela kartan: sanden som ritas och botten man går på, vadar i och simmar från (William 0.157)
 - `taxi.js` – taxijobbets femton körningar (från 0.153): vilka som åker, varifrån och vart, vad de säger och vad de vill (`krav`). Själva jobbet sköts i `jobb.js`.
 - `sittare.js` – folk som sitter och äter (från 0.150): platserna läggs in med `satt(...)`, gubbarna byggs när man kommer nära.
 - `parkerade.js` – parkerade bilar som går att köra (från 0.149): `stall(x,z,a)` ställer ut en, resten kommer från de målade rutorna. Nummer från 5000.

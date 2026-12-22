@@ -3,6 +3,7 @@ import {golfControls} from './golf.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa,KLASS,farKora} from './drive.js'
 import './ragdoll.js'
 import {TAK} from './tak.js'
+import {STRAND} from './strand.js'   // William 0.157: strandkanterna
 import {NAMN,sort} from './trafikbilar.js'
 import {parkerade,rutor} from './parkerade.js'   // William 0.149
 import {garage,points,vehicles} from './garage.js'
@@ -723,6 +724,7 @@ function cell(x,z){return Math.floor(x/64)*1000+Math.floor(z/64)}
 function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64);i++)for(let j=Math.floor((z-8)/64);j<=Math.floor((Z+8)/64);j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,{r:[],b:[],rail:[],c:[]});grid.get(k)[item.kind].push(item)}}
 // Platser: Isaks hus, Gösholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
 const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
+STRAND.init(D,(x,z)=>KM.wet(x,z))   // William 0.157
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
 KM.labels=[...KM.labels,...PL.labels]
@@ -1160,13 +1162,14 @@ function walkSurface(x,z,exit=false){
  const paTak=walkUp>1.2&&takOver(x,z,heightAt(D,x,z)+walkUp,.75)!=null   // William 0.146: går på ett hustak
  if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||!paTak&&(solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z))||trainHit(x,z,.3))return null
  if(paTak)return {x,z,roadId:-1,level:0,under:false}
- const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)||PL.walk(x,z)||TORN.gang(x,z,P)   // Isak 1.13: gångvägen över bron, förut föll man igenom den
+ const list=grid.get(cell(x,z)),ner=!!(P.strand||P.swim)&&!!P.park,nu=heightAt(D,P.x,P.z)+(P.level||0),land=()=>!STRAND.vat(x,z)||PL.walk(x,z)||!ner&&TORN.gang(x,z,P)   // Isak 1.13: gångvägen över bron, förut föll man igenom den
  const sub=passageHere(x,z)?subway(D,x,z):null
  let under=sub&&(P.under||sub.depth<.17&&sub.dist<2.48)
  if(under&&sub.dist>2.42){if(sub.depth>.11)return null;under=false}
  if(sub&&!under&&sub.depth>.25&&sub.dist<3.12&&openCut(sub))return null
  let r=under?null:nearest(x,z,list?.r||[],null,P.level)
- const on=r&&r.dist<r.s.w*.5+.15
+ // William 0.157: ner = man vadar eller simmar, nu = höjden över sjön där man står. En bro ovanför räknas då inte.
+ const on=r&&r.dist<r.s.w*.5+.15&&!(ner&&STRAND.vat(x,z)&&roadHeight(D,r.s.id,x,z)-nu>.9)
  let id=under?-2:on?r.s.id:-1
  let level=deck(D,id,x,z),tunOK=false
  // William 0.96: över tunneln vid Piren går man på taket om man kommer uppifrån, och på golvet om man är nere i tunneln.
@@ -1174,11 +1177,14 @@ function walkSurface(x,z,exit=false){
  if(!under){const top=globalThis.KVPIR?.top(x,z);if(top!=null){const hg=heightAt(D,x,z),cur=heightAt(D,P.x,P.z)+(P.level||0)
   if(top>hg+level+.3&&cur>top-2.2)level=top-hg   // uppe: taket. Nere i tunneln (mer än 2 m under taket): golvet
   tunOK=Math.abs(hg+level-cur)<(exit?.85:.4)}}
- if(!tunOK&&Math.abs(level-P.level)>(exit?.85:.22))return null
- if(!under&&!on&&!land()&&!(tunOK&&level>.3)){
-  // William 1.03: man kan gå ut i sjön och simma (inte kliva ur bilen rakt ner i vattnet)
-  if(!exit&&P.park&&!P.ship&&level<.3&&!P.jumpY)return {x,z,roadId:-1,level:0,under:false,swim:true}
-  return null}
+ const sjo=!under&&!on&&!land()&&!(tunOK&&level>.3)
+ if(ner&&!sjo){if(heightAt(D,x,z)+level-nu>(P.swim?2.4:1.1))return null}   // upp ur vattnet: strand, brygga eller låg kaj
+ else if(!sjo&&!tunOK&&Math.abs(level-P.level)>(exit?.85:.22))return null
+ if(sjo){
+  // William 0.157: sandbotten sluttar ner i vattnet (strand.js). Man vadar till knäna och simmar när det blir djupare.
+  if(P.ship||P.park&&P.level>1.5&&!ner&&P.roadId>=0)return null   // inte ut genom broräcket
+  const b=STRAND.botten(x,z);if(exit&&b<-.3||ner&&b-nu>1.1&&!P.swim)return null
+  return {x,z,roadId:-1,level:Math.max(b,-1.2)-heightAt(D,x,z),under:false,strand:true,djupt:b<STRAND.DJUP}}
  for(let b of list?.rail||[]){
   if(walkUp>.72||Math.abs(deck(D,b.id,x,z)-level)>1.25)continue   // William 0.79: man kan hoppa över vägräcket
   let dx=x-b.x,dz=z-b.z,u=clamp((dx*b.u+dz*b.v)/b.l,0,1)
@@ -1203,7 +1209,7 @@ function returnToCar(){
  if(!car)return
  P.onTak=!!car.tak;P.altitude=car.tak?TAK.at(car.x,car.z)??0:roadHeight(D,car.roadId??-1,car.x,car.z);delete car.coast
  far=car.far
- Object.assign(P,{...car,park:null,eye:false,step:0,vx:0,vz:0,warp:true,look:0,orbit:0,aerial:null,dragging:false})
+ Object.assign(P,{...car,strand:false,djupt:false,swim:false,simOff:0,park:null,eye:false,step:0,vx:0,vz:0,warp:true,look:0,orbit:0,aerial:null,dragging:false})
  road=nearest(P.x,P.z,segments,P.a,P.level)
  keys={};clock=0;notify('Tillbaka i bilen')
 }
@@ -1281,6 +1287,7 @@ function bailTick(dt){
 const takOver=(x,z,y,m=.6)=>{const t=TAK.at(x,z);return t!=null&&y>t-m?t:null}   // taket under en punkt på höjden y
 function footing(x,z,y){
  const base=heightAt(D,x,z);let best={h:base,id:-1,level:0}
+ if(STRAND.vat(x,z)&&!PL.walk(x,z)){const b=Math.max(-1.2,STRAND.botten(x,z));best={h:b,id:-1,level:b-base,strand:true,djupt:b<STRAND.DJUP}}   // William 0.157
  for(const s of grid.get(cell(x,z))?.r||[]){
   const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);if(Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)>s.w/2+.2)continue
   const l=deck(D,s.id,x,z),h=base+l;if(h<=y+.6&&(h>best.h||best.id<0&&h>=best.h))best={h,id:s.id,level:l}}
@@ -1313,11 +1320,11 @@ function ragTick(dt){
  wb=walkBoxes();R.step(dt,ragEnv)
  const ox=P.x,oz=P.z,f=footing(R.x,R.z,R.y)
  // över hela taket på en bil eller i luften: höjden läggs i jumpY så att kameran och de andra spelarna ser rätt höjd
- P.x=R.x;P.z=R.z;P.roadId=f.id;P.level=f.level;P.under=false;P.jumpY=Math.max(0,R.y-.2-f.h);P.jumpV=0;P.roofY=0
+ P.x=R.x;P.z=R.z;P.roadId=f.id;P.level=f.level;P.strand=!!f.strand;P.djupt=!!f.djupt;P.under=false;P.jumpY=Math.max(0,R.y-.2-f.h);P.jumpV=0;P.roofY=0
  P.vx=(P.x-ox)/Math.max(dt,1e-3);P.vz=(P.z-oz)/Math.max(dt,1e-3);P.chase=5.4
  // skrapsår: den som glider fort på asfalten tar skada en gång
  if(R.landed&&!r.scraped){r.scraped=true;const kmh=Math.hypot(P.vx,P.vz)*3.6;if(r.why&&!r.hit)damage(Math.min(45,Math.max(0,(kmh-35)*.4)),r.why)}
- if(f.level<.3&&KM.wet(P.x,P.z)&&!PL.walk(P.x,P.z)&&R.y<.35){P.rag=null;R.end().blend(1);P.jumpY=0;P.swim=true;P.a=PI/2-R.yaw();return}   // landade i sjön
+ if(f.djupt&&R.y<.35){P.rag=null;R.end().blend(1);P.jumpY=0;P.swim=true;P.a=PI/2-R.yaw();return}   // landade i sjön
  if(KM.edge(P.x,P.z)){P.rag=null;R.end().blend(1);reset();return}
  if(R.still>(r.hit?1.3:.8)&&!deadUntil){
   const was=P.a;P.a=PI/2-R.yaw();P.camA=(P.camA||0)+was-P.a
@@ -1504,7 +1511,7 @@ function walkTick(dt){
  // hopp: mellanslag när gubben står på marken eller på ett tak
  if(keys.Space&&!down&&!swim&&(P.jumpY||0)<=floor+.02&&!P.jumpHeld){P.jumpV=4.3*(P.hopp||1);P.jumpY=floor+.001}
  P.jumpHeld=!!keys.Space
- if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){const v=-P.jumpV;P.jumpY=floor;P.jumpV=0;if(v>9&&!swim){startRag({vx:P.vx||0,vy:-1,vz:P.vz||0,y:floor+.1});damage(Math.min(70,(v-8)*7),'föll från hög höjd');return}}}
+ if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){const v=-P.jumpV;P.jumpY=floor;P.jumpV=0;if(v>9&&!swim&&!P.djupt){startRag({vx:P.vx||0,vy:-1,vz:P.vz||0,y:floor+.1});damage(Math.min(70,(v-8)*7),'föll från hög höjd');return}}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
  const sideT=side*(swim?.8:(sprint?4.2*socker:1.9)*kick*(1+KLUBB.fart()/100))*(drive?.75:1)
@@ -1521,7 +1528,15 @@ function walkTick(dt){
   walkUp=99;const up=walkSurface(b.x+f*c-r*s,b.z+f*s+r*c);walkUp=P.jumpY
   if(up){Object.assign(P,up);P.jumpY=b.h;P.jumpV=0;next=up;break}
  }
- if(next){Object.assign(P,next);P.swim=!!next.swim}
+ if(next){
+  const fore=heightAt(D,x,z)+(P.level||0)+(P.jumpY||0),sam=P.swim
+  Object.assign(P,next);P.strand=!!next.strand;P.djupt=!!next.djupt
+  // William 0.157: utför en brygga eller kaj faller man ner i vattnet i stället för att hoppa dit direkt
+  const nh=heightAt(D,P.x,P.z)+(P.level||0);if(P.strand&&!sam&&fore-nh-(P.jumpY||0)>.45)P.jumpY=fore-nh
+  P.swim=P.strand&&P.djupt&&(P.jumpY||0)<.65
+  if(P.swim){P.jumpY=0;P.jumpV=0}
+  if(P.swim!==!!sam)P.simOff=(P.simOff||0)+fore-(P.swim?-1.2:nh+(P.jumpY||0))}
+ P.simOff=Math.abs(P.simOff||0)>.01?P.simOff*Math.exp(-dt*5):0   // kameran glider mellan att gå och att simma
  if(P.swim){P.swimPh=(P.swimPh||0)+dt*(Math.hypot(P.walkV,P.sideV||0)>.2?4.2:1.6)
   // William 1.03: simma tar stamina hela tiden, oavsett fart. Tar den slut drunknar man.
   VIT.st=Math.max(0,VIT.st-dt*100/40/Math.sqrt(fitness()));if(VIT.st<=0&&!deadUntil){P.swim=false;die('Du drunknade')}
@@ -2762,7 +2777,7 @@ function warp(x,z,a){
  if(P.doorSeq?.mode==='out')far=P.doorSeq.far
  P.doorSeq=null;P.foot=null;P.doorOpen=0
  P.park=null;P.eye=false;trap.time=0;trap.armed=true
- if(P.rag)P.rag.sim.end().blend(1);Object.assign(P,{rag:null,onTak:false,husTak:false,tapp:null,getup:null,bail:null,kastad:null,tumble:null,jumpY:0});Object.assign(P,{x,z,a,airTime:0,clearance:0,altitude:0,vertical:0,peak:0,landed:0,recover:0,aerial:null,vx:0,vz:0,steer:0,slip:false,stop:false,warp:true,yaw:0,grip:0,steerRate:0,wheel:0,shake:0,lean:0,leanRate:0,dive:0,diveRate:0,heave:0,heaveRate:0,bumpPitch:0,bumpPitchRate:0,distance:0,front:0,back:0,lift:0,gas:false,slide:0,grade:0})
+ if(P.rag)P.rag.sim.end().blend(1);Object.assign(P,{strand:false,djupt:false,swim:false,simOff:0,rag:null,onTak:false,husTak:false,tapp:null,getup:null,bail:null,kastad:null,tumble:null,jumpY:0});Object.assign(P,{x,z,a,airTime:0,clearance:0,altitude:0,vertical:0,peak:0,landed:0,recover:0,aerial:null,vx:0,vz:0,steer:0,slip:false,stop:false,warp:true,yaw:0,grip:0,steerRate:0,wheel:0,shake:0,lean:0,leanRate:0,dive:0,diveRate:0,heave:0,heaveRate:0,bumpPitch:0,bumpPitchRate:0,distance:0,front:0,back:0,lift:0,gas:false,slide:0,grade:0})
  for(let o of cars)if(Math.hypot(o.x-x,o.z-z)<12){o.t=(o.t+65)%o.length;o.place(o)}
  P.under=false;P.onCycle=false
  if(Math.hypot(x-15,z+74)<1)P.arrival=P.day
