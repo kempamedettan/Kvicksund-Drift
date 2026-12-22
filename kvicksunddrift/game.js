@@ -6,6 +6,7 @@ import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
+import {sodrahus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
@@ -342,7 +343,7 @@ return KM
  gen.sort((p,q)=>q[2]*q[3]-p[2]*p[3])
  for(const h of gen){const c=corners(h),gx=Math.floor(h[0]/40),gz=Math.floor(h[1]/40);let hit=false
   for(let i=gx-2;i<=gx+2&&!hit;i++)for(let j=gz-2;j<=gz+2&&!hit;j++)for(const o of cell.get(i*10000+j)||[])if(depth(c,o.c)>.3){hit=true;break}
-  if(hit){h.gone=true;continue}
+  if(hit){h.gone=h.dubbel=true;continue}
   const k=gx*10000+gz;if(!cell.has(k))cell.set(k,[]);cell.get(k).push({c})}}
  D.fixtures.push([36.75,-229.12,6.6,4.5,1.1105])
  for(let i=0;i<FENCE.length-1;i++){const [x,z]=FENCE[i],[X,Z]=FENCE[i+1]   // Kevin 0.64: grinden (sista sträckan) står öppen
@@ -645,6 +646,7 @@ function cell(x,z){return Math.floor(x/64)*1000+Math.floor(z/64)}
 function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64);i++)for(let j=Math.floor((z-8)/64);j<=Math.floor((Z+8)/64);j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,{r:[],b:[],rail:[],c:[]});grid.get(k)[item.kind].push(item)}}
 // Platser: Isaks hus, Gösholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
 const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
+sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 KM.labels=[...KM.labels,...PL.labels]
 
 let segments=[]

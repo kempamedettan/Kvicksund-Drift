@@ -1155,12 +1155,18 @@ function hipGeometry(t){
  return nyGeometry([[A,E,F],[A,F,B],[B,F,C],[C,F,E],[C,E,D],[D,E,A],[A,B,C],[A,C,D]])
 }
 const nyHips=[hipGeometry(.19),hipGeometry(.32)]
+// Isak 1.14: brutet tak (mansard) till husen i södra Kvicksund. Punkterna är (ut från mitten, höjd).
+const MANS=[[.5,0],[.36,.62],[0,1]]
+const nyMansard=nyGeometry([1,-1].flatMap(s=>{const p=[[.5*s,0,-.5],[.5*s,.62,-.36],[.5*s,1,0],[.5*s,.62,.36],[.5*s,0,.5]]
+ return [[p[0],p[1],p[2]],[p[0],p[2],p[3]],[p[0],p[3],p[4]]].map(t=>s>0?t:t.reverse())}))
 const nyFine=new Map(),nyLive=new Map()
 function nyHouse(n,fine){
  const {parts,wall,roof,entry,kind,seed,style}=n
  const white=0xfffaeb,ink=0x323d42,metal=0x667074,wood=0xb88c64,stone=0x938e85
  const garage=kind===1,shed=kind===2,commercial=kind===3
- const trim=([14,38,83,137,172,209,220,226,228,270].includes(seed)?0x384043:white)
+ const trim=n.trim??([14,38,83,137,172,209,220,226,228,270].includes(seed)?0x384043:white)
+ // Isak 1.14: sod = husen i söder (sodrahus.js). De har egen taklutning, brutet tak, takkupa eller entrégavel, solceller och tegel.
+ const mansard=n.mansard,portico=!!n.sod&&!kind&&n.cross===n.entry[1]&&!n.entry[0]&&n.pitch<.4
  const glass=[0x476573,0x3e5967,0x4a6974,0x384d59][seed%4]
  const door=[0x384d47,0x873f31,0xb68752,0x384756,0xf0eade,0x744437][seed%6]
  const [part,front]=entry,[ax,az,aw,ad,aa]=parts[part]
@@ -1177,12 +1183,41 @@ function nyHouse(n,fine){
   let h=n.height-(index?Math.min(.44,.15*index):0)
   let rise=Math.min(3.47,d*(garage?.214:shed?.23:commercial?.16:seed%4===0?.34:.266))
   let hip=style===1&&!index,flat=style===2&&d>5&&seed!==209&&seed!==172&&seed!==83
+  if(n.pitch)rise=Math.min(4.7,d*(index?Math.min(.32,n.pitch):n.pitch))
+  const mans=mansard&&!index
   if(seed===66||seed===69)rise=d*.295
   if(seed===171||seed===173)rise=d*.21
   if(seed===267)rise=2.69
   let tilt=Math.atan2(rise,d/2),over=shed?.25:.41
   function b(f,r,y,W,L,D,c,rx=0,rz=0){
    const [u,v]=point(x,z,a,f,r);box(u,base+y,v,W,L,D,c,-a,rx,rz)
+  }
+  // Taket i ett brutet tak: en brant del nederst och en flack överst
+  function mansSlab(k,f,t,c,W,up=0){
+   for(let i=0;i<2;i++){
+    let [r0,y0]=MANS[i],[r1,y1]=MANS[i+1],R0=r0*d+(i?0:.26),Y0=h+rise*y0-(i?0:.26*rise*.62/(d*.14)*.5),R1=r1*d,Y1=h+rise*y1
+    b(f,k*(R0+R1)/2,(Y0+Y1)/2+.03+up,W,t,Math.hypot(R0-R1,Y1-Y0)+.1,c,k*Math.atan2(Y1-Y0,R0-R1))
+   }
+  }
+  if(!fine&&n.sod&&!index&&!hip&&!flat&&n.cross%2===1&&!portico&&rise>1.3){
+   // Takkupa med eget sadeltak, på den sida där den syns på flygbilden
+   const k=n.cross===1?1:-1,W=Math.min(4.1,w*.36),g=W*.3,hh=Math.max(.15,Math.min(1.35,rise*.93-g)),t=Math.atan2(g,W/2)
+   const dl=mans?d*.4:d/2*Math.min(1,(hh+g)/rise)+.25,r=k*(d/2+.06-dl/2),[u,v]=point(x,z,a,0,r)
+   b(0,r,h+hh/2,W,hh+.1,dl,wall)
+   obj(nyGable,u,base+h+hh,v,dl,g,W,wall,-a-Math.PI/2)
+   for(let j of [-1,1])b(j*(W/4+.06),r+k*.14,h+hh+g/2+.06,Math.hypot(W/2,g)+.32,.12,dl+.3,roof,0,-j*t)
+   if(hh+g>1.25){
+    const y=h+(hh+g*.45)/2,H1=Math.min(1.25,hh+g*.45-.25)
+    b(0,k*(d/2+.09),y,Math.min(1.9,W*.55),H1,.1,trim);b(0,k*(d/2+.14),y,Math.min(1.9,W*.55)-.16,H1-.16,.05,glass)
+   }
+  }
+  if(!fine&&n.sol&&!index&&!hip&&!flat&&!mans){
+   // Solceller: två rader på den sida av taket som ligger mest åt söder
+   const L=Math.hypot(d/2,rise),m=Math.max(3,Math.floor(w*.62/1.1))
+   for(let i=0;i<m;i++)for(let q of [.3,.68]){
+    if(n.cross===(n.sol>0?1:3)&&Math.abs((i-(m-1)/2)*1.1)<2.4)continue
+    b((i-(m-1)/2)*1.1,n.sol*d/2*(1-q),h+rise*q+.17,1.04,.07,L*.35,0x1d2b3d,n.sol*tilt)
+   }
   }
   if(!fine){
    b(0,0,-below/2,w+.038,below+.06,d+.038,stone)
@@ -1193,6 +1228,13 @@ function nyHouse(n,fine){
    }else if(flat){
     b(0,0,h+.075,w+.62,.24,d+.62,roof)
     b(0,0,h-.093,w+.55,.1,d+.55,trim)
+   }else if(mans){
+    obj(nyMansard,x,base+h-.022,z,w,rise+.05,d,wall,-a)
+    for(let k of [-1,1]){
+     mansSlab(k,0,.16,roof,w+over*2)
+     b(0,k*(d/2+.2),h-.12,w+over*2,.16,.13,ink)
+    }
+    b(0,0,h+rise+.053,w+over*2,.14,.19,roof)
    }else{
     obj(nyGable,x,base+h-.022,z,w,rise+.075,d,wall,-a)
     for(let k of [-1,1]){
@@ -1206,6 +1248,11 @@ function nyHouse(n,fine){
     let h0=h+(flat?0:rise*.85)
     b(-w*.24,-.13*d,h0+.24,.67,1.58,.65,seed%2?0x764134:ink)
     b(-w*.24,-.13*d,h0+1.04,.81,.106,.82,ink)
+   }
+  }else if(mans){
+   for(let k of [-1,1]){
+    for(let f of [-1,1])mansSlab(k,(w/2+over)*f,.2,trim,.09)
+    for(let f=-w/2+.24;f<w/2;f+=.83)mansSlab(k,f,.05,roof,.038,.1)
    }
   }else if(!flat&&!hip){
    for(let k of [-1,1])for(let f of [-1,1]){
@@ -1237,7 +1284,10 @@ function nyHouse(n,fine){
       panel(k*(len/2-.27),.155,h/2-.11,.084,h-.04,.085,metal)
      }
     }
-    if(isEntrance||seed===66||seed===267||seed===173){
+    if(n.brick){
+     let line=new T.Color(wall).multiplyScalar(1.22).getHex()
+     for(let y=.3;y<h;y+=.3)panel(0,.004,y,len,.022,.016,line)
+    }else if(isEntrance||n.sod&&!shed||seed===66||seed===267||seed===173){
      let line=new T.Color(wall).multiplyScalar(.81).getHex()
      for(let k=-len/2+.2;k<len/2-.1;k+=.363)panel(k,.009,h*.5,.038,h,.025,line)
     }
@@ -1260,7 +1310,7 @@ function nyHouse(n,fine){
       let f=span*((j+.5)/count-.5),width=span/count-.07,high=garage?2.36:3.34
       if(!fine){
        panel(f,.07,high/2,width,high+.11,.12,ink)
-       panel(f,.156,high/2,width-.15,high-.08,.09,seed%3||seed===69?0xe7e6df:0x626568)
+       panel(f,.156,high/2,width-.15,high-.08,.09,n.port??(seed%3||seed===69?0xe7e6df:0x626568))
       }else{
        for(let row=1;row<=5;row++)panel(f,.212,high*row/6,width-.19,.024,.038,0x8e908d)
        for(let k of [-1,1])panel(f+k*(width/2-.006),.15,high/2,.11,high+.11,.15,trim)
@@ -1275,7 +1325,16 @@ function nyHouse(n,fine){
      if(!fine){
       panel(0,.067,high/2,1.27,high+.11,.13,trim)
       panel(0,.145,high/2,1.051,high,.06,shed?0x614131:door)
-      if(!shed&&seed!==66)panel(0,.93,2.52,Math.min(len,2.72),.16,2.11,roof,0,-.11)
+      if(portico){
+       // Entré med litet sadeltak på två vita stolpar, som på villorna längs Laxvägen och Karpvägen
+       const W=3.1,g=.86,t=Math.atan2(g,W/2),y=2.62,inn=end?0:Math.max(0,Math.min(d/2,(y+g-h)/rise*d/2)),L=1.72+inn,r=1.72-L/2,[X,Z]=facePos(0,r)
+       obj(nyGable,X,base+y,Z,L,g,W,wall,-angle)
+       panel(0,r,y-.04,W,.14,L,white)
+       for(let j of [-1,1]){
+        panel(j*(W/4+.06),r+.1,y+g/2+.05,Math.hypot(W/2,g)+.3,.12,L+.2,roof,j*t)
+        panel(j*(W/4+.06),1.86,y+g/2+.03,Math.hypot(W/2,g)+.3,.19,.06,trim,j*t)
+       }
+      }else if(!shed&&seed!==66)panel(0,.93,2.52,Math.min(len,2.72),.16,2.11,roof,0,-.11)
      }else{
       panel(0,.21,1.62,.67,.67,.068,glass)
       panel(0,.261,1.62,.041,.65,.032,trim)
@@ -1316,7 +1375,7 @@ function nyHouse(n,fine){
     panel(f,.116,-.54,.88,.42,.07,glass)
    }
    if(end&&!row&&!hip&&!flat&&rise>1.62&&clear(0)&&len>4.8)win(0,h+.53,1.12,.87)
-   if(fine&&!index&&!kind&&side===(front+2)%4&&clear(0,2.2)&&len>5.1&&n.access!=null&&seed%3!==1&&![171,173,267,307].includes(seed)){
+   if(fine&&!index&&!kind&&side===(front+2)%4&&clear(0,2.2)&&len>5.1&&(n.sod?n.deck:n.access!=null&&seed%3!==1)&&![171,173,267,307].includes(seed)){
     const l=Math.min(5.9,len-.84)
     panel(0,1.31,-.108,l,.246,2.65,wood)
     for(let k of [-1,1]){
