@@ -308,7 +308,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(const k in L){const l=L[k];l.hip.rotation.set(l.x,0,l.hz);l.hip.position.z=0;l.knee.rotation.x=l.kx}
   head.rotation.set(hx,hy,hz)
   g.rotation.x=tiltX;g.rotation.z=tiltZ;g.rotation.y+=turn
-  return dy
+  return dy<0?dy*(body.langd||1):dy   // Andersson 1.33: långa gubbar sjunker mer när de sätter sig
  }
  // Andersson 0.63: slag med vänster musknapp. side 1 = vänster hand, -1 = höger hand, t = sekunder sedan slaget började.
  // Som ett boxningsslag: båda händerna i garde vid hakan, slagarmen sträcks ut helt i axelhöjd mot mitten,
@@ -474,25 +474,129 @@ export function life(T,scene,D,cube,ball,heightAt){
  }
  // William 0.99: frisyrer från Azitas Salong. st[5] = "frisyr.färg", till exempel "3.2" (samma listor som HAIRS i game.js)
  const HAIRCOL=['#553320','#1f1b1a','#d8b45a','#b5461f','#9a9a98','#2f6fd0','#e46aa5']
- function hairOn(r,code){
-  code=typeof code==='string'&&/^\d\.\d(\.\d)?$/.test(code)?code:'0.0';if(r.hairCode===code)return
+ const cone=new T.CylinderGeometry(0,.5,1,7),rod=new T.CylinderGeometry(.5,.38,1,6)
+ function hairOn(r,code,cap){
+  code=typeof code==='string'&&/^\d{1,2}\.\d(\.\d)?$/.test(code)?code:'0.0';if(r.hairCode===code+!!cap)return
   if(!r.hairBase){r.hairBase=r.head.children.find(m=>m.isMesh&&Math.abs(m.scale.x-.334)<.001&&Math.abs(m.scale.y-.194)<.001);if(!r.hairBase)return;r.hairBase.material=r.hairBase.material.clone();r.hairExtra=[]}
-  r.hairCode=code
+  r.hairCode=code+!!cap
   for(const m of r.hairExtra)r.head.remove(m);r.hairExtra=[]
   const [s,c,gl=0]=code.split('.').map(Number),B=r.hairBase
   B.material.color.set(HAIRCOL[c]||HAIRCOL[0]);B.scale.set(.334,.194,.337);B.position.set(0,.112,-.032)
-  const add=(x,y,z,w,h,d)=>{const m=piece(r.head,x,y,z,w,h,d,0x553320,true);m.material=B.material;r.hairExtra.push(m)}
-  if(s===1){B.scale.set(.312,.05,.33);B.position.set(0,.172,-.01)}   // rakad
-  if(s===2)add(0,-.07,-.158,.33,.34,.07)   // lång
-  if(s===3){B.scale.set(.312,.06,.33);B.position.set(0,.17,-.01);add(0,.25,-.02,.08,.17,.32)}   // tuppkam
-  if(s===4){B.scale.set(.47,.31,.47);B.position.set(0,.16,-.03)}   // afro
-  if(s===5)add(0,.03,-.225,.11,.25,.11)   // hästsvans
-  if(s===6)add(0,.1,.166,.31,.09,.035)   // lugg
+  // Andersson 1.33: frisyrerna byggs av flera former. add = boll, box = låda, spets = kon, lock = smal cylinder. Med keps hoppas det som sticker upp över.
+  const put0=(geo,x,y,z,w,h,d,rx=0,ry=0,rz=0,col)=>{if(cap&&y+h*.3>.14)return
+   const m=piece(r.head,x,y,z,w,h,d,col??0x553320,geo===ball);if(geo)m.geometry=geo;if(col==null)m.material=B.material;m.rotation.set(rx,ry,rz);r.hairExtra.push(m)}
+  const add=(...a)=>put0(ball,...a),box=(...a)=>put0(cube,...a),spets=(...a)=>put0(cone,...a),lock=(...a)=>put0(rod,...a)
+  const bas=(w,h,d,y,z)=>{if(!cap){B.scale.set(w,h,d);B.position.set(0,y,z)}}
+  const nacke=(h=.28)=>add(0,.03,-.072,.316,h,.23)   // håret runt bakhuvudet
+  const polis=(h=.09)=>{for(const k of [-1,1])box(k*.147,.035,.04,.022,h,.045)}   // polisonger
+  const snagg=()=>{bas(.309,.2,.316,.088,-.03);add(0,.035,-.05,.311,.27,.238)}   // kort stubb över hela huvudet
+  const band=(x,y,z,w)=>put0(rod,x,y,z,w,.035,w,1.2,0,0,0xd6ff36)   // hårsnodd
+  if(s===0){nacke();polis();for(const [x,h] of [[-.085,.075],[-.01,.095],[.075,.08]])add(x,.165,.095,.13,h,.12,-.3,0,x)}   // kort
+  if(s===1)snagg()   // rakad
+  if(s===2){nacke(.32);box(0,-.06,-.155,.3,.26,.075,.05);box(0,-.22,-.185,.29,.18,.055,.08)   // lång: längs ryggen, slingor vid ansiktet
+   for(const k of [-1,1]){box(k*.155,-.03,-.03,.04,.3,.15,0,0,k*.08);add(k*.105,-.31,-.19,.1,.1,.06);lock(k*.158,-.12,.045,.045,.26,.045,0,0,k*.06);add(k*.08,.145,.075,.17,.1,.16,0,0,-k*.45)}add(0,-.32,-.19,.12,.12,.06)}
+  if(s===3){snagg();for(let i=0;i<7;i++){const a=-.62+i*.36,h=.19-.012*Math.abs(i-2)*2,q=.165+h*.4;spets(0,q*Math.cos(a),-q*Math.sin(a)-.005,.075,h,.1,-a)}}   // tuppkam: spikar från pannan till nacken
+  if(s===4){bas(.43,.36,.41,.13,-.045)   // afro: stor boll med bulligt ytterskal
+   for(let i=0;i<26;i++){const y=1-i/25*1.45,q=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4,x=q*Math.cos(a),z=q*Math.sin(a);if(z>.45&&y<.35)continue;add(x*.19,.13+y*.165,-.045+z*.18,.135,.13,.135)}}
+  if(s===5){bas(.322,.21,.335,.1,-.03);nacke(.26);add(0,.1,-.2,.1,.1,.08);band(0,.1,-.235,.075)   // hästsvans
+   for(const [y,z,w,h] of [[.09,-.275,.1,.1],[.01,-.3,.12,.17],[-.1,-.295,.105,.18],[-.21,-.28,.075,.16]])add(0,y,z,w,h,w*.85)}
+  if(s===6){nacke(.31);for(let i=-2;i<=2;i++)box(i*.056,.088+Math.abs(i)*.004,.153-Math.abs(i)*.012,.058,.1+(i&1)*.014,.03,-.12,i*.16,i*.05)   // lugg
+   for(const k of [-1,1])box(k*.152,.01,-.005,.028,.2,.11);add(0,.16,.05,.28,.09,.22)}
+  if(s===7){nacke(.3);for(let i=0;i<34;i++){const y=1-i/33*1.25,q=Math.sqrt(Math.max(0,1-y*y)),a=i*2.4,x=q*Math.cos(a),z=q*Math.sin(a);if(z>.35&&y<.42)continue;const g=.074+(i%3)*.012;add(x*.162,.045+y*.155,-.025+z*.162,g,g,g)}}   // lockigt
+  if(s===8){nacke(.34);box(0,.09,.146,.24,.085,.035,-.12);box(0,-.05,-.135,.3,.25,.1)   // page: rak lugg och raka sidor till hakan
+   for(const k of [-1,1]){box(k*.16,-.03,-.02,.045,.27,.21,0,0,k*.05);box(k*.168,-.155,-.015,.05,.045,.215,0,0,k*.12)}}
+  if(s===9){bas(.318,.2,.33,.1,-.028);nacke(.24);polis(.07);band(0,.205,-.12,.085);add(0,.255,-.145,.14,.13,.14);add(.03,.275,-.12,.07,.07,.07)}   // knut
+  if(s===10){nacke(.3);for(const k of [-1,1]){add(k*.075,.12,-.01,.175,.17,.3)   // flätor
+    for(let i=0;i<7;i++){const t=i/6;add(k*(.158+.012*(i%2?1:-1)),-.03-.3*t,Math.min(.17,-.04+.62*t),.072-.012*t,.085,.066,0,0,k*(i%2?.5:-.5))}
+    put0(rod,k*.158,-.36,.17,.045,.03,.045,0,0,0,0xd6ff36);add(k*.158,-.395,.17,.05,.07,.045)}}
+  if(s===11){nacke(.3);for(const k of [-1,1]){add(k*.082,.145,.062,.18,.12,.2,0,0,-k*.42);box(k*.15,.05,.075,.03,.15,.075,0,0,k*.16);box(k*.156,-.02,-.02,.03,.2,.13,0,0,k*.05);add(k*.155,-.04,.07,.045,.08,.06)}}   // mittbena
+  if(s===12){polis(.12);add(0,.175,.07,.25,.1,.16,-.2);add(0,.03,-.09,.31,.3,.2)   // hockeyfrilla: kort fram, långt bak
+   box(0,-.1,-.17,.25,.2,.06,.1);for(const x of [-.095,-.03,.035,.1])spets(x,-.23,-.19,.08,.16,.05,Math.PI+.12,0,x*1.2)}
+  if(s===13){snagg();add(0,.165,.085,.25,.12,.14,-.35);add(0,.195,-.01,.26,.12,.2);add(0,.165,-.105,.245,.13,.16,.5)   // bakåtslick med snaggade sidor
+   for(const x of [-.07,0,.07])lock(x,.236,-.015,.022,.13,.022,Math.PI/2)}
+  if(s===14){nacke(.28);for(let i=0;i<19;i++){const a=.95+i/18*(2*Math.PI-1.9),x=Math.sin(a),z=Math.cos(a),h=.27+.05*(i%3);lock(x*.168,.05-h*.42,-.025+z*.165-.02,.042,h,.042,-z*.12,0,x*.14)}   // dreads
+   for(let i=0;i<7;i++)lock(-.12+i*.04,.18-Math.abs(i-3)*.012,-.02,.042,.25,.042,Math.PI/2-.1)}
   // William 1.04: glasögon (1 solglasögon, 2 hippie, 3 googly eyes)
   const put=(x,y,z,w,h,d,col,round)=>{const m=piece(r.head,x,y,z,w,h,d,col,round);r.hairExtra.push(m)}
   if(gl===1){for(const k of [-1,1])put(k*.072,.012,.168,.12,.075,.02,0x101214);put(0,.025,.168,.05,.02,.02,0x101214);for(const k of [-1,1])put(k*.152,.02,.09,.012,.02,.16,0x101214)}
   if(gl===2){for(const k of [-1,1])put(k*.075,.012,.168,.11,.11,.02,k<0?0xff7ad0:0xffb02e,true);put(0,.03,.168,.05,.015,.015,0xd8b45a)}
   if(gl===3){for(const k of [-1,1]){put(k*.072,.015,.17,.12,.12,.05,0xffffff,true);put(k*.072+.02,-.01,.2,.05,.05,.02,0x111111,true)}}
+ }
+ // Andersson 1.33: kroppen från Azitas. st[6] = "längd.vikt.axlar.hud.skägg", till exempel "192.85.1.0.3" (listorna finns i karaktar.js).
+ // Måtten på bitarna ändras, inte g.scale, för den sätts om på många ställen. Den som sitter i ett fordon behåller
+ // standardlängden (r.sits eller en förälder som inte är scenen), annars går huvudet genom taket.
+ const SKIN=['#e6b184','#f3cfae','#c6845a','#a8683f','#86543a','#5a3524']
+ // Överkroppen när man väger mer eller mindre än normalt: ringar från höften till axlarna, [höjd, halva bredden, fram, bak].
+ // u = fett, n = mager. Tvärsnittet är en låda som blir rundare ju mer man väger.
+ const TORSO=(u,n,tx)=>[[.845,.2+.045*u-.012*n,.135+.06*u-.02*n,.135+.035*u-.02*n],[.92,.2045+.075*u-.025*n,.1385+.15*u-.035*n,.1385+.045*u-.03*n],
+  [1,.2045+.092*u-.042*n,.1385+.2*u-.048*n,.1385+.04*u-.04*n],[1.08,.2045+.086*u-.046*n,.1385+.182*u-.05*n,.1385+.032*u-.04*n],
+  [1.16,.2045+.062*u-.036*n,.1385+.125*u-.038*n,.1385+.028*u-.034*n],[1.235,.2045+.042*u-.02*n,.1385+.1*u-.027*n,.1385+.026*u-.024*n],
+  [1.32,.2045+.02*u-.008*n,.1385+.045*u-.022*n,.1385+.015*u-.018*n],[1.397,.2045-.004*n,.1385-.02*n,.1385-.012*n]].map(([y,w,a,b])=>[y,w*tx,a,b])
+ function torsoGeo(R,e){
+  const N=20,P=[],pt=([y,w,a,b],i)=>{const t=i/N*2*Math.PI,c=Math.cos(t),q=Math.sin(t);return [Math.sign(c)*Math.abs(c)**(2/e)*w,y,Math.sign(q)*Math.abs(q)**(2/e)*(q>0?a:b)]}
+  for(let j=0;j<R.length-1;j++)for(let i=0;i<N;i++){const A=pt(R[j],i),B=pt(R[j],i+1),C=pt(R[j+1],i),D=pt(R[j+1],i+1);P.push(...A,...C,...B,...B,...C,...D)}
+  const L=R[R.length-1],F=R[0];for(let i=0;i<N;i++){P.push(0,L[0],0,...pt(L,i+1),...pt(L,i));P.push(0,F[0],0,...pt(F,i),...pt(F,i+1))}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.computeVertexNormals();return g
+ }
+ function bodyOn(r,code){
+  code=typeof code==='string'&&/^\d{3}\.\d{2,3}\.\d\.\d\.\d$/.test(code)?code:'180.78.1.0.0'
+  const sits=!!r.sits||r.g.parent!==scene,key=code+sits;if(r.bodyKey===key)return
+  r.bodyKey=key
+  if(!r.bodyParts){
+   const mine=(o,kind,list)=>{for(const m of o.children)if(m.isMesh)list.push({m,kind,p:m.position.clone(),s:m.scale.clone(),plan:m.geometry===plane})}
+   const l=r.bodyParts=[];mine(r.g,'t',l)
+   for(const [hip,knee] of r.legs){mine(hip,'l',l);mine(knee,'v',l)}
+   for(const [arm,,elbow] of r.arms){mine(arm,'a',l);mine(elbow,'u',l)}
+   r.bal=l.find(q=>q.kind==='t'&&!q.plan&&q.s.y>.5);r.byx=l.find(q=>q.kind==='t'&&!q.plan&&q.p.y<.95);r.fett=[]
+   r.skinMat=new T.MeshLambertMaterial({color:0xe6b184});r.beard=[]
+   r.g.traverse(m=>{if(m.isMesh&&!m.material.map&&m.material.color?.getHex()===0xe6b184)m.material=r.skinMat})
+  }
+  let [cm,kg,ax,hud,sk]=code.split('.').map(Number)
+  cm=Math.min(210,Math.max(150,cm));kg=Math.min(160,Math.max(45,kg))
+  // Vikten: BMI avgör hur mycket fett (u) eller hur mager (n) gubben är. Överkroppen får en egen form (TORSO), och hakan,
+  // kinderna och rumpan blir rundare. Armar och ben ändras mindre. En mager gubbe får smal midja, hals och smala lemmar.
+  const f=sits?1:cm/180,bmi=kg/(cm/100)**2,u=Math.min(1.35,Math.max(0,(bmi-24.1)/20)),n=Math.min(1,Math.max(0,(23-bmi)/8))
+  const tx=[.88,1,1.14][ax]??1,bx=tx*(1+.1*u-.13*n),bz=1+.3*u-.2*n,leg=1+.34*u-.24*n,vad=1+.16*u-.2*n,arm=1+.32*u-.26*n,und=1+.15*u-.2*n
+  const K={l:leg,v:vad,a:arm,u:und},steg=.102*(1+.22*u-.06*n)
+  const form=u>.02||n>.02,R=TORSO(u,n,tx),e=9-6.2*Math.min(1,u*1.5+n*.45)
+  r.langd=f
+  for(const {m,kind,p,s,plan} of r.bodyParts){
+   const neck=kind==='t'&&p.y>1.4,hips=kind==='t'&&p.y<.95,shoe=kind==='v'&&s.z>.25
+   const kx=neck?1+.4*u-.15*n:hips?tx*(1+.33*u-.07*n):kind==='t'?bx:shoe?1:K[kind],kz=neck?1+.3*u-.15*n:shoe?1:kind==='t'?bz:K[kind]
+   m.position.set(p.x*kx,p.y*f,p.z*kz)
+   if(!plan)m.scale.set(s.x*kx,s.y*f,s.z*kz)
+   if(kind==='t'&&!plan&&p.z>.1&&s.z<.05&&form)m.position.z=0   // ränderna på bröstet göms i den runda formen
+  }
+  for(const [hip,knee,k] of r.legs){hip.position.x=k*steg;hip.position.y=.874*f;knee.position.y=-.42*f}
+  for(const [a,k,elbow] of r.arms){a.position.x=k*((.2045+.018*u)*tx+.0445*arm);a.position.y=1.35*f;elbow.position.y=-.29*f;elbow.position.x=k*.075*u}
+  if(r.torso){r.torso.dispose();r.torso=null}
+  if(form){r.torso=torsoGeo(R,e);r.bal.m.geometry=r.torso;r.bal.m.position.set(0,0,0);r.bal.m.scale.set(1,f,1)}else r.bal.m.geometry=cube
+  r.head.position.y=1.55*f
+  for(const m of r.fett)m.removeFromParent();r.fett=[]
+  const fett=(g,x,y,z,w,h,d,mat)=>{const m=piece(g,x,y,z,w,h,d,0xe6b184,true);m.material=mat;r.fett.push(m)}
+  if(u>.04){
+   for(const k of [-1,1])fett(r.g,k*.1*tx,.845*f,-.07-.06*u,.2+.07*u,.24*f,.17+.09*u,r.byx.m.material)   // rumpa
+   fett(r.head,0,-.115,.02,.23+.1*u,.15+.05*u,.24+.05*u,r.skinMat)   // dubbelhaka
+   for(const k of [-1,1])fett(r.head,k*.07,-.075,.045,.14+.06*u,.15+.03*u,.17+.03*u,r.skinMat)   // kinder
+  }
+  // trycket på tröjan följer magens form
+  const tr=r.decals?.[0]?.[0]
+  if(tr){if(!r.tryckGeo){r.tryckGeo=new T.PlaneGeometry(1,1,12,12);tr.geometry=r.tryckGeo}
+   const q=r.tryckGeo.attributes.position
+   for(let i=0;i<q.count;i++){const x=q.getX(i)*tr.scale.x+tr.position.x,y=q.getY(i)*tr.scale.y+tr.position.y;let z=tr.position.z
+    if(form){const h=Math.min(1.397,Math.max(.845,y/f));let j=0;while(j<R.length-2&&h>R[j+1][0])j++
+     const A=R[j],B=R[j+1],v=(h-A[0])/(B[0]-A[0]),w=A[1]+(B[1]-A[1])*v,d=A[2]+(B[2]-A[2])*v
+     z=d*Math.max(0,1-Math.min(1,Math.abs(x/w))**e)**(1/e)+.007}
+    q.setZ(i,z-tr.position.z)}
+   q.needsUpdate=true;r.tryckGeo.computeVertexNormals()}
+  r.skinMat.color.set(SKIN[hud]||SKIN[0])
+  // skägget har hårets färg
+  for(const m of r.beard)r.head.remove(m);r.beard=[]
+  const hair=(x,y,z,w,h,d,round)=>{const m=piece(r.head,x,y-.012*u,z+.035*u,w*(1+.22*u),h*(1+.12*u),d*(1+.08*u),0x553320,round);if(r.hairBase)m.material=r.hairBase.material;r.beard.push(m)}
+  if(sk===1||sk===2)hair(0,-.058,.152,.13,.028,.03)   // mustasch
+  if(sk===2)hair(0,-.145,.112,.09,.1,.07)   // getskägg
+  if(sk>=3)hair(0,-.112,.03,.312,.19,.29,true)   // helskägg
+  if(sk===4){hair(0,-.19,.15,.2,.16,.09,true);hair(0,-.255,.178,.13,.17,.06,true)}   // långt skägg
  }
  // William 1.04: gröna bubblor ur munnen (hicka när man är full). from = gubben, annars ens egen.
  const bubs=[],bubMat=new T.MeshLambertMaterial({color:0x7ef25a,transparent:true,opacity:.85})
@@ -619,7 +723,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     const m=s.cr===2?J:B,sp=Math.hypot(s.vx,s.vz),jet=s.cr===2
     m.visible=true;m.position.set(s.px,.07*Math.sin(t*(3+sp*.37))+.005*sp,s.pz)
     m.rotation.set(-.013*Math.min(9,sp)+.022*Math.sin(t*4.5),Math.PI/2-s.a,0,'YXZ')
-    if(sea){const g=sea.g;sea.dress(s.ou);g.visible=true;g.position.copy(m.position);g.rotation.copy(m.rotation)
+    if(sea){const g=sea.g;sea.sits=true;sea.dress(s.ou);g.visible=true;g.position.copy(m.position);g.rotation.copy(m.rotation)
      g.translateX(jet?0:.46);g.translateY(jet?-.13:.154);g.translateZ(jet?-.23:-.16);g.rotateX(jet?.22:.06)
      for(let [hip,knee,k]of sea.legs){hip.rotation.x=-1.24;hip.rotation.z=k*.34;knee.rotation.x=1.42}
      for(let [arm,k,e]of sea.arms){arm.rotation.x=-1.06;arm.rotation.z=.16*k;e.rotation.x=-.42}}
@@ -962,7 +1066,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  }
  // Föraren på golfbil, moppe eller traktor: samma ställning för dig själv och för andra i Spela tillsammans
  function seat(r,body,kind){
-  const g=r.g,bike=kind===2,trac=kind===3
+  const g=r.g,bike=kind===2,trac=kind===3;r.sits=true
   g.visible=true;g.rotation.copy(body.rotation);g.position.copy(body.position)
   g.translateX(bike||trac?0:-.24);g.translateY(bike?-.014:trac?.33:-.082);g.translateZ(bike?-.15:trac?-.5:-.16)
   if(bike)g.rotateX(.092)
@@ -979,7 +1083,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(m.parent===r.head)i=3;else if(i===3)i=m.position.y<0&&m.scale.z>.2?2:0
    m.material=m.material.clone();mats.push([m,i])})
   r.g.visible=false
-  r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}printOn(r,st||outfit);hairOn(r,(st||outfit)[5])}
+  r.dress=st=>{for(const [m,i] of mats){const c=(st||outfit)[i];m.visible=!!c;if(c)m.material.color.set(c)}printOn(r,st||outfit);hairOn(r,(st||outfit)[5],!!(st||outfit)[3]);bodyOn(r,(st||outfit)[6])}
   r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t);r.punch=(side,t)=>punch(r,side,t);r.hurt=(t,side)=>hurt(r,t,side)
   return r}
  colorsFor(rider)
@@ -1044,18 +1148,18 @@ export function life(T,scene,D,cube,ball,heightAt){
     const c=(P.style||outfit)[i]
     m.visible=!!c;if(c)m.material.color.set(c)
    }
-   for(const b of [player,rider]){printOn(b,P.style||outfit);hairOn(b,(P.style||outfit)[5])}   // Isak 0.58: trycken på merch-kläderna
+   for(const b of [player,rider]){printOn(b,P.style||outfit);hairOn(b,(P.style||outfit)[5],!!(P.style||outfit)[3])}   // Isak 0.58: trycken på merch-kläderna
+   rider.sits=sailor.sits=true;for(const b of [player,rider,sailor])bodyOn(b,(P.style||outfit)[6]);P.langd=player.langd   // Andersson 1.33: kroppen från Azitas
    P.wardrobeChange=P.style
   }
   if(P.shop){
    player.g.visible=true
    pose(player,0,0,400,P.turntable,0,0,0)
-   // William 0.99: i frisörstolen på Azitas
-   if(!player.chair){const c=player.chair=new T.Group();player.g.add(c)
+   // Andersson 1.33: man står på Azitas, och frisörstolen (William 0.99) står bredvid
+   if(!player.chair){const c=player.chair=new T.Group();room.add(c);c.position.set(1.2,0,-.62);c.rotation.y=-.55
     piece(c,0,.76,.12,.62,.12,.66,0x2a2a2e);piece(c,0,1.25,-.2,.6,.9,.1,0x2a2a2e);piece(c,0,.38,.05,.12,.72,.12,0xb9bdc0);piece(c,0,.02,.05,.6,.04,.6,0xb9bdc0)
     for(const k of [-1,1])piece(c,k*.34,.98,.12,.07,.06,.55,0x2a2a2e)}
    player.chair.visible=!!P.salon
-   if(P.salon){for(const [hip,knee] of player.legs){hip.rotation.x=-1.5;knee.rotation.x=1.5}for(const [arm,k,e] of player.arms){arm.rotation.x=-.5;e.rotation.x=-.7}player.g.position.y+=.03}
    return
   }
   if(player.chair)player.chair.visible=false
@@ -1072,7 +1176,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     for(const [hip,knee,k] of player.legs){hip.rotation.x=.25*Math.sin(ph*2.6+(k>0?Math.PI:0));knee.rotation.x=.15}
     player.head.rotation.x=-.9}
    if(Math.abs(player.g.scale.y-1.035)>.01)player.g.scale.setScalar(1.035)   // Kevin 1.11: ingen tillplattning längre (man ramlar i stället, emote 10)
-   if(P.bus||P.salon&&P.shop){const g=player.g;g.position.y+=.36;for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
+   if(P.bus){const g=player.g;g.position.y+=.36-.9*((player.langd||1)-1);for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    else if(P.bail){const B=P.bail,g=player.g,th=B.lie?Math.PI/2:B.spin,h=B.hc,yw=g.rotation.y
     g.rotation.x=th;g.position.y+=h-h*Math.cos(th);g.position.x+=-h*Math.sin(th)*Math.sin(yw);g.position.z+=-h*Math.sin(th)*Math.cos(yw)

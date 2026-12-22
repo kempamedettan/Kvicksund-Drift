@@ -10,6 +10,7 @@ import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs t
 import {sodrahus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
+import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
 import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
@@ -3508,6 +3509,7 @@ function fit(){
  P.style=fields.map(k=>fabrics[$(k).selectedIndex]?.[1]||null)
  P.style.push(printNow().join('.'))
  P.style.push((P.salon?hairPick:hair||'0.0')+glassCode())   // William 0.99: frisyren från Azitas (st[5] = "frisyr.färg.glasögon")
+ P.style.push(kropp||'180.78.1.0.0')   // Andersson 1.33: kroppen från Azitas (st[6] = "längd.vikt.axlar.hud.skägg")
  if(P.shop&&!P.salon){const n=fields.filter((k,i)=>$(k).selectedIndex!==look[i]).length;$('lookCost').textContent=n?n+' plagg · '+n*100+' kr (du har '+junCash+' kr)':'Välj plagg från ställen'}
 }
 function saveMerch(){try{localStorage.setItem('kvd.merch',JSON.stringify(owned));localStorage.setItem('kvd.prints',JSON.stringify(prints));localStorage.setItem('kvd.look',JSON.stringify(look))}catch{}}
@@ -3543,8 +3545,10 @@ for(let [i,k]of fields.entries()){
 }
 fit()
 // William 0.99: Azitas Salong. Sätt dig i stolen och välj frisyr och färg, 100 kr per klippning.
-const HAIRS=['Kort','Rakad','Lång','Tuppkam','Afro','Hästsvans','Lugg'],HAIRCOL=[['Brun','#553320'],['Svart','#1f1b1a'],['Blond','#d8b45a'],['Röd','#b5461f'],['Grå','#9a9a98'],['Blå','#2f6fd0'],['Rosa','#e46aa5']]
-var hair='0.0',hairPick='0.0';try{const v=localStorage.getItem('kvd.hair');if(/^\d\.\d$/.test(v||''))hair=v}catch{}
+const HAIRS=['Kort','Rakad','Lång','Tuppkam','Afro','Hästsvans','Lugg','Lockigt','Page','Knut','Flätor','Mittbena','Hockeyfrilla','Bakåtslick','Dreads'],HAIRCOL=[['Brun','#553320'],['Svart','#1f1b1a'],['Blond','#d8b45a'],['Röd','#b5461f'],['Grå','#9a9a98'],['Blå','#2f6fd0'],['Rosa','#e46aa5']]
+var hair='0.0',hairPick='0.0';try{const v=localStorage.getItem('kvd.hair');if(/^\d{1,2}\.\d$/.test(v||'')&&HAIRS[+v.split('.')[0]])hair=v}catch{}
+// Andersson 1.33: kroppen väljs gratis på Azitas (fliken Kropp i karaktar.js, ritas i bodyOn i life.js)
+var kropp='180.78.1.0.0';try{const v=localStorage.getItem('kvd.kropp');if(/^\d{3}\.\d{2,3}\.\d\.\d\.\d$/.test(v||''))kropp=v}catch{}
 // William 1.04: glasögon. Solglasögon köps på Azitas (inga bakis). Fler låses upp med achievements (merch-appen).
 var GLASSES=[{id:'',n:'Inga'},{id:'sun',n:'Solglasögon',pris:150},{id:'hippie',n:'Hippieglasögon'},{id:'googly',n:'Googly eyes'}]
 var glassOwned=[],glassOn=''
@@ -3569,7 +3573,7 @@ function salon(open,save=false){
   junCash-=100;saveWallet();hair=hairPick;try{localStorage.setItem('kvd.hair',hair)}catch{}notify('Ny frisyr · −100 kr')}
  keys={};P.dragging=false;P.shop=open;P.salon=open;P.turntable=-.16;hairPick=hair
  $('salon').hidden=!open;$('hud').classList.toggle('shopOn',open)
- if(open)hairDraw();fit()
+ if(open){hairDraw();KARAKTAR.oppna()}fit()   // Andersson 1.33: karaktären
  if(!open&&!save)notify('Tillbaka utanför Azitas')
 }
 $('hairOK').onclick=()=>salon(false,true)
@@ -3589,6 +3593,18 @@ function dress(open,saveLook=false){
  fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();fit()
  if(!open&&!saveLook)notify('Tillbaka utanför Navet')
 }
+// Andersson 1.33: karaktären på Azitas (karaktar.js): flikarna Stats, Stil och Achievements bredvid Frisyr
+const KARAKTAR=karaktar(P,{
+ stats(){const s=globalThis.KVstats(),hopp=achHas('jump')
+  return {...s,namn:globalThis.KVM?.board?.[0]?.n||'Du',level:levelOf(xp),hopp,fart:Math.round((100+buffs().spd)*(hopp?1.2:1)),drift:score.s.bestDrift||0,pengar:junCash}},
+ stil:()=>['Tröja','Byxor','Skor','Keps'].map((del,i)=>({i,del,namn:fabrics[look[i]]?.[0]||'Ingen',farg:fabrics[look[i]]?.[1],valt:prints[i],
+  tryck:MERCH.filter(m=>m.part===i&&owned.includes(m.id)).map(m=>[m.id,m.n.replace(/^\S+ /,'').replaceAll('"','')])})),
+ kropp:()=>kropp,
+ valjKropp(k){kropp=k;try{localStorage.setItem('kvd.kropp',k)}catch{}fit()},
+ achievements:()=>ACH.map(a=>({...a,klar:achHas(a.id)})),
+ valjTryck(i,id){if(id&&!owned.includes(id))return;prints[i]=id;saveMerch();drawPrintPick();fit()}
+})
+fit()   // Andersson 1.33: sparad frisyr och kropp syns direkt när spelet startar
 $('outfitOK').onclick=()=>dress(false,true)
 $('outfitExit').onclick=()=>dress(false)
 $('rotateLook').onclick=()=>P.turntable+=Math.PI/2
@@ -3690,6 +3706,7 @@ window.onkeydown=e=>{
  if(!carBox.hidden){if(e.code==='Escape')carBox.hidden=true;return}   // Kevin 1.17
  if(P.golf)return golfUI.key(e,true)
  if(P.casino){if(e.code==='Escape')KVCASINO.close();return}   // Kevin 0.61
+ if(P.salon){if(e.code==='Escape')salon(false);return}   // Andersson 1.33: Esc går ut från Azitas (förut stängdes bara Navet)
  if(P.shop){
   if(e.code==='Escape')dress(false)
   if(e.code==='Enter'&&e.target.tagName!=='BUTTON')dress(false,true)
