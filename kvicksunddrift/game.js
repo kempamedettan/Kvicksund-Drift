@@ -2903,8 +2903,8 @@ for(let [x,z,w,d,a,type] of [...outlines,...D.houses.filter(o=>o.open&&!o.gone)]
 for(let p of D.rail)path(p,MC.rail,6)
 for(let [p,w,n,m,d] of D.roads)path(p,m?MC.main:d?MC.dirt:MC.road,m?16:d?5:9)
 // William 0.90: platser på kartan med små symboler
-// William 0.99: egna ritade symboler som i GTA 5 (vita med svart kant): korg, öl, skola, båt, löv, kyrka, flagga, hantel, tröja, sax, tennis
-const POIS=[['basket',67,-150,'ICA'],['beer',65.6,-210,'Piren'],['school',929,193,'Tegelvikens skola'],['boat',-197,-1355,'Båt-Sam'],['leaf',120.1,3026.9,'Skjulet'],
+// William 0.99: egna ritade symboler som i GTA 5 (vita med svart kant): korg, öl, skola, båt, kyrka, flagga, hantel, tröja, sax, tennis
+const POIS=[['basket',67,-150,'ICA'],['beer',65.6,-210,'Piren'],['school',929,193,'Tegelvikens skola'],['boat',-197,-1355,'Båt-Sam'],
  ['shirt',100.9,-56.9,'Navet'],['scissors',101.3,-67.2,'Azitas Salong'],['tennis',145,-200.6,'Kvicksund Padel'],
  ['church',1114,2602,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
 {const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}
@@ -2917,8 +2917,6 @@ const GLYPH={
   c.beginPath();c.moveTo(-.55,0);c.lineTo(-.55,.5);c.quadraticCurveTo(0,.85,.55,.5);c.lineTo(.55,0);c.fill();c.lineWidth=.12;c.beginPath();c.moveTo(.8,-.25);c.lineTo(.8,.5);c.stroke()},
  boat(c){c.beginPath();c.moveTo(-.9,.25);c.lineTo(.9,.25);c.lineTo(.55,.75);c.lineTo(-.6,.75);c.closePath();c.fill()
   c.beginPath();c.moveTo(-.05,.1);c.lineTo(-.05,-.85);c.lineTo(.6,.1);c.closePath();c.fill();c.beginPath();c.moveTo(-.2,.1);c.lineTo(-.2,-.6);c.lineTo(-.65,.1);c.closePath();c.fill()},
- leaf(c){for(const [a,l] of [[0,.95],[-.55,.8],[.55,.8],[-1.15,.6],[1.15,.6]]){c.save();c.translate(0,.45);c.rotate(a);c.beginPath();c.ellipse(0,-l/2-.05,.15,l/2+.05,0,0,2*PI);c.fill();c.restore()}
-  c.lineWidth=.12;c.beginPath();c.moveTo(0,.4);c.lineTo(0,.9);c.stroke()},
  church(c){c.fillRect(-.14,-.9,.28,1.7);c.fillRect(-.55,-.5,1.1,.28)},
  golf(c){c.lineWidth=.16;c.beginPath();c.moveTo(-.4,.8);c.lineTo(-.4,-.85);c.stroke();c.beginPath();c.moveTo(-.4,-.85);c.lineTo(.7,-.5);c.lineTo(-.4,-.15);c.closePath();c.fill()
   c.beginPath();c.ellipse(-.1,.8,.55,.14,0,0,2*PI);c.fill()},
