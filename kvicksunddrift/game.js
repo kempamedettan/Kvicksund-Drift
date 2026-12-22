@@ -862,13 +862,13 @@ const boardEl=document.createElement('div');boardEl.id='board';boardEl.hidden=tr
 {const st=document.createElement('style');st.textContent=`#board{position:fixed;left:50%;top:14vh;transform:translateX(-50%);z-index:30;min-width:min(560px,92vw);background:#091927f0;border-top:4px solid #c4fc37;border-radius:6px;padding:14px 18px;color:#fff;font:15px UI,Arial;box-shadow:0 18px 60px #0009;pointer-events:none}
 #board h3{margin:0 0 8px;font:24px Race,Arial;color:#c4fc37;letter-spacing:.04em}#board table{width:100%;border-collapse:collapse}
 #board th{color:#9fb4c0;font-weight:600;text-align:left;padding:4px 8px;border-bottom:1px solid #ffffff22}#board td{padding:6px 8px;border-bottom:1px solid #ffffff12}
-#board td.n,#board th.n{text-align:right}#board tr.me td{color:#eaff9a}#board small{display:block;margin-top:8px;color:#9fb4c0}`;document.head.appendChild(st)}
+#board td.n,#board th.n{text-align:right}#board tr.me td{color:#eaff9a}#board .ad{margin-left:8px;padding:2px 7px;border-radius:9px;background:#ffd34a;color:#1b1600;font:700 11px Arial;white-space:nowrap}#board small{display:block;margin-top:8px;color:#9fb4c0}`;document.head.appendChild(st)}
 let boardOn=false
 function boardDraw(){
  const me=levelOf(xp),rows=(globalThis.KVM?.board||[{me:true,n:'Du',lv:me.l,pg:junCash,sc:score.s.bestDrift||0}]).slice().sort((a,b)=>b.lv-a.lv||b.sc-a.sc)
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
  boardEl.innerHTML='<h3>KVICKSUND · ONLINE</h3><table><tr><th>Namn</th><th class="n">Level</th><th class="n">Pengar</th><th class="n">Score</th></tr>'+
-  rows.map(r=>`<tr${r.me?' class="me"':''}><td>${esc(r.n)}${r.me?' (du)':''}</td><td class="n">${r.lv}</td><td class="n">${r.pg} kr</td><td class="n">${r.sc}</td></tr>`).join('')+'</table>'+
+  rows.map(r=>`<tr${r.me?' class="me"':''}><td>${esc(r.n)}${r.me?' (du)':''}${r.ad?'<span class="ad">👑 Admin</span>':''}</td><td class="n">${r.lv}</td><td class="n">${r.pg} kr</td><td class="n">${r.sc}</td></tr>`).join('')+'</table>'+
   `<small>Level ${me.l}${me.need?' · '+me.into+' / '+me.need+' XP till nästa':' · max'} · XP får du av uppdrag · score = din bästa drift</small>`
 }
 function board(on){boardOn=on;boardEl.hidden=!on;if(on)boardDraw()}

@@ -4747,9 +4747,9 @@ const KVM=(()=>{
  function makeLocal(code,host){
   const me='lokal-'+rnd(1e9).toString(36),bc=new BroadcastChannel('kvm-'+code)
   bc.onmessage=e=>{const d=e.data;if(d&&d.t==='p'&&d.id!==me)upd(d.id,d.n,d.s);if(d&&d.t==='bye')remove(d.id)
-   if(d&&d.t==='v'&&!host)gotWorld(d);if(d&&d.t==='bt'&&host)hostAsk(d);if(d&&d.t==='x'&&d.from!==me)gotX(d,null,true)}
+   if(d&&d.t==='v'&&!host){net.hid=d.hid;gotWorld(d)}if(d&&d.t==='bt'&&host)hostAsk(d);if(d&&d.t==='x'&&d.from!==me)gotX(d,null,true)}
   net={host,code,me,bc,state(s){bc.postMessage({t:'p',id:me,n:myName,s})},close(){bc.postMessage({t:'bye',id:me});bc.close()},
-   world(m){bc.postMessage(m)},ask(m){bc.postMessage(m)},x(m){bc.postMessage(m)}}
+   world(m){bc.postMessage({...m,hid:me})},ask(m){bc.postMessage(m)},x(m){bc.postMessage(m)}}
   busy=false;status('');notify((host?'Lokalt rum ':'Med i lokalt rum ')+code);ui()
  }
  function netError(e){
@@ -5002,7 +5002,8 @@ const KVM=(()=>{
   // William 0.89: de andra som går till fots (för att kunna köra på dem)
   get walkersRemote(){const l=[];for(const [who,o] of others){if(!o.s?.f||!o.w?.g.visible)continue;l.push({who,x:o.w.g.position.x,z:o.w.g.position.z})}return l},
   // William 0.75: poängtavlan, jag själv först och sedan de andra
-  get board(){const S=globalThis.KVSTATS,l=[{me:true,n:myName||'Du',lv:S?.lv||1,pg:S?.pg||0,sc:S?.sc||0}];for(const o of others.values())if(o.s)l.push({n:o.name,lv:o.s.lv||1,pg:o.s.pg||0,sc:o.s.sc||0});return l},
+  // Kevin 1.32: ad = lobbyns admin (värden). Gästerna är kopplade till värden, så dess id är känt.
+  get board(){const S=globalThis.KVSTATS,hid=net?.host?net.me:net?.conn?.peer||net?.hid,l=[{me:true,ad:!!net?.host,n:myName||'Du',lv:S?.lv||1,pg:S?.pg||0,sc:S?.sc||0}];for(const [who,o] of others)if(o.s)l.push({ad:who===hid,n:o.name,lv:o.s.lv||1,pg:o.s.pg||0,sc:o.s.sc||0});return l},
   left,
   // Kevin 1.16: släpen de andra har (vilket, kopplat, var, när de tog det)
   get trailers(){const l=[];for(const [who,o] of others){const t=o.s?.tl;if(t)l.push({i:t[0],h:t[1],x:t[2],z:t[3],b:t[4],ts:t[5],who,k:o.s.tk?.[0],c:o.s.tk?.[1]})}return l},get me(){return net?.me||''},
