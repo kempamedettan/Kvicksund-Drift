@@ -2713,6 +2713,7 @@ premises(-225.9,-1370.68,11.66,8.03,-.1364,25)
 for(let o of D.houses){
  let [x,z,w,d,a,type]=o
  if(type>=20||type!==1&&type<10)continue
+ if(o.gone)continue   // Isak 1.35: byggd på nytt i platser.js / tumbo.js (Tumbo kyrka)
  if(type===11){a=-.48;w=15;d=14}
  if(type===12)continue   // Grillen: byggs i platser.js (grillen) så att man kan gå in
  let y=H(x,z)+(type===11?D.junLift:0)

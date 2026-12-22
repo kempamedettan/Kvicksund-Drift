@@ -7,7 +7,8 @@ import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
-import {sodrahus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
+import {sodrahus,byggHus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
+import {TUMBOHUS,TUMBOBORT} from './tumbohus.js'   // Isak 1.35: husen mellan Kvicksund och Gröndal
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
@@ -655,6 +656,7 @@ function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64
 // Platser: Isaks hus, Gösholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
 const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
+byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
 KM.labels=[...KM.labels,...PL.labels]
 
 let segments=[]
@@ -2915,7 +2917,7 @@ for(let [p,w,n,m,d] of D.roads)path(p,m?MC.main:d?MC.dirt:MC.road,m?16:d?5:9)
 // William 0.99: egna ritade symboler som i GTA 5 (vita med svart kant): korg, öl, skola, båt, kyrka, flagga, hantel, tröja, sax, tennis
 const POIS=[['basket',60,-146,'ICA'],['beer',65.6,-210,'Piren'],['school',929,193,'Tegelvikens skola'],['boat',-197,-1355,'Båt-Sam'],
  ['shirt',100.9,-56.9,'Navet'],['scissors',101.3,-67.2,'Azitas Salong'],['tennis',145,-200.6,'Kvicksund Padel'],
- ['church',1114,2602,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
+ ['church',1073,2675,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
 {const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}
 // Varje symbol ritas i en ruta -1..1. Först en tjock svart kant, sedan vitt ovanpå, som GTA:s ikoner.
 const GLYPH={

@@ -772,18 +772,20 @@ const HUS=[
 ]
 // Sådant i kartdatan som inte är hus på riktigt (båtar, lastbilar och dubbletter av hus)
 const BORT=[[1193.42,-246.92],[1082.14,95.98],[1153.3,-56.67],[1809.14,-207.43],[1622.8,-288.1],[1436.1,7.57],[-41.11,-103.89],[-32.81,-80],[-45.51,-84.8],[-32.04,-85.47],[396.57,316.54],[540.61,154.16],[-30,-95.33],[65.35,-90.56]]
-export function sodrahus(D){
+// Isak 1.35: samma kod bygger husen i Tumbo (tumbohus.js). fro skiljer husens slumpfrön åt.
+export function sodrahus(D){return byggHus(D,HUS,BORT,1000)}
+export function byggHus(D,rader,bort,fro){
  const {cos,sin,abs,hypot,PI}=Math,ny=D.ny||(D.ny={}),plats=new Map(),nyckel=(x,z)=>Math.round(x*10)+','+Math.round(z*10)
  D.houses.forEach((h,i)=>{if(h[5]!==1&&!(h[5]>=10))plats.set(nyckel(h[0],h[1]),i)})
  const ut=(X,Z,[x,z,w,d,a])=>{const u=X-x,v=Z-z;return hypot(Math.max(0,abs(u*cos(a)+v*sin(a))-w/2),Math.max(0,abs(v*cos(a)-u*sin(a))-d/2))}
- for(const [x,z] of BORT){const i=plats.get(nyckel(x,z)),h=D.houses[i];if(h&&!h.open&&!ny[i])h.gone=true}
+ for(const [x,z] of bort){const i=plats.get(nyckel(x,z)),h=D.houses[i];if(h&&!h.open&&!ny[i])h.gone=true}
  const rutor=new Map(),delar=[]
  let antal=0
- for(const [k,[x,z,parts,kod,sida,kupa,x3]] of HUS.entries()){
+ for(const [k,[x,z,parts,kod,sida,kupa,x3]] of rader.entries()){
   const i=plats.get(nyckel(x,z)),h=D.houses[i]
   if(!h||h.open||h.casino||ny[i]||h.gone&&!h.dubbel)continue
   h.gone=false
-  const seed=1000+k,kind=+kod[2],p=parts[0],[px,pz,pw,pd,pa]=p,har=c=>x3.includes(c),brutet=har('m')
+  const seed=fro+k,kind=+kod[2],p=parts[0],[px,pz,pw,pd,pa]=p,har=c=>x3.includes(c),brutet=har('m')
   const n=ny[i]={sod:1,parts,entry:[0,sida],kind,seed,access:null,post:null,
    wall:TON(VAGG[kod[0]],.96+(k*37%9)/100),roof:TON(TAK[kod[1]],.95+(k*53%11)/100),
    style:{g:0,h:1,f:2}[kod[3]],cross:kupa,mansard:brutet,brick:kod[0]==='s',deck:har('d'),

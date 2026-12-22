@@ -9,6 +9,7 @@
 import {heightAt} from './terrain.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
+import {tumbo} from './tumbo.js'   // Isak 1.35: kyrkan, möbelaffären, husvagnarna och anstalten
 import {GAS_WALK,GAS_BRIDGE,GAS_PATHS,GAS_ISLET,KSK_PITCHES,PIERS} from './platser-data.js'
 
 const {cos,sin,atan2,hypot,max,min,abs,PI,floor}=Math
@@ -2388,6 +2389,14 @@ function casino(D){
  for(let k=0;k<5;k++){const t=k*1.25;b(IN-.4+cos(t)*.35,-IW+.4+sin(t)*.35,FL+1.78,.65,.05,.2,0x2f7a3a,0,0,t)}
  CAS.door={f:L/2+.065,gw,open:0,target:0}
 }
+// ---------------------------------------------------------------- Tumbo och Gröndal (Isak 1.35, tumbo.js)
+// Varje plats läggs i en egen zon, så att allt smått bara ritas när man är i närheten (PL.frame).
+const ZONER=[],GLANTOR=[]   // GLANTOR: ytor där skogen inte får växa
+function zon(x,z,R,bygg){
+ const L=[BOX,BALL,CYL,CONE,GLASS,SIGNS,POLY,GLOW],n=L.map(l=>l.length)
+ bygg();ZONER.push({x,z,R,L:L.map((l,i)=>l.splice(n[i])),m:[]})
+}
+function tumboPlatser(D){tumbo(D,{site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,SLIDES,labels,GLANTOR})}
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
  // husen som fanns här förut ersätts av de nya
@@ -2404,6 +2413,7 @@ export function prepare(D,{wet}){
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
  D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
+ tumboPlatser(D)   // Isak 1.35
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
@@ -2418,7 +2428,7 @@ export function prepare(D,{wet}){
  ]
  // Isaks tomt: gräsmattan mellan staketet mot vägen och berget
  const isak=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
- D.noTree=(x,z)=>pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
+ D.noTree=(x,z)=>GLANTOR.some(p=>pip(x,z,p))||pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
  D.trees=D.trees.filter(([x,z])=>!D.noTree(x,z))
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
  D.pads=(x,z,ground)=>{if(globalThis.KVS?.on(x,z))return KVS.DECK;   // Kevin 0.64: däcket på Coral Ivory
@@ -2565,6 +2575,7 @@ export function prepare(D,{wet}){
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
    if(PL.jun)PL.jun(P,dt)
+   for(const Z of ZONER){const v=hypot(P.x-Z.x,P.z-Z.z)<Z.R;if(v!==Z.v){Z.v=v;for(const m of Z.m)m.visible=v}}   // Isak 1.35
    // Kevin 0.61: vipporten fäller ut och upp, och stänger sig själv när man har gått därifrån. Roulettehjulet snurrar sakta.
    if(CAS.door){const o=CAS.door
     if(o.target&&hypot(P.x-casSite.x,P.z-casSite.z)>14&&!others.some(q=>hypot(q[0]-casSite.x,q[1]-casSite.z)<14))o.target=0
@@ -2656,8 +2667,22 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   o.panes=[0,1].map(()=>{
    const g=new T.Group();g.rotation.y=-o.a
    const pane=new T.Mesh(cube,new T.MeshLambertMaterial({color:0xa9d2e2,transparent:true,opacity:.32,depthWrite:false}));pane.scale.set(o.w/2-.04,o.h-.06,.03);pane.renderOrder=2;g.add(pane)
-   for(const [px,py,sx,sy] of [[-o.w/4+.02,0,.05,o.h],[o.w/4-.02,0,.05,o.h],[0,o.h/2-.03,o.w/2,.06],[0,-o.h/2+.03,o.w/2,.06]]){const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:0xb0222c}));m.position.set(px,py,0);m.scale.set(sx,sy,.06);g.add(m)}
+   for(const [px,py,sx,sy] of [[-o.w/4+.02,0,.05,o.h],[o.w/4-.02,0,.05,o.h],[0,o.h/2-.03,o.w/2,.06],[0,-o.h/2+.03,o.w/2,.06]]){const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:o.col??0xb0222c}));m.position.set(px,py,0);m.scale.set(sx,sy,.06);g.add(m)}
    scene.add(g);return g})
+ }
+ // Isak 1.35: zonerna i Tumbo och Gröndal (se zon ovan). m = det som hör till zonen och släcks på långt håll
+ for(const Z of ZONER){
+  const n0=scene.children.length,[bx,bl,cy,cn,gs,sg,po,gw]=Z.L
+  for(const b of bx)box(...b);for(const b of bl)obj(ball,...b);for(const c of cy)obj(cyl,...c);for(const c of cn)obj(cone,...c)
+  const by=new Map();for(const [c,p] of po){if(!by.has(c))by.set(c,[]);by.get(c).push(...p)}
+  for(const [c,p] of by){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m)}
+  for(const s of sg)label(...s)
+  flush()
+  for(const [A,mat] of [[gw,()=>new T.MeshBasicMaterial()],[gs,()=>new T.MeshLambertMaterial({color:0xa9d2e2,transparent:true,opacity:.28,depthWrite:false})]]){if(!A.length)continue
+   const m=new T.InstancedMesh(cube,mat(),A.length),o=new T.Object3D(),c=new T.Color()
+   A.forEach((q,i)=>{const [x,y,z,w,h,d]=q;o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,q[A===gw?7:6],0);o.updateMatrix();m.setMatrixAt(i,o.matrix);if(A===gw)m.setColorAt(i,c.set(q[6]))})
+   if(A===gs)m.renderOrder=2;scene.add(m)}
+  Z.m=scene.children.slice(n0);Z.L=null
  }
  // en enda lampa som flyttar till närmaste rum (många lampor gör hela spelet långsamt)
  const lamp=new T.PointLight(0xffdcae,0,13,1.6);scene.add(lamp);globalThis.PL.lamp=lamp

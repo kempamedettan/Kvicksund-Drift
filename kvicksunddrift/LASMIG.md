@@ -35,6 +35,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `klubb.js` – klubben under skjulet (Tumbo-easteregg): rummet, ljuset, musiken och de mystiska drinkarna
 - `sodrahus.js` – husen i södra Kvicksund: form, tak och färger, en rad per hus (ritas av `nyHouse` i `world.js`)
+- `tumbo.js` – Tumbo kyrka, Tumbo Möbler, Släpcenter, Tumbo Husvagnar, Anstalten Hällby och allt längs vägen till Gröndal
+- `tumbohus.js` – husen mellan Kvicksund och Gröndal, en rad per hus (samma format som `sodrahus.js`)
 - `brotorn.js` – röda tornet på Kvicksundsbron: utsidan, trapporna, kontrollrummet och kameraskärmarna
 - `vader.js` – vädret (från 1.11): värden bestämmer vädret för hela rummet (1.15), men alla i rummet kan ändra det i Väder-appen (1.28): valet skickas till värden som meddelandet `vader`. Väder-appen, regn och snö, snö på marken, greppet. `ljud/` – motorljuden och bandets låt (CC0 från OpenGameArt, upphovspersonerna står här och i kommentarerna i `game.js`; bandets inspelade låt är "Groovy Goblins" av Ragnar Random).
 - `himmel.js` – himlen (från 1.27): atmosfär, sol, dis, moln som rör sig och stjärnor i en GLSL-shader (`ShaderMaterial`), översatt från threejs-water-free (Florin Badita, MIT, licensen i `threejs-water-free-LICENSE.txt`). Färgerna för dag, skymning och natt står överst. För att jämföra: `#fps` i adressen visar bilder per sekund, `#utanhimmel` den gamla himlen och `#pr1` lägre upplösning.
