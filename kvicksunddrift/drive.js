@@ -215,7 +215,8 @@ export function advanceTraffic(cars,ME,dt,bumps){
   if(ME.park){
    let u=ME.park.x-o.x,v=ME.park.z-o.z,f=u*c+v*s,w=ME.x-o.x,y=ME.z-o.z,g=w*c+y*s
    if(Math.abs(v*c-u*s)<1.95&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5)*.73))
-   if(ME.roofOn!==o&&Math.abs(y*c-w*s)<1.55&&g>0&&g<4.4||Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
+   if(Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
+   else if(ME.roofOn!==o&&!ME.rag&&Math.abs(y*c-w*s)<1.55&&g>0&&g<9)o.speed=Math.max(0,o.speed-9*dt)   // William 0.145: tvärnitar, men hinner inte alltid
   }
   let still=Math.hypot(P.vx,P.vz)<1.5
   if(Math.abs(across)<o.W+.94&&ahead>0&&ahead<36+o.front){

@@ -1,3 +1,4 @@
+import {RAG} from './ragdoll.js'
 export function life(T,scene,D,cube,ball,heightAt){
  function group(){let g=new T.Group();scene.add(g);return g}
  const colors=new Map()
@@ -109,6 +110,16 @@ export function life(T,scene,D,cube,ball,heightAt){
    b.m.rotation.x+=b.rx*dt;b.m.rotation.z+=b.rz*dt
    if(b.t>14){scene.remove(b.m);b.m.material.dispose();bits.splice(i,1)}}
  }
+ // William 0.145: ragdoll (ragdoll.js) för fotgängare, cyklister, kidsen, Olle och spelaren. En bil med farten P.vx,P.vz träffar
+ // gubben: hen kastas iväg med lite mer fart än bilen, ligger en stund och reser sig sedan (body.up, blandas in efter pose()).
+ const ragEnv={ground:(x,z,y)=>globalThis.KVfoot?.(x,z,y)??heightAt(D,x,z),solid:(x,z,y)=>!!globalThis.KVsolid?.(x,z,y)},LEGO=130   // LEGO: över den farten (km/h) går man sönder som en legogubbe
+ function throwBody(b,P,x,z,k=1){
+  const sp=Math.hypot(P.vx,P.vz),c=Math.cos(P.a),s=Math.sin(P.a),side=(z-P.z)*c-(x-P.x)*s>=0?1:-1
+  b.up=null;b.rag=RAG.start(b,{hit:true,vx:P.vx*.95*k-s*side*sp*.18,vz:P.vz*.95*k+c*side*sp*.18,vy:1.6+sp*.16});return b.rag}
+ function ragBody(b,dt){b.rag.step(dt,ragEnv);b.rag.apply();return b.rag}
+ function ragEnd(b){const y=b.rag.yaw();b.up=b.rag.end();b.rag=null;return y}
+ function rise(b,dt){if(!b.up)return;b.up.t+=dt;const k=Math.min(1,b.up.t/.9);b.up.blend(k);if(k>=1)b.up=null}
+ globalThis.KVragPlayer=(P,y,o)=>{pose(player,P.x,P.z,y,Math.PI/2-P.a,0,.3,0);player.up=null;return RAG.start(player,o)}
  function person(index,player=false){
   const g=group(),legs=[],arms=[]
   const top=player?0x183757:[0xcc4a2a,0x346897,0xeaab32,0xd7e3ed,0x376859,0x733868,0x11858e][index%7]
@@ -378,7 +389,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
-   if(!w.g.visible||w.rwas||w.fange||w===driver&&!driver.out||w.downAt&&now-w.downAt<4000)continue
+   if(!w.g.visible||w.rwas||w.fange||w.rag||w===driver&&!driver.out||w.downAt&&now-w.downAt<4000)continue
    const q=w.g.position,dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,dz)
    if(d>1.6||Math.abs(q.y-y)>1.2||d>.3&&(dx*Math.cos(a)+dz*Math.sin(a))/d<.5)continue
    if(!best||d<best.d)best={w,d,dx,dz}
@@ -817,8 +828,13 @@ export function life(T,scene,D,cube,ball,heightAt){
    // påkörd?
    if(!P.park&&!fallen&&!P.craft){const sp=Math.hypot(P.vx,P.vz),cc=Math.cos(P.a),ss=Math.sin(P.a),dx=x-P.x,dz=z-P.z
     if(sp>2.2&&Math.abs(dx*cc+dz*ss)<2.4&&Math.abs(dz*cc-dx*ss)<1.2&&Math.abs(P.level||0)<1.5){
-     if(sp*3.6>60){splat({},x,y,z,P);c.goneUntil=now+30000;continue}
-     c.downAt=now;globalThis.KVhitPed?.(sp)}}
+     if(sp*3.6>LEGO){splat({},x,y,z,P);c.goneUntil=now+30000;continue}
+     c.downAt=now;throwBody(c.body,P,x,z);c.fall={x,y:y+.1,z,vx:P.vx*.9,vz:P.vz*.9,vy:1.2+sp*.1,ry:(Math.random()-.5)*6,yaw,lean:0,t:0};globalThis.KVhitPed?.(sp)}}
+   if(c.body.rag){const R=ragBody(c.body,dt),F=c.fall;F.t+=dt;F.vy-=9.81*dt;F.x+=F.vx*dt;F.z+=F.vz*dt;F.y+=F.vy*dt;const gy=ragEnv.ground(F.x,F.z,F.y)+.05
+    if(F.y<gy){F.y=gy;F.vy*=-.3;const k=Math.exp(-dt*2.6);F.vx*=k;F.vz*=k;F.ry*=k}
+    F.yaw+=F.ry*dt;F.lean+=(Math.PI/2.1-F.lean)*(1-Math.exp(-dt*7));c.bike.position.set(F.x,F.y,F.z);c.bike.rotation.set(0,F.yaw,F.lean,'YXZ');c.downAt=now
+    if(R.still>2.6){ragEnd(c.body);c.body.up=null;c.downAt=0;c.fall=null}
+    continue}
    c.bike.position.set(x,y,z);c.bike.rotation.set(0,yaw,fallen?Math.PI/2.2:0,'YXZ')
    c.ph+=fallen?0:dt*c.speed*1.9
    pose(c.body,x,z,y+.14,yaw,0,0,0)
@@ -847,13 +863,13 @@ export function life(T,scene,D,cube,ball,heightAt){
   return [x+lane*Math.cos(f),z-lane*Math.sin(f),f]
  }
  // William 0.97: röda knappen bakom Papa Jun: alla fotgängare, cyklister, kidsen och Olle tillbaka på sina vägar
- globalThis.KVlifeReset=()=>{for(const w of walkers){w.goneUntil=0;w.fly=null;w.mode=null;w.ox=w.oz=0;w.downAt=0}
-  for(const c of cyclists){c.goneUntil=0;c.downAt=0;c.fly=null}
-  for(const k of gang?.kids||[])k.pin=null;if(gang){gang.mode='walk';gang.calm=0}
-  if(tall)tall.pin=null}
+ globalThis.KVlifeReset=()=>{for(const w of walkers){if(w.rag)ragEnd(w);w.up=null;w.goneUntil=0;w.fly=null;w.mode=null;w.ox=w.oz=0;w.downAt=0}
+  for(const c of cyclists){if(c.body.rag)ragEnd(c.body);c.goneUntil=0;c.downAt=0;c.fly=null}
+  for(const k of gang?.kids||[]){if(k.rag)ragEnd(k);k.pin=null}if(gang){gang.mode='walk';gang.calm=0}
+  if(tall){if(tall.body.rag)ragEnd(tall.body);tall.pin=null}}
  globalThis.KVgang=gang&&{
   near:P=>gang.mode==='walk'&&performance.now()>gang.calm&&gang.kids.some(k=>k.g.visible&&Math.hypot(k.g.position.x-P.x,k.g.position.z-P.z)<3.2),
-  pins:()=>gang.kids.map(k=>[k.x,k.z,k.pin?.fly?'fly':k.pin?.lie>performance.now()?'lie':k.pin?.gone>performance.now()?'gone':'']),   // för test
+  pins:()=>gang.kids.map(k=>[k.x,k.z,k.rag?'fly':k.pin?.gone>performance.now()?'gone':'']),   // för test
   where:()=>{const L=gang.line.length;return gangSpot(gang.t<L?gang.t:Math.max(0,2*L-gang.t))},   // var gänget är (för test)
   talk:()=>{gang.mode='chase';gang.until=performance.now()+20000;gang.said=performance.now();gang.still=0;globalThis.KVgangSay?.('Kidsen: "Vad glor du på? Ge oss dina pengar!"')}
  }
@@ -1015,21 +1031,18 @@ export function life(T,scene,D,cube,ball,heightAt){
  function pinHit(o,x,z,P,now,dt,look){
   const S=o.pin||(o.pin={ox:0,oz:0})
   if(S.gone>now)return 'gone'
-  if(!S.fly&&!(S.lie>now)&&!P.park&&!P.craft&&!P.passenger){
+  const b=o.body||o
+  if(!b.rag&&!P.park&&!P.craft&&!P.passenger){
    const sp=Math.hypot(P.vx,P.vz),c=Math.cos(P.a),si=Math.sin(P.a),dx=x-P.x,dz=z-P.z,f=dx*c+dz*si,r=dz*c-dx*si
    if(sp>2.2&&Math.abs(f)<2.35&&Math.abs(r)<1.15&&Math.abs(P.level||0)<1.5){
-    if(sp*3.6>60){splat(look||{},x,heightAt(D,x,z),z,P);S.gone=now+30000;S.ox=S.oz=0;return 'gone'}
-    const side=r>=0?1:-1
-    S.fly={vx:P.vx*1.1-si*side*sp*.35,vz:P.vz*1.1+c*side*sp*.35,vy:2.6+sp*.25,y:0,t:0,spin:(5+sp*.4)*(Math.random()<.5?-1:1),roll:(Math.random()-.5)*8}
-    globalThis.KVhitPed?.(sp)}}
-  if(S.fly){const F=S.fly;F.t+=dt;F.y+=F.vy*dt;F.vy-=9.81*dt;S.ox+=F.vx*dt;S.oz+=F.vz*dt
-   if(F.y<=0&&F.t>.15){S.fly=null;S.lie=now+3000}}
-  else if(S.lie&&S.lie<=now){S.lie=0;S.ox=S.oz=0}
-  return S.fly?'fly':S.lie>now?'lie':null
+    if(sp*3.6>LEGO){splat(look||{},x,heightAt(D,x,z),z,P);S.gone=now+30000;S.ox=S.oz=0;return 'gone'}
+    throwBody(b,P,x,z,1.1);S.ret=false;globalThis.KVhitPed?.(sp)}}
+  if(b.rag){const R=ragBody(b,dt);S.ox+=R.x-x;S.oz+=R.z-z;if(R.still>2.2){ragEnd(b);S.ret=true}return 'fly'}
+  if(S.ret){const l=Math.hypot(S.ox,S.oz),k=Math.max(0,l-dt*2.6)/(l||1);S.ox*=k;S.oz*=k;if(l<.05){S.ret=false;S.ox=S.oz=0}}   // går tillbaka till sin väg
+  S.dt=dt;return null
  }
  function pinPose(o,g){const S=o.pin;if(!S)return
-  if(S.fly){g.position.y+=Math.max(0,S.fly.y)+.4;g.rotation.x+=S.fly.spin*S.fly.t;g.rotation.z+=S.fly.roll*S.fly.t}
-  else if(S.lie>performance.now()){g.rotation.x=-Math.PI/2;g.position.y+=.2}}
+  const b=o.body||o;if(b.rag)b.rag.apply();else rise(b,S.dt||.016)}
  // Lightweight vehicles use the road physics and the player's jointed character.
  const cart=group(),moped=group(),rider=person(1,true),paints=[],front=[]
  const tyre=new T.CylinderGeometry(.26,.26,1,16),hub=new T.CylinderGeometry(.14,.14,1,14)
@@ -1232,7 +1245,8 @@ export function life(T,scene,D,cube,ball,heightAt){
   globalThis.KVgubbe=player;globalThis.KVakare=rider;globalThis.KVsjoman=sailor   // Kevin 1.30: selfie på moppen och i båten
   const syns=!P.passenger&&!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
   player.syns=syns;player.g.visible=syns||!!P.park&&!P.passenger&&!!globalThis.KVselfie?.()   // Kevin 1.15: gubben ställs i ordning för selfien även i förstaperson
-  if(player.g.visible){
+  if(P.rag)P.rag.sim.apply()
+  else if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
@@ -1244,20 +1258,19 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(Math.abs(player.g.scale.y-1.035)>.01)player.g.scale.setScalar(1.035)   // Kevin 1.11: ingen tillplattning längre (man ramlar i stället, emote 10)
    if(P.bus){const g=player.g;g.position.y+=.36-.9*((player.langd||1)-1);for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
-   else if(P.bail){const B=P.bail,g=player.g,th=B.lie?Math.PI/2:B.spin,h=B.hc,yw=g.rotation.y
-    g.rotation.x=th;g.position.y+=h-h*Math.cos(th);g.position.x+=-h*Math.sin(th)*Math.sin(yw);g.position.z+=-h*Math.sin(th)*Math.cos(yw)
-    for(const [arm] of player.arms)arm.rotation.x=B.lie?-2.9:-1.6}
    // Kevin 0.49: emote – avbryts när man går eller hoppar
    if(P.emote&&!(P.knock>0)&&(v>.4||P.jumpY>(P.roofY||0)+.02))P.emote=null
    if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000)
    else phone(player,!!globalThis.KVP?.isOpen)
    // Andersson 0.63: slag och träff
    if(P.punch)punch(player,P.punch.side,(performance.now()-P.punch.t0)/1000)
+   if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
    globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player)   // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns
   }
   for(let w of walkers){
+   if(w.fange&&w.rag){ragEnd(w);w.up=null}
    if(w.fange){globalThis.KVPOLIS.vandrare(w,{pose,emote},(x,z)=>heightAt(D,x,z),dt);continue}   // Andersson 1.41: gripen (polis.js)
    // Andersson 0.63: slåss någon annan med den här fotgängaren (och inte man själv)? Då står hen på samma plats på vägen som hos dem.
    // När det är slut går hen tillbaka till vägen härifrån, som hos dem.
@@ -1268,7 +1281,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    let {g,line,index,speed,t}=w,L=line.length,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t)
    let [x,z]=line.at(d),distance=Math.hypot(P.x-x,P.z-z)
    g.visible=distance<155
-   if(!g.visible){w.t=(t+dt*speed)%(2*L+3);continue}
+   if(!g.visible&&!w.rag){w.t=(t+dt*speed)%(2*L+3);continue}
    let [u,v]=line.at(Math.max(0,d-.5)),[a,b]=line.at(Math.min(L,d+.5))
    let turn=Math.min(1,Math.max(0,(t-L)/1.5))+Math.max(0,(t-2*L-1.5)/1.5)
    let forward=Math.atan2(a-u,b-v),yaw=forward+Math.PI*turn
@@ -1281,14 +1294,15 @@ export function life(T,scene,D,cube,ball,heightAt){
    x=s.x;z=s.z
    // William 0.89: fotgängarna har en hitbox. Kör man på dem flyger de iväg och landar liggande. Över 60 km/h går de sönder
    // som en legogubbe: bitarna flyger, och det stänker rött på rutan.
-   if(!rb&&!P.park&&!w.fly&&!P.craft){const sp=Math.hypot(P.vx,P.vz),c=Math.cos(P.a),si=Math.sin(P.a),dx=x-P.x,dz=z-P.z,f=dx*c+dz*si,r=dz*c-dx*si
+   if(!rb&&!P.park&&!w.rag&&!P.craft){const sp=Math.hypot(P.vx,P.vz),c=Math.cos(P.a),si=Math.sin(P.a),dx=x-P.x,dz=z-P.z,f=dx*c+dz*si,r=dz*c-dx*si
     if(sp>2.2&&Math.abs(f)<2.35&&Math.abs(r)<1.15&&Math.abs(P.level||0)<1.5){
-     if(sp*3.6>60){splat(w,x,heightAt(D,x,z),z,P);w.goneUntil=now+30000;g.visible=false;continue}
-     const side=r>=0?1:-1
-     w.fly={vx:P.vx*1.05-si*side*sp*.25,vz:P.vz*1.05+c*side*sp*.25,vy:2.2+sp*.22,y:0,t:0,spin:(4+sp*.35)*(Math.random()<.5?-1:1)}
-     globalThis.KVhitPed?.(sp)}}
-   if(w.fly){const F=w.fly;F.t+=dt;F.y+=F.vy*dt;F.vy-=9.81*dt;w.ox=(w.ox||0)+F.vx*dt;w.oz=(w.oz||0)+F.vz*dt;x+=F.vx*dt;z+=F.vz*dt
-    if(F.y<=0&&F.t>.15){w.fly=null;w.downAt=now;w.mode=null}}
+     if(sp*3.6>LEGO){splat(w,x,heightAt(D,x,z),z,P);w.goneUntil=now+30000;g.visible=false;continue}
+     w.mode=null;w.pu=null;w.kvx=w.kvz=0;throwBody(w,P,x,z);globalThis.KVhitPed?.(sp)}}
+   if(w.rag){   // William 0.145: ragdoll
+    const R=ragBody(w,dt);w.ox=(w.ox||0)+R.x-x;w.oz=(w.oz||0)+R.z-z;w.fly=1;w.downAt=0
+    if(brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox,w.oz,w.angle||0,0,0,0,-1,0,-1,now-1200,0])
+    if(R.still>2.2){w.angle=ragEnd(w);w.fly=null;w.mode='flee';w.modeAt=now+700;speak(w,pick(['Aj, aj, aj!','Är du blind eller?','Kör försiktigt, idiot!','Mitt ben!','Jag ringer polisen!']),2600)}
+    continue}
    const parked=P.park||P,dy=heightAt(D,x,z)
    const blocked=Math.hypot(parked.x-x,parked.z-z)<3.05&&Math.abs(parked.level||0)<1.9
    const greet=P.park&&distance<4.2&&Math.abs(P.level)<1.5&&!w.mode&&!rb&&!(w.hitAt&&now-w.hitAt<15000)
@@ -1301,7 +1315,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    let stride=act?act.stride:pause?0:Math.min(1,d*2,(L-d)*2)
    pose(w,x,z,dy,w.angle,act?w.ph:greet?time*4.7:t*4.68+index,stride,act?act.run:0,w.wave)
    struckPose(w,s,now,dt)
-   if(w.fly){g.position.y+=Math.max(0,w.fly.y)+.4;g.rotation.x+=w.fly.spin*w.fly.t}
+   rise(w,dt)
    if(s.busy&&!rb&&brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox||0,w.oz||0,w.angle,stride,act?act.run:0,w.hitAt||0,w.hside||-1,w.pu?w.pu.t0:0,w.pu?w.pu.side:-1,w.downAt||0,w.gu||0])   // Andersson 0.63: till de andra
   }
   bitsTick(dt);cyclistsTick(P,dt)
