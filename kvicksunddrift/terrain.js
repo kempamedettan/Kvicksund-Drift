@@ -4,6 +4,14 @@ export function heightAt(D,x,z){
  if(D.padsOn){const h=D.pads(x,z,g);if(h!=null)return h}
  return g
 }
+// Gilliniels 0.166: Håll vägarna i plan och skär ned cykelbanan fram till kurvan på västsidan.
+function batDjup(x,z){
+ const f=.99743*(x+249.7)-.07164*(z+1324.41)
+ const r=Math.abs(.99743*(z+1324.41)+.07164*(x+249.7)+Math.max(0,-f-23.8)*.29)
+ const t=Math.min(1,Math.max(0,(Math.abs(f)-5)/(f<0?27:33)))
+ const k=Math.min(1,Math.max(0,(r-2.55)/5.8))
+ return 3.85*(1-t*t*(3-2*t))*(1-k*k*(3-2*k))
+}
 export function groundAt(D,x,z){
  // Kevin: egna höjdnät vid Piren och cykeltunneln (D.pt, D.pf) och ett större rutnät för den större kartan (D.grid)
  if(D.pt&&x>-20&&x<30&&z>-205&&z<-175){const h=D.pt(x,z);if(h!=null)return h}
@@ -15,6 +23,10 @@ export function groundAt(D,x,z){
  let i=u|0,j=v|0,arr=fine?D.cut:D.elev,row=arr[j],next=arr[j+1]
  u-=i;v-=j
  let y=.01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])
+ if(x> -330&&x< -110&&z> -1420&&z< -1250){
+  const k=Math.min(1,(x+330)/45,(-110-x)/40,(z+1420)/45,(-1250-z)/39)
+  y+=(4.2-y)*k*k*(3-2*k)-batDjup(x,z)
+ }
  if(Math.abs(x+133)<9&&z> -1258&&z< -1230){
   let t=Math.max(0,Math.min(1,(9-Math.abs(x+133))/4,(z+1258)/7))
   y+=(Math.max(.06,(-1235-z)*.098)-y)*t
@@ -35,14 +47,11 @@ export function deck(D,id,x,z){
  let y=D.tun?D.tun(id,x,z):0
  for(let [u,v,h,start,end,ids,cycles] of D.decks){
   if(Math.abs(x-u)>end||Math.abs(z-v)>end)continue
+  // Gilliniels 0.166: Brobanan kompenserar bara för skärningen under 56:an.
+  if(u===-250&&v===-1324)return id===352||id===353?batDjup(x,z):0
   if(id>=0?!ids.includes(id):!cycles.includes(-id-2))continue
   let t=Math.max(0,Math.min(1,(end-Math.hypot(x-u,z-v))/(end-start)))
   y=Math.max(y,h*t*t*(3-2*t))
- }
- // Lower the spur to the station forecourt before the driveway.
- if(id===75&&z< -1300&&x> -242){
-  const k=Math.max(0,Math.min(1,(-203-x)/39))
-  y*=k*k*(3-2*k)
  }
  return y
 }

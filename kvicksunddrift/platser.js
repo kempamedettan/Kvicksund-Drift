@@ -6,7 +6,7 @@
 // prepare(D) körs i game.js innan kollisionerna byggs: den räknar ut allt och lägger väggar, golv och vägar i D.
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
-import {heightAt,roadHeight} from './terrain.js'
+import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
 import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget i ICAs baksida
@@ -1778,7 +1778,6 @@ function batPort(D){
  const x=-249.7,z=-1324.41,a=-.0717,y=heightAt(D,x,z)
  const {P,b,s,cyl,ground,quad}=site(x,z,a,y,D)
  const wall=0xb3b1a6,steel=0x65727a
- const top=(f,r)=>roadHeight(D,r>2.9?352:353,...P(f,r))-y
  D.batPort=(X,Z)=>[cos(a)*(X-x)+sin(a)*(Z-z),cos(a)*(Z-z)-sin(a)*(X-x)]
  area([[-17,-1.37],[-5.2,-2.46],[5.2,-2.46],[17,-1.37],[17,1.37],[5.2,2.46],[-5.2,2.46],[-17,1.37]].map(q=>P(...q)),.041,0x707173)
  D.realSigns.push([...P(19.2,2.35),a+PI,'gc',-1,2.15],[-241,-1354.65,PI-.07,'yield',75,2.15])
@@ -1803,15 +1802,10 @@ function batPort(D){
    const wing=(u,v)=>[u*k,v*j]
    for(const u of [0,.28])quad([[5.15,2.5+u,-.45],[12,5.45+u,-.45],[12,5.45+u,.36],[5.15,2.5+u,3.86]].map(([f,r,h])=>[...wing(f,r),h]),wall)
    quad([[5.15*k,2.5*j,3.86],[5.15*k,2.8*j,3.86],[12*k,5.75*j,.36],[12*k,5.45*j,.36]],0xe0ded2)
-   // Gilliniels 0.164: Slänterna möter brons verkliga höjd längs båda sidor.
-   const bank=(r,t)=>{
-    const f=k*(4.56+7.7*t),v=j*(r+3*t),h=ground(f,v)
-    return [f,v,h+(top(4.56*k,r*j)-h-.11)*(1-t)-.08*t]
-   }
-   for(let r=2.7;r<35;r+=2)quad([bank(r,0),bank(r,1),bank(r+2,1),bank(r+2,0)],0x809750)
-   for(let n=0;n<11;n++){
-    const [f,r,h]=bank(7+n*1.62,.55+.23*sin(n*3.4))
-    s(f,r,h+.16,1.25,1.38,1.68,n%2?0x55713b:0x68803a)
+   // Gilliniels 0.166: Buskar längs skärningen, utanför cykelbanan.
+   for(let n=0;n<12;n++){
+    const f=k*(9+n*1.82),r=j*(7.6+1.3*sin(n*3.4))
+    s(f,r,ground(f,r)+.33,1.75,1.32,1.6,n%2?0x55713b:0x68803a)
    }
   }
  }
@@ -1831,6 +1825,22 @@ function batPort(D){
  D.parks.push(lot);area(lot,.047,0x737576)
  const gate=[[-199,-1353],[-184,-1355],[-177,-1346],[-191,-1337],[-200,-1335],[-203,-1341]]
  D.parks.push(gate);area(gate,.044,0x777878)
+ // Gilliniels 0.166: Asfalten binder ihop parkeringen, grinden och Småbåtsvägen.
+ const infart=[[-204.7,-1337.5],[-197.3,-1328.8],[-196,-1326],[-203,-1324],[-206.8,-1323],[-208,-1325]]
+ D.parks.push(infart);area(infart,.049,0x737576)
+ // Gilliniels 0.166: Skjulet och de tre blågula vimplarna innanför nätet.
+ const bod=site(-206,-1318,1.99,heightAt(D,-206,-1318),D)
+ bod.b(0,0,1.29,5.1,2.62,3.35,0x909897)
+ bod.b(0,0,2.66,5.55,.16,3.74,0x545e60,.07)
+ bod.b(-2.63,0,1.27,.28,1.15,1.28,0xd4d3c7)
+ bod.solid(0,0,5.1,3.35)
+ for(const f of [5,9,13]){
+  bod.cyl(f,1,4.35,.055,8.7,0xf2f2ef)
+  for(let i=0;i<9;i++){
+   const t=i/9,h=8.55-.88*t+.09*sin(i)
+   for(let j=0;j<2;j++)bod.b(f+t*2.7,1+.1*sin(i),h-j*.17*(1-t),.34,.19*(1-t),.05,j?0xffd836:0x236497)
+  }
+ }
 }
 
 // Gilliniels 0.77: Parkeringarna delar kontur med körunderlaget och kartan.

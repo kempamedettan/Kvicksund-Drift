@@ -186,7 +186,9 @@ function canalGrade(x,z){
 function drape(p,y,k,stage=0,pir=false){
  if(p.length<3)return
  if(!pir&&p.every(([x,z])=>x>=-40.001&&x<=100.001&&z>=-290.001&&z<=-149.999)){pir=true;stage=0}
- let step=pir?1.25:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
+ // Gilliniels 0.166: Samma täta rutnät för asfalt, gräs och markeringar i nedfarten.
+ const port=p.some(([x,z])=>x>=-310&&x<=-190&&z>=-1360&&z<=-1290)
+ let step=port?1:pir?1.25:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
  for(let axis=stage;axis<3;axis++){
   let min=Infinity,max=-Infinity
   for(let q of p){let t=axis===0?q[0]:axis===1?q[1]+4290:q[0]-q[1]-4290
@@ -220,7 +222,15 @@ const G=D.grid
 for(let j=0;j<G.nz;j++)for(let i=0;i<G.nx;i++){
  let n=j*G.nx+i;if(!G.solid[n])continue
  let x=i*20+G.x0,z=j*20+G.z0,a=[x,z],b=[x+20,z],c=[x+20,z+20],d=[x,z+20]
- let wood=G.wood[n],k=wood?0x4c723e:0x88aa53;const pir=x>=-40&&x<100&&z>=-290&&z<-150,st=pir?1.25:5;if(!pir&&(canalGrade(x+10,z+10)||x>=-160&&x< -100&&z>=-1270&&z< -1230)){
+ let wood=G.wood[n],k=wood?0x4c723e:0x88aa53;
+ if(x>=-330&&x< -110&&z>=-1430&&z< -1250){
+  if(x>=-300&&x< -200&&z>=-1350&&z< -1310){drape([a,d,c,b],0,k);continue}
+  for(let X=x;X<x+20;X+=5)for(let Z=z;Z<z+20;Z+=5){
+   face([X,Z],[X+5,Z+5],[X+5,Z],0,k);face([X,Z],[X,Z+5],[X+5,Z+5],0,k)
+  }
+  continue
+ }
+ const pir=x>=-40&&x<100&&z>=-290&&z<-150,st=pir?1.25:5;if(!pir&&(canalGrade(x+10,z+10)||x>=-160&&x< -100&&z>=-1270&&z< -1230)){
  drape([a,d,c,b],0,k)
  }else if(pir||x>=-300&&x< -60&&z>=-910&&z< -510){
  for(let X=x;X<x+20;X+=st)for(let Z=z;Z<z+20;Z+=st){
@@ -1124,7 +1134,21 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  const h=2,cell=.16,pos=[],uv=[],post=0x8f989c
  let s=0
- link(S.fence,(x,z,a,L)=>{
+ // Gilliniels 0.166: Grindens stående spjälor och nätet följer samma linjer som kollisionerna.
+ for(const path of [S.fence,...S.gates])link(path,(x,z,a,L)=>{
+  if(path!==S.fence){
+   const [u,v]=point(x,z,a,L/2,0),y=H(u,v)
+   for(let i=1;i<45;i++){
+    const [X,Z]=point(x,z,a,L*i/45,0)
+    box(X,y+1.09,Z,.034,1.87,.044,0xb6b9b9,-a)
+   }
+   for(const h of [.14,2.04])box(u,y+h,v,L,.085,.09,post,-a)
+   for(const f of [0,L]){
+    const [X,Z]=point(x,z,a,f,0)
+    box(X,H(X,Z)+1.08,Z,f ? .1 : .22,f?2:2.35,f ? .1 : .22,0x646e73,-a)
+   }
+   return
+  }
   const n=Math.max(1,Math.round(L/3))
   for(let k=0;k<n;k++){
    const [u0,v0]=point(x,z,a,L*k/n,0),[u1,v1]=point(x,z,a,L*(k+1)/n,0),y0=H(u0,v0)+.04,y1=H(u1,v1)+.04,s1=s+L/n
@@ -1140,8 +1164,9 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals()
  const net=new T.Mesh(geo,new T.MeshLambertMaterial({map:tex,transparent:true,alphaTest:.2,side:T.DoubleSide}))
  scene.add(net)
- // Grindstolpar vid infarten (grinden står öppen)
- for(const [x,z] of [S.fence[0],[-197.3,-1328.8]])box(x,H(x,z)+1.15,z,.16,2.3,.16,0x5d666b)
+ const [gx,gz]=S.fence[0],gy=H(gx,gz)
+ box(gx,gy+.07,gz,.54,.14,.56,0x939390)
+ box(gx,gy+1.19,gz,.19,2.38,.21,0x707777)
  // Båtar på bockar, i rader som kompisens
  const cols=[0x1f4e8c,0xb83a2e,0x2a2f36,0x1d6b5a,0xd9d4c4,0x3b6fb0]
  S.boats.forEach(([x,z,a],i)=>{
