@@ -9,7 +9,7 @@ export function controls(P,keys,dt,grade,drag,grass){
  let {a,vx,vz}=P,c=Math.cos(a),s=Math.sin(a),f=c*vx+s*vz,lateral=-s*vx+c*vz
  const speed=Math.hypot(f,lateral),gas=keys.KeyW||keys.ArrowUp,brake=keys.KeyS||keys.ArrowDown,hand=keys.Space
  const turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
- P.gas=!!gas;P.grade=grade;P.stop=!!(hand||brake)
+ P.burnout=false;P.gas=!!gas;P.grade=grade;P.stop=!!(hand||brake)
  let [, ,power,top,grip,rough,turnRate,roll]=P.spec||[0,0,10.7,175,1,1,1,1]
  if(P.dmg){let d=P.dmg,tot=Math.min(1,(d.front+d.rear+d.left+d.right)/2.2);power*=1-.42*tot-.22*d.front;top*=1-.33*tot;grip*=1-.2*tot}
  grip*=globalThis.KVVADER?.grip(speed)??1   // Kevin 1.11: regn, snö och vattenplaning (vader.js)
@@ -22,7 +22,17 @@ export function controls(P,keys,dt,grade,drag,grass){
   spring(P,'lean',0,6,.64,dt);spring(P,'dive',0,6,.64,dt)
   return [a+P.yaw*dt,vx,vz]
  }
+ // Gilliniels 0.171: Bromsa till stillastående med W + S och låt bakhjulen spinna.
+ const both=gas&&brake&&!P.small&&!P.park&&!P.craft&&(P.loan||P.model!==5&&P.model!==8)
+ if(both&&speed<1){
+  P.burnout=true;P.yaw=P.slide=P.grip=0;P.slip=false
+  spring(P,'steer',turn,14,.87,dt);P.wheel=P.steer*turnRate*.565
+  spring(P,'lean',0,10,.53,dt);spring(P,'dive',0,12,.57,dt)
+  P.shake*=Math.exp(-dt*6.4)
+  return [a,0,0]
+ }
  let engine=brake?(f>0?-17:-6.5):gas?(f<0?15:power):-Math.sign(f)*Math.min(2.15,Math.abs(f)/dt)
+ if(both)engine=-Math.sign(f)*Math.min(17,Math.abs(f)/dt)
  let acc=engine-f*(.036+((power/(top/3.6)-.036)/(top/3.6))*speed+drag*rough+(hand?.43:0))
  if(Math.abs(f)>.7||brake||gas)acc-=9.81*grade
  f=Math.max(-11,Math.min(top/3.6,f+acc*dt))
