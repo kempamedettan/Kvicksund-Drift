@@ -3236,6 +3236,8 @@ function knuffGast(o,vx,vz,w){const i=cars.indexOf(o),q=knuffSamlat.get(i)||[0,0
  if(knuffSamlat.size===1)setTimeout(()=>{for(const [i,q] of knuffSamlat)globalThis.KVM?.x.send('*','knuff',JSON.stringify([i,...q.map(v=>+v.toFixed(2))]));knuffSamlat.clear()},60)}
 globalThis.KVknuff=text=>{if(globalThis.KVM?.isGuest)return;try{const [i,vx,vz,w]=JSON.parse(text);if(cars[i]&&[vx,vz,w].every(Number.isFinite))knuffa(cars[i],clamp(vx,-40,40),clamp(vz,-40,40),clamp(w,-5,5))}catch{}}
 function update(dt){
+ // Gilliniels 0.170: Sluta burna även när föraren lämnar bilen.
+ P.burnout=false
  globalThis.KB?.tick(dt)
  if(P.junDown){
   if(P.junDown<=dt){junRespawn();return}
@@ -3841,6 +3843,7 @@ function audio(s=0){if(!sound)return
  let want=E.ev?E.idle+(E.red-E.idle)*Math.min(1,v/top):Math.max(E.idle,rpmAt(g))
  if(!E.ev&&gas&&g===0&&v<top*G[0]*.6)want=Math.max(want,E.idle+(E.red*.5-E.idle)*(.6+.4*Math.min(1,v/4)))
  if(gas&&P.slip&&!E.ev)want=Math.min(E.red,want+E.red*.16)
+ if(P.burnout&&gas)want=E.red*.91
  if(P.splash)want=E.idle*.6
  S.rpm+=(want-S.rpm)*(1-Math.exp(-dt*(want>S.rpm?(gas?6:3):4)))
  if(S.shift>0)S.shift-=dt
@@ -3868,7 +3871,7 @@ function audio(s=0){if(!sound)return
    S.gPopTone.gain.setTargetAtTime(.09*k,t0,.004);S.gPopTone.gain.setTargetAtTime(0,t0+.012,.05)}
  }
  S.was=gas
- S.gTyre.gain.setTargetAtTime(live&&!foot&&!home&&P.slip?Math.min(.07,v*.004)*(cab?.6:1):0,T,.06)
+ S.gTyre.gain.setTargetAtTime(live&&!foot&&!home&&(P.slip||P.burnout)?(P.burnout ? .065 : Math.min(.07,v*.004))*(cab?.6:1):0,T,.06)
  S.wLow.frequency.setTargetAtTime(300+v*22,T,.2)
  S.gWind.gain.setTargetAtTime(live&&!home&&!cab&&!foot&&!P.aerial?Math.min(.045,(v/44)**2*.045):0,T,.2)
 }
@@ -4546,7 +4549,7 @@ function loop(t){
  const cashTxt=junCash+' kr'+(cashFlash?'   +10':'')
  if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
  $('hint').style.opacity=clock<8?1:0
- message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
+ message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.burnout?'BURNOUT':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
  if(P.warp||t-miniT>32){miniT=t;KLUBB.karta(mini)}}   // Kevin 1.40: minikartan ritas 30 gånger i sekunden, det räcker
  if(!home||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
