@@ -12,6 +12,7 @@ export function controls(P,keys,dt,grade,drag,grass){
  P.gas=!!gas;P.grade=grade;P.stop=!!(hand||brake)
  let [, ,power,top,grip,rough,turnRate,roll]=P.spec||[0,0,10.7,175,1,1,1,1]
  if(P.dmg){let d=P.dmg,tot=Math.min(1,(d.front+d.rear+d.left+d.right)/2.2);power*=1-.42*tot-.22*d.front;top*=1-.33*tot;grip*=1-.2*tot}
+ grip*=globalThis.KVVADER?.grip(speed)??1   // Kevin 1.11: regn, snö och vattenplaning (vader.js)
  if(P.airTime>0){
   // Free flight keeps the momentum at takeoff. Steering still turns the front wheels.
   spring(P,'steer',turn,14,.87,dt)

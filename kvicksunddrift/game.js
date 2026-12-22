@@ -7,6 +7,7 @@ import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
+import './vader.js'   // Kevin 1.11: vädret (KVVADER)
 import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
 // söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
@@ -304,12 +305,18 @@ return KM
   return .01*(u>=v?(1-u)*row[i]+(u-v)*row[i+1]+v*next[i+1]:(1-v)*row[i]+(v-u)*next[i]+u*next[i+1])}
  D.pf=pf;D.pfS=ST
  // golvet i tunneln är helt plant (räknas exakt, inte från rutnätet)
- D.pt=(x,z)=>{const [s,r]=sr(x,z);return s>SLOT[0]&&s<SLOT[1]&&r>-15.5&&r<12.5?.55:null}
+ // Kevin 1.11: golvet fortsätter 0,7 m in under den tjocka västra väggen (s 0–3). Förut nådde cykelbanans kant dit
+ // och lades på väggens höjd, så att en brun kil stack upp genom vägen inne i tunneln.
+ D.pt=(x,z)=>{const [s,r]=sr(x,z);return s>SLOT[0]-.7&&s<SLOT[1]&&r>-15.5&&r<12.5?.55:null}
  // spelets egen mark ritas inte i tunneln och mellan tunneln och vattnet under bron (03-piren.js lägger golvet)
- D.hideFace=(a,b,c)=>{const x=(a[0]+b[0]+c[0])/3,z=(a[1]+b[1]+c[1])/3;if(x<-22||x>30||z<-216||z>-168)return false
+ // Kevin 1.11: inte heller i viken nedanför stationen (väster om järnvägen). Där låg den grova marken kvar under den fina
+ // och stack ut som platta sandspetsar över vattnet. Där är det bara vatten (stranden ritas av den fina marken).
+ D.hideFace=(a,b,c)=>{const x=(a[0]+b[0]+c[0])/3,z=(a[1]+b[1]+c[1])/3;if(x>-42&&x<-15.5&&z>-198&&z<-160)return true
+  if(x<-22||x>30||z<-216||z>-168)return false
   const [s,r]=sr(x,z);return s>0&&s<10.6&&r>-15.5&&r<12.5}
  // vägen, cykelfältet och spåret ovanpå tunneln: lägg tillbaka det som grävts bort
- D.tun=(id,x,z)=>{if(id<0&&id!==-4&&id!==-99)return 0   // alla vanliga vägar (inte bara väg 10) läggs tillbaka över tunneln
+ // Kevin 1.11: även cykelbana 4 (-6), som svänger av mot Piren precis vid brofästet. Förut föll bilen ner i tunneln där.
+ D.tun=(id,x,z)=>{if(id<0&&id!==-4&&id!==-6&&id!==-99)return 0   // alla vanliga vägar (inte bara väg 10) läggs tillbaka över tunneln
   if(x<-22||x>30||z<-216||z>-168)return 0
   const [s,r]=sr(x,z);return inF(s,r)?Math.max(0,lerp(pb,x,z)-heightAt(D,x,z)):0}
  // trafikbilar som kör över tunneln ska ligga på bron
@@ -317,7 +324,7 @@ return KM
  // Annars mättes höjden under nosen eller bakdelen från tunnelns golv vid kanterna och bilarna dök ner i marken.
  globalThis.KVTUN=(x,z)=>{if(x<=-22||x>=30||z<=-216||z>=-168)return false;const [s,r]=sr(x,z);return inF(s,r)}
  // med i D.decks (utan lyft) så att spelet ritar väg 10 och cykelfält 2 på sin egen höjd
- D.decks.push([8,-192,0,1,40,[10],[2]])
+ D.decks.push([8,-192,0,1,40,[10],[2,4]])
  // huset vid Piren ritas om i 03-piren.js: ta bort kompisens och lägg till ett hinder i samma läge
  for(const h of D.houses)if(Math.abs(h[0]-36.75)<.2&&Math.abs(h[1]+229.12)<.2)h.gone=true
  // Kevin 0.64: det röda huset bakom ICA och poolen precis bredvid 56:an finns inte på riktigt
@@ -651,7 +658,8 @@ for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries())for(let i=1
 // (Kevins tunnel vid Piren, lager -2 är Grilltunneln), 3 (samma sträcka som Grilltunneln), 29 (ritas inte) och
 // cykelfält som bara är målade på vägen.
 for(let [i,[p,lane,bridge,loose]] of D.cycles.entries()){
- if(lane||i===0||i===3||i===29)continue
+ // Kevin 1.11: cykelbanan över klaffen (29) ritas av bron i world.js men räknas nu som väg, förut stannade bilen tvärt där
+ if(lane||i===0||i===3)continue
  for(let j=1;j<p.length;j++){
   let [x,z]=p[j-1],[X,Z]=p[j],u=X-x,v=Z-z,l=u*u+v*v
   if(!l)continue
@@ -669,11 +677,14 @@ for(let [[x,z],[X,Z],id] of D.rails){
  let u=X-x,v=Z-z,l=u*u+v*v
  add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),{kind:'rail',x,z,u,v,l,id})
 }
-function nearest(x,z,list=segments,angle=null,level=null){
- let best=Infinity,res
+// Kevin 1.11: abs = bilens höjd över havet förra bildrutan. Över cykeltunneln vid bron lyfts vägen och cykelbanan 4,3 m
+// på en meter (marken är bortgrävd under dem). I fart tappade bilen då cykelbanan och föll ner i tunneln. Där jämförs
+// i stället höjden över havet, så att den som kör ovanpå stannar uppe och den som kör i tunneln stannar nere.
+function nearest(x,z,list=segments,angle=null,level=null,abs=null){
+ let best=Infinity,res,tun=abs!=null&&globalThis.KVTUN?.(x,z),ground=tun?heightAt(D,x,z):0
  for(let s of list){
  let t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1),X=s.x+t*s.u,Z=s.z+t*s.v,dist=Math.hypot(x-X,z-Z)
- if(level!=null&&Math.abs(deck(D,s.id,x,z)-level)>1.65)continue
+ if(level!=null){const dk=deck(D,s.id,x,z);if(Math.abs(dk-level)>1.65&&!(tun&&Math.abs(ground+dk-abs)<1.2))continue}
  // Prefer the road the car follows while crossing a side street.
  let rank=dist
  if(angle!==null&&level!==null&&dist<s.w/2+.4){
@@ -818,8 +829,11 @@ function radarCheck(x,z,dt){
 const MISSION=270,mission={done:0}   // William 1.07: sänkt från 280
 // William 0.74 (Kevins lista): tjäna pengar med lastbilen. Koppla släpet bakom ICA, välj jobb med 1, 2 eller 3,
 // kör efter GPS:en på minikartan och koppla loss släpet framme. Betalningen följer vägens längd: 50 kr till Tegelviken.
-const JOBS=[['Tegelvikens skola',929,193],['Watts gård',1505,1712],['Stora Ekeby',-1570,-5695]],ICA_SLAP=[79.9,-102.1],JOB_BASE=50,JOB_NEAR=40
-const job={on:null,route:null,t:0,pays:null,len0:0}
+// Kevin 1.11: fler mål. Varje gång väljs tre av dem på måfå, så att det inte alltid är samma (det första är måttstocken för betalningen).
+const JOBS=[['Tegelvikens skola',929,193],['Watts gård',1505,1712],['Stora Ekeby',-1570,-5695],['Heidelberg Materials',479,208],['OKQ8',-212,-1362],
+ ['Sedenborgs',-791,-1564],['Grillen',-261,-1034],['Tumbo kyrka',1114,2602],['Väsbyvägen',-152.3,499.13]],ICA_SLAP=[79.9,-102.1],JOB_BASE=50,JOB_NEAR=40
+const job={on:null,route:null,t:0,pays:null,len0:0,offer:null}
+const jobPick=()=>{const a=JOBS.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return job.offer=a.slice(0,3).sort((p,q)=>(jobPays()[p]-jobPays()[q]))}
 // William 0.75: XP och level. XP får man bara av uppdrag (lastbilsjobben och fartkameran), inte av att drifta.
 // Varje level kräver ca 7 % mer än den förra (Kevin), så level 90–100 kräver lika mycket som 1–90. Maxlevel 100.
 const LV_MAX=100,lvNeed=l=>Math.round(100*1.07166**(l-1))
@@ -829,6 +843,8 @@ function giveXP(n){const before=levelOf(xp).l;xp+=n;try{localStorage.setItem('kv
  const now=levelOf(xp).l;if(now>before)setTimeout(()=>{notify('Level '+now+'!');message=3},2200)}
 globalThis.KVSTATS={get lv(){return levelOf(xp).l},get xp(){return xp},get pg(){return junCash},get sc(){return score.s.bestDrift||0},levelOf,lvNeed}
 const JOB_XP=[500,900,1400]   // Tegelviken, Watts gård, Stora Ekeby: längre jobb ger mer
+// Kevin 1.11: XP för alla mål räknas på samma sätt (500 XP för Tegelviken, mer ju längre), de tre första som förut
+const jobXP=i=>JOB_XP[i]??Math.round(500*jobPays()[i]/jobPays()[0]/50)*50
 // Poängtavlan: håll in Tab. Alla som är online med namn, level, pengar och score (bästa enskilda drift).
 const boardEl=document.createElement('div');boardEl.id='board';boardEl.hidden=true;document.body.appendChild(boardEl)
 {const st=document.createElement('style');st.textContent=`#board{position:fixed;left:50%;top:14vh;transform:translateX(-50%);z-index:30;min-width:min(560px,92vw);background:#091927f0;border-top:4px solid #c4fc37;border-radius:6px;padding:14px 18px;color:#fff;font:15px UI,Arial;box-shadow:0 18px 60px #0009;pointer-events:none}
@@ -851,9 +867,15 @@ addEventListener('blur',()=>{if(boardOn)board(false)})
 const nav=globalThis.KVNAV=(()=>{
  const id=new Map(),xs=[],zs=[],adj=[]
  const node=(x,z)=>{const k=Math.round(x*2)+','+Math.round(z*2);let i=id.get(k);if(i==null){i=xs.length;id.set(k,i);xs.push(x);zs.push(z);adj.push([])}return i}
- const link=(a,b)=>{if(a===b)return;const l=Math.hypot(xs[a]-xs[b],zs[a]-zs[b]);adj[a].push(b,l);adj[b].push(a,l)}
+ const link=(a,b,one)=>{if(a===b)return;const l=Math.hypot(xs[a]-xs[b],zs[a]-zs[b]);adj[a].push(b,l);if(!one)adj[b].push(a,l)}
+ // Kevin 1.11: 56:an och E20 har ofta två smala körbanor bredvid varandra. Varje sådan är enkelriktad (åt hållet den är ritad),
+ // annars körde bussen (och GPS:en) på fel körbana och hamnade vid mitträcket.
+ const big=D.roads.map((r,i)=>({i,p:r[0],w:r[1]})).filter(r=>/Riksväg 56|E20|E 20/.test(D.roads[r.i][2]||''))
+ const one=new Set(big.filter(r=>r.w<=6.5&&r.p.length>1).filter(r=>{const k=r.p.length>>1,a=r.p[Math.max(0,k-1)],b=r.p[Math.min(r.p.length-1,k)],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,h=Math.atan2(b[1]-a[1],b[0]-a[0])
+  return big.some(o=>o!==r&&o.p.some((q,j)=>{if(!j)return false;const [x1,z1]=o.p[j-1],[x2,z2]=q,L=Math.hypot(x2-x1,z2-z1)||1,t=Math.max(0,Math.min(1,((mx-x1)*(x2-x1)+(mz-z1)*(z2-z1))/L/L)),d=Math.hypot(x1+(x2-x1)*t-mx,z1+(z2-z1)*t-mz)
+   return d>4&&d<40&&Math.cos(Math.atan2(z2-z1,x2-x1)-h)<-.9}))}).map(r=>r.i))
  const ends=[]
- for(const [p] of D.roads){let last=-1;for(let i=0;i<p.length;i++){const n=node(p[i][0],p[i][1]);if(last>=0)link(last,n);last=n}
+ for(const [ri,[p]] of D.roads.entries()){let last=-1;for(let i=0;i<p.length;i++){const n=node(p[i][0],p[i][1]);if(last>=0)link(last,n,one.has(ri));last=n}
   if(p.length>1)ends.push(node(p[0][0],p[0][1]),last)}
  // lösa ändar: koppla till närmaste punkt på en annan väg inom 8 m (i ett rutnät så att det går fort)
  const cellOf=(x,z)=>Math.floor(x/16)*100000+Math.floor(z/16),cells=new Map()
@@ -945,14 +967,14 @@ function jobPays(){
 }
 function takeJob(i){
  const [name,x,z]=JOBS[i],pay=jobPays()[i]
- job.on={i,name,x,z,pay};job.route=null;job.t=0;job.len0=0
+ job.on={i,name,x,z,pay};job.route=null;job.t=0;job.len0=0;job.offer=null
  notify('Jobb: kör släpet till '+name+' · '+pay+' kr');message=3
 }
 // släpet kopplas loss: framme får man betalt, vid ICA avbryts jobbet
 function jobUnhook(){
  if(!job.on)return false
  if(Math.hypot(P.x-job.on.x,P.z-job.on.z)<JOB_NEAR){
-  junCash+=job.on.pay;saveWallet();giveXP(JOB_XP[job.on.i]);notify('Jobbet klart! +'+job.on.pay+' kr · +'+JOB_XP[job.on.i]+' XP · hämta släpet igen och kör det tillbaka till ICA');message=4
+  junCash+=job.on.pay;saveWallet();giveXP(jobXP(job.on.i));notify('Jobbet klart! +'+job.on.pay+' kr · +'+jobXP(job.on.i)+' XP · hämta släpet igen och kör det tillbaka till ICA');message=4
   job.on=null;job.route=null;return true}
  if(Math.hypot(KVSLAP.hx-ICA_SLAP[0],KVSLAP.hz-ICA_SLAP[1])<35){notify('Jobbet avbrutet');job.on=null;job.route=null;return true}
  return false
@@ -975,12 +997,13 @@ function jobUI(el,dt,hide){
   const pay=jobPays()
   $('missionText').textContent='Lastbilsjobb: välj 1, 2 eller 3'
   $('missionBar').style.width='0%'
-  $('missionInfo').innerHTML=JOBS.map(([n],i)=>(i+1)+' · '+n+' · '+pay[i]+' kr').join('<br>')
+  $('missionInfo').innerHTML=(job.offer||jobPick()).map((j,i)=>(i+1)+' · '+JOBS[j][0]+' · '+pay[j]+' kr').join('<br>')
   return true
  }
  return false
 }
 function missionUI(dt,hide){
+ globalThis.KVJOBMARK=job.on?{x:job.on.x,z:job.on.z}:null   // Kevin 1.11: ljuspelaren vid målet (ritas i world.js)
  const el=$('mission');if(!el)return
  if(jobUI(el,dt,hide))return
  el.hidden=true;return   // William 1.07: uppdraget står i achievements-appen i stället
@@ -1010,6 +1033,8 @@ function walkBoxes(){
  for(const u of rideBoxes())l.push({...u,level:u.o?deck(D,trafficRoad(u.o),u.x,u.z):u.left?u.left.level||0:u.bus!=null?u.bus:null})
  if(P.loan&&!P.loan.stolen&&!P.loan.ride)l.push({...P.loan.park,L:2.3,W:1.0,h:1.45*P.loan.spec[9]})
  if(P.park&&!P.loan?.ride&&!P.small)l.push({...P.park,L:2.13*P.spec[8]+.05,W:.95*P.spec[10],h:P.model===8?3.1:1.4*P.spec[9]})
+ // Kevin 1.11: lastbilens släp (kopplat eller parkerat) går inte att gå igenom, och man kan stå på det
+ {const S=globalThis.KVSLAP;if(S&&(S.hooked&&P.park&&P.model===8||!S.hooked)){const m=S.mid??4.8;l.push({x:S.hx-cos(S.b)*m,z:S.hz-sin(S.b)*m,a:S.b,L:S.half??5.8,W:1.3,h:3.9,level:null})}}
  return l
 }
 let wb=[],walkUp=0
@@ -1585,7 +1610,7 @@ globalThis.KVbumped=(text,name)=>{
  const vx=Math.max(-60,Math.min(60,+v[0]||0)),vz=Math.max(-60,Math.min(60,+v[1]||0)),sp=Math.hypot(vx,vz)
  if(!P.park||P.passenger||P.bail||P.craft||P.bus)return
  // William 0.94: man blir tillplattad mot marken och ligger kvar 2–3 sekunder, och tar högst 20 i skada
- if(sp>3){P.flat=performance.now()+2600;P.knock=Math.max(P.knock||0,2.6);P.kbx=P.kbz=0;P.walkV=P.sideV=0;P.emote=null}
+ if(sp>3){P.flat=performance.now()+2600;P.knock=Math.max(P.knock||0,2.6);P.kbx=P.kbz=0;P.walkV=P.sideV=0;P.emote={id:10,t0:performance.now()}}   // Kevin 1.11: ramlar omkull i stället för att plattas till (såg ut som att man blev jätteliten)
  else{P.kbx=vx*.8;P.kbz=vz*.8;P.hurt=performance.now();P.hurtSide=1}
  damage(Math.min(20,4+sp*1.2))
  notify((name||'Någon')+' körde på dig!')
@@ -2050,11 +2075,15 @@ function bandMusic(){
  const ac=S.ac,d=Math.hypot(P.x-sp[0],P.z-sp[1]),vol=!playing||home||P.shop||P.casino||d>70?0:Math.min(1,(70-d)/55)**2
  if(!band.bus){if(!vol)return 0;band.bus=musicBus(0,2600)}
  const B=band.bus,now=ac.currentTime
+ // Kevin 1.11: bandet spelar en riktig låt: "Groovy Goblins" av Ragnar Random (Rock Music Pack på OpenGameArt, CC0).
+ // Tills filen har laddats spelar det syntade bandet som förut.
+ if(!band.load){band.load=fetch('ljud/band-groovy-goblins.ogg').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{
+  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf;src.loop=true;g.gain.value=1.6;src.connect(g).connect(B.g);src.start();band.src=src}).catch(()=>{})}
  B.g.gain.setTargetAtTime(vol*.5,now,.3);B.lp.frequency.setTargetAtTime(d<22?5200:1400,now,.3)
  if(!vol&&B.g.gain.value<.003){band.next=0;return 0}
  const spb=60/116/4
  if(band.next<now)band.next=now+.05
- while(band.next<now+.3){bandStep(B,band.step,band.next,spb);band.next+=spb;band.step=(band.step+1)%128}
+ while(!band.src&&band.next<now+.3){bandStep(B,band.step,band.next,spb);band.next+=spb;band.step=(band.step+1)%128}
  return vol
 }
 function bandStep(B,s,t,spb){
@@ -2626,12 +2655,12 @@ function update(dt){
  bumpPlayers()   // William 0.89
  vitalsTick(dt,false)
  let oldX=P.x,oldZ=P.z,oldA=P.a
- let {x,z,a,vx,vz}=P,list=grid.get(cell(x,z)),r=nearest(x,z,list?.r||[],a,P.level)
+ let {x,z,a,vx,vz}=P,list=grid.get(cell(x,z)),r=nearest(x,z,list?.r||[],a,P.level,P.absY)
  if(!r&&P.level<1.6)r=nearest(x,z,list?.r||[],a,0)
  // Isak 0.50: gång- och cykelbanan. Bilen följer cykelbanan när den står på den och ingen väg på samma höjd är under
  // bilen, när cykelbanan ligger högre än vägen (cykelbron går över vägen), eller när bilen redan kör på cykelbanan
  // (så att den inte hoppar över till vägbron precis bredvid).
- const cyc=nearest(x,z,list?.c||[],a,P.level)
+ const cyc=nearest(x,z,list?.c||[],a,P.level,P.absY)
  if(cyc&&cyc.dist<cyc.s.w/2+1.2&&(!r||P.onCycle||r.dist>r.s.w/2+.3||deck(D,cyc.s.id,x,z)>deck(D,r.s.id,x,z)+.5))r=cyc
  let sub=passageHere(x,z)?subway(D,x,z):null
  if(!sub||sub.dist>4)P.under=false
@@ -2645,7 +2674,7 @@ function update(dt){
  if(r&&r.dist<r.s.w*.5+1.6)P.roadId=r.s.id
  else if(P.level<.4||wasCycle)P.roadId=-1
  P.onCycle=!!r?.s.cycle&&P.roadId===r.s.id
- P.level=deck(D,P.roadId,x,z)
+ P.level=deck(D,P.roadId,x,z);P.absY=heightAt(D,x,z)+P.level
  // Isak 0.50: kör man av kanten på en upphöjd cykelbana faller bilen ner i stället för att sväva kvar
  if(wasCycle&&!P.onCycle&&fallFrom-P.level>.6&&!P.airTime){P.airTime=.001;P.altitude=heightAt(D,x,z)+fallFrom;P.vertical=0;P.peak=0}
  // Klaffarna på Kvicksundsbron: ramp när de är lite uppe, vägg när de är helt uppe, vatten i öppningen
@@ -3144,7 +3173,16 @@ $('mute').onclick=()=>{
   popTone.frequency.value=72;popTone.connect(gPopTone).connect(cabin)
   let gTyre=amp(0);noise().connect(filter('bandpass',1650,6)).connect(gTyre).connect(out)
   let wLow=filter('lowpass',420,.6),gWind=amp(0);noise().connect(wLow).connect(gWind).connect(out)
-  sound={ac,out,gain:eng,fire,half,sub,lfo,gHalf,gSub,lopeAmt,mix,exBand,gEx,gClat,clMod,shaper,tone,eng,cabin,gPop,gPopTone,gTyre,popAt:0,gWind,wLow,rpm:800,gear:0,model:-1,last:0,was:false,miss:0,shift:0}
+  sound={ac,out,gain:eng,fire,half,sub,lfo,gHalf,gSub,lopeAmt,mix,exBand,gEx,gClat,clMod,shaper,tone,eng,cabin,gPop,gPopTone,gTyre,popAt:0,gWind,wLow,rpm:800,gear:0,model:-1,last:0,was:false,miss:0,shift:0,smp:{}}
+  // Kevin 1.11: riktiga motorljud för Sund 56 och Pilen RS ("racing car engine sound loops" av domasx2 på OpenGameArt, CC0,
+  // gjorda av en public domain-inspelning). Slingan spelas snabbare ju högre varv; syntljudet fyller i uppe på höga varv.
+  // base = slingans varvtal, k = hur högt den ska spelas (slingorna är olika starka)
+  for(const [m,file,base,k] of [[0,'ljud/sund56-motor.wav',650,2.2],[1,'ljud/pilen-motor.wav',980,5.2]])
+   fetch(file).then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{
+    const d=buf.getChannelData(0),n=Math.min(600,d.length>>3)   // mjuk övergång i slutet så att slingan inte klickar
+    for(let i=0;i<n;i++){const w=i/n;d[d.length-n+i]=d[d.length-n+i]*(1-w)+d[i]*w}
+    const src=ac.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=0;src.loopEnd=buf.duration-n/buf.sampleRate
+    const g=amp(0),lp=filter('lowpass',900,.7);src.connect(lp).connect(g).connect(cabin);src.start();sound.smp[m]={src,g,lp,base,k}}).catch(()=>{})
  }
  playing=!playing;sound.ac.resume();$('mute').classList.toggle('on',playing)
  try{localStorage.setItem('kvd.ljud',playing?'1':'0')}catch(_){}}
@@ -3186,7 +3224,12 @@ function audio(s=0){if(!sound)return
  let vol=E.vol*(.55+.45*load)*(.8+.4*S.rpm/E.red)*(S.miss>0?.25:1)*(E.ev?Math.min(1,.15+v/12):1)   // elbilen är nästan tyst när den står still
  if(P.park||P.golf||P.shop)vol=0
  else if(P.foot){let r=Math.hypot(P.foot.x-P.x,P.foot.z-P.z);vol*=1.4/(1+r*r*.06)}
- S.eng.gain.setTargetAtTime(live?vol:0,T,.04)
+ const smp=S.smp[P.model]   // Kevin 1.11: riktiga motorljudet, när det finns för bilen
+ for(const [m,o] of Object.entries(S.smp)){const on=+m===P.model
+  const r=Math.min(3.2,Math.max(.75,S.rpm/o.base)),share=1-.55*Math.min(1,Math.max(0,(r-1.4)/1.8))
+  o.src.playbackRate.setTargetAtTime(r,T,.03);o.lp.frequency.setTargetAtTime(700+S.rpm*.55*(.6+load*.5),T,.05)
+  o.g.gain.setTargetAtTime(live&&on?vol*o.k*share:0,T,.04)}
+ S.eng.gain.setTargetAtTime(live?vol*(smp?.6:1):0,T,.04)
  S.cabin.frequency.setTargetAtTime(cab?1250:foot?3000:16000,T,.1)
  // Släpper man gasen på högt varv kommer ibland 1–3 dova smällar som klingar av mjukt (inga hårda klick)
  if(E.pops&&live&&S.was&&!gas&&S.rpm>E.red*.62&&T>S.popAt&&Math.random()<.6){
@@ -3618,7 +3661,7 @@ window.onkeydown=e=>{
  if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){emoteMenu(canEmote()&&$('emotes').hidden);return}
  if(!$('emotes').hidden&&/^Digit\d$/.test(k)){startEmote((+k.slice(5)+9)%10);return}
  if(k==='Tab'&&!e.target?.closest?.('input,textarea')){e.preventDefault();if(!e.repeat)board(true);return}   // William 0.75: poängtavlan
- if(!home&&/^Digit[123]$/.test(k)&&jobOffer()){takeJob(+k.slice(5)-1);return}   // William 0.74: välj lastbilsjobb
+ if(!home&&/^Digit[123]$/.test(k)&&jobOffer()){takeJob((job.offer||jobPick())[+k.slice(5)-1]);return}   // William 0.74: välj lastbilsjobb
  if(!home&&$('emotes').hidden&&/^Digit[1-6]$/.test(k)&&!e.target?.closest?.('input,textarea')){useSlot(+k.slice(5)-1);return}   // Isak 0.56: hotbaren
  if(!$('emotes').hidden&&!canEmote())emoteMenu(false)
  if(!home&&k==='KeyE'&&!CARL.includes(action()))interact()

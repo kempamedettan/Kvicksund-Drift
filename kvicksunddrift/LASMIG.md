@@ -34,6 +34,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `life.js` – folk, trafik och fordonen man åker
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `klubb.js` – klubben under skjulet (Tumbo-easteregg): rummet, ljuset, musiken och de mystiska drinkarna
+- `vader.js` – vädret (från 1.11): Väder-appen, regn och snö, snö på marken, greppet. `ljud/` – motorljuden och bandets låt (CC0 från OpenGameArt, upphovspersonerna står i kommentarerna i `game.js`).
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
 
 ## Saker man kan ha med sig (hotbaren)

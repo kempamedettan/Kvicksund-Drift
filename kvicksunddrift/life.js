@@ -1067,7 +1067,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     for(const [arm,k,elbow] of player.arms){arm.rotation.x=-((ph+(k>0?Math.PI:0))%(2*Math.PI));arm.rotation.z=k*.15;elbow.rotation.x=-.25}
     for(const [hip,knee,k] of player.legs){hip.rotation.x=.25*Math.sin(ph*2.6+(k>0?Math.PI:0));knee.rotation.x=.15}
     player.head.rotation.x=-.9}
-   if(P.flat>performance.now()){const g=player.g;g.scale.set(1,.16,1.35);g.rotation.x=0}else if(player.g.scale.y<.9)player.g.scale.set(1,1,1)   // William 0.94: tillplattad
+   if(Math.abs(player.g.scale.y-1.035)>.01)player.g.scale.setScalar(1.035)   // Kevin 1.11: ingen tillplattning längre (man ramlar i stället, emote 10)
    if(P.bus||P.salon&&P.shop){const g=player.g;g.position.y+=.36;for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    else if(P.bail){const B=P.bail,g=player.g,th=B.lie?Math.PI/2:B.spin,h=B.hc,yw=g.rotation.y
