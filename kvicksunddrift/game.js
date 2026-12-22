@@ -856,7 +856,7 @@ const parks=D.parks.map(p=>[p,Math.min(...p.map(a=>a[0])),Math.max(...p.map(a=>a
 function parking(x,z){return parks.some(([p,l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b&&inside(x,z,p))}
 let starts=[['ICA Nära · parkeringen',38.5,-153.6,-1.89],['ICA Nära',55.5,-152.3,1.22],['Nyckelövägen',-813.34,-1574.15,-2.502],['Rasholmsvägen',629.25,-1566.81,-.2],['Väsbyvägen',-152.3,499.13,.462],['Mellansundet',-2048.48,-3552.58,1.94],
  ['Slänten vid 56:an',-125.64,-552.14,-1.915],['Grillen · Pizzerian',-261,-1034,-1.84],['Båt-Sam verkstad',-197,-1355,1.04],['Trafikplatsen',708.1,412.45,1.936],['Under bron',598,453,.344],['Papa Jun',82,-171,-.28],['Tumbo kyrka',1114,2602,2.09]]
-starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-215,-1378,-1.89],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',145,-200.6,.155],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
+starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-192.7,-1344.6,.8196],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',145,-200.6,.155],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
 const ridge=starts.length
 starts.push(['Krönet på Nyckelövägen',-908.1,-1643.24,.645])
 starts.push(...PL.friendStarts)   // grabbarnas hus (platser.js)
