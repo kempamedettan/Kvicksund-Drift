@@ -39,6 +39,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `life.js` – folk, trafik och fordonen man åker
 - `dekor.js` – dekalerna till Pilen RS (från 0.152): ny dekal är en rad sist i `DEKOR` och en funktion i `RITA`
 - `mekaniker.js` – Micke som kör fram den personliga bilen (från 0.154). `P.lost`: false = bilen är ute, `hemma` = den står i garaget, true = snodd. Garaget byggs av `garaget` i `platser.js` och öppnas av `iGaraget` i `game.js`.
+- `icagarage.js` – garaget i ICAs baksida: rummet, rullportarna, Micke och bilkameran där inne (William 0.163)
 - `fiskbild.js` – målar bilderna på fiskarna i inventoryt (William 0.162)
 - `fiske.js` – fisket: spön, beten, arter, fiskbaren, levels, inventoryt (I) och Lindströms meny. Alla siffror står överst (William 0.160)
 - `hamnen.js` – Lindströms garage, småbåtshamnen, kranen, fiskegänget, folket på bryggorna och besöksbåten (William 0.160)

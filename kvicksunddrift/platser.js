@@ -9,6 +9,7 @@
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
+import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget i ICAs baksida
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
@@ -1604,7 +1605,9 @@ function ica(D){
  const twoSigns=(t,f,r,h,W,L,bg,fg)=>{sign(t,f,r-.012,h,W,L,2,bg,fg);sign(t,f,r+.012,h,W,L,0,bg,fg)}
  const KLIPP=['#ffd200','#e3000f'],ROD=['#e3000f','#ffffff']
  // ---- väggar som man krockar med: lagret, gavlarna och fasaden med öppning för entrén
- solid(0,hd/2,w,hd)
+ // William 0.163: lagret, med plats för garaget i baksidan (icagarage.js)
+ {const {f0,f1,r0:g0}=RUM;Q.solid((f0-hw)/2,hd/2,f0+hw,hd);Q.solid((f1+hw)/2,hd/2,hw-f1,hd);Q.solid((f0+f1)/2,g0/2,f1-f0,g0)}
+ Q.room((RUM.f0+RUM.f1)/2,(RUM.r0+hd)/2,RUM.f1-RUM.f0,hd-RUM.r0);icaGarage(D,house,{...Q,y0})
  for(const s of [-1,1])solid(s*(hw-.15),mid,.3,depth)
  solid((-hw+1.1)/2,r0+.15,1.1+hw,.34);solid((5.3+hw)/2,r0+.15,hw-5.3,.34)
  // ---- golvet: ljus terrazzo med små prickar
@@ -2181,31 +2184,6 @@ function skjul(D){
 // life.js) och hur lång tid en rep tar. PL.gym(P) säger vilken station man står vid (game.js sköter träningen).
 const GYM={spots:[]}
 let gymSite=null
-// William 0.154: garaget på asfalten väster om Gym 1337. Porten är öppen, f pekar ut genom den mot ICA:s baksida.
-// KVGAR (mitten och riktningen) använder game.js för att öppna garaget.
-function garaget(D){
- const h=D.houses.find(o=>o[5]===20);if(!h)return
- const [gx,gz,gw,,ga]=h,[x,z]=pt(gx,gz,ga,-gw/2-6.2,-9),a=ga-PI/2,y0=heightAt(D,x,z)
- const {b,cyl,solid,light,sign,glow}=site(x,z,a,y0,D),W=7.4,L=9.4,H=3.7,V=0x3b444d,IN=0xd9dcdc,GUL=0xf0b429
- globalThis.KVGAR={x,z,a}
- for(const k of [-1,1]){b(0,k*W/2,H/2,L,H,.2,V);b(0,k*(W/2-.12),H/2,L-.2,H,.04,IN);solid(0,k*W/2,L,.3)}
- b(-L/2,0,H/2,.2,H,W,V);b(-L/2+.12,0,H/2,.04,H,W-.2,IN);solid(-L/2,0,.3,W)
- for(const k of [-1,1]){b(L/2,k*(W/2-.55),H/2,.22,H,1.1,V);solid(L/2,k*(W/2-.55),.3,1.1);b(L/2+.13,k*(W/2-1.06),1.5,.05,3,.1,GUL)}
- b(L/2,0,H-.33,.22,.7,W,V);b(L/2+.13,0,3.0,.05,.1,W-2.1,GUL)
- b(0,0,H+.1,L+.7,.2,W+.7,0x23282e);b(L/2+.36,0,H+.1,.04,.24,W+.7,GUL)
- b(L/2-.5,0,H-.45,.5,.5,W-2.3,0x9aa3aa)   // upprullad port
- b(0,0,.015,L-.2,.03,W-.3,0x6f7579);for(const k of [-1,1])b(.3,k*1.5,.035,6,.01,.1,GUL)
- b(L/2+3.2,0,.02,.12,.02,3.4,GUL);for(const k of [-1,1])b(L/2+1.7,k*1.7,.02,3,.02,.12,GUL)
- sign('GARAGE',L/2+.13,0,H-.33,3.4,.56,1,'#f0b429','#14181c')
- // inne: verktygsbänk, tavla med verktyg, däck, domkraft och en oljetunna
- b(-L/2+.6,-.6,.45,.7,.9,4.2,0x5b6670);b(-L/2+.6,-.6,.93,.8,.06,4.4,0xa9794a);b(-L/2+.17,-.6,1.9,.05,1.1,3.8,0x2c5b8a)
- for(let i=0;i<7;i++)b(-L/2+.22,-2.2+i*.53,1.9+(i%3)*.12,.04,.45+(i%2)*.2,.07,i%2?0xc9ced2:0xb5352b)
- b(-L/2+.6,-2,1.1,.4,.28,.6,0xb5352b);b(-L/2+.55,.7,1.08,.3,.24,.34,0x2a2f36)
- for(const [f,r,n] of [[-3.7,2.9,4],[-2.9,2.95,3],[3.2,3.05,2]])for(let i=0;i<n;i++)cyl(f,r,.13+i*.25,.36,.23,0x1b1d20)
- cyl(-3.9,-3.05,.5,.32,1,0x2c5b8a);cyl(-3.2,-3.1,.5,.32,1,0xb5352b)
- for(const f of [-2.4,1.6])glow(f,0,H-.06,.2,.05,4.4,0xffffff)
- light(0,0,H-.5,0xf4f7ff,1.2);light(L/2+1.4,0,H-.6,0xffe2b8,.8)
-}
 function gym(D){
  const house=D.houses.find(o=>o[5]===20);if(!house)return
  house.open=true
@@ -2443,7 +2421,6 @@ export function prepare(D,{wet}){
  D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
- garaget(D)   // William 0.154
  {const K={site,zon,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K)}   // William 0.160
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
@@ -2473,7 +2450,7 @@ export function prepare(D,{wet}){
   ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
   blocked(x,z){
-   if(VAN.stopp(x,z)||KVHAMN.stopp(x,z))return true   // Kevin 1.43, William 0.160: porten hos Lindström
+   if(VAN.stopp(x,z)||KVHAMN.stopp(x,z)||KVICAGAR.stopp(x,z))return true   // Kevin 1.43, William 0.160: porten hos Lindström
    // Kevin 0.61: casinots vipport stoppar när den är stängd
    if(CAS.door&&CAS.door.open<.8){const {x:cx,z:cz,a}=casSite,dx=x-cx,dz=z-cz,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a);if(abs(f-CAS.door.f)<.3&&abs(r)<CAS.door.gw/2+.1)return true}
    // Isak 0.54: ICA:s skjutdörrar stoppar bara när de är stängda
