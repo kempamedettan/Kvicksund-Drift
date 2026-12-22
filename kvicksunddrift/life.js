@@ -1,3 +1,4 @@
+import {sittare} from './sittare.js'   // William 0.150
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
 export function life(T,scene,D,cube,ball,heightAt){
@@ -833,6 +834,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<400)return
   const body=person(340+i),bike=nyCykel([0x733868,0x2f6f8f,0xd7dbdd][i%3],i%2)
   cyclists.push({body,bike,line,t:(i*53+line.length)%(2*line.length),speed:3.6+(i%4)*.6,ph:0})})
+ const sittTick=sittare({T,D,person,speak,heightAt})
  function cyclistsTick(P,dt){
   const now=performance.now()
   for(const c of cyclists){const L=c.line.length
@@ -1394,7 +1396,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   bitsTick(dt);cyclistsTick(P,dt)
   gangTick(P,dt)   // Isak 0.66: kidsgänget
-  glinTick(P,dt);chatPlace()
+  glinTick(P,dt);sittTick(P,dt);chatPlace()
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
  return function animate(P,menu,t){

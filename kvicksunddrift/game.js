@@ -2087,7 +2087,7 @@ function drunkGuyTick(){
  const at=globalThis.KVdrunkAt;if(!at||home||globalThis.KVTOMMEN)return
  const d=Math.hypot(P.x-at[0],P.z-at[1]),now=performance.now()
  if(now>drunkGuy.bub&&d<60){drunkGuy.bub=now+2500+Math.random()*2500;globalThis.KVbubblesAt?.(globalThis.KVdrunkGuy,5)}
- if(d<6&&P.park&&now>drunkGuy.next){drunkGuy.next=now+9000+Math.random()*5000;notify('Tommen: "'+DRUNK_SAY[drunkGuy.i++%DRUNK_SAY.length]+'"');message=3.2}
+ if(d<6&&P.park&&now>drunkGuy.next){drunkGuy.next=now+9000+Math.random()*5000;globalThis.KVspeak?.(globalThis.KVdrunkGuy,DRUNK_SAY[drunkGuy.i++%DRUNK_SAY.length],4600)}   // William 0.150: pratbubbla
 }
 function tripTick(dt){
  drunkGuyTick()
