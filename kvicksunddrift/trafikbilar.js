@@ -1,7 +1,8 @@
 // William 0.148: alla fordon som NPC:er kör (sedan, halvkombi, kombi, SUV, pickup, skåpbil, golfbil, moppe, fyrhjuling) och cykeln.
 // Nosen pekar mot −z, höger är +x, marken är y = 0. Varje bil är några få hopslagna nät med färg per yta, så de är billigare att rita än förut.
 import * as T from './three.js'
-const DARK=0x1a1d22,RUB=0x15161a,CHR=0xc4cacf,GLAS=0x22343f,PLAST=0x2a2e34
+import {NPCBILAR} from './npcbilar.js'   // Kevin 0.166: sedan, halvkombi, kombi, SUV, pickup och skåpbil kommer från Blender
+const RUB=0x15161a,CHR=0xc4cacf
 const LACK=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:48,specular:0x2b2f33})
 const MATT=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})
 const RUTA=new T.MeshPhongMaterial({color:0x1d3440,transparent:true,opacity:.55,side:T.DoubleSide,shininess:95,specular:0x9fb4c0,flatShading:true,depthWrite:false})
@@ -53,64 +54,31 @@ export const sort=id=>id%3===0?'kombi':id%4===2?'suv':id%5<3?'sedan':'halv'
 export const NAMN={kombi:'Civil kombi',suv:'Civil SUV',sedan:'Civil sedan',halv:'Civil halvkombi'}
 const LACKER=[0x235285,0xe9e7e0,0x373f4a,0x8a9aa3,0x7c2a26,0xb9a988,0x35493c,0xaeb3b6,0x16181c,0x9c2f24,0x3f6f8f]
 const morkare=(c,k)=>C.set(c).multiplyScalar(k).getHex()
-function kropp(b,S,body,o={}){   // S = [z, undersida, midja, bredd vid sidan, bredd vid midjan]
- const mork=morkare(body,.82),R=S.map(([z,yb,ys,w,ws])=>[[-w*.95,yb,z],[-w,yb+.15,z],[-w,(yb+ys)/2+.1,z],[-ws,ys,z],[0,ys+.022,z],[ws,ys,z],[w,(yb+ys)/2+.1,z],[w,yb+.15,z],[w*.95,yb,z]])
- for(let i=1;i<R.length;i++)for(let j=1;j<9;j++){if((j===4||j===5)&&o.oppen&&S[i-1][0]>=o.oppen[0]-.01&&S[i][0]<=o.oppen[1]+.01)continue
-  b.quad(R[i-1][j-1],R[i-1][j],R[i][j],R[i][j-1],j===1||j===8?PLAST:j===2||j===7?mork:body)}
- for(const r of [R[0],R.at(-1)])for(let j=1;j<8;j++)b.tri(r[0],r[j],r[j+1],body)
- b.quad(R[0][0],R[0][8],R.at(-1)[8],R.at(-1)[0],DARK)}
-function hytt(b,g,o,body,w){   // rutor, stolpar och tak
- const {by,h,vf,tf,tb,vb,rw}=o,P=(x,y,z)=>[x,y,z],y=by+.01
- g.quad(P(-w+.05,y,vf),P(w-.05,y,vf),P(rw-.03,h-.03,tf),P(-rw+.03,h-.03,tf),0);g.quad(P(-w+.05,y,vb),P(w-.05,y,vb),P(rw-.03,h-.03,tb),P(-rw+.03,h-.03,tb),0)
- for(const s of [-1,1]){const a=[s*w,y,vf],d=[s*rw,h,tf],e=[s*rw,h,tb],f=[s*w,y,vb]
-  g.quad([s*(w-.012),y,vf+.04],[s*(rw-.012),h-.02,tf],[s*(rw-.012),h-.02,tb],[s*(w-.012),y,vb-.04],0)
-  b.stav(a,d,.06,.05,body);b.stav(f,e,.075,.06,body);b.stav(d,e,.05,.06,body)
-  for(const z of [o.b,o.c])if(z!=null&&z<vb-.2){const zt=Math.min(z,tb-.02);b.stav([s*(w-.003),y,z],[s*(rw+.004),h-.01,zt+(z>zt?0:0)],.03,.075,z===o.b?0x15171b:body)}
-  b.stav([s*(w+.004),y+.005,vf+.1],[s*(w+.004),y+.005,vb-.1],.014,.022,0x15171b)
-  b.box(s*(w+.085),y+.075,vf+.33,.17,.12,.09,body);b.box(s*(w+.085),y+.075,vf+.378,.14,.09,.012,0x9fb2bd)}   // backspegel
- b.quad([-rw,h,tf],[0,h+.035,tf+.02],[0,h+.035,tb-.02],[-rw,h,tb],body).quad([rw,h,tf],[0,h+.035,tf+.02],[0,h+.035,tb-.02],[rw,h,tb],body)
- b.quad([-rw,h-.015,tf],[rw,h-.015,tf],[rw,h-.015,tb],[-rw,h-.015,tb],0xb9b4a8)
- b.stav([-rw,h,tf],[rw,h,tf],.05,.05,body);b.stav([-rw,h,tb],[rw,h,tb],.05,.05,body)
- if(o.racke)for(const s of [-1,1])b.stav([s*(rw-.07),h+.07,tf+.2],[s*(rw-.07),h+.07,tb-.15],.03,.03,0x9aa1a6)}
-function inredning(b,o,w,bak=true){const sy=o.by-.47,D=0x2a2c31,E=0x3b3e45
- b.box(0,o.by-.62,.2,w*1.86,.05,2.5,D);b.box(0,o.by-.1,o.vf+.36,w*1.8,.2,.34,0x202226);b.box(-.36,o.by-.02,o.vf+.4,.34,.08,.24,0x15161a)
- b.stav([-.36,o.by-.02,o.vf+.52],[-.36,o.by+.03,o.vf+.62],.3,.27,0x121317)
- for(const z of bak?[.02,.92]:[.02])for(const s of [-1,1]){b.box(s*.36,sy,z,.48,.14,.5,E);b.box(s*.36,sy+.32,z+.27,.46,.56,.12,E,-.16);b.box(s*.36,sy+.68,z+.33,.24,.14,.08,E)}
- if(bak)b.box(0,sy,.92,.3,.13,.5,E)}
-function dorrar(b,o,w,zs,y0=.36){for(const s of [-1,1]){for(const z of zs)b.box(s*(w+.002),(y0+o.by)/2,z,.012,o.by-y0-.04,.013,0x14161a);
-  b.box(s*(w+.002),y0+.01,(zs[0]+zs.at(-1))/2,.012,.012,zs.at(-1)-zs[0],0x14161a);for(let i=1;i<zs.length;i++)b.box(s*(w+.012),o.by-.1,zs[i]-.14,.03,.028,.15,0x1a1c20)}}
+// Kevin 0.166: bilarna från Blender. Allt som inte är glas eller lyse blir ett enda nät med färg per yta, så en bil kostar lika få ritanrop som förut.
+const LYSER=new Set(['head','amber','lamp','skylt','eu']),avkoda=(t,A)=>new A(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer)
+function blenderNat(del,vilka,farg,extra,sk=1){   // extra: en Bygg med lösa delar som ska med i samma nät
+ const p=[],c=[],ix=[];for(const [k,[P,I]] of Object.entries(NPCBILAR[del])){if(!vilka(k))continue
+  const v=avkoda(P,Int16Array),n=p.length/3;C.set(farg?.[k]??NPCBILAR.colors[k]);for(let i=0;i<v.length;i+=3){p.push(v[i]*.001*sk,v[i+1]*.001*sk,v[i+2]*.001*sk);c.push(C.r,C.g,C.b)}for(const i of avkoda(I,Uint16Array))ix.push(i+n)}
+ if(extra){const n=p.length/3;for(let i=0;i<extra.p.length;i++){p.push(extra.p[i]);c.push(extra.c[i])}for(let i=0;i<extra.p.length/3;i++)ix.push(n+i)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere();return g}
+const kaross=(del,body,extra)=>({b:blenderNat(del,k=>k!=='glass'&&k!=='tail'&&!LYSER.has(k),{paint:body,paint2:morkare(body,.72)},extra),
+ g:spara('Bg'+del,()=>blenderNat(del,k=>k==='glass')),l:spara('Bl'+del,()=>blenderNat(del,k=>LYSER.has(k))),q:spara('Bq'+del,()=>blenderNat(del,k=>k==='tail'))})
+const FALG=[[0xb9bfc4,0x6c7278],[0x6c7278,0x3a3f45]]
+function bhjul(m,x,y,z,r,nr,mork=0){const s=x<0?-1:1,h=nat(spara('Bh'+[nr,r,s,mork],()=>{const g=blenderNat('hjul'+nr,()=>true,{falg:FALG[mork][0],falg2:FALG[mork][1]},null,r/.335);if(s<0)g.rotateY(Math.PI);return g}),MATT,m);h.position.set(x,y,z);h.userData.r=r;return h}
 const SKYLT=(b,z,y,s)=>{b.box(0,y,z,.5,.115,.014,0xf4f3ec);b.box(-.225,y,z+s*.004,.05,.115,.014,0x1f4fa8);for(let i=0;i<6;i++)b.box(-.13+i*.062+(i>2?.03:0),y,z+s*.008,.034,.066,.008,0x1a1a1a)}
-const hjulhus=(b,x,z,r,yc,y0,lip)=>{for(const s of [-1,1]){const n=14,pt=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI;pt.push([s*x,Math.max(y0,yc+Math.sin(a)*r),z+Math.cos(a)*r])}
-  for(let i=1;i<=n;i++){b.tri([s*x,y0,z],pt[i-1],pt[i],0x0c0d10);if(lip)b.stav(pt[i-1],pt[i],.03,.05,PLAST)}b.quad([s*x,y0,z+r],[s*x,y0,z-r],[s*x,yc,z-r],[s*x,yc,z+r],0x0c0d10)}}
-function personbil(vr,c){const o=F[vr],body=LACKER[c],b=new Bygg(),g=new Bygg(),l=new Bygg(),q=new Bygg(),H=o.hog||0,by=o.by,gam=c%2
- const S=[[-2.13,.34+H,o.huv-.17,.74,.68],[-2.06,.26+H,o.huv-.06,.85,.79],[-1.62,.22+H,o.huv,.905,.85],[o.vf,.21+H,by-.01,.92,.875],[o.b,.21+H,by,.92,.88],[o.vb,.21+H,by,.915,.87]]
- if(vr==='sedan')S.push([1.78,.23+H,o.bak,.895,.85],[2.06,.28+H,o.bak-.03,.85,.8],[2.13,.36+H,o.bak-.1,.78,.74]);else S.push([2.08,.28+H,by-.04,.86,.83],[2.13,.36+H,by-.12,.8,.77])
- kropp(b,S,body,{oppen:[o.vf,o.vb]});hytt(b,g,o,body,.872);inredning(b,o,.88);dorrar(b,o,.92,[o.vf+.12,o.b,o.c+.06])
- for(const z of [-1.34,1.34])hjulhus(b,.926,z,.395,.345,.2+H,o.skarm)
- // front: grill, stötfångare, dimljus. bak: list, avgasrör
- const gy=o.huv-.2+H*.2;b.box(0,gy,-2.125,gam?.9:.62,.13,.05,0x101215);for(let i=-1;i<2;i++)b.box(0,gy+i*.04,-2.152,gam?.88:.6,.012,.012,CHR);b.box(0,gy,-2.156,.09,.09,.012,CHR)
- b.box(0,.42+H,-2.12,1.3,.1,.05,0x101215);b.box(0,.33+H,-2.08,1.5,.07,.12,PLAST);b.box(0,.4+H,2.11,1.45,.15,.08,PLAST);b.box(.5,.3+H,2.12,.1,.06,.08,0x8d9499);b.box(0,by-.03,2.1,.3,.02,.06,vr==='sedan'?body:CHR)
- if(vr!=='sedan'){b.stav([0,by+.06,o.vb+.03],[.3,by+.1,o.vb],.02,.02,0x111317);b.stav([-o.rw,o.h+.02,o.tb+.04],[o.rw,o.h+.02,o.tb+.04],.05,.16,body)}
- b.box(.3,o.h+.09,o.tb-.12,.05,.08,.12,0x15171b)
- for(const s of [-1,1]){b.stav([s*.1,by+.03,o.vf-.02],[s*.1+.5,by+.05,o.vf+.01],.018,.018,0x111317)
-  l.box(s*.61,gy+.02,-2.085,gam?.27:.36,.12,.07,0xfff6da);l.box(s*.82,gy+.02,-2.02,.07,.1,.1,0xffb34a);l.box(s*.55,.42+H,-2.146,.12,.06,.012,0xfff3cf)
-  if(vr==='sedan'||vr==='halv')q.box(s*.64,by-.16,2.095,.32,.13,.05,0xffffff);else{q.box(s*.79,by-.08,2.09,.11,.34,.05,0xffffff)}
-  l.box(s*.4,by-.17,2.112,.12,.09,.02,0xf4f1e6)}
- SKYLT(l,-2.158,.42+H,-1);SKYLT(l,2.14,vr==='sedan'?.6:.62+H,1)
- return {b:b.geo(),g:g.geo(),l:l.geo(),q:q.geo()}}
-function figurGeo(vr,i,plats){return spara('f'+vr+i%28+plats,()=>{const o=F[vr]||{by:.98,vf:-1.05},b=new Bygg(),sy=o.by-.4,[x,z]=[[-.36,.1],[.36,.1],[-.38,.98],[.38,.98],[0,1.0]][plats]
+function figurGeo(vr,i,plats){return spara('f'+vr+i%28+plats,()=>{const o=F[vr]||{by:.98,vf:-1.05},b=new Bygg(),sy=o.by-(vr!=='sedan'?.4:plats>1?.54:.44),[x,z]=[[-.36,.1],[.36,.1],[-.38,.98],[.38,.98],[0,1.0]][plats].map((v,k)=>k&&plats>1&&vr==='sedan'?v-.32:v)   // Kevin 0.166: i sedanen sitter baksätet längre fram, annars går huvudet genom bakrutan
  gubbe(b,i,plats?{hip:[x,sy,z],lean:-.12,hand:[.12,sy+.12,z-.3],kna:[.12,sy+.1,z-.44],fot:[.12,sy-.24,z-.58]}:{hip:[x,sy,z],lean:-.12,hand:[.13,o.by+.05,o.vf+.62],kna:[.12,sy+.12,z-.46],fot:[.1,sy-.24,z-.7]});return b.geo()})}
 export const sattPassagerare=(r,n,fro=0)=>{r.pass??=[];if(n&&r.fro!==fro){for(const p of r.pass)if(p)r.m.remove(p);r.pass=[];r.fro=fro}for(let i=0;i<4;i++){if(i<n&&!r.pass[i])r.pass[i]=nat(figurGeo(r.sort,fro+i*3+2,i+1),MATT,r.m,false);if(r.pass[i])r.pass[i].visible=i<n}}
 const lampa=()=>new T.MeshBasicMaterial({color:0xbc2018})
 export function bil(id,borrow=false){
- const m=new T.Group(),vr=sort(id),c=(id*7+(id>>3))%LACKER.length,G=spara('b'+vr+c,()=>personbil(vr,c)),H=F[vr].hog||0
+ const m=new T.Group(),vr=sort(id),c=(id*7+(id>>3))%LACKER.length,G=spara('b'+vr+c,()=>kaross(vr,LACKER[c])),H=F[vr].hog||0
  nat(G.b,LACK,m);const ruta=nat(G.g,RUTA,m,false);ruta.renderOrder=2;nat(G.l,LYS,m,false)
- const lamps=[nat(G.q,lampa(),m,false)],r=.335+H*.45,ek=[5,6,8,5][id%4],W=[-1.34,1.34].flatMap(z=>[-1,1].map(s=>hjul(m,s*.835,r,z,r,.215,ek,id%3?0xb4babf:0x6c7278)))
+ const lamps=[nat(G.q,lampa(),m,false)],r=.335+H*.45,W=[-1.34,1.34].flatMap(z=>[-1,1].map(s=>bhjul(m,s*.835,r,z,r,[0,1,2,0][id%4],id%3?0:1)))
  const forare=nat(figurGeo(vr,id,0),MATT,m,false),out={m,lamps,hjul:W,forare,sort:vr,hinge:null,lining:null}
  if(globalThis.KVTAXIIDN?.includes(id)){   // William 0.153: taxiskylten på taket och rutiga dekaler
   taxiMat??=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.getContext('2d');x.fillStyle='#ffd21f';x.fillRect(0,0,128,48);x.fillStyle='#14181c';x.font='900 36px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('TAXI',64,26);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const s=new T.MeshBasicMaterial({map:t}),g=new T.MeshLambertMaterial({color:0xffd21f});return [g,g,g,g,s,s]})()
   const tak=new T.Mesh(new T.BoxGeometry(.62,.2,.2),taxiMat);tak.position.set(0,F[vr].h+.13,.35);m.add(tak)
-  for(const s of [-1,1])for(let i=0;i<14;i++){const r=new T.Mesh(rutGeo,i%2?svart:taxiMat[0]);r.position.set(s*.965,F[vr].by-.14,-1+i*.16);m.add(r)}}
+  for(const s of [-1,1])for(let i=0;i<14;i++){const r=new T.Mesh(rutGeo,i%2?svart:taxiMat[0]);r.position.set(s*.925,F[vr].by-.27,-1+i*.16);m.add(r)}}
  return out}
 let taxiMat=null
 const rutGeo=new T.BoxGeometry(.012,.09,.16),svart=new T.MeshLambertMaterial({color:0x14181c})
@@ -118,28 +86,16 @@ const rutGeo=new T.BoxGeometry(.012,.09,.16),svart=new T.MeshLambertMaterial({co
 const VLACK=[0x1f4e8c,0xe9e7e0,0x7c2a26,0x2a2f36,0x9a7b45,0x3d5a45]
 export function fordon(kind,id){
  const m=new T.Group(),lamps=[],W=[],k=id%28
- const klar=(key,f)=>{const G=spara(key,()=>{const b=new Bygg(),g=new Bygg(),l=new Bygg(),q=new Bygg();f(b,g,l,q);return {b:b.geo(),g:g.p.length?g.geo():null,l:l.geo(),q:q.geo()}});nat(G.b,LACK,m);if(G.g){const r=nat(G.g,RUTA,m,false);r.renderOrder=2}nat(G.l,LYS,m,false);lamps.push(nat(G.q,lampa(),m,false))}
+ const satt=G=>{nat(G.b,LACK,m);if(G.g){const r=nat(G.g,RUTA,m,false);r.renderOrder=2}nat(G.l,LYS,m,false);lamps.push(nat(G.q,lampa(),m,false))}
+ const klar=(key,f)=>{const G=spara(key,()=>{const b=new Bygg(),g=new Bygg(),l=new Bygg(),q=new Bygg();f(b,g,l,q);return {b:b.geo(),g:g.p.length?g.geo():null,l:l.geo(),q:q.geo()}});satt(G)}
  let forare=null
- if(kind==='pickup'){const c=id%6,B=VLACK[c],o={by:1.06,h:1.74,vf:-1.08,tf:-.55,tb:.5,vb:.62,rw:.68,b:null,c:null}
-  klar('pu'+c,(b,g,l,q)=>{kropp(b,[[-2.35,.42,.86,.8,.74],[-2.26,.34,.98,.9,.84],[-1.75,.32,1.02,.945,.89],[-1.08,.32,1.05,.95,.9],[.62,.32,1.06,.95,.9],[.7,.32,1.06,.95,.91],[2.24,.34,1.06,.94,.91],[2.35,.42,1.04,.9,.88]],B,{oppen:[-1.08,2.24]})
-   hytt(b,g,o,B,.89);inredning(b,o,.9,false);dorrar(b,o,.95,[-.94,.34],.44)
-   b.box(0,.68,1.47,1.62,.05,1.6,0x24272c);b.box(0,.86,.68,1.78,.42,.05,B);b.box(0,.88,2.24,1.76,.38,.05,0x24272c);for(const s of [-1,1]){b.box(s*.81,.86,1.47,.05,.4,1.6,0x24272c);b.box(s*.88,1.075,1.47,.13,.03,1.62,0x1a1c20);b.stav([s*.7,1.09,.75],[s*.62,1.6,.62],.05,.05,0x1a1c20)}
-   for(let i=-3;i<4;i++)b.box(i*.22,.712,1.47,.05,.014,1.56,0x1a1c20)
-   if(c%2){b.box(-.35,.88,1.1,.6,.34,.5,0x8d6a3f);b.box(.35,.85,1.6,.45,.28,.7,0x3c5f8a)}
-   for(const z of [-1.45,1.45])hjulhus(b,.956,z,.46,.42,.32,true)
-   b.box(0,.8,-2.34,1.0,.2,.05,0x101215);b.box(0,.8,-2.37,.96,.03,.02,CHR);b.box(0,.5,-2.36,1.7,.17,.12,0x9aa1a6);b.box(0,.5,2.38,1.6,.13,.1,0x9aa1a6)
-   for(const s of [-1,1]){l.box(s*.69,.83,-2.31,.3,.17,.06,0xfff6da);l.box(s*.86,.83,-2.25,.06,.15,.1,0xffb34a);q.box(s*.86,.86,2.345,.13,.3,.05,0xffffff)}SKYLT(l,-2.43,.5,-1);SKYLT(l,2.44,.52,1)})
-  for(const z of [-1.45,1.45])for(const s of [-1,1])W.push(hjul(m,s*.85,.4,z,.4,.25,6,0xb4babf))
+ if(kind==='pickup'){const c=id%6
+  satt(spara('pu'+c,()=>{const b=new Bygg();if(c%2)b.box(-.35,.88,1.1,.6,.34,.5,0x8d6a3f).box(.35,.85,1.6,.45,.28,.7,0x3c5f8a);return kaross('pickup',VLACK[c],b)}))   // varannan har lådor på flaket
+  for(const z of [-1.45,1.45])for(const s of [-1,1])W.push(bhjul(m,s*.85,.4,z,.4,id%2,0))
   forare=nat(spara('fpu'+k,()=>{const b=new Bygg();gubbe(b,id,{hip:[-.36,.68,.1],lean:-.1,hand:[.13,1.1,-.46],kna:[.12,.78,-.36],fot:[.1,.5,-.6]});return b.geo()}),MATT,m,false)
- }else if(kind==='van'){const c=id%6,B=[0xeceae4,0xeceae4,0x1f4e8c,0xb9bec2,0xeceae4,0x7c2a26][c],D=VLACK[(c+2)%6],o={by:1.22,h:2.3,vf:-2.2,tf:-1.62,tb:-.9,vb:-.86,rw:.84,b:null,c:null}
-  klar('va'+c,(b,g,l,q)=>{kropp(b,[[-2.85,.42,.98,.86,.8],[-2.76,.34,1.08,.96,.9],[-2.2,.3,1.2,1.05,.99],[-.86,.3,1.22,1.07,1.03],[2.76,.3,1.22,1.07,1.05],[2.85,.36,1.22,1.05,1.03]],B,{oppen:[-2.2,2.8]})
-   hytt(b,g,o,B,.99);inredning(b,{...o,by:1.22,vf:-2.2},.98,false)
-   const R=z=>[[-1.05,1.2,z],[-1.03,2.38,z],[-.9,2.58,z],[.9,2.58,z],[1.03,2.38,z],[1.05,1.2,z]];b.loft([R(-.9),R(2.8)],B);b.stav([-.84,2.32,-1.6],[-.9,2.56,-.88],.05,.05,B);b.stav([.84,2.32,-1.6],[.9,2.56,-.88],.05,.05,B)
-   b.quad([-.84,2.31,-1.6],[.84,2.31,-1.6],[.9,2.57,-.88],[-.9,2.57,-.88],B);b.box(0,1.6,2.83,.015,1.7,.02,0x14161a)
-   for(const s of [-1,1]){b.box(s*1.055,1.75,1.0,.012,.34,2.6,D);b.box(s*1.075,1.18,.95,.02,.09,3.5,PLAST);b.box(s*.36,1.95,2.815,.5,.4,.02,GLAS);b.box(s*1.062,1.4,.35,.012,1.7,.014,0x14161a);b.box(s*1.075,.8,-.86,.014,1.0,.014,0x14161a)
-    l.box(s*.7,.88,-2.81,.32,.2,.07,0xfff6da);l.box(s*.9,.88,-2.72,.07,.18,.1,0xffb34a);q.box(s*.97,1.12,2.85,.13,.42,.05,0xffffff)}
-   b.box(0,.86,-2.84,.9,.16,.05,0x101215);b.box(0,.52,-2.83,1.75,.2,.12,PLAST);b.box(0,.45,2.86,1.9,.14,.12,PLAST);for(const z of [-1.95,1.75])hjulhus(b,1.076,z,.44,.4,.3);SKYLT(l,-2.9,.55,-1);SKYLT(l,2.93,.78,1)})
-  for(const z of [-1.95,1.75])for(const s of [-1,1])W.push(hjul(m,s*.97,.38,z,.38,.24,8,0x8d9499))
+ }else if(kind==='van'){const c=id%6
+  satt(spara('va'+c,()=>{const b=new Bygg(),x=y=>.970-.033*(y-1.22)/1.3;for(const s of [-1,1])b.quad([s*x(1.62),1.62,-.9],[s*x(1.62),1.62,2.6],[s*x(1.94),1.94,2.6],[s*x(1.94),1.94,-.9],VLACK[(c+2)%6]);return kaross('van',[0xeceae4,0xeceae4,0x1f4e8c,0xb9bec2,0xeceae4,0x7c2a26][c],b)}))   // firmans rand på sidan
+  for(const z of [-1.95,1.75])for(const s of [-1,1])W.push(bhjul(m,s*.97,.38,z,.38,2,0))
   forare=nat(spara('fva'+k,()=>{const b=new Bygg();gubbe(b,id,{hip:[-.36,.84,-.02],lean:-.08,hand:[.14,1.26,-1.55],kna:[.12,.94,-.46],fot:[.1,.62,-.7]});for(let i=2;i<b.p.length;i+=3)b.p[i]-=.95;return b.geo()}),MATT,m,false)
   }else if(kind==='golf'){const B=[0xf0ede2,0x2f6b45,0x1f4e8c,0xb63a2e][id%4]
   klar('go'+id%4,(b,g,l,q)=>{golfKaross(b,l,q,B);g.quad([-.5,.98,-.98],[.5,.98,-.98],[.48,1.74,-.76],[-.48,1.74,-.76],0)})

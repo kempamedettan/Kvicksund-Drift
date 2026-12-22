@@ -49,6 +49,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `bjbord.js` – blackjackbordet i casinot (från 0.158): bordet, dealern, korten, kameran och din kassa. Byggs i `casinoBuild` i `platser.js`
 - `bjregler.js` – blackjackreglerna (från 0.158): insatser, vems tur, dealern och utbetalningen. Värden i rummet kör den
 - `parkerade.js` – parkerade bilar som går att köra (från 0.149): `stall(x,z,a)` ställer ut en, resten kommer från de målade rutorna. Nummer från 5000.
+- `npcbilar.js` – trafikens sedan, halvkombi, kombi, SUV, pickup, skåpbil och hjul från Blender (från 0.166). Ändras i Kevins `build_npcbilar.py`, inte för hand. Används av `trafikbilar.js`
 - `trafikbilar.js` – modellerna för NPC-fordonen och cykeln (från 0.148): `bil(id)`, `fordon(kind,id)`, `cykel(färg,typ)`. Hopslagna nät med färg per yta.
 - `tak.js` – hustakens form (från 0.146). Läser av klossarna som ritar husen, så nya hus får rätt tak av sig själva. `KVTAK.at(x,z)` ger takets höjd.
 - `ragdoll.js` – ragdollen (från 0.145): kroppen blir femton punkter med egen fysik. Startas med `startRag` i `game.js` (spelaren), `throwBody` i `life.js` (NPC:er) och `s.ra` i `world.js` (online)
