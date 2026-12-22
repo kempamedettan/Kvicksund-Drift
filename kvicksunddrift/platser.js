@@ -8,6 +8,7 @@
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
+import {GOTE} from './gote.js'
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
 import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget i ICAs baksida
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
@@ -2482,7 +2483,7 @@ export function prepare(D,{wet}){
  for(const h of D.houses)for(const [x,z] of [[-1167.5,-1359.84],[-1152.63,-1353.55],[-1181.63,-1370.39]])if(abs(h[0]-x)<.2&&abs(h[1]-z)<.2)h.gone=true
  const G=gasholmen(D)
  G.cottages.forEach((c,i)=>cottage(c,i,D))
- labels.push(['Gösholmen',-1010,-640])
+ labels.push(['Gösholmen',-1010,-640],['Götes fiskebåt',-985,-528])
  piers(D,wet)
  piren(D);tagbron(D)
  // Grillen (Kvicksunds Restaurang) går att gå in i: det gamla massiva huset ersätts
@@ -2660,6 +2661,7 @@ export function prepare(D,{wet}){
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
    if(PL.jun)PL.jun(P,dt)
+   GOTE.frame(dt)   // Filip 0.176
    for(const Z of ZONER){const v=hypot(P.x-Z.x,P.z-Z.z)<Z.R;if(v!==Z.v){Z.v=v;for(const m of Z.m)m.visible=v}}   // Isak 1.35
    // Kevin 0.61: vipporten fäller ut och upp, och stänger sig själv när man har gått därifrån. Roulettehjulet snurrar sakta.
    if(CAS.door){const o=CAS.door
@@ -2734,6 +2736,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   GLASS.forEach(([x,y,z,w,h,d,r],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,r,0);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
   m.renderOrder=2;scene.add(m)
  }
+ GOTE.bygg(T,scene)   // Filip 0.176
  // dörrarna
  if(casSite)casinoBuild(T,scene,cube,cyl)
  for(const o of doors){

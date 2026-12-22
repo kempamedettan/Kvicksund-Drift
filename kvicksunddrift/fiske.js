@@ -15,7 +15,9 @@ export const ARTER={
  abborre:{n:'Abborre',kr:24,kg:[.15,2],v:3.6,t:[.6,1.3],amp:.42,vanlig:28},
  braxen:{n:'Braxen',kr:26,kg:[.6,5],v:1.3,t:[1.4,2.6],amp:.55,vanlig:18},
  gos:{n:'Gös',kr:38,kg:[.8,8],v:2.2,t:[.8,1.7],amp:.6,vanlig:12},
- gadda:{n:'Gädda',kr:32,kg:[1,14],v:5.2,t:[1.1,2.8],amp:.75,vanlig:12}}
+ gadda:{n:'Gädda',kr:32,kg:[1,14],v:5.2,t:[1.1,2.8],amp:.75,vanlig:12},
+ lax:{n:'Lax',kr:80,kg:[2,13],v:4.4,t:[.7,1.6],amp:.6,vanlig:20,bat:true}}   // Filip 0.176: bat = nappar bara från Götes båt
+const UTE={gos:1.5,gadda:1.5,mort:.4}   // Filip 0.176: så mycket oftare eller mer sällan de nappar ute på sjön
 const GAMMEL={n:'Gammelgäddan',kr:500,kg:[24,29],v:5,t:[.6,1.5],amp:.7}
 export const SPON=[null,
  {id:'spo1',n:'Nybörjarspö',k:'Spö',kr:150,lv:1,rackvidd:12,falt:0,tur:0,c:0xb0773f},
@@ -49,18 +51,18 @@ let A=null,P=null,spo=0,lage='vila',kraft=0,kt=0,ned=false,t0=0,vanta=0,flote=nu
 const F={lv:1,n:0,tot:0,bete:0,rek:{}}
 try{const v=JSON.parse(localStorage.getItem('kvd.fiske')||'null');if(v){F.lv=max(1,min(5,v.lv|0));F.n=max(0,v.n|0);F.tot=max(0,v.tot|0);F.bete=BETEN[v.bete]?v.bete:0;if(v.rek&&typeof v.rek==='object')for(const a in v.rek)if((ARTER[a]||a==='gammel')&&v.rek[a]>0)F.rek[a]=+v.rek[a]}}catch{}
 const spara=()=>{try{localStorage.setItem('kvd.fiske',JSON.stringify(F))}catch{}}
-const har=id=>A.hotbar.some(s=>s&&s.id===id)
+const har=id=>A.hotbar.some(s=>s&&s.id===id)||id==='spo1'&&!!globalThis.KVGOTE?.lanat   // Filip 0.176: spö man lånat av Göte
 const regn=()=>(globalThis.KVVADER?.now?.rain||0)>.25
 const bete=()=>F.bete&&har(BETEN[F.bete].id)?BETEN[F.bete]:{}
 function valjSpo(i){if(!P.park||P.swim||P.craft)return A.notify('Du måste stå på land för att fiska')
  const pa=spo===i;stopp();spo=pa?0:i;A.rita();if(spo)A.notify('Ställ dig vid vatten · håll in vänster musknapp och släpp för att kasta')}
 function valjBete(i){F.bete=F.bete===i?0:i;spara();A.rita();A.notify(F.bete?BETEN[i].n+' sitter på spöet · '+BETEN[i].om.toLowerCase():'Du tog av '+BETEN[i].n.toLowerCase())}
 function stopp(){lage='vila';flote=null;kamp=null;ned=false;kraft=0}
-const tur=()=>min(1,(SPON[spo].tur*.4)+(bete().tur||0)*.62+(F.lv-1)/4*.26+(regn()?.12:0)+(max1?.05:0))
+const tur=()=>min(1,(SPON[spo].tur*.4)+(bete().tur||0)*.62+(F.lv-1)/4*.26+(regn()?.12:0)+(globalThis.KVGOTE?.fiskar?.3:0)+(max1?.05:0))
 function dra(){   // vilken fisk och hur fin?
  const L=tur(),v=VACKER[0].map((a,i)=>a+(VACKER[1][i]-a)*L);let r=random(),q=0;while(q<3&&r>v[q])r-=v[q++]
  if(hypot(flote.x-ZON.x,flote.z-ZON.z)<ZON.r&&random()<.1)return {a:'gammel',q:3}
- const vikt=Object.entries(ARTER).map(([a,o])=>[a,o.vanlig*(a==='gos'||a==='gadda'?1+L*1.5:1)]);let s=random()*vikt.reduce((n,o)=>n+o[1],0)
+ const vikt=Object.entries(ARTER).map(([a,o])=>{const ute=globalThis.KVGOTE?.fiskar;return [a,o.bat&&!ute?0:o.vanlig*(a==='gos'||a==='gadda'?1+L*1.5:1)*(ute?UTE[a]||1:1)]});let s=random()*vikt.reduce((n,o)=>n+o[1],0)
  for(const [a,w] of vikt)if((s-=w)<0)return {a,q}
  return {a:'mort',q}}
 function ljud(f0,f1,t,typ='sine',v=.12){const S=A.ljud();if(!S?.ac||!S.out)return;const n=S.ac.currentTime,o=S.ac.createOscillator(),g=S.ac.createGain();o.type=typ;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f1,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(S.out);o.start(n);o.stop(n+t+.02)}
@@ -93,7 +95,8 @@ function tick(dt){
  const vis=spo&&!P.aerial&&!P.vaska
  ui.tips.hidden=!vis||lage!=='vila'&&lage!=='vantar';ui.kraft.hidden=!vis||lage!=='kraft';ui.bar.hidden=lage!=='kamp';ui.napp.hidden=lage!=='napp'
  if(!spo){egetSpo(null);return}
- if(lage==='vila'){ui.tips.textContent='Håll in vänster musknapp och släpp för att kasta';if(ned&&A.kan()&&!P.talk){lage='kraft';kt=0}}
+ if(lage!=='vila'&&globalThis.KVGOTE?.kor){stopp();A.notify('Göte åker, så linan vevades in',1.6)}
+ if(lage==='vila'){ui.tips.textContent='Håll in vänster musknapp och släpp för att kasta';if(globalThis.KVGOTE?.kor)ui.tips.textContent='Vänta med att kasta tills Göte har stannat';else if(ned&&A.kan()&&!P.talk){lage='kraft';kt=0}}
  else if(lage==='kraft'){kt+=dt;kraft=(1-cos(kt*2.6))/2;ui.kraft.firstChild.style.height=kraft*100+'%';ui.kraft.classList.toggle('full',kraft>.93);if(!ned)kasta()}
  else{
   if(lage!=='kamp'&&hypot(P.x-rorelse[0],P.z-rorelse[1])>1.2){stopp();A.notify('Du gick iväg och vevade in linan',1.6);return}
@@ -232,6 +235,7 @@ export const FISKE=globalThis.KVFISKE={
  init(a){A=a;P=a.P
   addEventListener('pointerdown',e=>{if(spo&&e.button===0&&(e.target.id==='view'||e.target===document.body||document.pointerLockElement))ned=true},true)
   for(const n of ['pointerup','pointercancel','blur'])addEventListener(n,()=>ned=false,true)},
+ harSpo:()=>[1,2,3].some(i=>har(SPON[i].id)),lana(){if(!spo)valjSpo(1)},   // Filip 0.176
  tick,egen,annan,byggSpo,net,tvatta,vaska,ritaVaska,lind,nara,
  klick:()=>spo>0,                                    // musklicket hör till spöet, inte till ett slag
  las:()=>lage==='kamp'||lage==='napp'||lage==='kraft',  // står still medan man kastar och drar upp fisken
