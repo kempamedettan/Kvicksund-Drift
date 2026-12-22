@@ -2464,7 +2464,7 @@ export function prepare(D,{wet}){
    for(const o of doors){const d=hypot(P.x-o.cx,P.z-o.cz);if(d<dist&&!(VAN.ref!=null&&abs(o.y-VAN.ref)>1.6)){dist=d;best=o}}
    return best
   },
-  ride(P){let b=null,n=2.7;for(const v of RIDES)if(!v.remote&&!(P.small===v.kind&&!P.park)){const d=hypot(P.x-v.x,P.z-v.z);if(d<n){n=d;b=v}}return b},   // Kevin 1.43: den närmaste (gokartarna står tätt)
+  ride(P){let b=null,n=2.7;for(const v of RIDES)if(!v.remote&&!v.flak&&!(P.small===v.kind&&!P.park)){const d=hypot(P.x-v.x,P.z-v.z);if(d<n){n=d;b=v}}return b},   // Kevin 1.43: den närmaste (gokartarna står tätt)
   // Gilliniels 0.52: Fall längs bardisken mot mitten av gången.
   junFallAngle(P){
    const {x,z,a}=junSite,r=(P.z-z)*cos(a)-(P.x-x)*sin(a)
@@ -2703,7 +2703,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  part(cube,0,1.05,-.42,.5,.12,.5,0x1b1b1b);part(cube,0,1.25,-.62,.5,.5,.1,0x1b1b1b)
  part(cyl,.32,2.0,1.05,.12,1.5,.12,0x333333)
  part(cube,0,.9,2.15,.5,.25,.25,0x777777)
- tr.visible=false;scene.add(tr);globalThis.PL.tractor=tr
+ tr.visible=false;tr.userData.ingenSno=true;scene.add(tr);globalThis.PL.tractor=tr
  // Oskarversion: figuren som dansar runt stången i husvagnen. Sportig dräkt i starka färger: linne och korta träningsbyxor.
  // Den går runt stången med ena handen på den, och ibland lyfter den fötterna och snurrar (som i pole fitness).
  if(POLE)globalThis.PL.dancer=poleBuild(T,scene,cube,POLE)

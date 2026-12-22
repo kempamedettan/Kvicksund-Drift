@@ -2,7 +2,7 @@ import {sittare} from './sittare.js'   // William 0.150
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
 export function life(T,scene,D,cube,ball,heightAt){
- function group(){let g=new T.Group();scene.add(g);return g}
+ function group(){let g=new T.Group();g.userData.ingenSno=true;scene.add(g);return g}   // Kevin 0.152: ingen snö på folk, båtar och fordon
  const colors=new Map()
  function piece(g,x,y,z,w,h,d,c,round=false){
   if(!colors.has(c))colors.set(c,new T.MeshLambertMaterial({color:c}))
@@ -848,18 +848,22 @@ export function life(T,scene,D,cube,ball,heightAt){
   [[-33,-471],[-38,-458],[-38,-447],[-38,-424]],
   [[44,-389],[46,-398],[47,-414],[47,-424]],
   [[-40,-386],[-36,-376],[-30,-369],[-18,-363]],
-  [[102,-64],[102,-58],[103,-50],[103,-42]]
+  [[102,-64],[102,-58],[103,-50],[103,-42]],
+  // William 0.151: fler människor ute
+  [[81.3,-168],[86.5,-155],[92,-142],[97,-129]],
+  [[63.3,-215.7],[67.4,-206.5],[73,-205],[82,-201]],
+  [[-262,-1042],[-258,-1030],[-262,-1022]]
  ])
  for(let [i,path]of paths.entries()){
   let line=route(path)
-  for(let j=0;j<(line.length>23?3:2);j++){   // William 0.91: mer liv i stan (fler som går)
+  for(let j=0;j<(line.length>40?5:line.length>23?4:2);j++){   // William 0.91: mer liv i stan (fler som går)
    let personOnPath=azitasSlump(person(walkers.length,false,true),walkers.length),index=personOnPath.index
    walkers.push({...personOnPath,line,lane:j%2?-.27:.27,t:(.14+.37*j+.07*(i%4))*line.length%line.length,speed:1.04+.095*(index%5),wave:0})
   }
  }
  // William 0.98: fler som går, framför allt på gång- och cykelbanorna (inte på broarna eller i tunnlarna, där höjden är en annan)
  D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<60)return
-  const n=Math.min(4,1+Math.floor(line.length/180))
+  const n=Math.min(7,2+Math.floor(line.length/110))
   for(let j=0;j<n;j++){let p=azitasSlump(person(walkers.length+40,false,true),walkers.length+40);walkers.push({...p,line,lane:j%2?-.9:.9,t:((j+.5)/n+.13*(i%5))*line.length%line.length,speed:1.0+.1*(p.index%5),wave:0})}})
  // William 0.148: cyklarna (modellen i trafikbilar.js). Gubben sitter på sadeln, händerna på styret och fötterna följer pedalerna.
  function nyCykel(f,typ){const g=cykel(f,typ);g.userData.f=f;g.userData.typ=typ;scene.add(g);return g}
@@ -1255,7 +1259,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(m&&v.kind===5&&m.userData.f!==v.f){scene.remove(m);m=null}
    if(!m&&v.kind===5){m=nyCykel(v.f,v.typ);parked.set(v,m)}
    if(!m){m=(v.kind===4?kart(v.f):v.kind===3?PL.tractor:v.kind===2?moped:cart).clone();m.visible=true;scene.add(m);parked.set(v,m)}
-   const show=ridden!==v&&!v.remote&&!(P.small===v.kind&&!ridden)&&Math.hypot(v.x-P.x,v.z-P.z)<400
+   const show=ridden!==v&&!v.remote&&!v.flak&&!(P.small===v.kind&&!ridden)&&Math.hypot(v.x-P.x,v.z-P.z)<400
    m.visible=show
    if(show){m.position.set(v.x,heightAt(D,v.x,v.z)+.079,v.z);m.rotation.set(0,Math.PI/2-v.a,v.kind===5?.16:0,'YXZ')}
   }

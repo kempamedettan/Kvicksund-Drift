@@ -225,6 +225,8 @@ export function knuffa(o,vx,vz,w){
  if(!o.knuff){const s=o.speed||0;o.knuff={vx:s*Math.cos(o.a),vz:s*Math.sin(o.a),w:0,t:0,still:0};o.lot=true;o.dodge=0;o.dodgeTo=null}
  const k=o.knuff;k.vx+=vx;k.vz+=vz;k.w=Math.max(-5,Math.min(5,k.w+w));k.t=0;k.still=0;k.sl=Math.abs(k.w)   // ju mer den vrids, desto längre släpper däcken
 }
+// Kevin 0.152: bärgningsbilen (bil 5) är lång och fäller ner flaket bakåt, så trafiken håller mer avstånd till den
+const extraBak=q=>(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
 export function advanceTraffic(cars,ME,dt,bumps){
  if(globalThis.KVM?.follow(cars,dt))return
  const buses=globalThis.KVBUS?.list()||[]
@@ -244,7 +246,7 @@ export function advanceTraffic(cars,ME,dt,bumps){
   }
   for(const q of globalThis.KVCARS||[]){   // William 0.82: bilar som står kvar där man lämnade dem
    const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
-   if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-o.front-2.9)*.74))
+   if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-o.front-2.9-extraBak(q))*.74))
   }
   if(ME.loan){
    let q=ME.loan.park,x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
@@ -252,22 +254,22 @@ export function advanceTraffic(cars,ME,dt,bumps){
   }
   if(ME.park){
    let u=ME.park.x-o.x,v=ME.park.z-o.z,f=u*c+v*s,w=ME.x-o.x,y=ME.z-o.z,g=w*c+y*s
-   if(Math.abs(v*c-u*s)<1.95&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5)*.73))
+   if(Math.abs(v*c-u*s)<1.95&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5-extraBak(ME))*.73))
    if(Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
    else if(ME.roofOn!==o&&!ME.rag&&Math.abs(y*c-w*s)<1.55&&g>0&&g<9)o.speed=Math.max(0,o.speed-9*dt)   // William 0.145: tvärnitar, men hinner inte alltid
   }
   let still=Math.hypot(P.vx,P.vz)<1.5
   if(Math.abs(across)<o.W+.94&&ahead>0&&ahead<36+o.front){
-   if(o.dodgeTo==null||ahead<o.front+1.4)wanted=Math.min(wanted,Math.max(0,(ahead-o.front-2.9)*.7))
+   if(o.dodgeTo==null||ahead<o.front+1.4)wanted=Math.min(wanted,Math.max(0,(ahead-o.front-2.9-extraBak(P))*.7))
    // Kevin: står spelaren still precis framför och bilen har stått i kö en stund: sväng ut och kör förbi
-   if(still&&!ME.park&&ahead<16&&o.speed<1&&o.dodgeTo==null&&(o.wait=(o.wait||0)+dt)>2.5){
+   if(still&&!ME.park&&ahead<16&&o.speed<1&&o.dodgeTo==null&&(o.wait=(o.wait||0)+dt)>(extraBak(P)?9:2.5)){
     let side=across>=0?1:-1,abs=(o.dodge||0)+across
     o.dodgeTo=Math.max(-4,Math.min(4,abs-side*3));o.wait=0
    }
   }else if(o.dodgeTo==null)o.wait=0
   if(o.dodgeTo!=null){
    wanted=Math.min(wanted,Math.abs(o.dodgeTo-(o.dodge||0))>.3?(ahead>0&&ahead<7&&Math.abs(across)<2.4?.8:3.2):6.5)
-   if(o.dodgeTo!==0&&ahead< -7)o.dodgeTo=0
+   if(o.dodgeTo!==0&&ahead< -7-extraBak(P)*.3)o.dodgeTo=0
   }
   if(o.polis>performance.now()){wanted=Math.abs(1.9-(o.dodge||0))>.25?Math.min(wanted,2.6):0;o.dodgeTo=1.9;o.stannad=true}   // Andersson 1.41: blåljus bakom, stannar vid kanten (polis.js)
   else if(o.stannad){o.stannad=false;o.dodgeTo=0}

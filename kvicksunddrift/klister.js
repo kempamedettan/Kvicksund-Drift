@@ -17,7 +17,7 @@ export const PLATSER={
  2:{mhuv:['upp',0,1.31,-1.75,.6],mdorr:['sida',.98,.88,0,.28],mtak:['tak',0,2.01,.42,.48],mbak:['bak',.48,1.06,2.66,.2]},      // Viken 4×4
  3:{mhuv:['upp',0,.84,-1.38,.5],mdorr:['sida',.92,.6,.1,.23],mtak:['tak',0,1.44,.5,.4],mbak:['tak',0,.92,1.76,.17]},          // Gnistan
  4:{mhuv:['upp',0,.77,-1.55,.52],mdorr:['sida',.98,.58,.1,.23],mbak:['tak',0,.85,2,.2]},                                       // Sidvind GT (glastak)
- 5:{mhuv:['upp',0,1.16,-1.8,.55],mdorr:['sida',.95,.82,0,.25],mtak:['tak',0,1.67,.2,.52],mbak:['bak',0,1.06,2.52,.17]},          // Mälaren XL
+ 5:{mhuv:['fram',0,1.24,-3.93,.27,'platt'],mdorr:['sida',1.12,1.4,-2.95,.2],mtak:['tak',0,2.7,-2.32,.27]},          // Mälaren XL
  6:{mhuv:['upp',0,.98,-1.5,.53],mdorr:['sida',.95,.72,.05,.25],mtak:['tak',0,1.63,.95,.45],mbak:['bak',0,1.29,1.85,.19]},        // Sund WR
  7:{mhuv:['upp',0,1.24,-1.97,.55],mdorr:['sida',1.02,.86,0,.27],mtak:['tak',0,1.8,-.1,.5],mbak:['bak',0,1.22,2.64,.22]},      // Bryggan V8
  8:{mhuv:['fram',0,1.57,-5.3,.42,'platt'],mdorr:['sida',1.24,1.95,-3.9,.38],mtak:['tak',0,3.86,-3.55,.65]},                            // Lastbilen

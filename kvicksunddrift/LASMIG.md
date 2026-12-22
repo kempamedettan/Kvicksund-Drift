@@ -24,6 +24,9 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 4. **Ladda upp direkt när du är klar.** Ju kortare tid mellan hämta och ladda upp, desto mindre risk att krocka.
 5. **Säger GitHub nej (rejected / conflict)?** Då har den andra hunnit ladda upp något. Hämta det senaste först (`git pull --rebase`), kolla att båda ändringarna finns kvar, ta nästa versionsnummer och ladda upp igen.
 6. **Laddar du upp via GitHubs webbsida (Add file → Upload files)?** Spelet är uppdelat i flera filer. Ladda upp alla filer du har ändrat, och bara dem. Kolla först att ingen annan har laddat upp något sedan du hämtade, annars skriver du över deras ändring.
+7. **Allt som andra ska kunna se eller höra synkas i realtid.** Dörrar, fordon, flak, musik, ljus och liknande ska alltid se likadant ut för alla i rummet, samtidigt.
+   - Lägg det i `myState` och `clean` i `KVM` i `world.js`. Engångshändelser skickas med `KVM.x.send`.
+   - Testa alltid med två spelare (två flikar med `#lokal`) innan du laddar upp.
 
 ## Filerna
 
@@ -32,6 +35,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `dekor.js` – dekalerna till Pilen RS (från 0.152): ny dekal är en rad sist i `DEKOR` och en funktion i `RITA`
 - `sittare.js` – folk som sitter och äter (från 0.150): platserna läggs in med `satt(...)`, gubbarna byggs när man kommer nära.
 - `parkerade.js` – parkerade bilar som går att köra (från 0.149): `stall(x,z,a)` ställer ut en, resten kommer från de målade rutorna. Nummer från 5000.
 - `trafikbilar.js` – modellerna för NPC-fordonen och cykeln (från 0.148): `bil(id)`, `fordon(kind,id)`, `cykel(färg,typ)`. Hopslagna nät med färg per yta.

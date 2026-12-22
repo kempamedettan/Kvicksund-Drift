@@ -73,8 +73,9 @@ function makePts(scene){
 // snö på marken: gröna och gula ytor (gräs, träd, åkrar) blir vita
 const SNOW=new T.Color(0xf4f7fa),hsl={h:0,s:0,l:0}
 const snowy=(r,g,b)=>{const c=new T.Color(r,g,b);c.getHSL(hsl);return hsl.h>.07&&hsl.h<.47&&hsl.s>.14&&hsl.l>.06&&hsl.l<.82?Math.min(1,(hsl.s-.14)*4):0}
+// Kevin 0.152: fordon, folk och båtar behåller sina färger (bussarna blev vita). De är märkta med userData.ingenSno.
 function cover(scene,k,force){
- scene.traverse(o=>{
+ ;(function ga(o){if(o.userData.ingenSno)return;for(const b of o.children)ga(b)
   if(!o.isMesh||o===dome)return
   const m=o.material;if(m&&!Array.isArray(m)&&(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)&&!m.transparent){
    let s=mats.get(m);if(!s){s={c:m.color.clone(),w:snowy(m.color.r,m.color.g,m.color.b),k:-1};mats.set(m,s)}
@@ -82,7 +83,7 @@ function cover(scene,k,force){
   const ca=o.geometry?.attributes?.color;if(ca&&ca.itemSize>=3&&ca.count<400000){
    let s=geos.get(o.geometry);if(!s){const orig=ca.array.slice(),w=new Float32Array(ca.count);for(let i=0;i<ca.count;i++)w[i]=snowy(orig[i*ca.itemSize],orig[i*ca.itemSize+1],orig[i*ca.itemSize+2]);s={orig,w,k:0,any:w.some(v=>v>0)};geos.set(o.geometry,s)}
    if(s.any&&s.k!==k){const A=ca.array,n=ca.itemSize;for(let i=0;i<ca.count;i++){const q=s.w[i]*k*.9;if(!q&&!s.k)continue;for(let j=0;j<3;j++){const v=s.orig[i*n+j];A[i*n+j]=v+((j?j===1?SNOW.g:SNOW.b:SNOW.r)-v)*q}}ca.needsUpdate=true;s.k=k}}
- })
+ })(scene)
 }
 
 function tick(cam,scene,dt,menu){

@@ -1081,7 +1081,7 @@ function inBody(x,z,b,w,d){
  return Math.abs(dx*cos(b.a)+dz*sin(b.a))<d&&Math.abs(dz*cos(b.a)-dx*sin(b.a))<w
 }
 function nearDoor(){
- if(!P.park||parkedDistance()>3.8||Math.abs(P.level-P.park.level)>1.1)return false
+ if(!P.park||parkedDistance()>(P.model===5&&!P.loan&&!P.small?5:3.8)||Math.abs(P.level-P.park.level)>1.1)return false
  return true
 }
 // William 0.96: när tågbrons klaff är uppfälld är den en vägg (förut körde och gick man rakt igenom den och ramlade ner).
@@ -1209,7 +1209,7 @@ function door(){
  if(P.bail||P.bus)return
  if(P.boj){notify('Du har handbojor på dig');return}
  if(P.passenger){getOut();return}   // William 0.87
- if(P.park&&!home&&!P.doorSeq&&$('overlay').hidden){const l=action();if(CARL.includes(l))return carUse(l)}   // William 0.88: alla bilsaker på F
+ if(P.park&&!home&&!P.doorSeq&&$('overlay').hidden){const l=action(true);if(CARL.includes(l))return carUse(l)}   // William 0.88: alla bilsaker på F
  if(home||P.doorSeq||P.loan&&P.departed&&P.day-P.departed.at<.82||P.craft||P.splash||P.aerial||!$('overlay').hidden)return
  if(P.park){
   if(nearDoor())climbIn()
@@ -1222,12 +1222,13 @@ function door(){
  if(P.onTak){const f=[-1,1].map(s=>[x-s*1.8*sin(a),z+s*1.8*cos(a)]).find(p=>TAK.at(...p)!=null)||[x,z];stepOut({x:f[0],z:f[1],roadId:-1,level:0,under:false},far);return}   // William 0.146: kliver ur på taket
  wb=walkBoxes();walkUp=0
  // Prefer the driver's side. Check across the door swing as well as the landing.
- for(let f of [.28,-.85,1.42])for(let sign of [-1,1]){
+ for(let f of P.model===5&&!P.small&&!P.loan?[3.1,2.2,.28,-.85]:[.28,-.85,1.42])   // Kevin 0.152: bärgningsbilens dörr sitter långt fram
+ for(let sign of [-1,1]){
   let spot=r=>walkSurface(x+cos(a)*f-sign*r*sin(a),z+sin(a)*f+sign*r*cos(a),true)
   let q=spot(Math.max(1.11,1.79*P.spec[10]))
   if(!q||!spot(1.2))continue
   // Kevin: förardörren öppnas och gubben kliver ut (inte moppe, golfbil, traktor eller lånad bil)
-  if(f===.28&&sign<0&&!P.small&&!P.loan&&P.model!==8){
+  if(f===.28&&sign<0&&!P.small&&!P.loan&&P.model!==8&&P.model!==5){
    P.doorSeq={t:0,mode:'out',q,far};far=0
    P.foot={x,z,a:a-PI/2,door:[q.x,q.z],anim:0,road:roadId,level}
    Object.assign(P,{vx:0,vz:0,gas:false,stop:false,slip:false,dragging:false,look:0,orbit:0});keys={}
@@ -1375,7 +1376,7 @@ function climbIn(){
  const c=P.park,r=Math.max(1.11,1.79*P.spec[10])
  wb=walkBoxes();walkUp=0
  const u=c.x+cos(c.a)*.28+r*sin(c.a),v=c.z+sin(c.a)*.28-r*cos(c.a)
- if(P.small||P.loan||P.model===8||c.tak||!walkSurface(u,v,true)){returnToCar();return}
+ if(P.small||P.loan||P.model===8||P.model===5||c.tak||!walkSurface(u,v,true)){returnToCar();return}
  P.doorSeq={t:0,mode:'in',walk:true,u,v};P.eye=false;keys={}
 }
 function doorTick(dt){
@@ -1649,18 +1650,18 @@ function changeCar(o){
 const KVCARS=globalThis.KVCARS=[],CARS_MAX=8
 let carSeq=1
 const newUid=()=>[...crypto.getRandomValues(new Uint8Array(5))].map(b=>(b%36).toString(36)).join('')
-try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&e.traffic!==POLISBIL&&Number.isFinite(e.x)&&Number.isFinite(e.z)&&Array.isArray(e.spec)){e.id=carSeq++;e.uid||=newUid();KVCARS.push(e)}}catch{}
+try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&e.traffic!==POLISBIL&&Number.isFinite(e.x)&&Number.isFinite(e.z)&&Array.isArray(e.spec)){e.id=carSeq++;e.uid||=newUid();if(e.traffic==null&&e.m===5)e.spec=vehicles[5];KVCARS.push(e)}}catch{}
 // William 0.83: personbilarna i trafiken (samma som när man tar en bil från en förare)
 // Kevin 1.37: den hemliga husbilen i Gröndal. Den är en trafikbil med ett eget nummer (HUSBIL), så att den går att köra, lämna
 // och se online som andra tagna bilar. Den står på sin plats så länge ingen i spelet har den.
 const HUSBIL=globalThis.KVHUSBILID=4999,husbilSpec=()=>['Husbil','Hemligt fordon',6.2,118,.94,.6,.8,1.35,1.6,2.05,1.2]
 const husbilen={id:'husbil',uid:'husbil',traffic:HUSBIL,x:HEMLIG[0],z:HEMLIG[1],a:HEMLIG[2],roadId:-1,level:0,under:false,far:0,spec:husbilSpec()}
-const husbilHemma=globalThis.KVhusbil=()=>P.loan?.id===HUSBIL||KVCARS.some(e=>e.traffic===HUSBIL)||globalThis.KVM?.harLan?.(HUSBIL)||(globalThis.KVM?.leftRemote||[]).some(e=>e.traffic===HUSBIL)?[]:[husbilen]
+const husbilHemma=globalThis.KVhusbil=()=>P.loan?.id===HUSBIL||laster().some(b=>b[0]===1&&b[1]===HUSBIL)||KVCARS.some(e=>e.traffic===HUSBIL)||globalThis.KVM?.harLan?.(HUSBIL)||(globalThis.KVM?.leftRemote||[]).some(e=>e.traffic===HUSBIL)?[]:[husbilen]
 // William 0.149: de parkerade bilarna (parkerade.js). En bil står på sin plats så länge ingen har den.
 const PARK=parkerade(D,starts.map(s=>[s[1],s[2]])).map(e=>({...e,spec:civilSpec(e.traffic)}))
 let parkNu=[],parkT=-1
 const parkHemma=globalThis.KVPARK=()=>{const t=performance.now();if(t<parkT)return parkNu;parkT=t+150
- const borta=new Set();if(P.loan)borta.add(P.loan.id);for(const e of KVCARS)borta.add(e.traffic);for(const e of globalThis.KVM?.leftRemote||[])borta.add(e.traffic);for(const id of globalThis.KVM?.lanade?.()||[])borta.add(id)
+ const borta=new Set();for(const l of laster())if(l[0]===1)borta.add(l[1]);if(P.loan)borta.add(P.loan.id);for(const e of KVCARS)borta.add(e.traffic);for(const e of globalThis.KVM?.leftRemote||[])borta.add(e.traffic);for(const id of globalThis.KVM?.lanade?.()||[])borta.add(id)
  return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic))}
 function civilSpec(id){if(id===HUSBIL)return husbilSpec();if(id===POLISBIL)return polisSpec()
  const wagon=id%3===0,tall=!wagon&&id%4===2
@@ -1700,16 +1701,18 @@ function saveCars(){try{localStorage.setItem('kvd.bilar',JSON.stringify(KVCARS.m
 function carHere(){
  const s=P.park,pose={tak:!!s.tak,x:s.x,z:s.z,a:s.a,roadId:s.roadId,level:s.level||0,under:!!s.under,far:s.far||0}
  if(P.loan)return {...pose,id:carSeq++,uid:newUid(),traffic:P.loan.id,spec:P.spec}
- return {...pose,id:carSeq++,uid:newUid(),m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
+ return {...pose,b:P.last||null,id:carSeq++,uid:newUid(),m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
 }
 // Kevin 1.24: en bil som inte finns någonstans (snodd), och städning av dubbletter: får jag tillbaka min egen bil utan
 // att gå till den (garaget, ny start, omladdning) ska den inte också stå kvar där jag lämnade den.
 const borta=()=>({x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0,gone:true})
 const minBil=e=>e.traffic==null&&(e.m|0)===(P.model|0)&&e.r===P.reg
-function ingenKopia(){let n=0;for(let i=KVCARS.length-1;i>=0;i--)if(minBil(KVCARS[i])){KVCARS.splice(i,1);n++}if(n)saveCars()}
+function ingenKopia(){let n=0;for(const e of KVCARS)if(e.b&&e.b[0]===0&&e.b[1]===(P.model|0)&&e.b[3]===P.reg){e.b=null;n++}   // Kevin 0.152: inte heller på ett flak
+ for(let i=KVCARS.length-1;i>=0;i--)if(minBil(KVCARS[i])){const [e]=KVCARS.splice(i,1);if(e.b)laggNer(e.b,e);n++}if(n)saveCars()}
 function leaveCar(){   // ställ ut bilen jag klev ur i världen
  if(!P.park||P.park.gone||P.loan?.ride||P.small)return
  KVCARS.push(carHere());while(KVCARS.length>CARS_MAX)KVCARS.shift();saveCars()
+ if(!P.loan){P.last=null;P.flak=null}   // Kevin 0.152: det som står på flaket följer med bärgningsbilen
 }
 // William 0.87: en bil som en annan spelare sitter i (eller just har klivit ur). Förarsidan: Ta bilen (föraren åker ut).
 // Passagerarsidan: Sätt dig bredvid. En tom bil tar man alltid.
@@ -1812,7 +1815,7 @@ function takeRemote(R){
  P.lost=false
  leaveCar();claim('r'+R.who)
  globalThis.KVM?.x.send(R.who,R.empty?'grab':'kick','')
- P.loan=null;P.model=R.m;P.tint=R.c||P.tint;P.reg=R.r||P.reg;P.spec=vehicles[R.m]||vehicles[0]
+ P.loan=null;P.flak=null;tagLast(R.bl);P.model=R.m;P.tint=R.c||P.tint;P.reg=R.r||P.reg;P.spec=vehicles[R.m]||vehicles[0]
  P.park={x:R.x,z:R.z,a:R.a,roadId:P.roadId??-1,level:P.level||0,under:false,far:0}
  save={x:R.x,z:R.z,a:R.a}
  notify(R.empty?'Du tog '+(R.name||'någons')+' bil':'Du slängde ut '+(R.name||'föraren')+' och tog bilen');message=2
@@ -1842,7 +1845,7 @@ globalThis.KVkicked=(k,name)=>{
  // Kevin 1.24: bilen är alltid borta när någon har tagit den. Förut struntade spelet i det om man just klev i eller ur,
  // var i menyn eller åkte moped, och då hade båda bilen.
  if(P.garage)$('done').click()
- if(P.loan?.ride){if(P.loan.park?.gone)return;P.loan.park=borta();P.lost=true;notify((name||'Någon')+' tog din bil');message=3;return}
+ if(P.loan?.ride){if(P.loan.park?.gone)return;P.loan.park=borta();P.lost=true;P.last=P.flak=null;notify((name||'Någon')+' tog din bil');message=3;return}
  if(P.small||P.craft||P.park?.gone)return
  P.doorSeq=null;P.foot=null;P.doorOpen=0
  if(!P.park){
@@ -1850,13 +1853,13 @@ globalThis.KVkicked=(k,name)=>{
   else{wb=walkBoxes();walkUp=0;const q=walkSurface(P.x+1.4*sin(P.a),P.z-1.4*cos(P.a),true)||walkSurface(P.x,P.z,true)||{x:P.x,z:P.z};stepOut(q,far)}
  }
  if(P.loan){P.spec=P.loan.spec;P.loan=null}
- P.park=borta();P.lost=true
+ P.park=borta();P.lost=true;P.last=P.flak=null
  notify((name||'Någon')+(k==='kick'?' slängde ut dig och tog bilen':' tog din bil')+' · hämta en ny i Garage för '+CAR_COST+' kr');message=4
 }
 function nearbyLeft(){
  if(!P.park||P.loan?.ride||P.small||P.under)return null
  let best=null,d0=3.6
- for(const e of KVCARS.concat(remoteLeft())){const d=Math.hypot(P.x-e.x,P.z-e.z)-(e.traffic===HUSBIL?1.3:0);if(d<d0&&Math.abs((e.level||0)-P.level)<1.1){best=e;d0=d}}
+ for(const e of KVCARS.concat(remoteLeft())){const d=Math.hypot(P.x-e.x,P.z-e.z)-(e.traffic===HUSBIL||e.traffic==null&&e.m===5?1.3:0);if(d<d0&&Math.abs((e.level||0)-P.level)<1.1){best=e;d0=d}}
  return best
 }
 function enterLeft(e){
@@ -1869,10 +1872,114 @@ function enterLeft(e){
  else if(e.park){parkT=-1;claim('u'+e.uid);notify('Du tog en parkerad bil · '+e.spec[0]);message=3}   // William 0.149
  else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars();claim('u'+globalThis.KVM?.x.me+e.uid)}
  if(e.traffic!=null){P.loan={id:e.traffic,spec:own,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true};P.spec=e.spec}
- else{P.loan=null;P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}
+ else{P.loan=null;P.flak=null;tagLast(e.b);P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}
  P.park={x:e.x,z:e.z,a:e.a,roadId:e.roadId,level:e.level||0,under:!!e.under,far:e.far||0}
  save={x:e.x,z:e.z,a:e.a}
  climbIn()
+}
+// Kevin 0.152: bärgningsbilen (bil 5). Flaket fälls ner, fordonet bakom dras upp med vinschen och flaket fälls upp igen.
+// P.last = det som står på flaket: [sort, nr, färg, skylt, tillval, skador]. Sort 0 = spelarbil (nr = modell), 1 = trafikbil
+// (nr = utseende), 2 = gokart, moppe, golfbil eller traktor (nr i PL.rides). En lämnad bärgningsbil har sin last i e.b.
+// P.flak = {mode, u: 0 uppe–1 nere, w: 0 på flaket–1 på marken bakom, mix: 0 där fordonet stod–1 rakt bakom, from: där det stod}.
+// Allt skickas till de andra (bl i myState), så att alla ser samma sak.
+const FLAKBAK=11.34   // meter bakom bilens mitt där fordonet står innan det dras upp
+const laster=()=>[P.last,...KVCARS.map(e=>e.b),...(globalThis.KVM?.lasterRemote||[])].filter(b=>b&&b[0]>=0)
+const lastNamn=b=>b[0]===2?PL.rides[b[1]]?.name||['','Golfbil','Moppe','Traktor','Gokart'][PL.rides[b[1]]?.kind]||'fordonet':b[0]===1?(b[1]===HUSBIL?'husbilen':civilSpec(b[1])[0]):vehicles[b[1]]?.[0]||'Bilen'
+const flakBil=()=>P.model!==5||P.loan||P.small||P.craft||P.passenger||P.bus||P.bail||P.doorSeq||P.golf||P.shop||P.airTime||P.onTak||P.park?.tak?null:P.park?P.park.gone?null:P.park:P
+const bakom=(q,d=FLAKBAK)=>({x:q.x-cos(q.a)*d,z:q.z-sin(q.a)*d,a:q.a})
+function sparaLast(){try{P.last?localStorage.setItem('kvd.flak',JSON.stringify(P.last)):localStorage.removeItem('kvd.flak')}catch{}}
+// jag tar över en bärgningsbil: lasten är min nu
+function tagLast(b){P.last=Array.isArray(b)&&b[0]>=0?b.slice(0,6):null;sparaLast()
+ const v=P.last?.[0]===2&&PL.rides[P.last[1]];if(v)Object.assign(v,{ts:Math.round(globalThis.KVM?.now?.()??Date.now()),mine:true,remote:null,owner:null})}
+// ställ ner lasten på marken
+function laggNer(b,q){
+ const s={x:q.x,z:q.z,a:q.a,roadId:q.roadId??-1,level:q.level||0,under:false,far:0}
+ if(b[0]===2){const v=PL.rides[b[1]];if(v)Object.assign(v,{x:s.x,z:s.z,a:s.a,flak:false,ts:Math.round(globalThis.KVM?.now?.()??Date.now()),mine:true,remote:null,owner:null});return}
+ KVCARS.push(b[0]===1?{...s,id:carSeq++,uid:newUid(),traffic:b[1],spec:civilSpec(b[1])}:{...s,id:carSeq++,uid:newUid(),m:b[1],c:b[2],r:b[3],k:b[4],spec:vehicles[b[1]]||vehicles[0],dmg:b[5]||undefined})
+ while(KVCARS.length>CARS_MAX)KVCARS.shift();saveCars()
+}
+// fordonet som står närmast bakom bärgningsbilen (inte lastbilen och inte en annan bärgningsbil)
+function flakMal(q){
+ const s=bakom(q);let best=null,d0=4.8
+ const prova=(x,z,o)=>{const d=Math.hypot(x-s.x,z-s.z);if(d<d0){d0=d;best=o}}
+ for(const e of KVCARS.concat(remoteLeft()))if((e.traffic!=null?e.traffic!==POLISBIL:e.m!==8&&e.m!==5)&&!e.tak&&Math.abs((e.level||0)-(q.level||0))<1.1)prova(e.x,e.z,{typ:'bil',e,b:e.traffic!=null?[1,e.traffic,'#ed3925','','']:[0,e.m,e.c,e.r,e.k||'',e.dmg]})
+ PL.rides.forEach((v,i)=>{if(!v.remote&&!v.flak&&P.loan?.ride!==v)prova(v.x,v.z,{typ:'ride',v,b:[2,i,'#ed3925','','']})})
+ for(const r of globalThis.KVM?.rides||[])if(r.who&&r.empty&&!r.small&&r.m!==8&&r.m!==5)prova(r.x,r.z,{typ:'kompis',e:r,b:[0,r.m,r.c||'#ed3925',r.r||'',r.k||'']})
+ if(traffic)for(const o of cars)if((!o.kind||o.kind==='car')&&o.speed<5&&!o.knuff&&!(o.hideUntil>performance.now()))prova(o.x,o.z,{typ:'trafik',e:o,b:[1,cars.indexOf(o),'#ed3925','','']})
+ return best
+}
+function lastaPa(m){
+ const e=m.e||m.v,from={x:e.x,z:e.z,a:e.a}
+ if(m.typ==='bil'){
+  if(upptagen(e===husbilen?'uhusbil':e.park?'u'+e.uid:'u'+(e.who||globalThis.KVM?.x.me)+e.uid))return
+  if(e.park){parkT=-1;claim('u'+e.uid)}   // Williams parkerade bilar
+  else if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);claim('u'+e.who+e.uid)}
+  else if(e===husbilen)claim('uhusbil')
+  else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars();claim('u'+globalThis.KVM?.x.me+e.uid)}
+ }else if(m.typ==='kompis'){if(upptagen('r'+e.who))return;claim('r'+e.who);globalThis.KVM?.x.send(e.who,'grab','')}
+ else if(m.typ==='trafik'){const id=m.b[1];if(upptagen('t'+id))return;stolenSlot(e);claim('t'+id);globalThis.KVM?.x.send('*','steal',String(id));e.hideUntil=performance.now()+4000}
+ // vänd rätt väg: fordonet dras upp med nosen eller bakdelen först, det som är närmast
+ tagLast(m.b);P.flak={mode:'upp',u:P.flak?.u||0,w:1,mix:0,from}
+ notify('Lastar upp '+lastNamn(m.b));message=2
+}
+function flakLabel(){
+ // man kör något annat och står bakom en bärgningsbil: kör upp på flaket
+ const u=uppPa();if(u)return 'Kör upp på flaket'
+ const q=flakBil();if(!q)return ''
+ if(P.park){const dx=P.x-q.x,dz=P.z-q.z,f=dx*cos(q.a)+dz*sin(q.a),r=dz*cos(q.a)-dx*sin(q.a);if(f>-1.5||f<-15||Math.abs(r)>3.8)return ''}
+ else if(Math.hypot(P.vx,P.vz)>1.1)return ''
+ if(P.flak&&(P.flak.mode!=='ner'||P.flak.u<1))return ''
+ if(P.last)return 'Lasta av '+lastNamn(P.last)
+ const m=flakMal(q);if(m)return 'Lasta upp '+lastNamn(m.b)
+ return P.flak?'Fäll upp flaket':'Fäll ner flaket'
+}
+function flakUse(label){
+ if(label==='Kör upp på flaket'){korUpp(uppPa());return true}
+ if(label==='Fäll ner flaket'){P.flak={mode:'ner',u:0,w:0,mix:1};return true}
+ if(label==='Fäll upp flaket'){if(P.flak)P.flak.mode='stang';return true}
+ if(label.startsWith('Lasta av ')){
+  const q=flakBil();if(!q||!P.last)return true
+  if([9.3,11.3,13.2].some(d=>{const s=bakom(q,d);return solidAt(s.x,s.z,.9)})||rideBoxes().some(b=>{const s=bakom(q);return Math.hypot(b.x-s.x,b.z-s.z)<3.6})||PL.rides.some(v=>{const s=bakom(q);return !v.flak&&!v.remote&&Math.hypot(v.x-s.x,v.z-s.z)<2.6})){notify('Det är inte fritt bakom flaket');message=2;return true}
+  P.flak={mode:'av',u:P.flak?.u||0,w:0,mix:1};return true}
+ if(label.startsWith('Lasta upp ')){const q=flakBil(),m=q&&!P.last&&flakMal(q);if(m)lastaPa(m);return true}
+ return false
+}
+// bärgningsbilen man kan köra upp på med det man kör just nu
+function uppPa(){
+ if(P.park||P.craft||P.passenger||P.bus||P.doorSeq||P.airTime||Math.hypot(P.vx,P.vz)>4||!P.loan&&(P.model===8||P.model===5)||P.loan?.id===POLISBIL&&!P.loan.ride)return null
+ const nara=q=>{const s=bakom(q);return Math.hypot(P.x-s.x,P.z-s.z)<4.8&&Math.abs((q.level||0)-(P.level||0))<1.1}
+ if(P.loan?.ride&&P.model===5&&!P.last&&!P.loan.park?.gone&&nara(P.loan.park))return P.loan.park
+ return KVCARS.find(e=>e.traffic==null&&e.m===5&&!e.b&&nara(e))||null
+}
+function korUpp(e){
+ if(!e)return
+ const h={x:P.x,z:P.z,a:P.a,roadId:P.roadId??-1,level:P.level||0,under:!!P.under,far:0},v=P.loan?.ride
+ if(v){const L=P.loan;Object.assign(v,{x:h.x,z:h.z,a:h.a});P.small=0;P.spec=L.spec;P.loan=null;P.park=L.park;P.vx=P.vz=0
+  if(e===L.park)returnToCar();else enterLeft(e)
+ }else{P.park=h;P.vx=P.vz=0;enterLeft(e)}
+ if(P.model!==5||P.loan)return
+ const m=flakMal(P.park||P);if(m&&!P.last)lastaPa(m)
+}
+let flakStart=false,flakNot=0
+function flakTick(dt){
+ if(!flakStart){flakStart=true;if(P.model===5&&!P.last)try{const b=JSON.parse(localStorage.getItem('kvd.flak')||'null');if(Array.isArray(b)&&(b[0]===2?PL.rides[b[1]]:b[0]===1?b[1]>=0:vehicles[b[1]]&&/^#[0-9a-f]{6}$/i.test(b[2])))tagLast(b)}catch{}}
+ // bytte man bil i garaget ställs lasten ner där man är
+ if(P.last&&P.model!==5){const b=P.last,q=P.loan?P.loan.park:P.park||P;tagLast(null);P.flak=null;laggNer(b,bakom(q&&!q.gone&&Math.abs(q.x)<1e5?q:P,7.5))}
+ const pa=new Set(laster().filter(b=>b[0]===2).map(b=>b[1]));PL.rides.forEach((v,i)=>{v.flak=pa.has(i)})
+ {const q=P.loan?P.loan.park:P.park||P,v=P.last?.[0]===2&&PL.rides[P.last[1]];if(v&&q&&Math.abs(q.x)<1e5){v.x=q.x;v.z=q.z;v.a=q.a}}
+ const F=P.flak;if(!F)return
+ const mot=(k,m,t)=>{const s=dt/t;F[k]+=clamp(m-F[k],-s,s);return Math.abs(F[k]-m)<1e-6}
+ if(F.mode==='ner')mot('u',1,1.9)
+ else if(F.mode==='stang'){if(mot('u',0,1.9))P.flak=null}
+ else if(F.mode==='upp'){const m=mot('mix',1,1);if(mot('u',1,1.9)&&m&&mot('w',0,2.8))F.mode='stang'}
+ else if(F.mode==='av'&&mot('u',1,1.9)&&mot('w',1,2.4)){
+  const q=P.loan?P.loan.park:P.park||P,b=P.last;F.mode='stang'
+  if(b){tagLast(null);laggNer(b,{...bakom(q),roadId:q.roadId,level:q.level});notify('Lastade av '+lastNamn(b));message=2}}
+}
+function flakStill(dt){
+ P.vx=P.vz=0;P.gas=P.stop=P.slip=false;P.day+=dt
+ if((keys.KeyW||keys.ArrowUp||keys.KeyS||keys.ArrowDown)&&performance.now()>flakNot){flakNot=performance.now()+2500;notify(P.flak.mode==='ner'?'Fäll upp flaket först (E)':'Vänta tills flaket är uppe');message=1.5}
+ if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}
 }
 function rig(){return {x:-133,z:-1264.5,a:-PI/2,hook:false}}
 function marinaDistance(x,z){return Math.hypot(P.x-x,P.z-z)}
@@ -2393,7 +2500,7 @@ function casinoTick(){
  if(inne&&!casino.was)notify('Välkommen till Kvicksunds hemliga casino · gå fram till ett bord och tryck E')
  casino.was=inne
 }
-function action(){
+function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens flak
  if(P.junDown||P.aerial||P.splash||P.shop||P.casino||P.boj)return ''
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
  if(PL.atJunBar(P))return 'Prata med bartendern'   // William 1.05: öl eller Kvicksundsraketen
@@ -2411,6 +2518,7 @@ function action(){
  if(P.park&&marinaDistance(101.3,-67.2)<3.4&&P.x>99.6)return 'Gå in på Azitas'   // William 0.99
  if(P.park&&globalThis.KVresetSpot&&marinaDistance(...KVresetSpot)<2.2)return 'Tryck på den röda knappen'   // William 0.97
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
+ if(!bil){const l=flakLabel();if(l)return l}   // Kevin 0.152
  if(P.passenger)return 'Kliv ur'
  if(P.bus)return KVBUS.list().find(q=>q.id===P.bus.id)?.v<.6?'Kliv av bussen':'Bussen kör'
  if(busNear())return 'Gå på bussen'
@@ -2537,6 +2645,7 @@ function interact(){
   notify('Kvicksundsraketen · −'+junPrice+' kr · tryck '+(i+1)+' för att dricka');message=2.6
   return
  }
+ if(flakUse(label))return   // Kevin 0.152
  if(icaUse(label)||JOBB.use(label))return
  if(label==='Koppla släpet'){const q=KVSLAP.near(P.a);if(q){KVSLAP.take(q);notify('Släpet är kopplat')}return}
  if(label==='Koppla loss släpet'){JOBB.kopplaLoss();return}
@@ -2817,7 +2926,7 @@ $('realtime').onclick=()=>{lightMode=lightModes[(lightModes.indexOf(lightMode)+1
 timeSetting()
 // William 0.146: krock mellan två bilar, som i ett racingspel. Bilarna har vikt och kontaktpunkten avgör: puttar man på någons
 // högra bakdel åker bakdelen åt vänster, den tappar grepp och kan snurra ut. Ingenting är skriptat, allt kommer ur stöten.
-const minVikt=()=>P.loan&&!P.loan.ride?VIKT[(cars[P.loan.id]||{}).kind]||1500:P.small===1?420:P.small===2?230:P.small===3?3200:P.small===4?210:P.small===5?95:[1250,1300,1950,1200,1750,1500,1280,2050,9500,1450][P.model]||1400
+const minVikt=()=>P.loan&&!P.loan.ride?VIKT[(cars[P.loan.id]||{}).kind]||1500:P.small===1?420:P.small===2?230:P.small===3?3200:P.small===4?210:P.small===5?95:[1250,1300,1950,1200,1750,7500,1280,2050,9500,1450][P.model]||1400
 function stot(u,o,x,z,a,vx,vz){
  const c=cos(u.a),s=sin(u.a),seg=Math.max(0,u.L-u.W),R=u.W+.95
  let hitBest=null
@@ -2829,7 +2938,7 @@ function stot(u,o,x,z,a,vx,vz){
  if(!hitBest)return null
  const {nx,nz,arm,b}=hitBest,K=u.o?u.o.knuff:null
  score.crash();if(u.o)o.pass=null
- const left=u.left,kan=!!u.o||!!left,M=u.o?VIKT[u.o.kind]*(u.tr?1.6:1)||1400:u.bus!=null?13000:left?left.m===8?9500:1500:u.h>2.5?9500:1400,m=minVikt()
+ const left=u.left,kan=!!u.o||!!left,M=u.o?VIKT[u.o.kind]*(u.tr?1.6:1)||1400:u.bus!=null?13000:left?left.m===8?9500:left.m===5?7500:1500:u.h>2.5?9500:1400,m=minVikt()
  x+=nx*hitBest.in;z+=nz*hitBest.in
  const ovx=K?K.vx:u.o?u.o.speed*c:left?left.vx||0:u.vx||0,ovz=K?K.vz:u.o?u.o.speed*s:left?left.vz||0:u.vz||0,ow=K?K.w:0
  // kontaktpunkten: på den andra bilens sida. r1 och r2 = från varje bils mitt till punkten
@@ -2902,6 +3011,7 @@ function update(dt){
  if(P.park)return walkTick(dt)
  if(P.loan&&P.departed&&P.day-P.departed.at<.82){P.day+=dt;return}
  if(P.kastad){throwOff();return}
+ if(P.flak&&P.model===5&&!P.loan)return flakStill(dt)   // Kevin 0.152: bärgningsbilen står still när flaket är nere
  bumpPlayers()   // William 0.89
  vitalsTick(dt,false)
  let oldX=P.x,oldZ=P.z,oldA=P.a
@@ -3374,7 +3484,7 @@ $('go').onclick=()=>{
  repair();if(selected===0)starts[0]=icaSpawn();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6)ride(selected-extras-4);menu(false)}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-// Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och Mälaren rak sexa.
+// Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och bärgningsbilen en stor diesel.
 // Varvtalet räknas fram från farten och en femväxlad låda. Inget vindljud i förarplatsen eller till fots.
 const KARTMOTOR={cyl:2,idle:1700,red:9800,half:.3,sub:.1,lope:.25,drive:3.2,tone:620,toneRpm:.16,ex:.1,clat:.05,vol:.08,pops:false}   // Kevin 1.43: gokartens lilla motor
 const ENGINES=[
@@ -3383,7 +3493,7 @@ const ENGINES=[
  {cyl:4,idle:760,red:4300,half:.18,sub:.35,lope:.14,drive:1.8,tone:170,toneRpm:.1,ex:.07,clat:.16,vol:.12,pops:false},
  {cyl:3,idle:980,red:6600,half:.42,sub:0,lope:.3,drive:3.4,tone:520,toneRpm:.24,ex:.08,clat:.03,vol:.09,pops:false},
  {cyl:16,idle:400,red:9000,half:.15,sub:.3,lope:0,drive:1.1,tone:1400,toneRpm:.25,ex:0,clat:0,vol:.07,pops:false,ev:true},   // Kevin 0.43: Sidvind GT – elmotor, ingen växellåda
- {cyl:6,idle:720,red:6000,half:.06,sub:.12,lope:.05,drive:1.7,tone:380,toneRpm:.2,ex:.07,clat:0,vol:.1,pops:false},
+ {cyl:6,idle:640,red:3000,half:.4,sub:.55,lope:.16,drive:1.6,tone:170,toneRpm:.09,ex:.09,clat:.2,vol:.13,pops:false},   // Kevin 0.152: bärgningsbilen, dieselmotor
  // Backastigens bilar: Sund WR (rally, fyrcylindrig turbo) och Bryggan V8 (pickup)
  {cyl:4,idle:900,red:7600,half:.3,sub:.2,lope:.2,drive:3.2,tone:420,toneRpm:.2,ex:.12,clat:.02,vol:.11,pops:true},
  {cyl:8,idle:700,red:5600,half:.6,sub:.65,lope:.6,drive:2.4,tone:200,toneRpm:.11,ex:.18,clat:0,vol:.13,pops:false},
@@ -4053,7 +4163,7 @@ function updateMode(speed){
  $('doorLabel').textContent=onFoot?close?'Sätt dig':smallRide?'Tillbaka':'Till bilen':P.small&&!(P.loan&&!P.loan.ride)?'Kliv av':'Kliv ur'
  doorButton.onclick=onFoot&&!close?tillFordonet:door
  $('doorKey').textContent=onFoot&&!close?'R':'F'
- $('footDist').textContent=onFoot?(P.small&&!(P.loan&&!P.loan.ride)?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
+ $('footDist').textContent=onFoot&&!P.park?.gone?(P.small&&!(P.loan&&!P.loan.ride)?P.spec[0]:'Bilen')+' · '+Math.round(parkedDistance())+' m':''
  $('hint').textContent=P.craft?'WASD · Skift Lågfart · Mellanslag Bromsa · C Kamera · R '+(P.waterStart?'Börja om':'Till bilen'):onFoot?'W / S Gå · A / D Sidled · Mus Vänd · Skift Spring · Mellanslag Hoppa · X Emotes · Klick Slå · C Kamera · F Bilar · E Använd':'WASD · Mellanslag Sladd · F Kliv ur · C Kamera · V Fågelvy · M Karta · R Återställ'
  if($('run').textContent!==(onFoot?'Spring':'Sladd')){
   $('run').textContent=onFoot?'Spring':'Sladd'
@@ -4127,7 +4237,7 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
- TAK.tick();if(!home){leftTick(dt);deadTick();achTick(dt);isakDans();globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ TAK.tick();if(!home){flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()
