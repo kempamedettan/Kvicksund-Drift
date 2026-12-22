@@ -516,22 +516,44 @@ export function life(T,scene,D,cube,ball,heightAt){
    for(const x of [-.07,0,.07])lock(x,.236,-.015,.022,.13,.022,Math.PI/2)}
   if(s===14){nacke(.28);for(let i=0;i<19;i++){const a=.95+i/18*(2*Math.PI-1.9),x=Math.sin(a),z=Math.cos(a),h=.27+.05*(i%3);lock(x*.168,.05-h*.42,-.025+z*.165-.02,.042,h,.042,-z*.12,0,x*.14)}   // dreads
    for(let i=0;i<7;i++)lock(-.12+i*.04,.18-Math.abs(i-3)*.012,-.02,.042,.25,.042,Math.PI/2-.1)}
+  if(s===15){nacke(.32);add(0,.15,.03,.3,.12,.27);for(let j=0;j<5;j++)for(let i=0;i<9;i++){const a=1.15+(i+(j&1)*.5)/8.5*(2*Math.PI-2.3),g=.1+((i+j)%3)*.014   // lockar: långt och lockigt
+    add(Math.sin(a)*(.15+j*.008),.07-j*.085,-.03+Math.cos(a)*(.15+j*.006),g,g*1.05,g)}}
+  if(s===16){bas(.32,.2,.334,.1,-.03);nacke(.25);polis(.07);for(const k of [-1,1]){put0(rod,k*.105,.19,-.05,.08,.03,.08,0,0,-k*.5,0xd6ff36);add(k*.128,.235,-.055,.135,.13,.135);add(k*.15,.26,-.03,.065,.065,.065)}}   // två knutar
+  if(s===17){nacke(.31);add(-.06,.15,.065,.23,.11,.19,0,0,.3);add(.1,.12,.07,.13,.12,.17,0,0,-.5);box(-.15,.03,.03,.03,.17,.09)   // sidfläta över ena axeln
+   for(let i=0;i<8;i++){const t=i/7;add(.15+.014*(i%2?1:-1),-.04-.33*t,Math.min(.19,-.03+.6*t),.09-.02*t,.088,.08,0,0,i%2?.5:-.5)}
+   put0(rod,.15,-.41,.19,.05,.03,.05,0,0,0,0xd6ff36);add(.15,-.45,.19,.06,.08,.05)}
+  if(s===18){nacke(.32);box(0,-.08,-.155,.3,.3,.075,.05);box(0,-.27,-.185,.28,.2,.05,.06);add(0,.15,.04,.3,.1,.24)   // lång med lugg
+   for(let i=-2;i<=2;i++)box(i*.055,.092,.152-Math.abs(i)*.012,.057,.09,.03,-.12,i*.16,0)
+   for(const k of [-1,1]){box(k*.157,-.07,0,.035,.36,.13,0,0,k*.05);add(k*.085,-.37,-.19,.15,.08,.055)}}
+  if(s===19){snagg();box(0,.175,-.015,.25,.12,.25);box(0,.225,-.015,.27,.045,.27)}   // flattop
+  if(s===20){B.scale.set(.01,.01,.01);B.position.set(0,0,0);add(0,-.01,-.062,.322,.17,.235)}   // flint: bara en krans runt bakhuvudet
+  if(s===21){snagg();add(.015,.185,.03,.27,.12,.27,-.1,0,-.2);add(.125,.13,.075,.09,.15,.17,0,0,.25);add(-.06,.175,.1,.15,.09,.12,-.3,0,.2)}   // undercut: långt uppe, snaggat på sidorna
   // William 1.04: glasögon (1 solglasögon, 2 hippie, 3 googly eyes)
   const put=(x,y,z,w,h,d,col,round)=>{const m=piece(r.head,x,y,z,w,h,d,col,round);r.hairExtra.push(m)}
   if(gl===1){for(const k of [-1,1])put(k*.072,.012,.168,.12,.075,.02,0x101214);put(0,.025,.168,.05,.02,.02,0x101214);for(const k of [-1,1])put(k*.152,.02,.09,.012,.02,.16,0x101214)}
   if(gl===2){for(const k of [-1,1])put(k*.075,.012,.168,.11,.11,.02,k<0?0xff7ad0:0xffb02e,true);put(0,.03,.168,.05,.015,.015,0xd8b45a)}
   if(gl===3){for(const k of [-1,1]){put(k*.072,.015,.17,.12,.12,.05,0xffffff,true);put(k*.072+.02,-.01,.2,.05,.05,.02,0x111111,true)}}
  }
- // Andersson 1.33: kroppen från Azitas. st[6] = "längd.vikt.axlar.hud.skägg", till exempel "192.85.1.0.3" (listorna finns i karaktar.js).
+ // Andersson 1.33: kroppen från Azitas. st[6] = "längd.vikt.axlar.hud.skägg" och från 1.36 även ".kön.figur.smink.örhängen",
+ // till exempel "192.85.1.0.3" eller "168.63.1.0.0.1.1.2.1" (kön 1 = kvinnlig, listorna finns i karaktar.js).
  // Måtten på bitarna ändras, inte g.scale, för den sätts om på många ställen. Den som sitter i ett fordon behåller
  // standardlängden (r.sits eller en förälder som inte är scenen), annars går huvudet genom taket.
  const SKIN=['#e6b184','#f3cfae','#c6845a','#a8683f','#86543a','#5a3524']
  // Överkroppen när man väger mer eller mindre än normalt: ringar från höften till axlarna, [höjd, halva bredden, fram, bak].
  // u = fett, n = mager. Tvärsnittet är en låda som blir rundare ju mer man väger.
- const TORSO=(u,n,tx)=>[[.845,.2+.045*u-.012*n,.135+.06*u-.02*n,.135+.035*u-.02*n],[.92,.2045+.075*u-.025*n,.1385+.15*u-.035*n,.1385+.045*u-.03*n],
+ // S = figuren från FIGUR: [bredd ×, extra fram, extra bak] för varje ring.
+ const TORSO=(u,n,tx,S)=>[[.845,.2+.045*u-.012*n,.135+.06*u-.02*n,.135+.035*u-.02*n],[.92,.2045+.075*u-.025*n,.1385+.15*u-.035*n,.1385+.045*u-.03*n],
   [1,.2045+.092*u-.042*n,.1385+.2*u-.048*n,.1385+.04*u-.04*n],[1.08,.2045+.086*u-.046*n,.1385+.182*u-.05*n,.1385+.032*u-.04*n],
   [1.16,.2045+.062*u-.036*n,.1385+.125*u-.038*n,.1385+.028*u-.034*n],[1.235,.2045+.042*u-.02*n,.1385+.1*u-.027*n,.1385+.026*u-.024*n],
-  [1.32,.2045+.02*u-.008*n,.1385+.045*u-.022*n,.1385+.015*u-.018*n],[1.397,.2045-.004*n,.1385-.02*n,.1385-.012*n]].map(([y,w,a,b])=>[y,w*tx,a,b])
+  [1.32,.2045+.02*u-.008*n,.1385+.045*u-.022*n,.1385+.015*u-.018*n],[1.397,.2045-.004*n,.1385-.02*n,.1385-.012*n]].map(([y,w,a,b],i)=>[y,w*tx*S[0][i],a+S[1][i],b+S[2][i]])
+ const NOLL=[0,0,0,0,0,0,0,0],BYST=[0,0,-.006,-.012,.014,.042,.02,-.004],SVANK=[.012,.012,0,-.014,-.014,-.008,-.004,-.008]
+ const FIGUR=[[[[1,1,1,1,1,1,1,1],NOLL,NOLL],   // manlig: normal, atletisk, muskulös
+   [[1,.97,.94,.94,1,1.06,1.09,1.07],[0,0,-.006,-.004,.01,.026,.022,.004],[0,0,0,0,.006,.012,.012,.004]],
+   [[1.02,1,.98,1,1.08,1.17,1.22,1.18],[0,0,0,.004,.022,.052,.046,.012],[0,0,0,.004,.018,.03,.03,.012]]],
+  [[[1.04,1.03,1,.95,.95,.97,.97,.96],BYST,SVANK],   // kvinnlig: rak, timglas, päron, atletisk
+   [[1.14,1.12,.98,.8,.85,.97,1,.97],BYST,SVANK],
+   [[1.23,1.2,1.05,.86,.87,.94,.95,.92],BYST,SVANK],
+   [[1.05,1.02,.94,.86,.92,1.01,1.05,1.05],BYST,SVANK]]]
  function torsoGeo(R,e){
   const N=20,P=[],pt=([y,w,a,b],i)=>{const t=i/N*2*Math.PI,c=Math.cos(t),q=Math.sin(t);return [Math.sign(c)*Math.abs(c)**(2/e)*w,y,Math.sign(q)*Math.abs(q)**(2/e)*(q>0?a:b)]}
   for(let j=0;j<R.length-1;j++)for(let i=0;i<N;i++){const A=pt(R[j],i),B=pt(R[j],i+1),C=pt(R[j+1],i),D=pt(R[j+1],i+1);P.push(...A,...C,...B,...B,...C,...D)}
@@ -539,7 +561,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.computeVertexNormals();return g
  }
  function bodyOn(r,code){
-  code=typeof code==='string'&&/^\d{3}\.\d{2,3}\.\d\.\d\.\d$/.test(code)?code:'180.78.1.0.0'
+  code=typeof code==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4})?$/.test(code)?code:'180.78.1.0.0'
   const sits=!!r.sits||r.g.parent!==scene,key=code+sits;if(r.bodyKey===key)return
   r.bodyKey=key
   if(!r.bodyParts){
@@ -551,29 +573,44 @@ export function life(T,scene,D,cube,ball,heightAt){
    r.skinMat=new T.MeshLambertMaterial({color:0xe6b184});r.beard=[]
    r.g.traverse(m=>{if(m.isMesh&&!m.material.map&&m.material.color?.getHex()===0xe6b184)m.material=r.skinMat})
   }
-  let [cm,kg,ax,hud,sk]=code.split('.').map(Number)
+  let [cm,kg,ax,hud,sk,kon=0,fig=0,smink=0,ring=0]=code.split('.').map(Number)
+  const kv=kon===1,lista=FIGUR[+kv],mus=kv?0:Math.min(2,fig)
+  if(kv)sk=0   // skägg finns bara för manlig
   cm=Math.min(210,Math.max(150,cm));kg=Math.min(160,Math.max(45,kg))
   // Vikten: BMI avgör hur mycket fett (u) eller hur mager (n) gubben är. Överkroppen får en egen form (TORSO), och hakan,
   // kinderna och rumpan blir rundare. Armar och ben ändras mindre. En mager gubbe får smal midja, hals och smala lemmar.
-  const f=sits?1:cm/180,bmi=kg/(cm/100)**2,u=Math.min(1.35,Math.max(0,(bmi-24.1)/20)),n=Math.min(1,Math.max(0,(23-bmi)/8))
-  const tx=[.88,1,1.14][ax]??1,bx=tx*(1+.1*u-.13*n),bz=1+.3*u-.2*n,leg=1+.34*u-.24*n,vad=1+.16*u-.2*n,arm=1+.32*u-.26*n,und=1+.15*u-.2*n
-  const K={l:leg,v:vad,a:arm,u:und},steg=.102*(1+.22*u-.06*n)
-  const form=u>.02||n>.02,R=TORSO(u,n,tx),e=9-6.2*Math.min(1,u*1.5+n*.45)
+  const f=sits?1:cm/180,bmi=kg/(cm/100)**2,u=Math.min(1.35,Math.max(0,(bmi-24.1)/20-(kon?0:.1*Math.min(2,fig)))),n=Math.min(1,Math.max(0,(23-bmi)/8))
+  const tx=([.88,1,1.14][ax]??1)*(kv?.9:1),bx=tx*(1+.1*u-.13*n),bz=1+.3*u-.2*n,leg=(1+.34*u-.24*n)*(kv?.98:1+.06*mus),vad=(1+.16*u-.2*n)*(kv?.88:1+.05*mus),arm=(1+.32*u-.26*n)*(kv?fig===3?.86:.78:1+.15*mus),und=(1+.15*u-.2*n)*(kv?.8:1+.1*mus)
+  const K={l:leg,v:vad,a:arm,u:und},S0=lista[fig]||lista[0],mjuk=Math.min(.75,u*.7)   // ju mer man väger, desto mindre syns midjan
+  const S=[S0[0].map(w=>w<1?w+(1-w)*mjuk:w),S0[1],S0[2]],steg=.102*(1+.22*u-.06*n)*(kv?.96:1)
+  const form=kv||mus>0||u>.02||n>.02,R=TORSO(u,n,tx,S),e=9-6.2*Math.min(1,Math.max(u*1.5+n*.45,kv?.85:mus*.3))
   r.langd=f
   for(const {m,kind,p,s,plan} of r.bodyParts){
    const neck=kind==='t'&&p.y>1.4,hips=kind==='t'&&p.y<.95,shoe=kind==='v'&&s.z>.25
-   const kx=neck?1+.4*u-.15*n:hips?tx*(1+.33*u-.07*n):kind==='t'?bx:shoe?1:K[kind],kz=neck?1+.3*u-.15*n:shoe?1:kind==='t'?bz:K[kind]
+   const kx=neck?(1+.4*u-.15*n)*(kv?.8:1+.14*mus):hips?tx*(1+.33*u-.07*n)*S[0][0]:kind==='t'?bx:shoe?1:K[kind],kz=neck?(1+.3*u-.15*n)*(kv?.8:1+.1*mus):shoe?1:kind==='t'?bz:K[kind]
    m.position.set(p.x*kx,p.y*f,p.z*kz)
    if(!plan)m.scale.set(s.x*kx,s.y*f,s.z*kz)
    if(kind==='t'&&!plan&&p.z>.1&&s.z<.05&&form)m.position.z=0   // ränderna på bröstet göms i den runda formen
   }
   for(const [hip,knee,k] of r.legs){hip.position.x=k*steg;hip.position.y=.874*f;knee.position.y=-.42*f}
-  for(const [a,k,elbow] of r.arms){a.position.x=k*((.2045+.018*u)*tx+.0445*arm);a.position.y=1.35*f;elbow.position.y=-.29*f;elbow.position.x=k*.075*u}
+  for(const [a,k,elbow] of r.arms){a.position.x=k*((.2045+.018*u)*tx*S[0][6]+.0445*arm);a.position.y=1.35*f;elbow.position.y=-.29*f;elbow.position.x=k*.075*u}
   if(r.torso){r.torso.dispose();r.torso=null}
   if(form){r.torso=torsoGeo(R,e);r.bal.m.geometry=r.torso;r.bal.m.position.set(0,0,0);r.bal.m.scale.set(1,f,1)}else r.bal.m.geometry=cube
   r.head.position.y=1.55*f
   for(const m of r.fett)m.removeFromParent();r.fett=[]
   const fett=(g,x,y,z,w,h,d,mat)=>{const m=piece(g,x,y,z,w,h,d,0xe6b184,true);m.material=mat;r.fett.push(m)}
+  if(kv&&u<=.04)for(const k of [-1,1])fett(r.g,k*.085*tx*S[0][0],.85*f,-.06,.185*tx*S[0][0],.2*f,.19,r.byx.m.material)
+  // smink, ögonfransar och örhängen
+  const del=(x,y,z,w,h,d,col,rund,rz=0)=>{const m=piece(r.head,x,y,z,w,h,d,col,rund);m.rotation.z=rz;r.fett.push(m)}
+  for(const k of [-1,1]){
+   if(kv){del(k*.058,.0225,.142,.034,.007,.03,0x1c1716,false,0);del(k*.079,.024,.136,.014,.006,.028,0x1c1716,false,k*.5)}
+   if(kv&&smink>1)del(k*.06,.034,.137,.042,.014,.026,smink===3?0x8a6cc0:0xb98a78,false,0)   // ögonskugga
+   if(kv&&smink)del(k*.09,-.05,.1,.05,.03,.05,smink===3?0xe08a8a:0xe09c84,true)   // rouge
+   if(ring===1)del(k*.174,-.034,.004,.02,.02,.02,0xffe08a,true)
+   if(ring===2)for(let i=0;i<8;i++){const a=i/8*2*Math.PI;del(k*.176,-.074+Math.cos(a)*.036,.004+Math.sin(a)*.036,.012,.022,.022,0xf0c14b,true)}
+   if(ring===3){del(k*.175,-.036,.004,.016,.016,.016,0xf0c14b,true);del(k*.176,-.068,.004,.008,.05,.008,0xf0c14b);del(k*.176,-.106,.004,.028,.04,.028,0x3fb6c9,true)}
+  }
+  if(kv)del(0,-.082,.137,.074,.02,.03,[0xb9695f,0xc4645f,0xc02a3c,0x9b1748][smink]??0xb9695f)   // läppar
   if(u>.04){
    for(const k of [-1,1])fett(r.g,k*.1*tx,.845*f,-.07-.06*u,.2+.07*u,.24*f,.17+.09*u,r.byx.m.material)   // rumpa
    fett(r.head,0,-.115,.02,.23+.1*u,.15+.05*u,.24+.05*u,r.skinMat)   // dubbelhaka

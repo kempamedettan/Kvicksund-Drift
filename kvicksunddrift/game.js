@@ -3547,10 +3547,12 @@ for(let [i,k]of fields.entries()){
 }
 fit()
 // William 0.99: Azitas Salong. Sätt dig i stolen och välj frisyr och färg, 100 kr per klippning.
-const HAIRS=['Kort','Rakad','Lång','Tuppkam','Afro','Hästsvans','Lugg','Lockigt','Page','Knut','Flätor','Mittbena','Hockeyfrilla','Bakåtslick','Dreads'],HAIRCOL=[['Brun','#553320'],['Svart','#1f1b1a'],['Blond','#d8b45a'],['Röd','#b5461f'],['Grå','#9a9a98'],['Blå','#2f6fd0'],['Rosa','#e46aa5']]
+const HAIRS=['Kort','Rakad','Lång','Tuppkam','Afro','Hästsvans','Lugg','Lockigt','Page','Knut','Flätor','Mittbena','Hockeyfrilla','Bakåtslick','Dreads','Lockar','Två knutar','Sidfläta','Lång med lugg','Flattop','Flint','Undercut'],HAIRCOL=[['Brun','#553320'],['Svart','#1f1b1a'],['Blond','#d8b45a'],['Röd','#b5461f'],['Grå','#9a9a98'],['Blå','#2f6fd0'],['Rosa','#e46aa5']]
+// Andersson 1.36: vilka frisyrer som visas först för manlig och kvinnlig. Knappen "Visa alla" tar fram resten.
+var HAIRKON=[[0,1,13,21,19,3,12,20,11,6,7,4,14,2,9],[2,18,15,8,11,5,17,10,9,16,6,7,4,14,0,1]],hairAlla=false
 var hair='0.0',hairPick='0.0';try{const v=localStorage.getItem('kvd.hair');if(/^\d{1,2}\.\d$/.test(v||'')&&HAIRS[+v.split('.')[0]])hair=v}catch{}
 // Andersson 1.33: kroppen väljs gratis på Azitas (fliken Kropp i karaktar.js, ritas i bodyOn i life.js)
-var kropp='180.78.1.0.0';try{const v=localStorage.getItem('kvd.kropp');if(/^\d{3}\.\d{2,3}\.\d\.\d\.\d$/.test(v||''))kropp=v}catch{}
+var kropp='180.78.1.0.0';try{const v=localStorage.getItem('kvd.kropp');if(/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4})?$/.test(v||''))kropp=v}catch{}
 // William 1.04: glasögon. Solglasögon köps på Azitas (inga bakis). Fler låses upp med achievements (merch-appen).
 var GLASSES=[{id:'',n:'Inga'},{id:'sun',n:'Solglasögon',pris:150},{id:'hippie',n:'Hippieglasögon'},{id:'googly',n:'Googly eyes'}]
 var glassOwned=[],glassOn=''
@@ -3559,9 +3561,11 @@ function saveGlasses(){try{localStorage.setItem('kvd.glasses',JSON.stringify(gla
 function glassCode(){return '.'+(GLASSES?Math.max(0,GLASSES.findIndex(g=>g.id===glassOn)):0)}
 function hairDraw(){
  const [s,c]=hairPick.split('.').map(Number)
- $('hairStyles').innerHTML=HAIRS.map((n,i)=>'<button data-s="'+i+'"'+(i===s?' class="on"':'')+'>'+n+'</button>').join('')
+ const forst=HAIRKON[kropp.split('.')[5]==='1'?1:0],visas=hairAlla?HAIRS.map((n,i)=>i):forst.includes(s)?forst:[...forst,s]
+ $('hairStyles').innerHTML=visas.map(i=>'<button data-s="'+i+'"'+(i===s?' class="on"':'')+'>'+HAIRS[i]+'</button>').join('')+'<button id="hairAlla">'+(hairAlla?'Visa färre':'Visa alla '+HAIRS.length)+'</button>'
  $('hairCols').innerHTML=HAIRCOL.map(([n,hx],i)=>'<i title="'+n+'" data-c="'+i+'" style="background:'+hx+'"'+(i===c?' class="on"':'')+'></i>').join('')
- for(const b of $('hairStyles').children)b.onclick=()=>{hairPick=b.dataset.s+'.'+c;hairDraw();fit()}
+ $('hairAlla').onclick=()=>{hairAlla=!hairAlla;hairDraw()}
+ for(const b of $('hairStyles').querySelectorAll('[data-s]'))b.onclick=()=>{hairPick=b.dataset.s+'.'+c;hairDraw();fit()}
  for(const b of $('hairCols').children)b.onclick=()=>{hairPick=s+'.'+b.dataset.c;hairDraw();fit()}
  // William 1.04: solglasögonstället
  $('glassRow').innerHTML=GLASSES.filter(q=>!q.id||q.id==='sun'||glassOwned.includes(q.id)).map(q=>'<button data-g="'+q.id+'"'+(q.id===glassOn?' class="on"':'')+'>'+q.n+(q.pris&&!glassOwned.includes(q.id)?' · '+q.pris+' kr':'')+'</button>').join('')
@@ -3602,7 +3606,7 @@ const KARAKTAR=karaktar(P,{
  stil:()=>['Tröja','Byxor','Skor','Keps'].map((del,i)=>({i,del,namn:fabrics[look[i]]?.[0]||'Ingen',farg:fabrics[look[i]]?.[1],valt:prints[i],
   tryck:MERCH.filter(m=>m.part===i&&owned.includes(m.id)).map(m=>[m.id,m.n.replace(/^\S+ /,'').replaceAll('"','')])})),
  kropp:()=>kropp,
- valjKropp(k){kropp=k;try{localStorage.setItem('kvd.kropp',k)}catch{}fit()},
+ valjKropp(k){const byt=k.split('.')[5]!==kropp.split('.')[5];kropp=k;if(byt){hairAlla=false;hairDraw()}try{localStorage.setItem('kvd.kropp',k)}catch{}fit()},
  achievements:()=>ACH.map(a=>({...a,klar:achHas(a.id)})),
  valjTryck(i,id){if(id&&!owned.includes(id))return;prints[i]=id;saveMerch();drawPrintPick();fit()}
 })
