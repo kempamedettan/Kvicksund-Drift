@@ -26,6 +26,37 @@ const ART={
  gammel:{x0:2,x1:232,y:92,topp:[[0,2],[.1,8],[.2,19],[.34,29],[.6,30],[.8,20],[1,9]],buk:[[0,4],[.1,12],[.22,25],[.42,36],[.62,31],[.8,19],[1,9]],farg:[0x14281c,0x4f6630,0xd9cf9c],glans:.34,fjall:5.2,oga:[.155,-10,7.5,0xffb516],gal:.29,mun:[.14,.15],tander:1,
   monster:(u,v)=>{if(u<.2)return [0,0];const r=floor((v+1)*4),k=(u*17+(r%2)*.5)%1-.5,q=((v+1)*4)%1-.5,n=brus(u*30,v*5);return [0xe2c95c,max(0,min(1,(.36-hypot(k*.7,q))*7+n*.5-.25))*.9*(v<.66?1:0)]},
   fenor:[[[[166,68],[182,24],[204,32],[212,76]],0x7d3b22,4],[[[170,116],[186,156],[204,146],[210,106]],0x8b3a20,4],[[[116,124],[124,156],[144,148],[142,122]],0x8f4a28],[[[70,112],[86,138],[106,128],[88,107]],0x98582f,1]],stjart:[0x7a3820,44,.6]}}
+// William 0.180: de nya fiskarna. Samma målare, andra former, färger och mönster
+const prick=(rader,tat,storlek,farg,till=.6,fran=.18)=>(u,v)=>{if(u<fran)return [0,0];const r=floor((v+1)*rader),k=u*tat+(r%2)*.5+brus(r*7.3,floor(u*tat))*.5,q=((v+1)*rader)%1-.5;return [farg,max(0,min(1,(storlek-hypot((k%1-.5)*.8,q))*9))*.85*(v<till?1:0)]}
+Object.assign(ART,{
+ sutare:{x0:14,x1:222,y:90,topp:[[0,3],[.08,15],[.22,32],[.42,42],[.7,30],[1,17]],buk:[[0,4],[.1,17],[.28,32],[.48,38],[.72,27],[1,16]],farg:[0x2c3a1c,0x6d7a2e,0xd2b45c],glans:.42,fjall:4,oga:[.1,-6,5,0xe0482a],gal:.23,mun:[-.1,.04],
+  fenor:[[[[104,52],[116,16],[136,12],[152,30],[152,56]],0x37431f],[[[152,114],[164,148],[182,144],[190,108]],0x37431f],[[[96,122],[98,156],[118,154],[122,124]],0x3c4822],[[[66,108],[78,136],[102,132],[84,104]],0x46532a,1]],stjart:[0x36421e,33,.12]},
+ sarv:{x0:16,x1:224,y:90,topp:[[0,2],[.07,13],[.2,31],[.42,46],[.7,28],[1,9]],buk:[[0,4],[.08,16],[.25,36],[.46,45],[.7,28],[1,9]],farg:[0x6a5a24,0xe0b64e,0xf8ecc4],glans:.6,fjall:11,oga:[.08,-5,7,0xf0a52a],gal:.2,mun:[-.7,.045],
+  fenor:[[[[126,50],[142,14],[156,22],[168,58]],0xb0472c],[[[156,118],[172,152],[188,142],[196,106]],0xe04226],[[[102,132],[106,160],[126,152],[128,128]],0xe04226],[[[68,110],[82,132],[102,126],[84,104]],0xd9702f,1]],stjart:[0xd2502c,37,.55]},
+ gers:{x0:34,x1:214,y:92,topp:[[0,3],[.08,15],[.2,27],[.36,32],[.65,20],[1,8]],buk:[[0,5],[.1,16],[.28,23],[.5,23],[.72,16],[1,7]],farg:[0x5a4a28,0xb09a5a,0xf0e8cc],glans:.3,fjall:6,oga:[.13,-8,9.5,0xb7a6d8],gal:.27,mun:[.05,.07],monster:prick(6,17,.24,0x3d3018,.4,.1),
+  fenor:[[[[78,66],[84,28],[102,20],[124,28],[140,48],[164,40],[176,74]],0x8f7c4a,2],[[[148,112],[158,136],[172,128],[176,106]],0xb09c6c],[[[92,114],[96,140],[112,136],[114,114]],0xbba778],[[[80,106],[94,126],[110,118],[94,102]],0xb8a070,1]],stjart:[0x9a8752,28,.35]},
+ id:{x0:8,x1:228,y:90,topp:[[0,2],[.08,14],[.2,27],[.42,37],[.7,24],[1,10]],buk:[[0,4],[.08,15],[.25,29],[.45,34],[.7,23],[1,10]],farg:[0x3b4148,0xb4a878,0xf2ecd8],glans:.55,fjall:7.5,oga:[.075,-6,6.5,0xe6c14a],gal:.21,mun:[-.1,.055],
+  fenor:[[[[112,56],[124,20],[140,26],[154,62]],0x5a5048],[[[158,112],[172,146],[188,138],[196,106]],0xc4402a],[[[104,122],[108,152],[126,146],[128,120]],0xc4402a],[[[68,108],[84,130],[104,124],[84,103]],0xb8663a,1]],stjart:[0x70463a,36,.5]},
+ lake:{x0:10,x1:232,y:92,topp:[[0,3],[.08,14],[.2,22],[.4,20],[.7,13],[1,5]],buk:[[0,6],[.09,16],[.22,24],[.42,22],[.7,13],[1,5]],farg:[0x3a2f1c,0x8a7442,0xe6d9b0],glans:.22,fjall:2.4,oga:[.1,-9,5,0xd8c27a],gal:.24,mun:[.1,.1],
+  monster:(u,v)=>[0x2a2012,max(0,min(1,(brus(u*26,v*3.4)-.5)*4.5))*.75*(v<.5?1:0)],
+  fenor:[[[[92,72],[100,56],[116,58],[122,74]],0x6b5730],[[[126,74],[136,56],[170,58],[204,66],[222,86]],0x6b5730,4],[[[124,110],[136,130],[172,128],[204,118],[222,96]],0x7a6538,4],[[[62,112],[58,134],[70,130],[78,114]],0x9a8450],[[[74,100],[88,122],[106,112],[88,96]],0x7d6838,1]],stjart:[0x6b5730,17,.02]},
+ ruda:{x0:20,x1:220,y:90,topp:[[0,2],[.07,15],[.2,38],[.42,56],[.68,38],[1,13]],buk:[[0,4],[.09,18],[.26,42],[.48,50],[.7,34],[1,12]],farg:[0x5a3f14,0xc48a2a,0xf0cf7a],glans:.55,fjall:12,oga:[.095,-5,6.5,0xd8a838],gal:.23,mun:[-.3,.04],
+  fenor:[[[[96,40],[106,8],[134,10],[160,28],[172,56]],0x6b4a1c],[[[156,120],[168,150],[184,142],[190,108]],0x8a5a20],[[[96,134],[100,162],[120,156],[122,134]],0x8a5a20],[[[70,110],[84,136],[106,128],[86,104]],0x9a6a2a,1]],stjart:[0x7a5220,36,.3]},
+ asp:{x0:4,x1:228,y:92,topp:[[0,2],[.1,10],[.22,19],[.42,25],[.7,17],[1,8]],buk:[[0,5],[.1,13],[.25,22],[.45,27],[.7,18],[1,8]],farg:[0x2c4250,0xc2ced4,0xf8faf8],glans:.75,fjall:5,oga:[.1,-5,5.5,0xe8d27a],gal:.24,mun:[-.35,.12],
+  fenor:[[[[116,68],[130,24],[142,32],[154,72]],0x4a5a66],[[[158,108],[170,142],[182,128],[198,104]],0x9a5a4a],[[[108,118],[114,144],[130,136],[130,116]],0x9a6a5a],[[[70,104],[88,126],[106,118],[86,100]],0x8a9298,1]],stjart:[0x50606c,40,.72]},
+ sikloja:{x0:22,x1:220,y:92,topp:[[0,1.5],[.1,8],[.25,15],[.45,18],[.72,12],[1,6]],buk:[[0,3],[.1,10],[.25,17],[.45,20],[.72,13],[1,6]],farg:[0x1f5a5a,0xc8dce2,0xffffff],glans:.95,fjall:6,oga:[.09,-3,6,0xe6ecef],gal:.2,mun:[-1,.05],
+  fenor:[[[[106,76],[118,44],[130,50],[138,78]],0x5a7a80],[[[184,82],[192,70],[199,74],[196,86]],0x6a868a],[[[158,104],[166,126],[178,118],[186,100]],0xa8bcc2],[[[108,110],[114,130],[126,124],[126,109]],0xa8bcc2],[[[72,100],[86,116],[100,110],[84,97]],0xb2c4c8,1]],stjart:[0x56767c,31,.7]},
+ nors:{x0:22,x1:222,y:92,topp:[[0,1.5],[.1,8],[.25,12],[.45,14],[.72,10],[1,5]],buk:[[0,4],[.1,10],[.25,13],[.45,15],[.72,10],[1,5]],farg:[0x6f8450,0xe4d8d2,0xfdf6f4],glans:.85,fjall:5,oga:[.1,-3,6.5,0xdfe6ea],gal:.21,mun:[-.1,.11],tander:1,
+  monster:(u,v)=>[0xb9c8f4,max(0,1-abs(v+.12)/.16)*.75],
+  fenor:[[[[112,80],[122,54],[134,58],[140,82]],0xaab08c],[[[186,84],[194,73],[200,77],[198,88]],0xaab08c],[[[156,102],[166,122],[180,114],[188,98]],0xc8c4b4],[[[112,106],[118,124],[128,118],[128,105]],0xc8c4b4],[[[72,99],[86,113],[98,107],[84,96]],0xd0ccbc,1]],stjart:[0x9aa07c,28,.7]},
+ oring:{x0:8,x1:226,y:91,topp:[[0,2],[.08,12],[.2,23],[.42,31],[.7,21],[1,12]],buk:[[0,5],[.09,15],[.24,26],[.45,31],[.7,21],[1,12]],farg:[0x3e4a34,0xb09a5a,0xf4e6c0],glans:.5,fjall:3.6,oga:[.1,-5,6.5,0xe0b040],gal:.23,mun:[0,.13],
+  monster:(u,v)=>{const a=prick(6.5,15,.2,0x1c1a14,.35,.06)(u,v),b=prick(4,9,.17,0xd8361e,.5,.3)(u+.03,v+.12);return b[1]>.2?b:a},
+  fenor:[[[[104,62],[114,28],[132,30],[142,66]],0x5c5a3a,4],[[[186,72],[194,58],[203,62],[200,78]],0xa8542c],[[[156,112],[166,140],[180,130],[188,106]],0xb07a48],[[[108,120],[114,144],[130,136],[130,118]],0xb07a48],[[[70,106],[86,128],[104,120],[86,102]],0xb08a50,1]],stjart:[0x6a6038,34,.2]}})
+ART.gammelgos={...ART.gos,topp:[[0,3],[.08,14],[.2,27],[.38,37],[.68,27],[1,11]],buk:[[0,5],[.1,17],[.28,30],[.45,33],[.7,23],[1,10]],farg:[0x20281f,0x7d8a5c,0xe6ddb4],oga:[.1,-7,9.5,0xf2f6c4,1],mun:[.1,.14],tander:1,
+ monster:(u,v)=>{const b=max(0,sin(u*36+brus(u*9,v*2)*3.2))**2*(v<.4?1:max(0,1-(v-.4)*2.4));return [0x141a10,b*.8*(u>.2?1:0)]},
+ fenor:[[[[76,62],[80,16],[104,6],[130,20],[138,64]],0x4c5638,2],[[[144,64],[152,28],[178,38],[198,78]],0x565f3e,3],[[[156,116],[166,150],[184,140],[188,106]],0x9a8560],[[[86,122],[90,154],[112,148],[114,120]],0xa08a62],[[[72,106],[88,130],[108,120],[88,102]],0x907c54,1]],stjart:[0x545a3a,42,.45]}
+// den ena som inte är en fisk
+ART.baver={x0:16,x1:206,y:92,topp:[[0,8],[.06,20],[.14,30],[.24,31],[.42,46],[.68,48],[.9,30],[1,8]],buk:[[0,8],[.08,19],[.2,26],[.42,40],[.7,43],[.9,30],[1,10]],farg:[0x3e2413,0x7d4e2a,0xb08452],glans:.14,pals:1,oga:[.13,-13,4.6,0x1a100a],gal:0,mun:[.2,.09],fenor:[],stjart:null}
 function fena(c,P,farg,typ=0){   // mjuk kontur, genomskinligare mot kanten, med strålar från fästet
  const [a,...m]=P,b=m.pop(),[r,g,bl]=hex(farg),my=m.reduce((s,q)=>s+q[1],0)/m.length,gr=c.createLinearGradient(0,(a[1]+b[1])/2,0,my)
  gr.addColorStop(0,`rgba(${r*.62|0},${g*.62|0},${bl*.62|0},1)`);gr.addColorStop(1,`rgba(${min(255,r*1.15)|0},${min(255,g*1.15)|0},${min(255,bl*1.15)|0},.82)`)
@@ -39,7 +70,8 @@ function fena(c,P,farg,typ=0){   // mjuk kontur, genomskinligare mot kanten, med
 function mala(art){
  const S=ART[art],cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d'),top=kurva(S.topp),buk=kurva(S.buk),L=S.x1-S.x0
  // stjärten och fenorna bakom kroppen
- {const [f,h,g]=S.stjart,x=S.x1-6,y=S.y;for(const s of [-1,1])fena(c,[[x,y-s*1],[x+22,y+s*h*.78],[x+52,y+s*h],[x+52-22*g,y+s*h*.32],[x+4,y+s*7]],f)}
+ if(!S.stjart){c.save();c.translate(236,100);c.rotate(.12);const g=c.createLinearGradient(0,-24,0,24);g.addColorStop(0,'#6a5a4e');g.addColorStop(1,'#2e2621');c.beginPath();c.ellipse(0,0,46,23,0,0,7);c.fillStyle=g;c.fill();c.clip();c.strokeStyle='rgba(18,12,8,.55)';c.lineWidth=1.3;for(let i=-90;i<90;i+=8)for(const k of [-1,1]){c.beginPath();c.moveTo(i,-30);c.lineTo(i+k*42,30);c.stroke()}c.restore()}
+ else{const [f,h,g]=S.stjart,x=S.x1-6,y=S.y;for(const s of [-1,1])fena(c,[[x,y-s*1],[x+22,y+s*h*.78],[x+52,y+s*h],[x+52-22*g,y+s*h*.32],[x+4,y+s*7]],f)}
  for(const [P,f,t] of S.fenor)if(t!==1)fena(c,P,f,t)
  const im=c.getImageData(0,0,W,H),d=im.data,[ry,si,bu]=S.farg.map(hex)
  for(let x=S.x0;x<=S.x1;x++){const u=(x-S.x0)/L,T=top(u),B=buk(u)
@@ -47,25 +79,42 @@ function mala(art){
    let k=v<-.15?mix(ry,si,(v+1)/.85*.9):v<.3?mix(mix(ry,si,.9),si,(v+.15)/.45):mix(si,bu,(v-.3)/.5)
    const huvud=u<S.gal,f=S.fjall
    // fjällen: förskjutna rader av bågar, minst synliga mot buken
-   if(!huvud){const rad=floor(y/(f*.52)),q=((x+(rad%2)*f*.5)%f)/f-.5,p=(y%(f*.52))/(f*.52)-.5,b=hypot(q*1.5+.32,p*1.1);k=k.map(z=>z*(b>.68?.8:b<.34?1.1:1))
+   if(S.pals){const n=brus(x*.75+y*.25,y*.13+x*.03),m=brus(x*.16,y*.1);k=k.map(z=>z*(.72+.36*n+.22*m))}   // päls
+   else if(!huvud){const rad=floor(y/(f*.52)),q=((x+(rad%2)*f*.5)%f)/f-.5,p=(y%(f*.52))/(f*.52)-.5,b=hypot(q*1.5+.32,p*1.1);k=k.map(z=>z*(b>.68?.8:b<.34?1.1:1))
     if(abs(v+.12-.1*sin(u*PI))<.028&&x%4<3)k=k.map(z=>z*.62)}   // sidolinjen
    else k=mix(k,ry,.16+.12*brus(x*.12,y*.12)).map(z=>z*(.94+.1*brus(x*.35,y*.35)))
    if(S.monster){const [m,a]=S.monster(u,v);if(a>0)k=mix(k,hex(m),a)}
    // ljuset uppifrån: rund kropp, blänk på ryggsidan, mörkare längst ner
    const n=sqrt(max(0,1-v*v)),ljus=.5+.52*max(0,n*.62-v*.55)+.1*n,bl=max(0,1-abs(v+.42)/.2)**2*S.glans*(.55+.45*brus(x*.09,y*.3))
    k=k.map(z=>min(255,z*ljus*1.12+bl*165))
-   if(huvud){const g=abs(hypot((u-S.gal*.35)/(S.gal*.63),v*.86)-1);if(g<.06&&u>S.gal*.5)k=k.map(z=>z*(.45+g*7))}   // gällocket
+   if(huvud&&!S.pals){const g=abs(hypot((u-S.gal*.35)/(S.gal*.63),v*.86)-1);if(g<.06&&u>S.gal*.5)k=k.map(z=>z*(.45+g*7))}   // gällocket
    const i=(y*W+x)*4;d[i]=d[i]*(1-kant)+k[0]*kant;d[i+1]=d[i+1]*(1-kant)+k[1]*kant;d[i+2]=d[i+2]*(1-kant)+k[2]*kant;d[i+3]=max(d[i+3],kant*255)}}
  c.putImageData(im,0,0)
  for(const [P,f,t] of S.fenor)if(t===1)fena(c,P,f,1)
  // munnen och tänderna
  {const [lut,l]=S.mun,x=S.x0+2,y=S.y+1.5,X=S.x0+L*l,Y=y+lut*L*l*.5+2;c.strokeStyle='rgba(18,14,12,.85)';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+X)/2,y+1,X,Y);c.stroke()
   if(S.tander){c.fillStyle='#f2ecd8';for(let i=1;i<7;i++){const q=x+(X-x)*i/7.2,w=y+(Y-y)*i/7.2;c.beginPath();c.moveTo(q-1.6,w);c.lineTo(q,w+(i%2?6:4));c.lineTo(q+1.6,w);c.fill()}}}
+ if(S.pals){   // öronen, tassarna och framtänderna
+  const el=(x,y,a,b,v,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,v,0,7);c.fill()}
+  el(62,62,9,8,0,'#3a2112');el(63,64,5,4.5,0,'#8a5c40');el(17,84,6,5,.2,'#1d120c');el(14,83,1.6,1.2,0,'#6b5040')
+  for(const [x,y,l] of [[78,128,1],[158,134,1.35]]){el(x,y,15*l,7*l,.25,'#35200f');for(let i=0;i<4;i++)el(x-12*l+i*3.4,y+3+i*1.6*l,4.5*l,1.7*l,.5,'#241509')}
+  c.fillStyle='#f0a63c';c.strokeStyle='#7a4a10';c.lineWidth=.8;for(const x of [21,26.5]){c.beginPath();c.rect(x,95,5,12);c.fill();c.stroke()}
+  c.strokeStyle='rgba(240,230,210,.55)';c.lineWidth=.8;for(const q of [-6,0,6]){c.beginPath();c.moveTo(26,88);c.quadraticCurveTo(40,90+q,54,90+q*1.7);c.stroke()}}
  {const [u,y,r,f,glas]=S.oga,x=S.x0+L*u,Y=S.y+y,[a,b,g]=hex(f);c.fillStyle='rgba(15,14,12,.55)';c.beginPath();c.arc(x,Y,r+1.3,0,7);c.fill()
   const q=c.createRadialGradient(x,Y,r*.3,x,Y,r);q.addColorStop(0,`rgb(${a*.7|0},${b*.7|0},${g*.7|0})`);q.addColorStop(1,`rgb(${a},${b},${g})`);c.fillStyle=q;c.beginPath();c.arc(x,Y,r,0,7);c.fill()
   c.fillStyle=glas?'#8f9a86':'#0b0b0c';c.beginPath();c.arc(x,Y,r*.52,0,7);c.fill();c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.arc(x-r*.28,Y-r*.34,r*.2,0,7);c.fill()}
  return cv}
 const klara={}
+export const fiskduk=art=>klara[art]??=mala(art)
+// en mörkgrå skugga av fisken, till fiskar man inte har fångat (Fiskopedia)
+export function fiskskugga(art){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(fiskduk(art),0,0);c.globalCompositeOperation='source-in';c.fillStyle='#3a4047';c.fillRect(0,0,W,H);return cv.toDataURL()}
+// en liten pixlad fisk till minispelet: varje ruta är medelfärgen, i få färger, med mörk kontur
+export function fiskpixel(art,w=30,h=19){
+ const cv=document.createElement('canvas');cv.width=w+2;cv.height=h+2;const c=cv.getContext('2d',{willReadFrequently:true});c.imageSmoothingQuality='high';c.drawImage(fiskduk(art),1,1,w,h)
+ const im=c.getImageData(0,0,w+2,h+2),d=im.data,ut=new Uint8ClampedArray(d),pa=(x,y)=>x>=0&&y>=0&&x<w+2&&y<h+2&&d[(y*(w+2)+x)*4+3]>110
+ for(let y=0;y<h+2;y++)for(let x=0;x<w+2;x++){const i=(y*(w+2)+x)*4;if(pa(x,y)){for(let k=0;k<3;k++)ut[i+k]=min(255,floor(min(255,d[i+k]*1.18+8)/26)*26+10);ut[i+3]=255}
+  else if(pa(x-1,y)||pa(x+1,y)||pa(x,y-1)||pa(x,y+1)){ut[i]=16;ut[i+1]=22;ut[i+2]=34;ut[i+3]=255}else ut[i+3]=0}
+ im.data.set(ut);c.putImageData(im,0,0);return cv}
 export function fiskbild(art,stjarna){
  const b=klara[art]??=mala(art),cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=7;c.shadowOffsetY=4;c.drawImage(b,0,0);c.shadowColor='transparent'
  if(stjarna){c.translate(254,146);c.beginPath();for(let i=0;i<10;i++){const r=i%2?11:26,a=-PI/2+i*PI/5;c.lineTo(cos(a)*r,sin(a)*r)}c.closePath();c.fillStyle=stjarna;c.fill();c.lineWidth=5;c.strokeStyle='#0b1d27';c.stroke()}

@@ -76,7 +76,8 @@ export function life(T,scene,D,cube,ball,heightAt){
    piece(g,0,2.25,.78,.08,1.27,.1,0x293042)
   }
   for(let s of [-1,1])piece(g,s*2,.03,6,.45,.15,9,0xc0ebe4).rotation.y=s*.35
-  boats.push({g,r:route(path),i})
+  // William 0.180: motorbåtarna som kör runt på sjön går också att ta, när man kommer intill dem
+  const q={g,r:route(path),i,pos:null};if(!jet)q.bat=KVBAT.levande('stor',()=>q.pos);boats.push(q)
  }
  let birds=[]
  for(let i=0;i<20;i++){
@@ -1442,11 +1443,12 @@ export function life(T,scene,D,cube,ball,heightAt){
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
    // William 1.03: simmar: liggande i vattenytan, crawl med armarna och fladdrande ben
-   if(P.swim&&!(P.knock>0)){const g=player.g,ph=P.swimPh||0;g.rotation.set(1.38,Math.PI/2-P.a,0,'YXZ');g.position.y=-.06+Math.sin(ph*2)*.03
+   if(P.swim&&!(P.knock>0)){const g=player.g,ph=P.swimPh||0;g.rotation.set(1.38,Math.PI/2-P.a,0,'YXZ');g.position.y=(P.yta||0)-.06+Math.sin(ph*2)*.03
     for(const [arm,k,elbow] of player.arms){arm.rotation.x=-((ph+(k>0?Math.PI:0))%(2*Math.PI));arm.rotation.z=k*.15;elbow.rotation.x=-.25}
     for(const [hip,knee,k] of player.legs){hip.rotation.x=.25*Math.sin(ph*2.6+(k>0?Math.PI:0));knee.rotation.x=.15}
     player.head.rotation.x=-.9}
    if(Math.abs(player.g.scale.y-1.035)>.01)player.g.scale.setScalar(1.035)   // Kevin 1.11: ingen tillplattning längre (man ramlar i stället, emote 10)
+   if(P.dack&&P.sits){const g=player.g;g.position.y-=.39;g.rotation.set(0,Math.PI/2-KVBAT.sate(),0,'YXZ');for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=P.sits===1?-1.05:-.35;e.rotation.x=P.sits===1?-.4:-.6}}   // William 0.180: sitter i båten
    if(P.bus){const g=player.g;g.position.y+=.36-.9*((player.langd||1)-1);for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    // Kevin 0.49: emote – avbryts när man går eller hoppar
@@ -1561,11 +1563,13 @@ export function life(T,scene,D,cube,ball,heightAt){
    const color=bearing<52||bearing>277?0x344653:bearing<96.1?0x57f899:bearing<204.1?0xfffee4:bearing<232?0xff4539:bearing<258.3?0x57f899:bearing<265.3?0xfffee4:0xff4539
    lens.material.color.set(time%3<1.5?color:0x344653)
   }
-  for(let {g,r,i}of boats){
+  KVBAT.rita(T,scene,dt)   // William 0.180
+  for(let q of boats){const {g,r,i}=q;q.pos=null;if(KVBAT.tagen(q.bat)){g.visible=false;continue}
    let theta=(time*(i%2?16:9)+[507,145,307,211,825,507][i])% (2*r.length),dir=theta>r.length?-1:1,d=dir<0?2*r.length-theta:theta
    let [x,z]=r.at(d)
    if(!(g.visible=Math.hypot(x-P.x,z-P.z)<540))continue
    let [u,v]=r.at(d-dir*4),[m,n]=r.at(d+dir*4)
+   if(q.bat)q.pos={x,z,a:Math.atan2(n-v,m-u)}
    g.position.set(x,.065+.042*Math.sin(time*4+i),z)
    g.rotation.set(.03*Math.sin(time*3),-Math.atan2(n-v,m-u)-Math.PI/2,.055*Math.sin(time*2.7),'YXZ')
   }
@@ -1591,7 +1595,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   splash.visible=!!P.splash
   if(P.splash){
-   splash.position.set(P.x,0,P.z)
+   splash.position.set(P.x,P.yta||0,P.z)
    plaskSteg(splash,P.splash)
   }
  }

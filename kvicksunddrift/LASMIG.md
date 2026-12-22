@@ -37,6 +37,11 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `batar.js` – båtarna man kan ta: däck, platser, körning, modeller och nätet (KVBAT)
+- `damm.js` – golfbanans dammar: vattenyta och botten
+- `fiskopedia.js` – appen Fiskopedia
+- `fiskspel.js` – fiskespelets grafik i retrostil
+- `skapbil.js` – modellen för skåpbilen i garaget
 - `ramsjo.js` – Ramsjö gård: `mark(D)` (körs i `game.js`) planar ut gårdsplanen, `ramsjo(D,K)` (körs i `platser.js`) bygger allt. Hagarna ligger i listan `HAGE` (mitt, bredd, djup) (William 0.175)
 - `bro.js` – vägen från Väsbyvägen över järnvägen till Södra Kvicksundsvägen: höjderna längs vägen, gräsbanken, räckena och hörnen i korsningen. `terrain.js` läser `D.bank` (marken) och `D.bro` (vägen). `D.mark(x,z)` är marken utan banken (William 0.170)
 - `tjanstebilar.js` – de tre taxibilarna (4991–4993) och de tre dragbilarna (4994–4996, från `olles.js`): modeller, egenskaper, motorljud och `KVTJANST` (levels och vad som är upplåst, sparas i `kvd.tj`) (William 0.169)

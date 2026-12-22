@@ -10,7 +10,8 @@ export const vehicles=[
  ['Sund WR','Rally • grym i terräng, 178 km/h',16.5,178,1.2,.08,1.12,.85,1,1,1],   // Kevin 1.20: rallybil från Blender, lägre toppfart men bäst av alla utanför vägen
  ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075],
  ['Lastbil','Lastbil med släp • tung och lång',6.4,92,1.12,.3,.52,1.25,2.25,1.75,1.3],
- ['Tjuren V12','Supersportbil • V12 i mitten, 290 km/h',21,290,1.02,1.45,1.06,.66,1,1,1]   // Filip 1.42: snabbare än Pilen RS på raksträckan, sämst av alla på gräs
+ ['Tjuren V12','Supersportbil • V12 i mitten, 290 km/h',21,290,1.02,1.45,1.06,.66,1,1,1],   // Filip 1.42: snabbare än Pilen RS på raksträckan, sämst av alla på gräs
+ ['Lindströms skåpbil','Skåpbil • luktar lite fisk',10.4,158,1.04,.34,.86,1.18,1.16,1.2,1.04]   // William 0.180: fås av ett achievement
 ]
 export function garage(P,ui){
  let palette=['#ed3925','#fab623','#c4fc37','#28c7b2','#2964d8','#a47aea','#f07db0','#f0f3f5','#37404f','#141722']
@@ -36,7 +37,7 @@ export function garage(P,ui){
   try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]));localStorage.setItem('kvd.pengar',String(KVCASH.get()))}catch{}
   locks();return true
  }
- const open=i=>PRIS[i]?kopta.has(i):i===8?globalThis.KVTJANST.niva('last')>1:i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
+ const open=i=>PRIS[i]?kopta.has(i):i===8?globalThis.KVTJANST.niva('last')>1:i===10?!!globalThis.KVachHas?.('fiskopedia')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('fiskopedia')}catch{return false}})():i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
  // William 1.07: Coral Ivory-lacken (orangeröd med "Coral Ivory" på sidan), bara till Pilen RS, låst tills man landat på båten
  const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
  // Kevin 1.40: ICA-lacken. Pilen RS: handla för 1000 kr på ICA. Lastbilen: kör 10 leveranser
@@ -113,6 +114,7 @@ export function garage(P,ui){
  function locks(){tjanstLocks();buttons.forEach((b,i)=>{const l=!open(i)
   if(PRIS[i]){const kr=kronor(),rad=kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
    b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
+  if(i===10){b.classList.toggle('locked',l);b.classList.toggle('kontur',l);b.title=l?'Låst':'';b.querySelector('strong').innerHTML=l?'<svg viewBox="0 0 120 50"><path d="M3 40V27q1-4 6-5l14-4L39 5q3-3 8-3h64q5 0 5 5v33h-8a10 10 0 0 0-20 0H36a10 10 0 0 0-20 0z"/><circle cx="26" cy="41" r="7.500"/><circle cx="98" cy="41" r="7.500"/></svg>':vehicles[i][0];b.querySelector('span').textContent=l?'🔒 Klara ut Fiskopedia':vehicles[i][1];return}   // William 0.180: bara konturen syns
   b.classList.toggle('locked',l);const krav=i===8?'klara 5 lastbilsuppdrag för Olles åkeri':'270 km/h i fartkameran';b.title=l?'Låst · '+krav:'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · '+krav;else sp.textContent=vehicles[i][1]})}
  globalThis.KVGARAGE={refresh(){locks();change()}}
  // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)

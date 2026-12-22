@@ -9,7 +9,7 @@ const klamp=(v,a,b)=>v<a?a:v>b?b:v
 const kanal=(u,v)=>v<-2760&&u>-2290&&u<690
 const bredd=(g,kan)=>kan?1.38:3+Math.min(4,g)
 const finmark=(x,z)=>x>=-40&&x<100&&z>=-290&&z<-150   // Kevins fina mark vid Piren har redan en riktig botten
-const hoppa=(u,v)=>v<-141&&v>-200&&u<22&&u>-42        // där är marken omgjord ända ner i vattnet
+const hoppa=(u,v)=>v<-166&&v>-200&&u<22&&u>-42        // där är marken omgjord ända ner i vattnet. William 0.180: bara vid brofästet, längre in fattades strandkanten helt mot småbåtshamnen
 export const STRAND=globalThis.KVSTRAND={DJUP,kanter,
  init(d,wet){D=d;vatten=wet
   for(const p of D.land){const rad=[]
@@ -30,10 +30,12 @@ export const STRAND=globalThis.KVSTRAND={DJUP,kanter,
    kanter.push(rad)}
  },
  // i vattnet? Samma svar som KM.wet men snabbare: långt från stranden räcker det att fråga en gång per ruta
- vat(x,z){const q=key(Math.floor(x/C),Math.floor(z/C));if(rutor.has(q)||finmark(x,z))return vatten(x,z)
+ vat(x,z){if(D.damm(x,z))return true
+  const q=key(Math.floor(x/C),Math.floor(z/C));if(rutor.has(q)||finmark(x,z))return vatten(x,z)
   let t=torra.get(q);if(t===undefined)torra.set(q,t=vatten(x,z));return t},
  // bottens höjd ute i vattnet
  botten(x,z){
+  if(D.damm(x,z))return groundAt(D,x,z)   // William 0.180
   let y=-1.9
   if(finmark(x,z)){const g=groundAt(D,x,z);if(g<1.2)y=Math.max(y,g)}
   for(const e of rutor.get(key(Math.floor(x/C),Math.floor(z/C)))||[]){
