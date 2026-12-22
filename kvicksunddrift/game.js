@@ -2116,10 +2116,10 @@ const TH_CH=[[0,2,4],[5,7,9],[3,5,7],[4,6,8],[0,2,4],[5,7,9],[1,3,5],[4,6,8]]   
 const TH_SCALE=[146.8,164.8,185,196,220,246.9,277.2,293.7,329.6,370,392,440,493.9,587.3]
 function themeMusic(duck){
  const S=sound;if(!S?.ac)return
- const ac=S.ac,vol=!playing||home||P.casino?0:.22*(1-duck)
+ const ac=S.ac,vol=!playing||home||P.casino||!globalThis.KVtema?0:.22*(1-duck)   // Kevin 1.19: av/på i telefonens Inställningar
  if(!theme.bus){if(!vol)return;theme.bus=musicBus(0,1600)}
  const B=theme.bus,now=ac.currentTime
- B.g.gain.setTargetAtTime(vol,now,1.2)
+ B.g.gain.setTargetAtTime(vol,now,globalThis.KVtema?1.2:.15)
  if(!vol&&B.g.gain.value<.003){theme.next=0;return}
  const spb=60/66/2   // åttondelar i 66 bpm
  if(theme.next<now)theme.next=now+.1

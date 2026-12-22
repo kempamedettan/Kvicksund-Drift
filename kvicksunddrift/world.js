@@ -5616,8 +5616,10 @@ const KVP=(()=>{
  q('.galb').onclick=()=>{const b=pickFor?'set':galPick!=null?'chat':'cam';pickFor=galPick=null;go(b)}
  function setStatus(v){myStatus=String(v).trim().slice(0,40);keep('status',myStatus);X()?.me&&X().send('*','stat',myStatus||'I rummet')}
  // Kevin 1.15: inställningsappen
- const ljud=k=>{try{return localStorage.getItem('kvd.'+k)!=='0'}catch(e){return true}}
+ const ljud=k=>{try{const v=localStorage.getItem('kvd.'+k);return v==null?k!=='tema':v!=='0'}catch(e){return k!=='tema'}}   // bakgrundsmusiken är av från början
+ globalThis.KVtema=ljud('tema')   // Kevin 1.19: temamelodin (themeMusic i game.js) går att stänga av
  function drawSet(){
+  globalThis.KVtema=ljud('tema')
   const box=q('.setlist'),av=myAv?`background-image:url(${myAv})`:'',bg=wall?`background-image:url(${wall})`:'background:linear-gradient(160deg,#2a4b7c,#7a3f6d 60%,#d07a4a)'
   box.innerHTML=`<div class="sh">Profil</div>
    <div class="srow" data-s="prof"><div class="pv rund" style="${av}"></div>Profilbild<span class="v">Välj ›</span></div>${myAv?'<div class="srow red" data-s="noprof">Ta bort profilbilden</div>':''}
@@ -5630,7 +5632,8 @@ const KVP=(()=>{
    <div class="snote">Bara du ser dina bilder. De andra får en bild först när du skickar den eller väljer den som profilbild.</div>
    <div class="sh">Ljud och notiser</div>
    <div class="srow" data-s="telljud">Ljud på telefonen<span class="sw2 ${ljud('telljud')?'on':''}"></span></div>
-   <div class="srow" data-s="notiser">Visa notiser<span class="sw2 ${ljud('notiser')?'on':''}"></span></div>`
+   <div class="srow" data-s="notiser">Visa notiser<span class="sw2 ${ljud('notiser')?'on':''}"></span></div>
+   <div class="srow" data-s="tema">Bakgrundsmusik<span class="sw2 ${ljud('tema')?'on':''}"></span></div>`
   const st=box.querySelector('input[type=text]')
   st.value=myStatus;st.onchange=()=>setStatus(st.value)
   for(const ev of ['keydown','keyup','keypress'])st.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&(e.key==='Enter'||e.key==='Escape'))st.blur()})
