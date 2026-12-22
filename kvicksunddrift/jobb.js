@@ -71,7 +71,7 @@ function avbryt(){
 // Bilen man får till ett uppdrag är lånad: när uppdraget är slut försvinner den så fort man har klivit ur.
 const TJ=globalThis.KVTJANST
 let lamnad=null
-const iBil=()=>!P.park&&!P.small&&!P.craft&&!P.golf&&!P.passenger&&!P.bus&&!P.doorSeq
+const iBil=()=>!P.park&&!P.small&&!P.craft&&!P.golf&&!P.passenger&&!P.bus&&!P.jet&&!P.doorSeq
 const iMin=()=>U?.bil!=null&&iBil()&&!!P.loan&&!P.loan.ride&&P.loan.id===U.bil   // sitter jag i uppdragets bil?
 const still=()=>Math.hypot(P.vx,P.vz)<1.1&&!P.airTime
 function lamnadTick(){if(lamnad!=null&&!(P.loan?.id===lamnad&&!P.park)&&!P.doorSeq&&!P.bail&&!P.rag){A.bort(lamnad);lamnad=null}}

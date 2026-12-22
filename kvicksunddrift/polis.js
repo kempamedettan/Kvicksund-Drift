@@ -171,7 +171,7 @@ function lyssna(){
   const t=d.text,min=P.boj?.who===d.from
   if(t==='fri'){if(min)frige('Du är fri');return}
   if(!q.po?.[0])return   // bara poliser i tjänst
-  const fots=P.park&&!P.passenger&&!P.bus&&!P.craft&&!P.golf&&!P.shop&&!P.salon&&!P.casino&&!P.junDown&&!A.home()
+  const fots=P.park&&!P.passenger&&!P.bus&&!P.jet&&!P.craft&&!P.golf&&!P.shop&&!P.salon&&!P.casino&&!P.junDown&&!A.home()
   if(t==='taser'||t==='batong'){
    if(!fots||P.boj||Math.hypot(q.x-P.x,q.z-P.z)>14)return
    if(t==='batong'){P.batong=(P.batong||[]).filter(v=>nu()-v<6000);P.batong.push(nu());P.hurt=nu();P.hurtSide=-1;if(P.batong.length<2){A.notify(q.name+' slog dig med batongen');return}P.batong=[]}

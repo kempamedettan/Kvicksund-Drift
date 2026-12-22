@@ -282,7 +282,10 @@ export function knuffa(o,vx,vz,w){
 }
 // Kevin 0.152: bärgningsbilen (bil 5) är lång och fäller ner flaket bakåt, så trafiken håller mer avstånd till den
 const extraBak=q=>q.model===99||q.traffic===BERG||q.loan?.id===BERG?10:globalThis.KVTJANST?.lastbil(q.traffic??q.loan?.id)?(q.loan&&globalThis.KVSLAP?.hooked?10:1.5):(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
+// Kevin 0.178: förra läget sparas (fx, fz, fa), så att bilderna mellan två uträkningar kan ritas mjukt (displayTraffic i world.js)
 export function advanceTraffic(cars,ME,dt,bumps){
+ for(const o of cars){o.fx=o.x;o.fz=o.z;o.fa=o.a}
+ cars.steg=dt
  if(globalThis.KVM?.follow(cars,dt))return
  globalThis.KVTR?.natt(dt,ME,cars)   // Kevin 0.159: ICA stänger på natten
  const buses=globalThis.KVBUS?.list()||[]

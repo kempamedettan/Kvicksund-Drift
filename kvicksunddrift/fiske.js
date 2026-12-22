@@ -87,7 +87,7 @@ function klar(){
  c.hidden=false;clearTimeout(c.t);c.t=setTimeout(()=>c.hidden=true,upp?6000:4200)
  if(k.a==='gammel')globalThis.KVach?.('gammel')
 }
-const borta=()=>!P.park||P.swim||P.craft||P.ship||P.rag||P.knock>0||P.passenger||P.bus||P.boj||P.shop||P.casino||A.home()||P.junDown
+const borta=()=>!P.park||P.swim||P.craft||P.ship||P.rag||P.knock>0||P.passenger||P.bus||P.jet||P.boj||P.shop||P.casino||A.home()||P.junDown
 function tick(dt){
  if(!ui)bygg()
  dt=min(dt,.1);for(const [b,g] of grejer)if(performance.now()-g.t>400){g.lina.visible=g.boj.visible=false;g.spo.visible=false}
