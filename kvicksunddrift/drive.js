@@ -81,7 +81,7 @@ export function suspension(P,dt,bumps,grass){
   }
  }
  let pace=Math.min(1,Math.hypot(P.vx,P.vz)/25),dist=P.distance
- let texture=(.004+grass*.05)*(Math.sin(dist*.82)+Math.sin(dist*1.57)*.57)*pace
+ let texture=(.004+grass*(P.model===6?.022:.05))*(Math.sin(dist*.82)+Math.sin(dist*1.57)*.57)*pace
  let lift=(front+back)*.5
  if(lift>.005&&P.lift<.005)P.shake=Math.max(P.shake,pace*.68)
  P.lift=lift;P.front=front;P.back=back

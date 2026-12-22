@@ -6,7 +6,7 @@ export const vehicles=[
  ['Gnistan','Drift • väldigt lätt att drifta',11.6,172,1.02,.82,1.34,.9,.93,1,.97],
  ['Sidvind GT','Elbil • snabbast från start, 240 km/h',31,240,1.3,1.06,1.15,.88,1.01,.96,1.02],   // Kevin 0.43: elbil – starkast acceleration men lägre toppfart än Pilen RS. Kevin 0.45: ännu snabbare (31) och mycket bättre grepp (1.3)
  ['Mälaren XL','Kombi • tung och stabil',9.5,162,1.15,.62,.83,.94,1.11,1.1,1.01],
- ['Sund WR','Rally • fyrhjulsdrift och grepp',15.8,218,1.19,.41,1.06,.81,1.012,.975,1.036],
+ ['Sund WR','Rally • grym i terräng, 178 km/h',16.5,178,1.2,.08,1.12,.85,1,1,1],   // Kevin 1.20: rallybil från Blender, lägre toppfart men bäst av alla utanför vägen
  ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075],
  ['Lastbil','Lastbil med släp • tung och lång',6.4,92,1.12,.3,.52,1.25,2.25,1.75,1.3]
 ]
