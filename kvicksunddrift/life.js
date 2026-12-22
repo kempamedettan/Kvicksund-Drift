@@ -1082,16 +1082,37 @@ export function life(T,scene,D,cube,ball,heightAt){
  piece(moped,0,.457,-.868,.236,.13,.044,0xf7f1dc)
  piece(moped,0,1.1,.481,.711,.069,.083,rubber)
  piece(moped,0,1.105,.549,.276,.24,.25,0xfff0cc,true)
+ // Kevin 1.43: gokarten. Låg ram, stötfångare runt om, sidokåpor, stol och motor bredvid föraren. En modell per färg.
+ const karts=new Map(),kdack=new T.CylinderGeometry(.14,.14,1,16),kfalg=new T.CylinderGeometry(.075,.075,1,12)
+ function kart(f=0xd8261c){
+  if(karts.has(f))return karts.get(f)
+  const g=group(),p=(...a)=>piece(g,...a),SV=0x1b1d21,ST=0x9aa1a8;g.fram=[]
+  for(const s of [-1,1]){
+   for(const [z,w,x] of [[.6,.13,.56],[-.55,.2,.56]]){const h=new T.Group();h.position.set(s*x,.14,z);g.add(h)
+    for(const [geo,c,b] of [[kdack,0x17181b,w],[kfalg,ST,w+.015]]){const m=new T.Mesh(geo,new T.MeshLambertMaterial({color:c}));m.scale.y=b;m.rotation.z=Math.PI/2;m.castShadow=true;h.add(m)}
+    if(z>0)g.fram.push(h)}
+   p(s*.34,.1,.02,.05,.05,1.5,SV);p(s*.55,.17,.03,.22,.19,.72,f);p(s*.55,.27,.03,.2,.03,.68,0xf1f1ec);p(s*.3,.13,-.99,.06,.06,.14,SV)
+   p(s*.2,.2,.72,.1,.05,.12,ST)
+   p(s*.2,.27,-.32,.05,.3,.36,SV,true)
+  }
+  p(0,.075,.1,.72,.03,1.15,0x2b2e33);p(0,.2,.93,1.02,.18,.24,f,true);p(0,.3,.72,.44,.16,.5,f,true).rotation.x=.3;p(0,.385,.7,.24,.02,.3,0xf1f1ec).rotation.x=.3
+  p(0,.14,-1.04,1.22,.14,.07,SV);p(0,.14,-.55,1.05,.05,.05,ST)
+  p(0,.16,-.22,.42,.08,.42,SV);p(0,.42,-.46,.44,.5,.09,SV,true).rotation.x=-.28
+  p(0,.36,.33,.04,.5,.04,ST).rotation.x=-.7;p(0,.5,.2,.32,.24,.035,SV,true).rotation.x=-.75
+  p(.4,.26,-.42,.26,.26,.3,ST);p(.4,.42,-.42,.2,.08,.24,SV);p(.42,.24,-.75,.09,.09,.4,0x6d6f72);p(-.36,.24,-.45,.16,.2,.26,0xe8e4d6)
+  g.visible=false;karts.set(f,g);return g
+ }
  const parked=new Map()
  function riding(P,t,menu){
   const PL=globalThis.PL,ridden=P.loan?.ride
-  const bike=P.small===2,body=P.small===3&&PL?.tractor||(bike?moped:cart),spot=ridden?P.park||P:P.loan?.park||P.park||P
+  const bike=P.small===2,body=P.small===4?kart(ridden?.f):P.small===3&&PL?.tractor||(bike?moped:cart),spot=ridden?P.park||P:P.loan?.park||P.park||P
   cart.visible=moped.visible=rider.g.visible=false
   if(PL?.tractor)PL.tractor.visible=false
+  for(const g of karts.values())g.visible=false
   // Golfbilen, mopeden och traktorn står parkerade ute på kartan tills du tar dem.
   if(PL)for(const v of PL.rides){
    let m=parked.get(v)
-   if(!m){m=(v.kind===3?PL.tractor:v.kind===2?moped:cart).clone();m.visible=true;scene.add(m);parked.set(v,m)}
+   if(!m){m=(v.kind===4?kart(v.f):v.kind===3?PL.tractor:v.kind===2?moped:cart).clone();m.visible=true;scene.add(m);parked.set(v,m)}
    const show=ridden!==v&&!v.remote&&!(P.small===v.kind&&!ridden)&&Math.hypot(v.x-P.x,v.z-P.z)<400
    m.visible=show
    if(show){m.position.set(v.x,heightAt(D,v.x,v.z)+.079,v.z);m.rotation.set(0,Math.PI/2-v.a,0,'YXZ')}
@@ -1104,17 +1125,18 @@ export function life(T,scene,D,cube,ball,heightAt){
   body.visible=true;body.position.set(x-Math.cos(a)*.66*(1-Math.cos(wh)),(P.splash?Math.max(-2.6,P.entry+.08-P.splash*2.7):y)+.66*Math.sin(wh),z-Math.sin(a)*.66*(1-Math.cos(wh)))
   body.rotation.set(-Math.atan(P.grade||0)-P.dive-wh,Math.PI/2-a,tilt-P.lean,'YXZ')
   for(let f of front)f.rotation.y=-P.wheel
+  if(body.fram)for(const f of body.fram)f.rotation.y=-P.wheel
   for(let m of paints)m.material.color.set(P.tint)
   if(P.park||P.loan&&!ridden)return
   seat(rider,body,P.small);phone(rider,!!globalThis.KVP?.isOpen)
  }
  // Föraren på golfbil, moppe eller traktor: samma ställning för dig själv och för andra i Spela tillsammans
  function seat(r,body,kind){
-  const g=r.g,bike=kind===2,trac=kind===3;r.sits=true
+  const g=r.g,bike=kind===2,trac=kind===3,go=kind===4;r.sits=true
   g.visible=true;g.rotation.copy(body.rotation);g.position.copy(body.position)
-  g.translateX(bike||trac?0:-.24);g.translateY(bike?-.014:trac?.33:-.082);g.translateZ(bike?-.15:trac?-.5:-.16)
+  g.translateX(bike||trac||go?0:-.24);g.translateY(go?-.7:bike?-.014:trac?.33:-.082);g.translateZ(go?-.3:bike?-.15:trac?-.5:-.16)
   if(bike)g.rotateX(.092)
-  for(let [hip,knee,k]of r.legs){hip.rotation.x=-1.38;hip.rotation.z=k*(bike?.294:.12);knee.rotation.x=1.36}
+  for(let [hip,knee,k]of r.legs){hip.rotation.x=go?-1.7:-1.38;hip.rotation.z=k*(bike?.294:.12);knee.rotation.x=go?.24:1.36}
   for(let [arm,k,e]of r.arms){arm.rotation.x=bike?-1.039:-.711;arm.rotation.z=-k*.13;e.rotation.x=-.58}
  }
  // Kevin 0.38: telefonen i höger hand (world.js ritar telefonen och lyfter armen)
@@ -1131,7 +1153,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t);r.punch=(side,t)=>punch(r,side,t);r.hurt=(t,side)=>hurt(r,t,side)
   return r}
  colorsFor(rider)
- globalThis.KVRIDEMODELS={cart,moped}
+ globalThis.KVRIDEMODELS={cart,moped,kart}
  const driver=person(4);driver.who='Föraren'
  let lastTime=0
  function stroll(P,time){

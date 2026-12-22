@@ -952,8 +952,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  for(const p of R.main)area(p,.03,0x685f5e)
  for(const p of R.kart)area(p,.031,0x6e6f73)
  for(const p of R.skid)area(p,.036,0x48484b)
- for(const p of R.speed)area(p,.022,0x8b9654)
- for(const p of R.dirt)area(p,.044,p.reduce((s,q)=>s+q[0],0)/p.length>3292?0xb5a690:0x857669)
+ // Kevin 1.43: speedwaybanorna ritas i speedway.js och husen i resorthus.js
  // Vita kantlinjer
  for(const l of R.edges)link(l,(x,z,a,L)=>strip(x,z,a,L,.24,0,.045,white))
  // Kerbs: rand i gult/vitt (blått/vitt vid depåhärvan)
@@ -987,41 +986,17 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   for(let i=0;i<5;i++){const [u,v]=point(x,z,a,.47,(i-2)*1.1);box(u,y+6.4,v,.12,.45,.45,0xd22c22,-a)}}
  // Hus
  const sp=R.speed[0],scx=sp.reduce((s,p)=>s+p[0],0)/sp.length,scz=sp.reduce((s,p)=>s+p[1],0)/sp.length
- for(const [x,z,L,W,a,k] of R.blds){const y=G(x,z),b=(f,r,h,w,hh,d,c,rx=0)=>{const [u,v]=point(x,z,a,f,r);box(u,y+h,v,w,hh,d,c,-a,rx,0)}   // Kevin 1.40: taken lutade åt fel håll
-  if(k==='depa'){ // depåbyggnaden: mörk, två våningar, glasband mot banan
-   b(0,0,3.6,L,7.2,W,0x3a3e43);b(0,0,7.3,L+.4,.25,W+.4,0x2a2d31)
-   for(const r of [-W/2-.03,W/2+.03]){b(0,r,5.3,L-2,1.5,.06,0x8fb6cc);b(0,r,1.6,L-6,1.4,.06,0x8fb6cc)}
-   for(const s of [1,-1]){const [u,v]=point(x,z,a,0,s*(W/2+.1));label('ESKILSTUNA TRACK & RESORT',u,y+3.6,v,-a+(s>0?0:Math.PI),18,1.7,'#1b1d20','#f2f2ea')}}
-  else if(k==='talt'){ // depåtälten i rad: blå och vita tak på stolpar
-   const n=8,w=L/n
-   for(let i=0;i<n;i++){const f=-L/2+w*(i+.5),c=i%2?0x9cbfe2:0x86aed8
-    for(const s of [-1,1])for(const t of [-1,1])b(f+s*(w/2-.15),t*(W/2-.2),1.4,.1,2.8,.1,0xd8d8d8)
-    b(f,-W/4,3.15,w-.1,.12,W/2+.3,c,-.28);b(f,W/4,3.15,w-.1,.12,W/2+.3,c,.28);b(f,W/2-.3,2.6,w-.1,.4,.05,c)}}
-  else if(k==='torn'){ // tävlingsledningen: svart hus med fönsterband och balkong
-   b(0,0,4,L,8,W,0x22252a);b(0,0,8.1,L+.3,.2,W+.3,0x16181b)
-   for(const r of [-W/2-.03,W/2+.03])for(const h of [2,6])b(0,r,h,L-2,1.2,.06,0x7fa7bd)
-   b(0,-W/2-.8,4,L-2,.15,1.6,0x5c6066);b(0,-W/2-1.55,4.55,L-2,1,.06,0x5c6066)}
-  else if(k==='hall'){ // vit tälthall med sadeltak
-   b(0,0,2,L,4,W,0xefefeb);b(0,-W/4-.1,5.15,L+.3,.14,W/2+1.1,0xe3e3df,-.42);b(0,W/4+.1,5.15,L+.3,.14,W/2+1.1,0xe3e3df,.42)
-   for(let i=0;i<5;i++)b(0,0,4.22+i*.44,L-.1,.44,W*(1-(i+.75)/5.6),0xefefeb)
-   b(L/2+.03,0,1.6,.06,3,W*.5,0x6c7075)}
-  else{ // läktare: steg som vetter mot speedwaybanan, rött tak (de små har inget tak)
-   const s=Math.sign((scx-x)*-Math.sin(a)+(scz-z)*Math.cos(a))||1,big=k==='lakt',steps=big?5:3
+ for(const [x,z,L,W,a,k] of R.blds){if(k!=='lakt2')continue;const y=G(x,z),b=(f,r,h,w,hh,d,c,rx=0)=>{const [u,v]=point(x,z,a,f,r);box(u,y+h,v,w,hh,d,c,-a,rx,0)}   // Kevin 1.40: taken lutade åt fel håll
+  { // läktare: steg som vetter mot speedwaybanan, rött tak (de små har inget tak)
+   const s=Math.sign((scx-x)*-Math.sin(a)+(scz-z)*Math.cos(a))||1,steps=3
    for(let i=0;i<steps;i++)b(0,s*(W/2-(i+.5)*W/steps),.3+i*.42,L,.6+i*.84,W/steps,i%2?0x9b9ea2:0x8a8e92)
    for(let i=0;i<steps;i++)b(0,s*(W/2-(i+.5)*W/steps),.68+i*.84,L-.4,.12,.5,0x2a5fa8)
-   if(big){b(0,-s*W/2,2.6,L,5.2,.25,0x6d2620);b(0,0,5.6,L+.6,.25,W+1.4,0xb8352b,-s*.12)
-    for(let f=-L/2+2;f<=L/2-2;f+=6)b(f,s*(W/2+.4),2.8,.18,5.6,.18,0x3b3f44)}}}
+  }}
  // Ingångsskylt vid grinden
  {const x=2934,z=3924,a=-.35,y=G(x,z)
   for(const r of [-4.5,4.5]){const [u,v]=point(x,z,a,0,r);box(u,G(u,v)+2.2,v,.3,4.4,.3,0x2b2e33)}
   label('ESKILSTUNA TRACK & RESORT',x,y+4,z,-a-Math.PI/2,9.6,1.4,'#1b1d20','#f2c22e')
   label('ESKILSTUNA TRACK & RESORT',...point(x,z,a,-.02,0),y+4,-a+Math.PI/2,9.6,1.4,'#1b1d20','#f2c22e').position.set(...(([u,v])=>[u,y+4,v])(point(x,z,a,-.02,0)))}
- // Vit sarg runt speedwaybanans ytterkant (5 m utanför innerkanten)
- {const q=sp.map(([x,z])=>{const d=Math.hypot(x-scx,z-scz)||1;return [x+(x-scx)/d*5.3,z+(z-scz)/d*5.3]});q.push(q[0])
-  link(q,(x,z,a,L)=>{const [u,v]=point(x,z,a,L/2,0);box(u,G(u,v)+.55,v,L+.1,1.1,.12,0xf1f1ec,-a);box(u,G(u,v)+.08,v,L+.1,.16,.14,0x2a63c9,-a)})}
- // Strålkastarmaster runt speedwaybanan
- for(let i=0;i<8;i++){const t=i/8*Math.PI*2,x=scx+Math.cos(t)*62,z=scz+Math.sin(t)*92,y=G(x,z)
-  box(x,y+9,z,.35,18,.35,0x7c8288);box(x,y+18.2,z,2.4,1,.4,0x3b3f44,-Math.atan2(scz-z,scx-x)+Math.PI/2)}
 })()
 // Slumphändelse: ett stort fartyg åker genom Kvicksundsbron. Bron öppnas när fartyget närmar sig och kan inte
 // stängas förrän fartyget har passerat (B-knappen och brovakten säger nej). Sedan stängs bron av sig själv.
@@ -4235,7 +4210,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,3)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,fl:s.fl?1:0,wz:globalThis.KVWATZ?.tvatta(s.wz)||0,po:globalThis.KVPOLIS?.tvatta(s.po)||0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
+   v:Math.round(n('v',0,4)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,fl:s.fl?1:0,wz:globalThis.KVWATZ?.tvatta(s.wz)||0,po:globalThis.KVPOLIS?.tvatta(s.po)||0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null).concat(typeof s.ou[4]==='string'&&/^[a-z.]{0,40}$/.test(s.ou[4])?[s.ou[4]].concat(typeof s.ou[5]==='string'&&/^\d{1,2}\.\d(\.\d)?$/.test(s.ou[5])?[s.ou[5]].concat(typeof s.ou[6]==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4})?$/.test(s.ou[6])?[s.ou[6]]:[]):[]):[]):null,   // Isak 0.58: ou[4] = trycken på merch-kläderna
    go:Array.isArray(s.go)&&s.go.length===10&&s.go.every(v=>Number.isFinite(+v))?(g=>[num(g[0],0,8)|0,num(g[1],-2e4,2e4),num(g[2],-2e4,2e4),num(g[3],-50,900),num(g[4],-1e3,1e3),num(g[5],0,3)|0,num(g[6],0,99)|0,num(g[7],0,999)|0,num(g[8],0,9)|0,num(g[9],-99,999)|0])(s.go.map(Number)):0,   // Kevin 0.64: golf
    cs:Array.isArray(s.cs)&&s.cs.length>=2?[Math.round(num(+s.cs[0],0,2)),Math.round(num(+s.cs[1],0,1e7)),cleanBets(s.cs[2])]:0,
@@ -4475,7 +4450,7 @@ const KVM=(()=>{
    // golfbil, moppe eller traktor i stället för bilen
    const RM=globalThis.KVRIDEMODELS
    if(o.rideKind!==s.v){o.rideKind=s.v;if(o.ride){scene.remove(o.ride);o.ride=null}
-    const src=s.v===3?globalThis.PL?.tractor:s.v===2?RM?.moped:s.v===1?RM?.cart:null
+    const src=s.v===4?RM?.kart((globalThis.PL?.rides||[])[(s.rd||[]).find(q=>q[4])?.[0]]?.f):s.v===3?globalThis.PL?.tractor:s.v===2?RM?.moped:s.v===1?RM?.cart:null   // Kevin 1.43: gokart
     if(src){o.ride=src.clone();o.ride.visible=true;scene.add(o.ride)}}
    // Kevin 1.16: någon kör en trafikbil den har tagit (förut syntes den inte alls)
    if(o.ln!==s.ln){o.ln=s.ln;if(o.lm){scene.remove(o.lm);o.lm=null}if(s.ln>=0){o.lm=commuter(s.ln,true).m;scene.add(o.lm)}}

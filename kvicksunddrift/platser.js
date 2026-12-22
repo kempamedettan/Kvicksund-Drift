@@ -7,6 +7,8 @@
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
 import {heightAt} from './terrain.js'
+import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
+import {BANA} from './racebana.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {resort} from './racebana.js'   // Kevin 1.40
@@ -45,6 +47,7 @@ function padHit(x,z){
   const dx=x-o.x,dz=z-o.z,f=dx*o.c+dz*o.s,r=dz*o.c-dx*o.s
   if(abs(f)>o.w||abs(r)>o.d||o.poly&&!inPoly(x,z,o.poly)||o.on&&!o.on())continue
   const y=o.y+(o.y1-o.y)*(f/o.w+1)/2
+  if(o.upp&&!VAN.ok(y))continue   // Kevin 1.43: golv på övervåningen
   if(!best||y>best.y)best={y,o}
  }
  return best
@@ -1213,7 +1216,9 @@ function busStops(D){
 const RIDES=[
  {kind:1,name:'golfbilen',x:1601,z:638,a:1.27},
  {kind:2,name:'mopeden',x:42.8,z:-234.4,a:1.9},
- {kind:3,name:'traktorn',x:1486,z:1693,a:PI}
+ {kind:3,name:'traktorn',x:1486,z:1693,a:PI},
+ // Kevin 1.43: gokartarna vid kartbanan på Eskilstuna Track & Resort (f: färgen)
+ ...[[2975.5,3690.5,0xd8261c],[2978.2,3690.4,0x2964d8],[2981,3690.2,0xfab623],[2983.7,3690,0x3b9a4a],[2986.4,3689.8,0xf07a1c]].map(([x,z,f])=>({kind:4,name:'gokarten',x,z,a:1.5,f}))
 ]
 
 // ---------------------------------------------------------------- Piren
@@ -2399,7 +2404,7 @@ function zon(x,z,R,bygg){
  const L=[BOX,BALL,CYL,CONE,GLASS,SIGNS,POLY,GLOW],n=L.map(l=>l.length)
  bygg();ZONER.push({x,z,R,L:L.map((l,i)=>l.splice(n[i])),m:[]})
 }
-function tumboPlatser(D){const K={site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,SLIDES,labels,GLANTOR};tumbo(D,K);grondal(D,K);resort(D,K)}   // Kevin 1.40: resort   // Kevin 1.37: grondal
+function tumboPlatser(D){const K={site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,GLASS,SLIDES,labels,GLANTOR};tumbo(D,K);grondal(D,K);resort(D,K)}   // Kevin 1.40: resort   // Kevin 1.37: grondal
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
  // husen som fanns här förut ersätts av de nya
@@ -2445,6 +2450,7 @@ export function prepare(D,{wet}){
   ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
   blocked(x,z){
+   if(VAN.stopp(x,z))return true   // Kevin 1.43
    // Kevin 0.61: casinots vipport stoppar när den är stängd
    if(CAS.door&&CAS.door.open<.8){const {x:cx,z:cz,a}=casSite,dx=x-cx,dz=z-cz,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a);if(abs(f-CAS.door.f)<.3&&abs(r)<CAS.door.gw/2+.1)return true}
    // Isak 0.54: ICA:s skjutdörrar stoppar bara när de är stängda
@@ -2454,7 +2460,7 @@ export function prepare(D,{wet}){
     if(abs(f)<o.w/2&&abs(r)<.25)return true
    }
    for(const o of doors){
-    if(o.open>.55||abs(x-o.cx)>2||abs(z-o.cz)>2)continue
+    if(o.open>.55||abs(x-o.cx)>2||abs(z-o.cz)>2||VAN.ref!=null&&abs(o.y-VAN.ref)>1.6)continue
     const th=o.th+o.swing*o.open*1.5,c=cos(th),s=sin(th),dx=x-o.x,dz=z-o.z,u=dx*c+dz*s,v=dz*c-dx*s,w=abs(o.w)
     if((o.w>0?u>-.1&&u<w+.1:u<.1&&u>-w-.1)&&abs(v)<.32)return true
    }
@@ -2463,10 +2469,10 @@ export function prepare(D,{wet}){
   inside(x,z){for(const o of inside){const dx=x-o.x,dz=z-o.z;if(abs(dx*o.c+dz*o.s)<o.w&&abs(dz*o.c-dx*o.s)<o.d)return true}return false},
   near(P){
    let best=null,dist=1.9
-   for(const o of doors){const d=hypot(P.x-o.cx,P.z-o.cz);if(d<dist){dist=d;best=o}}
+   for(const o of doors){const d=hypot(P.x-o.cx,P.z-o.cz);if(d<dist&&!(VAN.ref!=null&&abs(o.y-VAN.ref)>1.6)){dist=d;best=o}}
    return best
   },
-  ride(P){for(const v of RIDES)if(!v.remote&&!(P.small===v.kind&&!P.park)&&hypot(P.x-v.x,P.z-v.z)<2.7)return v;return null},
+  ride(P){let b=null,n=2.7;for(const v of RIDES)if(!v.remote&&!(P.small===v.kind&&!P.park)){const d=hypot(P.x-v.x,P.z-v.z);if(d<n){n=d;b=v}}return b},   // Kevin 1.43: den närmaste (gokartarna står tätt)
   // Gilliniels 0.52: Fall längs bardisken mot mitten av gången.
   junFallAngle(P){
    const {x,z,a}=junSite,r=(P.z-z)*cos(a)-(P.x-x)*sin(a)
@@ -2561,10 +2567,11 @@ export function prepare(D,{wet}){
    ;[CAS.door,...doors].forEach((o,i)=>{if(o&&i<s.length&&!!o.target!==(s[i]==='1')&&performance.now()-(o.at||-1e9)>2500)PL.setDoor(i-1,s[i]==='1')})},
   eye:null,
   frame(P,dt){
+   VAN.ref=P.park&&VAN.nara(P.x,P.z)?heightAt(D,P.x,P.z):null;globalThis.KVSKARMAR?.tick(P)   // Kevin 1.43
    const others=globalThis.KVM?.spots||[]   // Kevin 0.64: automatiska dörrar känner av alla spelare
    if(PL.lamp){
     let best=null,dist=26
-    for(const L of LIGHTS){const d=hypot(P.x-L[0],P.z-L[2]);if(d<dist){dist=d;best=L}}
+    for(const L of LIGHTS){const d=hypot(P.x-L[0],P.z-L[2])+(VAN.ref!=null?abs(L[1]-2.7-VAN.ref)*3:0);if(d<dist){dist=d;best=L}}
     if(best){PL.lamp.position.set(best[0],best[1],best[2]);PL.lamp.color.set(best[3]);PL.lamp.intensity=9*best[4]}else PL.lamp.intensity=0
    }
    for(const o of doors){
@@ -2707,6 +2714,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  // Den går runt stången med ena handen på den, och ibland lyfter den fötterna och snurrar (som i pole fitness).
  if(POLE)globalThis.PL.dancer=poleBuild(T,scene,cube,POLE)
  if(SKJ.seller)globalThis.PL.seller=sellerBuild(T,scene,cube)   // Isak 0.67: säljaren i skjulet
+ skarmar({T,scene,BANA})   // Kevin 1.43
  TORN.bygg({T,scene,cube,pol:POLE})   // Isak 1.13
  KLUBB.bygg({T,scene,cube,dansare:(at,c)=>poleBuild(T,scene,cube,at,c)})   // Isak 1.09
 }

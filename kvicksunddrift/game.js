@@ -18,6 +18,7 @@ import {WATZ,KROCK} from './perwatz.js'   // Andersson 1.41: Per Watz och elskå
 import {POLIS,POLISBIL,polisSpec} from './polis.js'   // Andersson 1.41: polisen
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
+import {jord} from './speedway.js'   // Kevin 1.43
 import {BANA,KVNPC} from './racebana.js'   // Kevin 1.40: Eskilstuna Track & Resort och NPC-bilarna
 import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
@@ -55,7 +56,7 @@ D.routes[0]=KX.routes[0];D.routes[1]=KX.routes[1]
 D.closures=KX.closures
 // Eskilstuna Track & Resort: banan och depån räknas som asfalt (grepp som på väg), väggar, räcken och hus går inte att köra igenom.
 // Ytorna markeras med race så att spelets vanliga parkeringsfärg inte ritas på dem (17-racingbana.js ritar dem i stället).
-{const R=Object.assign(KX.race,BANA,{blds:KX.race.blds.filter(b=>b[5].startsWith('lakt')).concat([[2987.5,3898.7,42,13.5,2.971,'depa'],[3069.5,3790,36,5.4,-.57,'talt'],[3049.8,3807,15.5,13,-.52,'torn'],[3116,3798,25,11.5,1.34,'hall']])})   // Kevin 1.40: banan efter Lantmäteriets flygbild (racebana.js)
+{const R=Object.assign(KX.race,BANA,{blds:KX.race.blds.filter(b=>b[5].startsWith('lakt')).concat([[3049.8,3807,15.5,13,-.52,'torn']])})   // Kevin 1.43: huvudhuset, hallen och tälten har egna väggar (resorthus.js)   // Kevin 1.40: banan efter Lantmäteriets flygbild (racebana.js)
  for(const k of ['main','kart','skid','pad'])for(const p of R[k]){p.race=k;D.parks.push(p)}
  const wall=(l,w)=>{for(let i=1;i<l.length;i++){const [x1,z1]=l[i-1],[x2,z2]=l[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
   for(let k=0;k<n;k++){const f=(k+.5)/n;D.fixtures.push([x1+(x2-x1)*f,z1+(z2-z1)*f,L/n+.2,w,Math.atan2(z2-z1,x2-x1)])}}}
@@ -1392,8 +1393,8 @@ function walkTick(dt){
 function ride(kind){
  if(!P.small)P.regular=P.spec
  P.small=kind;far=0
- P.spec=kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:kind===3?['Traktor','Diesel',3.6,38,1.4,.1,.85,1.25,.78,1.3,.95]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
- notify(kind===1?'Golfbil · El':kind===3?'Traktor · Watts gård':'Moppe · ICA')
+ P.spec=kind===4?['Gokart','Bensin',9.4,86,1.5,1.5,1.25,.12,.42,.42,.66]:kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:kind===3?['Traktor','Diesel',3.6,38,1.4,.1,.85,1.25,.78,1.3,.95]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
+ notify(kind===4?'Gokart · Eskilstuna Track & Resort':kind===1?'Golfbil · El':kind===3?'Traktor · Watts gård':'Moppe · ICA')
 }
 function leaveRide(){
  if(P.small){P.spec=P.regular;P.small=0}
@@ -1419,7 +1420,7 @@ globalThis.KVlostRide=v=>{
  if(P.loan?.ride!==v)return
  const L=P.loan;P.small=0;P.spec=L.spec;P.loan=null
  if(L.park)P.park=L.park
- notify('Någon tog '+(v.kind===1?'golfbilen':v.kind===3?'traktorn':'mopeden'))
+ notify('Någon tog '+(v.kind===1?'golfbilen':v.kind===3?'traktorn':v.kind===4?'gokarten':'mopeden'))
 }
 function takeRide(v){
  Object.assign(v,{ts:Math.round(globalThis.KVM?.now?.()??Date.now()),mine:true,remote:null,owner:null})
@@ -2737,6 +2738,7 @@ function update(dt){
  let track=r&&r.dist<=r.s.w*.5+.8
  let grass=track||parking(x,z)?0:r?clamp((r.dist-r.s.w*.5-.8)/3,0,1):1
  if(P.small===1&&x>1580&&x<2365&&z>360&&z<1070)grass*=.26
+ if(grass>.3&&jord(x,z))grass=.3   // Kevin 1.43: speedwaybanornas jord bromsar mindre än gräs, men är hal
  let grade=(Y(x+cos(a)*3,z+sin(a)*3)-Y(x-cos(a)*3,z-sin(a)*3))/6
  let drag=(r?.s.dirt?.092:0)+grass*.38
  ;[a,vx,vz]=controls(P,keys,dt,grade,drag,grass)
@@ -3185,6 +3187,7 @@ if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 // Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och Mälaren rak sexa.
 // Varvtalet räknas fram från farten och en femväxlad låda. Inget vindljud i förarplatsen eller till fots.
+const KARTMOTOR={cyl:2,idle:1700,red:9800,half:.3,sub:.1,lope:.25,drive:3.2,tone:620,toneRpm:.16,ex:.1,clat:.05,vol:.08,pops:false}   // Kevin 1.43: gokartens lilla motor
 const ENGINES=[
  {cyl:8,idle:820,red:6600,half:.5,sub:.55,lope:.5,drive:2.6,tone:240,toneRpm:.13,ex:.16,clat:0,vol:.13,pops:true},
  {cyl:8,idle:950,red:7400,half:.38,sub:.4,lope:.36,drive:3,tone:320,toneRpm:.16,ex:.18,clat:0,vol:.12,pops:true},
@@ -3242,8 +3245,8 @@ $('mute').onclick=()=>{
 function shapeCurve(k){let c=new Float32Array(512);for(let i=0;i<512;i++){let x=i/255.5-1;c[i]=Math.tanh(k*x)/Math.tanh(k)}return c}
 function audio(s=0){if(!sound)return
  let S=sound,ac=S.ac,T=ac.currentTime,dt=Math.min(.1,Math.max(0,T-S.last));S.last=T
- let E=ENGINES[P.model]||ENGINES[0]
- if(S.model!==P.model){S.model=P.model;S.shaper.curve=shapeCurve(E.drive);S.gHalf.gain.value=E.half;S.gSub.gain.value=E.sub;S.lopeAmt.gain.value=E.lope*.5;S.mix.gain.value=1-E.lope*.5;S.gEx.gain.value=E.ex;S.gClat.gain.value=E.clat;S.clMod.gain.value=E.clat;S.rpm=E.idle}
+ const kart=P.small===4,mod=kart?'kart':P.model;let E=kart?KARTMOTOR:ENGINES[P.model]||ENGINES[0]   // Kevin 1.43
+ if(S.model!==mod){S.model=mod;S.shaper.curve=shapeCurve(E.drive);S.gHalf.gain.value=E.half;S.gSub.gain.value=E.sub;S.lopeAmt.gain.value=E.lope*.5;S.mix.gain.value=1-E.lope*.5;S.gEx.gain.value=E.ex;S.gClat.gain.value=E.clat;S.clMod.gain.value=E.clat;S.rpm=E.idle}
  // Backastigen: till fots (P.park) är motorn avstängd, i båten finns ingen förarplats
  let live=playing&&$('overlay').hidden,foot=!!P.foot||!!P.park,cab=far===2&&!foot&&!P.aerial&&!P.craft&&!P.golf
  let gas=!foot&&!home&&!P.splash&&!P.doorSeq&&!P.aerial&&!!(keys.KeyW||keys.ArrowUp)   // fågelvyn: W flyger, bilen gasar inte
@@ -3289,7 +3292,7 @@ function audio(s=0){if(!sound)return
 }
 function cameraMode(){
  if(P.craft){far=far?0:1;P.aerial=null;P.look=P.orbit=0;return}
- if(P.small&&!P.park&&!P.loan){far=far?0:1;P.aerial=null;P.look=P.orbit=0;return}
+ if(P.small&&!P.park){far=far?0:1;P.aerial=null;P.look=P.orbit=0;notify(far?'Översikt':'Följkamera');return}   // Kevin 1.43: gäller även gokart och fordon man tar ute på kartan
  if(P.park){P.eye=!P.eye;P.aerial=null;P.look=0;P.dragging=false;notify(P.eye?'Förstaperson':'Följkamera');return}
  P.dragging=false;P.aerial=null;far=(far+1)%3;P.warp=true;P.orbit=P.look=0;notify(['Följkamera','Översikt','Förarplats'][far])}
 $('camera').onclick=cameraMode
