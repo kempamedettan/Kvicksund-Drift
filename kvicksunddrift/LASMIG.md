@@ -34,6 +34,11 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `life.js` – folk, trafik och fordonen man åker
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `klubb.js` – klubben under skjulet (Tumbo-easteregg): rummet, ljuset, musiken och de mystiska drinkarna
+- `himmel.js`, `vatten.js` – himlen och vattnet (från 1.10). Färgerna för dag, skymning och natt står överst i båda.
+  De bygger på `threejs-water-free/` (Florin Badita, MIT): en kopia av bibliotekets `src/`, ändrad på ett ställe (märkt i `material/waterMaterial.js`).
+- `three.js` + `three.core.min.js`, `three.webgpu.min.js`, `three.tsl.min.js` – three.js r181 med `WebGPURenderer` (från 1.10).
+  **`ShaderMaterial` och `onBeforeCompile` fungerar inte längre**: WebGPURenderer ritar inte GLSL. Använd de vanliga materialen
+  (`MeshLambertMaterial`, `MeshBasicMaterial` …), eller TSL (`import … from 'three/tsl'`) om du behöver en egen shader.
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
 
 ## Saker man kan ha med sig (hotbaren)

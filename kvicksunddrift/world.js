@@ -5,7 +5,9 @@ import {ground as placesGround,build as placesBuild} from './platser.js'
 import {soft} from './soft.js'
 import * as T from './three.js'
 import {life} from './life.js'
-export function world(view,D){
+import {himmel} from './himmel.js'   // Andersson 1.10: himlen och vattnet, var för sig
+import {vatten} from './vatten.js'
+export async function world(view,D){   // Andersson 1.10: async, eftersom WebGPURenderer måste startas med await ren.init()
 let layer=-1
 const H=(x,z)=>groundAt(D,x,z)+deck(D,layer,x,z)
 const lifted=new Set(D.decks.flatMap(q=>[...q[5],...q[6].map(i=>-i-2)]))
@@ -20,7 +22,12 @@ function nearestLayer(x,z){
  }
  return id
 }
-const ren=!view.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})?soft(view):new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'})
+// Andersson 1.10: WebGPURenderer (three.js r181) i stället för WebGLRenderer. Kollen om grafikkortet kan rita görs på en extra
+// canvas: en canvas kan bara ha en sorts ritning, och spelets egen ska WebGPU få. Har webbläsaren inte WebGPU ritar
+// WebGPURenderer själv med WebGL2. Går ingetdera ritar den gamla reserven med processorn (soft), som förut.
+const gl2=!!document.createElement('canvas').getContext('webgl2'),gpu=gl2||!!(await navigator.gpu?.requestAdapter().catch(()=>null))
+const ren=!gpu?soft(view):new T.WebGPURenderer({canvas:view,antialias:true,powerPreference:'high-performance'})
+if(!ren.cpu)await ren.init()
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene();globalThis.KVscene=scene;const cam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:170});sun.shadow.normalBias=.035;sun.shadow.bias=-.0002
@@ -29,7 +36,10 @@ scene.fog=new T.FogExp2(0xffe4bd,.0031)
 let seed=44;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
 const sunVector=new T.Vector3()
 scene.userData.sun=sunVector
-const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({uniforms:{sunDir:{value:sunVector},night:{value:0}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;uniform vec3 sunDir;uniform float night;
+// Andersson 1.10: himlen ligger i himmel.js. Den gamla här under ritas bara av reserven utan grafikkort (soft), eftersom
+// WebGPURenderer inte kan rita GLSL-shaders (ShaderMaterial).
+const himlen=ren.cpu?null:himmel(scene)
+const sky=!ren.cpu?null:new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({uniforms:{sunDir:{value:sunVector},night:{value:0}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;uniform vec3 sunDir;uniform float night;
 void main(){
 vec3 d=normalize(dir);float h=max(d.y,0.);
 vec3 c=mix(vec3(1.,.839,.645),vec3(.39,.748,.901),smoothstep(.0,.32,h));c=mix(c,vec3(.072,.35,.672),smoothstep(.23,.82,h));
@@ -40,7 +50,7 @@ c+=vec3(.42,.17,.05)*exp(-s*2.6)*night*(1.-night)*4.*(1.-h);
 vec3 q=floor(d*230.);float r=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);
 c+=vec3(.9,.92,1.)*step(.9965,r)*smoothstep(.03,.15,h)*smoothstep(.5,.9,night)*(.4+.6*fract(r*97.));
 gl_FragColor=vec4(c,1.);}`}))
-sky.renderOrder=-5;scene.add(sky)
+if(sky){sky.renderOrder=-5;scene.add(sky)}
 // Kevin: solen står där den står i Kvicksund just nu (59,45° N, 16,32° Ö). När solen gått ner blir det
 // mörkt: stjärnor, blå natthimmel, gatlyktor som lyser och strålkastare på bilen. "Riktig tid av" ger
 // spelets gamla dygn igen.
@@ -98,7 +108,9 @@ const KVT=(()=>{
    hemi.intensity=1.67*(.14+.86*day)
    hemi.color.copy(daySky).lerp(nightSky,night);hemi.groundColor.copy(dayGround).lerp(nightGround,night)
    scene.fog.color.copy(dayFog).lerp(duskFog,dusk*.6).lerp(nightFog,night)
-   sky.material.uniforms.night.value=night
+   if(sky)sky.material.uniforms.night.value=night
+   if(himlen){himlen.light(sunVector,night,dusk);himlen.horizon(scene.fog.color)}   // Andersson 1.10: dimman får himlens färg vid horisonten
+   if(sjon)sjon.light(night,dusk)
    if(globalThis.KVwater)KVwater.material.color.copy(dayWater).lerp(duskWater,dusk*.5).lerp(nightWater,night)
    let on=sm(.25,.6,night)
    heads.visible=pools.visible=on>0;pools.material.opacity=.32*on
@@ -117,7 +129,8 @@ function flush(shadows=true){
 for(let [geo,A] of batches){const m=new T.InstancedMesh(geo,mat,A.length);let i=0
 for(let [x,y,z,w,h,d,c,rot,rx,rz] of A){base.position.set(x,y,z);base.scale.set(w,h,d);base.rotation.set(rx,rot,rz,'YXZ');base.updateMatrix();m.setMatrixAt(i,base.matrix);m.setColorAt(i++,col.set(c))}
 m.receiveShadow=m.castShadow=shadows;scene.add(m)}batches.clear()}
-for(let i=0;i<(ren.cpu?0:76);i++){let a=rnd()*6.28,b=rnd()*125+50;for(let j=0;j<5;j++)obj(ball,Math.cos(a)*680+rnd()*75,b+rnd()*12,Math.sin(a)*680,26+rnd()*100,6+rnd()*17,45,0xfffcf0)}
+// Andersson 1.10: molnen ritas av himlen (himmel.js) när den finns. Slumptalen dras ändå, så att resten av världen hamnar där den låg.
+for(let i=0;i<(ren.cpu?0:76);i++){let a=rnd()*6.28,b=rnd()*125+50;for(let j=0;j<5;j++){const c=[ball,Math.cos(a)*680+rnd()*75,b+rnd()*12,Math.sin(a)*680,26+rnd()*100,6+rnd()*17,45,0xfffcf0];if(!himlen)obj(...c)}}
 flush(false)
 const ground=new Map()
 function face(a,b,c,y,k){
@@ -286,8 +299,11 @@ for(let [p,c,h] of D.plots)area(p,h,c)
 for(let p of D.sand)area(p,.037,0xe7c884)
 for(let p of D.parks)if(!p.race)area(p,.026,0x66696b)
 flush(false)
-let water=new T.Mesh(new T.PlaneGeometry(12500,12500),new T.MeshBasicMaterial({color:0x338ba1}));water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);globalThis.KVwater=water
-for(let i=0;i<(ren.cpu?240:1600);i++)box((rnd()-.5)*1400,.022,-280+(rnd()-.5)*365,1+rnd()*14,.01,.1+rnd()*.6,rnd()<.6?0x5ab1bc:0x9bdeda)
+// Andersson 1.10: vattnet ligger i vatten.js (vågor, spegling, botten som syns nära land). Den platta vattenytan och glittret här
+// under är kvar bara för reserven utan grafikkort. Slumptalen dras ändå, så att resten av världen hamnar där den låg.
+const sjon=himlen?vatten(scene,himlen):null;globalThis.KVsjon=sjon
+if(!sjon){let water=new T.Mesh(new T.PlaneGeometry(12500,12500),new T.MeshBasicMaterial({color:0x338ba1}));water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);globalThis.KVwater=water}
+for(let i=0;i<(ren.cpu?240:1600);i++){const c=[(rnd()-.5)*1400,.022,-280+(rnd()-.5)*365,1+rnd()*14,.01,.1+rnd()*.6,rnd()<.6?0x5ab1bc:0x9bdeda];if(!sjon)box(...c)}
 flush(false)
 function point(x,z,a,f,r){return [x+Math.cos(a)*f-Math.sin(a)*r,z+Math.sin(a)*f+Math.cos(a)*r]}
 function strip(x,z,a,l,w,r,y,c){let A=point(x,z,a,0,r-w/2),B=point(x,z,a,l,r-w/2),C=point(x,z,a,l,r+w/2),E=point(x,z,a,0,r+w/2);drape([A,E,C,B],y,c)}
@@ -5523,6 +5539,8 @@ if(menu){
   cam.rotateZ(.035*k*(1+.6*n)*Math.sin(q*.79));cam.rotateY(.016*k*(1+.5*n)*Math.sin(q*.53))
   cam.fov=Math.max(18,Math.min(138,cam.fov*(1+k*(.36+.07*n)*Math.sin(q)+k*.03*n*Math.sin(q*2.7))))}
  if(P.vrid&&!menu&&!P.aerial&&!P.golf&&!P.splash)cam.rotateZ(P.vrid)   // Isak 1.09: mystisk drink, upp och ner
- cam.updateProjectionMatrix();sky.position.copy(cam.position);sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
+ cam.updateProjectionMatrix();if(sky)sky.position.copy(cam.position)
+ if(himlen){const t=performance.now()/1000;himlen.update(t,cam);sjon.update(t,cam)}   // Andersson 1.10
+ sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  ren.render(scene,cam,menu);globalThis.KVP?.frame(view)}
 return draw}

@@ -3660,7 +3660,7 @@ for(const [n,get,set] of [['P',()=>P],['home',()=>home],['playing',()=>playing],
  Object.defineProperty(globalThis,n,{get,set:set||(()=>{}),configurable:true})
 Object.assign(globalThis,{notify,settings,damageSetting,eventSetting,timeSetting,lightModes,lightNames,ENGINES,shapeCurve,advanceTraffic})
 let draw
-try{draw=world($('view'),D);D.padsOn=true
+try{draw=await world($('view'),D);D.padsOn=true
  // William 1.08: tomtgränserna. Vägar (och gång- och cykelbanor), vatten och hus hoppas över.
  try{const onRoad=(x,z)=>{const g=grid.get(cell(x,z));if(!g)return false
    for(const s of g.r.concat(g.c)){const t=Math.max(0,Math.min(1,((x-s.x)*s.u+(z-s.z)*s.v)/s.l)),dx=s.x+s.u*t-x,dz=s.z+s.v*t-z;if(dx*dx+dz*dz<(s.w/2+1.6)**2)return true}
