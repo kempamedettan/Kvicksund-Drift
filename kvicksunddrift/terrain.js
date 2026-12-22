@@ -39,11 +39,12 @@ export function groundAt(D,x,z){
    y+=(4.48-y)*(1-t*t*(3-2*t))
   }
  }
- return y
+ return D.bank?D.bank(x,z,y):y
 }
 export function deck(D,id,x,z){
  if(id===-1||id==null)return 0
  if(id===-2)return -subway(D,x,z).depth
+ if(D.bro){const h=D.bro(id,x,z,groundAt(D,x,z));if(h!=null)return h}   // William 0.170: bron från Väsbyvägen (bro.js)
  let y=D.tun?D.tun(id,x,z):0
  for(let [u,v,h,start,end,ids,cycles] of D.decks){
   if(Math.abs(x-u)>end||Math.abs(z-v)>end)continue

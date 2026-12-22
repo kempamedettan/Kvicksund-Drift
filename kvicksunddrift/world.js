@@ -190,7 +190,7 @@ function drape(p,y,k,stage=0,pir=false){
  if(!pir&&p.every(([x,z])=>x>=-40.001&&x<=100.001&&z>=-290.001&&z<=-149.999)){pir=true;stage=0}
  // Gilliniels 0.168: Samma täta rutnät för asfalt, gräs och markeringar i nedfarten.
  const port=p.some(([x,z])=>x>=-310&&x<=-190&&z>=-1360&&z<=-1290)
- let step=port?1:pir?1.25:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
+ let step=port?1:pir?1.25:D.pabank&&p.some(([x,z])=>D.pabank(x,z))?2.5:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
  for(let axis=stage;axis<3;axis++){
   let min=Infinity,max=-Infinity
   for(let q of p){let t=axis===0?q[0]:axis===1?q[1]+4290:q[0]-q[1]-4290
@@ -232,6 +232,7 @@ for(let j=0;j<G.nz;j++)for(let i=0;i<G.nx;i++){
   }
   continue
  }
+ if(D.pabank&&[[0,0],[20,0],[0,20],[20,20],[10,10]].some(([a,b])=>D.pabank(x+a,z+b))){for(let X=x;X<x+20;X+=2.5)for(let Z=z;Z<z+20;Z+=2.5){face([X,Z],[X+2.5,Z+2.5],[X+2.5,Z],0,k);face([X,Z],[X,Z+2.5],[X+2.5,Z+2.5],0,k)}continue}   // William 0.170: banken
  const pir=x>=-40&&x<100&&z>=-290&&z<-150,st=pir?1.25:5;if(!pir&&(canalGrade(x+10,z+10)||x>=-160&&x< -100&&z>=-1270&&z< -1230)){
  drape([a,d,c,b],0,k)
  }else if(pir||x>=-300&&x< -60&&z>=-910&&z< -510){
