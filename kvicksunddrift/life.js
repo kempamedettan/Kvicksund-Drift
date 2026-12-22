@@ -1057,7 +1057,9 @@ export function life(T,scene,D,cube,ball,heightAt){
    return
   }
   if(player.chair)player.chair.visible=false
-  player.g.visible=!P.passenger&&!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
+  globalThis.KVgubbe=player
+  const syns=!P.passenger&&!P.golf&&!!P.park&&!P.foot&&!P.footMenu&&(!!P.junDown||(!P.eye||!!P.aerial)&&(!P.closeCam||!!P.aerial))
+  player.g.visible=syns||!!P.park&&!!globalThis.KVselfie?.()   // Kevin 1.15: gubben ställs i ordning för selfien även i förstaperson
   if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
@@ -1080,6 +1082,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    // Andersson 0.63: slag och träff
    if(P.punch)punch(player,P.punch.side,(performance.now()-P.punch.t0)/1000)
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
+   player.g.visible=syns
   }
   for(let w of walkers){
    // Andersson 0.63: slåss någon annan med den här fotgängaren (och inte man själv)? Då står hen på samma plats på vägen som hos dem.

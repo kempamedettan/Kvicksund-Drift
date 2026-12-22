@@ -1,5 +1,5 @@
 import {golfView} from './golf.js'
-import {PILEN,SUND56,GNISTAN,LASTBIL,SIDVIND} from './kevin-bilar.js'
+import {PILEN,SUND56,GNISTAN,LASTBIL,SIDVIND,VIKEN} from './kevin-bilar.js'
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {ground as placesGround,build as placesBuild} from './platser.js'
 import {soft} from './soft.js'
@@ -3303,6 +3303,13 @@ let gnistanTail=GNS.tail,gnistanHead=GNS.head
 // Kevin 0.43: Sidvind GT är en elbil från Blender (slät nos, ljuslister, glastak, blå detaljer)
 const SVD=blenderCar(SIDVIND,{accent:0x29d6ff,carbon:0x1b1e24,liner:0x3a3d44,glass:0x13222e,tail:0xb0101e,head:0xf2fbff}),sidvindBody=SVD.body,sidvindDoor=SVD.door
 let sidvindTail=SVD.tail,sidvindHead=SVD.head
+// Kevin 1.15: Viken 4×4 är en stor pickup från Blender (flakkåpa, dragspeglar, ljusramp). Den är byggd i riktig storlek,
+// så den skalas tillbaka med Vikens mått i garaget (bredd 1.04, höjd 1.25, längd 1.16). Hjulen är spelets vanliga.
+const VKC=Object.fromEntries(Object.entries(VIKEN.colors).map(([k,v])=>[k,parseInt(v.slice(1),16)]));delete VKC.paint
+const VKN=blenderCar({static:VIKEN.static,doorL:{},hinge:[0,0,0]},VKC),vikenBody=VKN.body
+vikenBody.scale.set(1/1.04,1/1.25,1/1.16)
+let vikenTail=VKN.tail
+const VK_CAB=[0,.2,-.2]   // där spelets kupé (stolar, ratt, förare) sitter i Viken: högre upp och lite längre fram
 // Kevin: lastbil med släp (bil 8) från blender/build_lastbil.py. Karossen sitter i bilen men skalas tillbaka till verklig
 // storlek (spelets bil skalas med fordonets mått i garage.js), släpet är en egen grupp som dras efter kopplingen.
 const LBC=Object.fromEntries(Object.entries(LASTBIL.colors).map(([k,v])=>[k,parseInt(v.slice(1),16)]));delete LBC.paint
@@ -3410,7 +3417,7 @@ function towTrailer(P,menu,dt){
 {const bx=new T.Box3().setFromObject(trailerBody),mn=bx.min.z,mx=bx.max.z;SL.mid=(mn+mx)/2;SL.half=(mx-mn)/2}   // +z i släpet är bakåt
 let sundTail=S56.tail,sundHead=S56.head,pilenTail=PRS.tail,pilenHead=PRS.head
 // vilken bil som är byggd i Blender (de andra är spelets egna lådbilar)
-const isBlender=m=>m===0||m===1||m===3||m===4||m===8
+const isBlender=m=>m===0||m===1||m===2||m===3||m===4||m===8
 // Kevin: tillval för Sund 56 i garaget – spoiler, luftintag på huven, sidokjolar, extraljus, racingränder och fälgfärg.
 // Delarna är modellerade i Blender (blender/build_car.py, objekten opt_<sort>_<nr>) och ligger som dolda grupper i bilen.
 // Valen sparas i localStorage (kvd.tillval) och skickas till andra spelare som en sifferkod (en siffra per sort).
@@ -3472,7 +3479,7 @@ for(let o of [...car.children])if(!wheels.includes(o)&&o!==shade)chassis.add(o)
 car.add(chassis)
 scene.userData.player=car;scene.userData.plate=plate
 const painted=chassis.children.filter(m=>m.material?.color.getHex()===red)
-for(const b of [sundBody,pilenBody,gnistanBody,sidvindBody,truckBody])b.traverse(m=>{if(m.isMesh&&m.material.color.getHex()===red)painted.push(m)})
+for(const b of [sundBody,pilenBody,gnistanBody,sidvindBody,truckBody,vikenBody])b.traverse(m=>{if(m.isMesh&&m.material.color.getHex()===red)painted.push(m)})
 const extras=[]
 function kit(ids,x,y,z,w,h,d,c){
  let m=part(x,y,z,w,h,d,c)
@@ -3561,13 +3568,13 @@ function customize(P){
  KVKIT.own(P.model)
  for(let wh of wheels){
   if(rally||truck)for(let m of wh.children.slice(4))m.material.color.set(rally?0xeeb643:0x505664)
-  wh.children[1].material.color.set(rally?0xf9cb65:truck?0x323d49:0xdee0e2)
+  wh.children[1].material.color.set(rally?0xf9cb65:truck||P.model===2?0x323d49:0xdee0e2)
  }
  car.scale.set(P.spec[10],P.spec[9],P.spec[8])
  for(let m of painted)m.material.color.set(P.tint)
  for(const t of coralTxt)t.visible=P.model===1&&P.tint.toLowerCase()===CORAL
- for(let {m,ids}of extras)m.visible=ids.includes(P.model)&&P.model!==1&&P.model!==3&&P.model!==4&&P.model!==8
- sundBody.visible=P.model===0;pilenBody.visible=P.model===1;gnistanBody.visible=P.model===3;sidvindBody.visible=P.model===4;truckBody.visible=P.model===8;for(let wh of wheels)wh.visible=P.model!==8;plate.visible=P.model!==8;for(let o of oldParts)o.visible=!isBlender(P.model)
+ for(let {m,ids}of extras)m.visible=ids.includes(P.model)&&!isBlender(P.model)
+ sundBody.visible=P.model===0;pilenBody.visible=P.model===1;gnistanBody.visible=P.model===3;sidvindBody.visible=P.model===4;vikenBody.visible=P.model===2;truckBody.visible=P.model===8;for(let wh of wheels)wh.visible=P.model!==8;plate.visible=P.model!==8;for(let o of oldParts)o.visible=!isBlender(P.model)
  let c=plate.material.map.image.getContext('2d')
  c.fillStyle='#fffcf6';c.fillRect(0,0,768,192);c.fillStyle='#0c1922';c.font='bold 165px Arial';c.textAlign='center'
  c.fillText(P.reg,384,155,738);plate.material.map.needsUpdate=true
@@ -3730,6 +3737,7 @@ sundBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.positi
 pilenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===pilenDoor?PILEN.hinge:null})})
 gnistanBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===gnistanDoor?GNISTAN.hinge:null})})
 sidvindBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===sidvindDoor?SIDVIND.hinge:null})})
+vikenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:null})})
 for(let m of chassis.children)if(m.isMesh)boxes.push({m,p:m.position.clone(),r:m.rotation.clone()})
 const hz=(x,y,z)=>{let s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)}
 const cl=v=>Math.min(1,Math.max(0,v))
@@ -3771,7 +3779,7 @@ function frame(P,far,dt,menu,t){
  let swing=-1.1*stepDoor.v*stepDoor.v*(3-2*stepDoor.v)
  sundDoor.rotation.y=swing;pilenDoor.rotation.y=swing;gnistanDoor.rotation.y=swing;sidvindDoor.rotation.y=swing;doorIn.rotation.y=0;gen.visible=!isBlender(P.model)
  // Pilen RS är låg: kupén (stolar, ratt, förare) sitter lägre och längre bak, under det låga taket
- if(P.model===1)cab.position.set(0,-.12,.30);else cab.position.set(0,0,0)
+ if(P.model===1)cab.position.set(0,-.12,.30);else if(P.model===2)cab.position.set(...VK_CAB);else cab.position.set(0,0,0)
  // Sund 56 och Pilen: inga solskydd. I Pilen hänger backspegeln i taket strax bakom vindrutans överkant
  visors.visible=!isBlender(P.model);mirror.position.set(0,0,P.model===1?.31:0)
  // förare och ratt
@@ -4013,7 +4021,7 @@ const KVM=(()=>{
   KVKIT.apply(r.M,s.k,s.m)   // tillvalen (20-tillval.js)
   r.each(painted,c=>c.material.color.set(s.c))
   r.each(coralTxt,c=>c.visible=s.m===1&&String(s.c).toLowerCase()===CORAL)
-  for(const {m,ids} of extras){const c=r.M(m);if(c)c.visible=ids.includes(s.m)&&s.m!==1&&s.m!==3&&s.m!==4&&s.m!==8}
+  for(const {m,ids} of extras){const c=r.M(m);if(c)c.visible=ids.includes(s.m)&&!isBlender(s.m)}
   if(r.M(truckBody))r.M(truckBody).visible=s.m===8
   for(const w of r.wheels)w.visible=s.m!==8
   if(r.M(PK.cab))r.M(PK.cab).visible=s.m!==8
@@ -4021,10 +4029,11 @@ const KVM=(()=>{
   if(r.M(pilenBody))r.M(pilenBody).visible=s.m===1
   if(r.M(gnistanBody))r.M(gnistanBody).visible=s.m===3
   if(r.M(sidvindBody))r.M(sidvindBody).visible=s.m===4
+  if(r.M(vikenBody))r.M(vikenBody).visible=s.m===2
   r.each(oldParts,c=>c.visible=!isBlender(s.m))
   if(r.M(PK.gen))r.M(PK.gen).visible=!isBlender(s.m)
   r.each(PK.big,c=>c.visible=!isBlender(s.m))
-  if(r.cab)r.cab.position.set(0,s.m===1?-.12:0,s.m===1?.30:0)
+  if(r.cab){if(s.m===2)r.cab.position.set(...VK_CAB);else r.cab.position.set(0,s.m===1?-.12:0,s.m===1?.30:0)}
   for(const b of [r.dp,r.bp])if(b)for(const [h,k] of b.legs){h.rotation.x=s.m===0||s.m===3||s.m===4?-1.7:-1.42;k.rotation.x=s.m===0||s.m===3||s.m===4?.55:1.2}
   const c=r.cv.getContext('2d')
   c.fillStyle='#fffcf6';c.fillRect(0,0,768,192);c.fillStyle='#0c1922';c.font='bold 165px Arial';c.textAlign='center'
@@ -4376,6 +4385,7 @@ const KVM=(()=>{
    rl:rail?.front?[r2(rail.front[0]),r2(rail.front[1]),r2(rail.v[0]),r2(rail.v[1])]:null,
    c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet(),
    dr:globalThis.PL?.packDoors?.()||'',   // Kevin 0.64: dörrarnas läge
+   va:globalThis.KVVADER?.pack()||0,   // Kevin 1.15: vädret, samma för alla i rummet
    ca:globalThis.KVCASINO?.pack()||0}   // Kevin 0.61: casinots roulette och lyckohjul (resultaten värden slumpat)
  }
  // bil utanför rutten (parkering, U-sväng): [x,z,a,gubbe|0]
@@ -4389,6 +4399,7 @@ const KVM=(()=>{
    c:Array.isArray(d.c)?d.c.slice(0,600).map(a=>Array.isArray(a)?[num(+a[0],0,1e6),num(+a[1],0,80),num(+a[2],-6,6),a[3]?1:0,num(+a[4]||0,0,99)|0,num(+(a[5]??-1),-1,1e4)|0,cleanB(a[6])]:null):[]}
   if(world&&w.ts<world.ts)return
   world=w;world.at=performance.now()
+ globalThis.KVVADER?.unpack(d.va)   // Kevin 1.15
  globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVCASINO?.unpack(d.ca)   // Kevin 0.61: samma hjul för alla
   if(d.set&&typeof d.set==='object'){lockSettings(true);applySet({tr:d.set.tr?1:0,hu:d.set.hu?1:0,dm:d.set.dm?1:0,li:String(d.set.li||''),ev:d.set.ev==null?null:d.set.ev?1:0},setSeen);setSeen=true}
  }
@@ -4863,8 +4874,8 @@ const KVP=(()=>{
 #kvp[hidden],body.kvc-film #kvp{display:none}
 #kvp .body{position:absolute;inset:0;background:#111;border-radius:34px;padding:9px;box-shadow:0 10px 40px #000a,inset 0 0 0 2px #3a3d44}
 #kvp .scr{position:relative;height:100%;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#2a4b7c,#7a3f6d 60%,#d07a4a);color:#fff}
-#kvp .notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:74px;height:18px;background:#000;border-radius:12px;z-index:5}
-#kvp .bar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font:600 12px Arial;z-index:4;pointer-events:none}
+#kvp .notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:64px;height:18px;background:#000;border-radius:12px;z-index:5}
+#kvp .bar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 14px 0 18px;font:600 12px Arial;z-index:4;pointer-events:none}
 #kvp .bat{display:inline-block;width:20px;height:9px;border:1.5px solid currentColor;border-radius:3px;position:relative;vertical-align:-1px}
 #kvp .bat:after{content:'';position:absolute;inset:1px;right:5px;background:currentColor;border-radius:1px}
 #kvp .peek{position:absolute;top:0;left:0;right:0;height:44px;cursor:pointer;z-index:6}
@@ -4878,10 +4889,12 @@ const KVP=(()=>{
 #kvp .page{position:absolute;inset:0;padding-top:34px;display:none;flex-direction:column}
 #kvp .page.on{display:flex}
 #kvp .home{align-items:center}
-#kvp .clock{font:200 52px Arial;margin-top:22px;letter-spacing:-1px}
+#kvp .clock{font:200 46px Arial;margin-top:8px;letter-spacing:-1px}
 #kvp .date{font-size:12px;opacity:.85}
-#kvp .grid{display:flex;gap:18px;align-self:flex-start;margin:22px 0 auto 22px}
-#kvp .dock{display:flex;gap:16px;margin:0 0 18px;padding:10px 14px;background:#ffffff33;border-radius:22px;backdrop-filter:blur(8px)}
+#kvp .grid,#kvp .dock{display:grid;grid-template-columns:repeat(3,1fr);justify-items:center}   /* Kevin 1.15: tre raka spalter, samma i dockan */
+#kvp .grid{align-self:stretch;margin:14px 10px auto;row-gap:10px}
+#kvp .home .app{width:100%}
+#kvp .dock{align-self:stretch;margin:0 10px 16px;padding:8px 0;background:#ffffff33;border-radius:22px;backdrop-filter:blur(8px)}
 #kvp .app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;cursor:pointer;position:relative}
 #kvp .ico{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:24px;box-shadow:0 2px 6px #0004}
 #kvp .badge{position:absolute;top:-5px;right:-5px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font:700 11px/18px Arial;text-align:center;padding:0 4px;display:none}
@@ -4940,8 +4953,18 @@ const KVP=(()=>{
 #kvp .mystat{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #0000000f;font-size:12px;color:#555}
 #kvp .mystat input{flex:1;min-width:0;border:1px solid #ccc;border-radius:10px;padding:4px 8px;font-size:12px;color:#111;background:#fff;outline:none}
 #kvp .pickhint{padding:6px 10px;font-size:11px;color:#0a84ff;background:#eef5ff;text-align:center}
-#kvp .pbar{display:flex;justify-content:space-around;padding:10px;background:#f8f8fa}
-#kvp .pbar a,#kvp .pbar span{color:#0a84ff;font-size:11.5px;white-space:nowrap;cursor:pointer;text-decoration:none}
+#kvp .pbar{display:grid;grid-template-columns:repeat(5,1fr);padding:9px 4px 17px;background:#f8f8fa;border-top:1px solid #0001}   /* Kevin 1.15: knappar med ikon och text i stället för en textrad */
+#kvp .pbar>*{display:flex;flex-direction:column;align-items:center;gap:4px;color:#0a84ff;font-size:9px;line-height:1;white-space:nowrap;cursor:pointer;text-decoration:none}
+#kvp .pbar>[hidden]{display:none}#kvp .pbar i{width:30px;height:30px;border-radius:50%;background:#e4effc;display:grid;place-items:center}
+#kvp .pbar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#kvp .pbar .on i{background:#0a84ff;color:#fff}#kvp .pbar .del{color:#ff3b30}#kvp .pbar .del i{background:#ffe5e3}
+#kvp .setlist{padding-bottom:18px}#kvp .sh{padding:12px 14px 4px;font-size:10.5px;font-weight:600;color:#777}
+#kvp .srow{display:flex;align-items:center;gap:9px;padding:9px 12px;background:#fff;border-bottom:1px solid #0000000f;font-size:12.5px;color:#111}
+#kvp .srow[data-s]{cursor:pointer}#kvp .srow .v{margin-left:auto;color:#0a84ff;font-size:12px;white-space:nowrap}#kvp .srow.red{color:#ff3b30}
+#kvp .srow .pv{width:34px;height:34px;border-radius:9px;background:#d5d8de center/cover;flex:none}#kvp .srow .pv.rund{border-radius:50%}
+#kvp .sw2{margin-left:auto;width:40px;height:24px;border-radius:12px;background:#d1d1d6;position:relative;flex:none}#kvp .sw2:after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .15s}
+#kvp .sw2.on{background:#34c759}#kvp .sw2.on:after{left:18px}#kvp .srow input[type=range]{flex:1;min-width:0;margin:0;touch-action:auto;accent-color:#0a84ff}
+#kvp .srow input[type=text]{flex:1;min-width:0;border:1px solid #ccc;border-radius:10px;padding:5px 8px;font-size:12px;color:#111;background:#fff;outline:none}#kvp .snote{padding:6px 14px;font-size:10.5px;line-height:1.35;color:#777}
 #kvp .hb{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:84px;height:4px;border-radius:2px;background:#fff9;z-index:6;cursor:pointer}
 #kvp .hb.dark{background:#0007}
 #kvp .cardbox{display:flex;flex-direction:column;align-items:center;padding:22px 14px;gap:4px;background:#f2f2f7;flex:1}
@@ -4974,7 +4997,6 @@ const KVP=(()=>{
 #kvp .mrow .lk{font-size:10px;color:#888;margin-top:3px}#kvp .mrow.locked{opacity:.75}
 #kvp .mfoot{padding:10px 12px 18px;font-size:10px;color:#888;text-align:center}
 #kvp.lightbar .bar{color:#111}
-#kvp .grid{flex-wrap:wrap;row-gap:12px}
 #kvp .swlogo{width:100%;height:100%;border-radius:inherit;display:grid;place-items:center;background:#fff}#kvp .swlogo svg{width:72%;height:72%}
 #kvp .sw{background:#fff;color:#1d1230;flex:1;display:flex;flex-direction:column;overflow-y:auto;padding:12px 14px 22px;gap:8px}
 #kvp .sw .top{display:flex;align-items:center;gap:8px;font-weight:700;font-size:17px}#kvp .sw .top i{width:30px;height:30px;display:block}
@@ -5020,6 +5042,7 @@ const KVP=(()=>{
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="sl"><div class="ico" style="background:linear-gradient(#4fb35a,#2a6c3a);font:900 15px Arial;color:#fff">SL</div>SL</div>
    <div class="app" data-go="vader"><div class="ico" style="background:linear-gradient(#5ab8ff,#2a6cd6)">⛅</div>Väder</div>
+   <div class="app" data-go="set"><div class="ico" style="background:linear-gradient(#a3a7af,#5f636b)">⚙️</div>Inställningar</div>
   </div>
   <div class="dock">
    <div class="app" data-go="ring"><div class="ico" style="background:#34c759">📞</div>Ring<div class="badge" data-b="ring"></div></div>
@@ -5041,6 +5064,7 @@ const KVP=(()=>{
  <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
  <div class="page light" data-p="sl"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">SL · Sörmlands Länstrafik</span></div><div class="list sllist"></div></div>
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
+ <div class="page light" data-p="set"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Inställningar</span></div><div class="list setlist"></div><input class="fil" type="file" accept="image/*" hidden></div>
  <div class="page light" data-p="ach"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Achievements</span></div><div class="list achlist"></div></div>
  <div class="page light" data-p="shop"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kvicksund Merch</span></div><div class="list shoplist"></div></div>
  <div class="page light" data-p="swish"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Swish</span></div><div class="sw">
@@ -5051,9 +5075,9 @@ const KVP=(()=>{
 <div class="page call" data-p="call"><div class="av big"></div><div class="nm"></div><div class="cs"></div><div class="btns"></div></div>
  <div class="page cam" data-p="cam"><div class="vf"><canvas width="360" height="640"></canvas><div class="flash"></div><div class="cmode"><span data-c="self">🤳 Selfie</span><span data-c="land">▭ Liggande</span></div></div>
   <div class="camb"><div class="thumb" title="Bilder"></div><div class="shut" title="Ta bild"></div><span class="back" data-go="home" style="color:#ffd60a">Klar</span></div></div>
- <div class="page light" data-p="gal"><div class="head"><span class="back" data-go="cam">‹ Kamera</span><span class="t">Bilder</span></div><div class="pickhint" hidden>Välj en bild att skicka</div><div class="gal"></div></div>
- <div class="page light" data-p="photo"><div class="head"><span class="back" data-go="gal">‹ Bilder</span><span class="t">Bild</span></div><div class="photo"></div>
-  <div class="pbar"><a class="dl" download="kvicksund-drift.jpg">Spara</a><span class="sendp">Skicka</span><span class="prof">Profilbild</span><span class="wall">Bakgrund</span><span class="del">Ta bort</span></div></div>
+ <div class="page light" data-p="gal"><div class="head"><span class="back galb">‹ Kamera</span><span class="t">Bilder</span></div><div class="pickhint" hidden>Välj en bild att skicka</div><div class="gal"></div></div>
+ <div class="page light" data-p="photo"><div class="head"><span class="back phb">‹ Bilder</span><span class="t">Bild</span></div><div class="photo"></div>
+  <div class="pbar"><a class="dl" download="kvicksund-drift.jpg"><i><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></i>Spara</a><span class="sendp"><i><svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></i>Skicka</span><span class="prof"><i><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5"/></svg></i>Profilbild</span><span class="wall"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg></i>Bakgrund</span><span class="del"><i><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></i>Ta bort</span><span class="keep" hidden><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>Behåll</span></div></div>
  <div class="hb" title="Stäng"></div>
  </div></div>`
  document.body.appendChild(el)
@@ -5068,14 +5092,25 @@ const KVP=(()=>{
  })
  let isOpen=false,page='home',chat=null,callS=null,photos=[],photoI=-1
  // Kevin 1.11: bilderna sparas i webbläsaren (kvd.foton) och finns kvar efter omladdning. Max 24, äldsta försvinner först.
- try{const v=JSON.parse(localStorage.getItem('kvd.foton')||'[]');if(Array.isArray(v))photos=v.filter(u=>typeof u==='string'&&u.startsWith('data:image/')).slice(0,24)}catch(e){}
- function savePhotos(){for(let n=0;n<30;n++){try{localStorage.setItem('kvd.foton',JSON.stringify(photos));return}catch(e){if(!photos.length)return;photos.pop()}}}
+ // Kevin 1.15: bilderna är privata. De skickas bara när man själv väljer det. Är spelet öppet i flera flikar i samma webbläsare
+ // (två spelare på samma dator) får varje flik en egen telefon: den första använder kvd.foton, nästa kvd.foton.2 och så vidare.
+ let telNr=1
+ const K=k=>'kvd.'+k+(telNr>1?'.'+telNr:''),mine=k=>{try{return localStorage.getItem(K(k))||''}catch(e){return ''}}
+ const keep=(k,v)=>{try{if(v)localStorage.setItem(K(k),v);else localStorage.removeItem(K(k));return true}catch(e){return false}}
+ function loadMine(){
+  photos=[];try{const v=JSON.parse(mine('foton')||'[]');if(Array.isArray(v))photos=v.filter(u=>typeof u==='string'&&u.startsWith('data:image/')).slice(0,24)}catch(e){}
+  myStatus=mine('status').slice(0,40);myAv=mine('profil');setWall(mine('bakgrund'));q('.thumb').style.backgroundImage=photos[0]?`url(${photos[0]})`:''
+ }
+ function claim(n){navigator.locks.request('kvd-telefon-'+n,{ifAvailable:true},l=>{if(!l){if(n<8)claim(n+1);return};telNr=n;loadMine();return new Promise(()=>{})}).catch(()=>loadMine())}
+ function savePhotos(){for(let n=0;n<30;n++){if(keep('foton',JSON.stringify(photos))||!photos.length)return;photos.pop()}}
+ const addPhoto=u=>{photos.unshift(u);if(photos.length>24)photos.pop();savePhotos();q('.thumb').style.backgroundImage=`url(${u})`}
+ let pickFor=null,photoExt=null,photoBack='gal'   // väljer bakgrund/profilbild från Inställningar, tittar på en bild från chatten
  let camSelf=false,camLand=false,galPick=null,sendPick=null
  const statuses=new Map()   // Kevin 1.11: andras egna status-text (id -> text)
- let myStatus='';try{myStatus=(localStorage.getItem('kvd.status')||'').slice(0,40)}catch(e){}
+ let myStatus=''
  const statusOf=id=>statuses.get(id)||'I rummet'
  // Kevin 1.11: profilbilder. Man väljer en egen bild (kvd.profil, 96 px), den skickas i bitar som bilderna i chatten (k 'avt').
- const avatars=new Map();let myAv='';try{myAv=localStorage.getItem('kvd.profil')||''}catch(e){}
+ const avatars=new Map();let myAv=''
  const avBg=(id,col)=>{const u=id===X()?.me?myAv:avatars.get(id);return u?`background:${col} url(${u}) center/cover;color:transparent`:'background:'+col}
  const chats=new Map()   // id ('*' = alla i rummet) -> {name,msgs:[{me,text,ts,name,ok}],unread}
  const colors=['#ff9500','#5856d6','#ff2d55','#34c759','#007aff','#af52de','#ff3b30','#30b0c7']
@@ -5092,8 +5127,10 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader'].includes(p)
+  const light=['ring','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
+  if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
+  if(p==='set')drawSet()
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='vader')globalThis.KVVADER?.draw(q('.vaderlist'))   // Kevin 1.11: väder-appen (vader.js)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
@@ -5157,7 +5194,7 @@ const KVP=(()=>{
   ids.sort((a,b)=>(chats.get(b)?.msgs.at(-1)?.ts||0)-(chats.get(a)?.msgs.at(-1)?.ts||0))
   for(const id of ids){
    const c=chatOf(id),last=c.msgs.at(-1),r=document.createElement('div');r.className='row'
-   r.innerHTML=`<div class="av" style="background:${id==='*'?'#8e8e93':colorOf(id)}">${id==='*'?'👥':esc(initial(c.name))}</div><div><div class="n">${esc(c.name)}</div><div class="l">${last?esc((last.me?'Du: ':id==='*'?last.name+': ':'')+last.text):'Inga meddelanden än'}</div></div><div class="dot ${c.unread?'show':''}"></div>`
+   r.innerHTML=`<div class="av" style="${id==='*'?'background:#8e8e93':avBg(id,colorOf(id))}">${id==='*'?'👥':esc(initial(c.name))}</div><div><div class="n">${esc(c.name)}</div><div class="l">${last?esc((last.me?'Du: ':id==='*'?last.name+': ':'')+last.text):'Inga meddelanden än'}</div></div><div class="dot ${c.unread?'show':''}"></div>`
    r.onclick=()=>{chat=id;go('chat');if(sendPick){const u=sendPick;sendPick=null;sendPic(id,u)}};sms.appendChild(r)
   }
  }
@@ -5173,7 +5210,7 @@ const KVP=(()=>{
    lastT=m.ts
    if(chat==='*'&&!m.me&&lastWho!==m.name){const w=document.createElement('div');w.className='who';w.textContent=m.name;box.appendChild(w)}
    lastWho=m.me?null:m.name
-   const b=document.createElement('div');b.className='msg '+(m.me?'me':'them')+(m.img?' pic':'');if(m.img){const im=document.createElement('img');im.src=m.img;im.onclick=()=>{photos.unshift(m.img);if(photos.length>24)photos.pop();savePhotos();photoI=0;showPhoto()};b.appendChild(im)}else b.textContent=m.text;box.appendChild(b)
+   const b=document.createElement('div');b.className='msg '+(m.me?'me':'them')+(m.img?' pic':'');if(m.img){const im=document.createElement('img');im.src=m.img;im.onclick=()=>{photoExt=m.img;photoBack='chat';showPhoto()};b.appendChild(im)}else b.textContent=m.text;box.appendChild(b)
   }
   const mine=c.msgs.filter(m=>m.me).at(-1)
   if(mine&&chat!=='*'&&mine===c.msgs.at(-1)){const s=document.createElement('div');s.className='stat';s.textContent=mine.ok?'Levererat':'Skickas …';box.appendChild(s)}
@@ -5196,7 +5233,7 @@ const KVP=(()=>{
   row('#c9341a','🌉','Tim','Brovakt på Kvicksundsbron · öppnar och stänger bron',()=>go('bro'))
   for(const p of people)row(avBg(p.id,colorOf(p.id)),esc(initial(p.name)),p.name,statusOf(p.id),()=>card(p))
   {const d=document.createElement('div');d.className='mystat';d.innerHTML='Min status <input maxlength="40" placeholder="Vad gör du?">';const i=d.querySelector('input');i.value=myStatus
-   i.onchange=()=>{myStatus=i.value.trim().slice(0,40);try{localStorage.setItem('kvd.status',myStatus)}catch(e){};X()?.me&&X().send('*','stat',myStatus||'I rummet')}
+   i.onchange=()=>setStatus(i.value)
    i.onkeydown=e=>{if(e.key==='Enter')i.blur()};box.prepend(d)}
   if(!people.length){const e=document.createElement('div');e.className='empty';e.innerHTML='Dina kompisar dyker upp här när ni spelar tillsammans.';box.appendChild(e)}
  }
@@ -5320,6 +5357,7 @@ const KVP=(()=>{
  // ---- notiser
  let bannerT=0,bannerGo=null
  function banner(title,text,goFn){
+  if(goFn!==undefined&&!ljud('notiser')&&title!=='SAMTAL')return   // Kevin 1.15: notiser avstängda (svar på egna knapptryck visas ändå)
   const b=q('.banner');b.querySelector('b').textContent=title;b.querySelector('span').textContent=text
   b.classList.add('show');bannerGo=goFn;clearTimeout(bannerT);bannerT=setTimeout(()=>b.classList.remove('show'),5000)
  }
@@ -5330,7 +5368,7 @@ const KVP=(()=>{
  }
  let ac=null
  function ping(kind){
-  if(globalThis.KVVOL&&!KVVOL.on())return   // Kevin: ljudet avstängt = inga notisljud
+  if(globalThis.KVVOL&&!KVVOL.on()||!ljud('telljud'))return   // Kevin: ljudet avstängt = inga notisljud
   try{
    ac=ac||new (window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime
    const notes=kind==='swish'?[[1047,0],[1319,.07],[1568,.14],[2093,.23]]:kind==='ring'?[[784,0],[988,.16],[784,.5],[988,.66]]:kind==='shot'?[[2400,0],[1600,.04]]:[[1318,0],[1760,.09]]
@@ -5421,8 +5459,7 @@ const KVP=(()=>{
    const r=camLand?16/9:9/16,sw=Math.min(v.width,v.height*r),sh=sw/r,s=Math.min(1,(camLand?1024:576)/sw)   // Kevin 1.11: stående eller liggande bild
    const c=document.createElement('canvas');c.width=Math.round(sw*s);c.height=Math.round(sh*s)
    try{c.getContext('2d').drawImage(v,(v.width-sw)/2,(v.height-sh)/2,sw,sh,0,0,c.width,c.height)}catch(e){return}
-   const url=c.toDataURL('image/jpeg',.8);photos.unshift(url);if(photos.length>24)photos.pop();savePhotos()
-   q('.thumb').style.backgroundImage=`url(${url})`
+   addPhoto(c.toDataURL('image/jpeg',.8))
    const f=q('.flash');f.style.transition='none';f.style.opacity=.9;requestAnimationFrame(()=>{f.style.transition='opacity .35s';f.style.opacity=0})
    ping('shot')
   }
@@ -5436,16 +5473,51 @@ const KVP=(()=>{
  q('[data-c="land"]').onclick=()=>{camLand=!camLand;camModes()}
  camModes()
  // Kevin 1.11: egen bakgrundsbild på telefonen (kvd.bakgrund)
- let wall='';try{wall=localStorage.getItem('kvd.bakgrund')||''}catch(e){}
- function setWall(u){wall=u||'';try{if(wall)localStorage.setItem('kvd.bakgrund',wall);else localStorage.removeItem('kvd.bakgrund')}catch(e){}
+ let wall=''
+ function setWall(u){wall=u||'';keep('bakgrund',wall)
   q('.scr').style.background=wall?`url(${wall}) center/cover`:''}
- setWall(wall);if(photos[0])q('.thumb').style.backgroundImage=`url(${photos[0]})`
- q('.wall').onclick=()=>{const u=photos[photoI];if(!u)return;setWall(u===wall?'':u);q('.wall').textContent=u===wall?'Ingen bakgrund':'Bakgrund'}
- q('.prof').onclick=()=>{const u=photos[photoI];if(!u)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const s=Math.min(im.width,im.height)
-  c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);myAv=c.toDataURL('image/jpeg',.7);try{localStorage.setItem('kvd.profil',myAv)}catch(e){};sendAv('*');banner('PROFILBILD','Din nya profilbild syns för de andra')};im.src=u}
+ if(navigator.locks)claim(1);else loadMine()
+ const cur=()=>photoExt||photos[photoI]
+ q('.wall').onclick=()=>{const u=cur();if(!u)return;setWall(u===wall?'':u);q('.wall').classList.toggle('on',u===wall);banner('BAKGRUND',u===wall?'Bilden är din bakgrund nu':'Bakgrunden är borttagen')}
+ q('.prof').onclick=()=>setProf(cur())
+ q('.keep').onclick=()=>{if(!photoExt)return;addPhoto(photoExt);photoExt=null;photoI=0;showPhoto();banner('BILDER','Sparad i dina bilder')}
+ q('.phb').onclick=()=>{const b=photoBack;photoExt=null;photoBack='gal';go(b)}
+ q('.galb').onclick=()=>{const b=pickFor?'set':galPick!=null?'chat':'cam';pickFor=galPick=null;go(b)}
+ function setStatus(v){myStatus=String(v).trim().slice(0,40);keep('status',myStatus);X()?.me&&X().send('*','stat',myStatus||'I rummet')}
+ // Kevin 1.15: inställningsappen
+ const ljud=k=>{try{return localStorage.getItem('kvd.'+k)!=='0'}catch(e){return true}},musik=()=>{try{const v=localStorage.getItem('kvd.musik');return v==null?50:Math.max(0,Math.min(100,+v||0))}catch(e){return 50}}
+ globalThis.KVmusik=musik()/50
+ function drawSet(){
+  const box=q('.setlist'),av=myAv?`background-image:url(${myAv})`:'',bg=wall?`background-image:url(${wall})`:'background:linear-gradient(160deg,#2a4b7c,#7a3f6d 60%,#d07a4a)'
+  box.innerHTML=`<div class="sh">Profil</div>
+   <div class="srow" data-s="prof"><div class="pv rund" style="${av}"></div>Profilbild<span class="v">Välj ›</span></div>${myAv?'<div class="srow red" data-s="noprof">Ta bort profilbilden</div>':''}
+   <div class="srow">Status <input type="text" maxlength="40" placeholder="Vad gör du?"></div>
+   <div class="sh">Bakgrund</div>
+   <div class="srow" data-s="wall"><div class="pv" style="${bg}"></div>Bakgrundsbild<span class="v">Välj ›</span></div>${wall?'<div class="srow red" data-s="nowall">Ta bort bakgrunden</div>':''}
+   <div class="sh">Bilder</div>
+   <div class="srow" data-s="gal">Mina bilder<span class="v">${photos.length} ›</span></div>
+   <div class="srow" data-s="fil">Lägg till från datorn<span class="v">Välj ›</span></div>
+   <div class="snote">Bara du ser dina bilder. De andra får en bild först när du skickar den eller väljer den som profilbild.</div>
+   <div class="sh">Ljud och notiser</div>
+   <div class="srow" data-s="telljud">Ljud på telefonen<span class="sw2 ${ljud('telljud')?'on':''}"></span></div>
+   <div class="srow" data-s="notiser">Visa notiser<span class="sw2 ${ljud('notiser')?'on':''}"></span></div>
+   <div class="srow">Bandet på Papa Jun <input type="range" min="0" max="100" step="5" value="${musik()}" aria-label="Volym för bandet"></div>`
+  const st=box.querySelector('input[type=text]'),mu=box.querySelector('input[type=range]')
+  st.value=myStatus;st.onchange=()=>setStatus(st.value)
+  for(const ev of ['keydown','keyup','keypress'])st.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&(e.key==='Enter'||e.key==='Escape'))st.blur()})
+  mu.oninput=()=>{globalThis.KVmusik=mu.value/50;try{localStorage.setItem('kvd.musik',mu.value)}catch(e){}};mu.onchange=()=>mu.blur()
+  const pick=k=>{if(!photos.length){banner('BILDER','Ta en bild eller lägg till en från datorn först');return}pickFor=k;go('gal')}
+  const act={prof:()=>pick('prof'),wall:()=>pick('wall'),noprof:()=>{myAv='';keep('profil','');X()?.me&&X().send('*','avt','bort');drawSet()},nowall:()=>{setWall('');drawSet()},gal:()=>go('gal'),fil:()=>q('.fil').click()}
+  for(const r of box.querySelectorAll('[data-s]'))r.onclick=()=>{const k=r.dataset.s;if(act[k])return act[k]();try{localStorage.setItem('kvd.'+k,ljud(k)?'0':'1')}catch(e){};drawSet()}
+ }
+ q('.fil').onchange=()=>{const f=q('.fil').files[0];q('.fil').value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image()
+  im.onload=()=>{const s=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);addPhoto(c.toDataURL('image/jpeg',.8));drawSet();banner('BILDER','Bilden ligger i dina bilder')}
+  im.onerror=()=>{URL.revokeObjectURL(u);banner('BILDER','Den filen går inte att öppna som bild')};im.src=u}
+ function setProf(u){if(!u)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const s=Math.min(im.width,im.height)
+  c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);myAv=c.toDataURL('image/jpeg',.7);keep('profil',myAv);sendAv('*');if(page==='set')drawSet();banner('PROFILBILD','Din nya profilbild syns för de andra')};im.src=u}
  function sendAv(to){const x=X();if(!x?.me||!myAv)return;const id=Math.random().toString(36).slice(2,8),n=Math.ceil(myAv.length/460);for(let i=0;i<n;i++)x.send(to,'avt',id+'|'+i+'|'+n+'|'+myAv.slice(i*460,i*460+460))}
- q('.sendp').onclick=()=>{const u=photos[photoI];if(!u)return;if(!X()?.me){banner('MEDDELANDEN','Starta Spela tillsammans för att skicka bilder');return}sendPick=u;go('sms')}
- q('.send .pic').onclick=()=>{if(!X()?.me||chat==null)return;if(!photos.length){go('cam');return}galPick=chat;go('gal')}
+ q('.sendp').onclick=()=>{const u=cur();if(!u)return;if(!X()?.me){banner('MEDDELANDEN','Starta Spela tillsammans för att skicka bilder');return}sendPick=u;go('sms')}
+ q('.send .pic').onclick=()=>{if(!X()?.me||chat==null)return;if(!photos.length){go('cam');return}galPick=chat;pickFor=null;go('gal')}
  // Kevin 1.11: bilder i chatten. Bilden görs liten (360 px) och skickas i bitar om 460 tecken (ett meddelande får vara högst 500).
  const picIn=new Map()
  function sendPic(to,u){
@@ -5458,6 +5530,7 @@ const KVP=(()=>{
   im.src=u
  }
  function gotPic(d){
+  if(d.k==='avt'&&d.text==='bort'){avatars.delete(d.from);if(isOpen&&(page==='ring'||page==='contacts'))(page==='ring'?lists:contacts)();return}
   const m=/^([a-z0-9]{1,8})\|(\d{1,3})\|(\d{1,3})\|(.*)$/s.exec(d.text);if(!m)return
   const key=d.from+m[1],n=+m[3];if(n>200)return
   let p=picIn.get(key);if(!p){p={parts:[],got:0,at:Date.now()};picIn.set(key,p);for(const [k,v] of picIn)if(Date.now()-v.at>120e3)picIn.delete(k)}
@@ -5469,11 +5542,11 @@ const KVP=(()=>{
  }
  q('.thumb').onclick=()=>{if(photos.length)go('gal')}
  function drawGal(){
-  q('.pickhint').hidden=galPick==null
+  q('.pickhint').hidden=galPick==null&&!pickFor;q('.pickhint').textContent=pickFor==='wall'?'Välj en bakgrundsbild':pickFor?'Välj en profilbild':'Välj en bild att skicka';q('.galb').textContent=pickFor||galPick!=null?'‹ Tillbaka':'‹ Kamera'
   const g=q('.gal');g.innerHTML=photos.length?'':'<div class="empty" style="grid-column:1/-1;aspect-ratio:auto;background:none">Inga bilder än</div>'
-  photos.forEach((u,i)=>{const d=document.createElement('div');d.style.backgroundImage=`url(${u})`;d.onclick=()=>{if(galPick!=null){const to=galPick;galPick=null;chat=to;go('chat');sendPic(to,u);return}photoI=i;showPhoto()};g.appendChild(d)})
+  photos.forEach((u,i)=>{const d=document.createElement('div');d.style.backgroundImage=`url(${u})`;d.onclick=()=>{if(galPick!=null){const to=galPick;galPick=null;chat=to;go('chat');sendPic(to,u);return}if(pickFor){const k=pickFor;pickFor=null;if(k==='wall')setWall(u);else setProf(u);go('set');return}photoI=i;photoExt=null;photoBack='gal';showPhoto()};g.appendChild(d)})
  }
- function showPhoto(){const u=photos[photoI];if(!u){go('gal');return}q('.photo').style.backgroundImage=`url(${u})`;q('.dl').href=u;q('.dl').download='kvicksund-drift-'+Date.now()+'.jpg';q('.wall').textContent=u===wall?'Ingen bakgrund':'Bakgrund';go('photo')}
+ function showPhoto(){const u=cur();if(!u){go('gal');return}q('.keep').hidden=!photoExt;q('.del').hidden=!!photoExt;q('.phb').textContent=photoBack==='chat'?'‹ Tillbaka':'‹ Bilder';q('.photo').style.backgroundImage=`url(${u})`;q('.dl').href=u;q('.dl').download='kvicksund-drift-'+Date.now()+'.jpg';q('.wall').classList.toggle('on',u===wall);go('photo')}
  q('.del').onclick=()=>{if(photos[photoI]===wall)setWall('');photos.splice(photoI,1);savePhotos();q('.thumb').style.backgroundImage=photos[0]?`url(${photos[0]})`:'';go(photos.length?'gal':'cam')}
  // ---- varje halvsekund: läge bredvid hastighetsmätaren, klocka, synlighet, kopplingen till nätet
  const days=['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'],months=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december']
@@ -5507,7 +5580,8 @@ globalThis.KVP=KVP
 const animate=life(T,scene,D,cube,ball,heightAt)
 
 const placeGolf=golfView(T,scene,cam,(x,z)=>heightAt(D,x,z))
-let cameraSpeed=0
+let cameraSpeed=0,selfieT=0,selfieCam=null
+const selfieP=new T.Vector3(),rightArmOf=b=>{const a=b.arms.find(a=>a[1]<0);return [a[0],a[2]]}
 let mi=0,plumes=[],last=[],cameraYaw=0,previous=0,backTurn=0,backGoal=0
 function draw(P,menu,dt,far){
 let {x,z,a,vx,vz,steer,slip,stop}=P,t=performance.now()/1000
@@ -5584,6 +5658,7 @@ KVM.left(globalThis.KVCARS||[],P);KVM.frame(P,dt,menu)
 if(pilenTail)pilenTail.material.color.set(stop?0xff5a44:0xb0101e)
 if(gnistanTail)gnistanTail.material.color.set(stop?0xff5a44:0x8a121c)
 if(sidvindTail)sidvindTail.material.color.set(stop?0xff5a44:0xb0101e)
+if(vikenTail)vikenTail.material.color.set(stop?0xff5a44:0x8a121c)
 if(slip&&!menu&&!free){
  for(let i=0;i<2;i++){
  let [u,v]=point(x,z,a,-1.46,i?-.9:.9),[m,n]=last[i]||[u,v],d=Math.hypot(m-u,n-v)
@@ -5722,9 +5797,6 @@ if(menu){
   cam.rotateZ(.035*k*(1+.6*n)*Math.sin(q*.79));cam.rotateY(.016*k*(1+.5*n)*Math.sin(q*.53))
   cam.fov=Math.max(18,Math.min(138,cam.fov*(1+k*(.36+.07*n)*Math.sin(q)+k*.03*n*Math.sin(q*2.7))))}
  if(P.vrid&&!menu&&!P.aerial&&!P.golf&&!P.splash)cam.rotateZ(P.vrid)   // Isak 1.09: mystisk drink, upp och ner
- // Kevin 1.11: selfie med telefonen: kameran framför gubben, riktad mot ansiktet (bara till fots)
- if(!menu&&P.park&&!P.aerial&&!P.golf&&!P.shop&&!P.craft&&globalThis.KVselfie?.()){const ga=P.a,gx=P.x,gz=P.z,gy=h+(P.jumpY||0)+1.62
-  cam.position.set(gx+Math.cos(ga)*1.55+Math.cos(ga+1.57)*.38,gy+.3,gz+Math.sin(ga)*1.55+Math.sin(ga+1.57)*.38);cam.lookAt(gx,gy-.2,gz);cam.fov=62;cam.near=.05}
  cam.updateProjectionMatrix();sky.position.copy(cam.position);sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  // Kevin 1.11: ljuspelare där lastbilsjobbet ska (globalThis.KVJOBMARK = {x,z} från game.js). Syns långt bort och pulserar.
  {const M=globalThis.KVJOBMARK
@@ -5736,5 +5808,20 @@ if(menu){
   if(M){const t=performance.now()/1000;jobBeam.position.set(M.x,H(M.x,M.z),M.z);jobBeam.userData.mat.opacity=.5+.18*Math.sin(t*3);jobBeam.userData.ring.scale.setScalar(1+.08*Math.sin(t*2.2))}}
  globalThis.KVVADER?.tick(cam,scene,dt,menu)   // Kevin 1.11: vädret (vader.js)
  if(!menu)globalThis.TORN?.bilder(ren,scene,PL)   // Isak 1.13: kameraskärmarna i brotornet
- ren.render(scene,cam,menu);globalThis.KVP?.frame(view)}
+ // Kevin 1.15: selfie. Telefonens skärm visar det frontkameran ser (gubben framifrån, på en arms avstånd). Spelets egen vy ändras inte,
+ // och gubben syns i telefonen även i förstaperson. Ritas först, kopieras till telefonen, sedan ritas den vanliga bilden över.
+ const selfie=!menu&&globalThis.KVselfie?.()&&P.park&&globalThis.KVgubbe
+ if(selfie&&performance.now()-selfieT>30){selfieT=performance.now()
+  const b=KVgubbe,vis=b.g.visible,wv=KVD.parts.walker.g.visible,[arm,fore]=rightArmOf(b),ar=arm.rotation.clone(),fr=fore.rotation.clone(),ph=fore.userData.phone,pv=ph?.visible,sk=ren.shadowMap?.autoUpdate
+  b.g.visible=true;KVD.parts.walker.g.visible=false;if(ph)ph.visible=false
+  arm.rotation.set(-1.5,0,.12);fore.rotation.set(-.08,0,0);b.g.updateMatrixWorld(true)
+  b.head.getWorldPosition(selfieP)
+  if(!selfieCam)selfieCam=new T.PerspectiveCamera(58,1,.05,1000)
+  const C=selfieCam,ga=P.a;C.aspect=cam.aspect;C.far=cam.far;C.updateProjectionMatrix()
+  C.position.set(selfieP.x+Math.cos(ga)*1.05-Math.sin(ga)*.2,selfieP.y+.16,selfieP.z+Math.sin(ga)*1.05+Math.cos(ga)*.2);C.lookAt(selfieP.x,selfieP.y-.1,selfieP.z)
+  if(sk)ren.shadowMap.autoUpdate=false
+  ren.render(scene,C);globalThis.KVP?.frame(view)
+  if(sk)ren.shadowMap.autoUpdate=true
+  b.g.visible=vis;KVD.parts.walker.g.visible=wv;if(ph)ph.visible=pv;arm.rotation.copy(ar);fore.rotation.copy(fr)}
+ ren.render(scene,cam,menu);if(!selfie)globalThis.KVP?.frame(view)}
 return draw}

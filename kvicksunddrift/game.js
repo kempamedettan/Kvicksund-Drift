@@ -2082,8 +2082,8 @@ function bandMusic(){
  // Kevin 1.11: bandet spelar en riktig låt: "Groovy Goblins" av Ragnar Random (Rock Music Pack på OpenGameArt, CC0).
  // Tills filen har laddats spelar det syntade bandet som förut.
  if(!band.load){band.load=fetch('ljud/band-groovy-goblins.ogg').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{
-  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf;src.loop=true;g.gain.value=1.6;src.connect(g).connect(B.g);src.start();band.src=src}).catch(()=>{})}
- B.g.gain.setTargetAtTime(vol*.5,now,.3);B.lp.frequency.setTargetAtTime(d<22?5200:1400,now,.3)
+  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf;src.loop=true;g.gain.value=.4;src.connect(g).connect(B.g);src.start();band.src=src}).catch(()=>{})}
+ B.g.gain.setTargetAtTime(vol*.5*(globalThis.KVmusik??1),now,.3);B.lp.frequency.setTargetAtTime(d<22?5200:1400,now,.3)   // Kevin 1.15: mycket lägre, och volymen ställs i telefonens Inställningar
  if(!vol&&B.g.gain.value<.003){band.next=0;return 0}
  const spb=60/116/4
  if(band.next<now)band.next=now+.05

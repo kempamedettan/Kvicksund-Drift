@@ -2,7 +2,7 @@ import {deck,trafficRoad} from './terrain.js'
 export const vehicles=[
  ['Sund 56','Sport • balanserad',10.7,175,1,1,1,1,1,1,1],
  ['Pilen RS','Sportbil • 280 km/h, rollbur',19.5,280,.93,1.35,1.08,.72,1,1,1],
- ['Viken 4×4','Terräng • högt grepp på gräs',8.9,148,1.02,.16,.9,1.18,1.05,1.25,1.08],
+ ['Viken 4×4','Pickup • terräng, högt grepp på gräs',8.9,148,1.02,.16,.9,1.18,1.16,1.25,1.04],   // Kevin 1.15: pickup från Blender, lite längre och smalare
  ['Gnistan','Drift • väldigt lätt att drifta',11.6,172,1.02,.82,1.34,.9,.93,1,.97],
  ['Sidvind GT','Elbil • snabbast från start, 240 km/h',31,240,1.3,1.06,1.15,.88,1.01,.96,1.02],   // Kevin 0.43: elbil – starkast acceleration men lägre toppfart än Pilen RS. Kevin 0.45: ännu snabbare (31) och mycket bättre grepp (1.3)
  ['Mälaren XL','Kombi • tung och stabil',9.5,162,1.15,.62,.83,.94,1.11,1.1,1.01],
