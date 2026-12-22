@@ -3834,7 +3834,8 @@ const glassy=[],big=[],dent=[],boxes=[]
 chassis.traverse(m=>{
  if(!m.isMesh||!m.material?.color)return
  let c=m.material.color.getHex()
- if(c===0x183249||c===0x1d3a4c){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;m.castShadow=false;glassy.push(m)}
+ if(c===0x183249||c===0x1d3a4c||c===0x13222e){   // Kevin 1.18: 0x13222e är glaset på Pilen RS och Sidvind GT, som var helt svart
+  m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;m.castShadow=false;glassy.push(m)}
 })
 for(let m of oldParts)if(m.isMesh&&m.scale.z>4)big.push(m)
 sundBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===sundDoor?SUND56.hinge:null})})
