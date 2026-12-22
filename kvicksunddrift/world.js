@@ -3287,15 +3287,92 @@ rearGlass(sundBody,[.597,1.434,-.113],[.748,.89,-.795]);rearGlass(pilenBody,[.54
  const sc=new T.Mesh(new T.BoxGeometry(.56,.13,.62),cb);sc.position.set(0,1.37,.85);sc.rotation.x=-.06;g.add(sc)
  const mouth=new T.Mesh(new T.BoxGeometry(.46,.085,.02),new T.MeshBasicMaterial({color:0x050506}));mouth.position.set(0,1.375,1.165);g.add(mouth)
  pilenBody.add(g);PRS.opt.tak_1=g}
-// William 1.07: Coral Ivory-lacken på Pilen RS har texten "CORAL IVORY" på båda sidorna (syns när lacken är #ff5a2d)
+// William 1.07 / Kevin 1.17: Coral Ivory-lacken på Pilen RS (när lacken är #ff5a2d). Hela karossen får en ritad lackering:
+// korall, marinblått, elfenben och turkos i vågor, med sponsortext på dörrar, huv, tak och bak. Bilden läggs på samma ytor
+// som lacken (samma geometri), så att den följer med när dörren öppnas och när bilen blir bucklig.
 const CORAL='#ff5a2d',coralTxt=[]
-{const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d')
- c.font='italic 900 62px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.lineWidth=10;c.strokeStyle='#fff3e2';c.strokeText('CORAL IVORY',256,50);c.fillStyle='#14263a';c.fillText('CORAL IVORY',256,50)
- const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3})
- pilenBody.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(pilenBody)
- for(const k of [-1,1]){const m=new T.Mesh(new T.PlaneGeometry(Math.min(2.4,(bb.max.z-bb.min.z)*.5),.42),mat)
-  const p=new T.Vector3(k>0?bb.max.x+.015:bb.min.x-.015,bb.min.y+(bb.max.y-bb.min.y)*.36,(bb.min.z+bb.max.z)/2);pilenBody.worldToLocal(p)
-  m.position.copy(p);m.rotation.y=k*Math.PI/2;m.visible=false;pilenBody.add(m);coralTxt.push(m)}}
+{const S=418,W=2048,cv=document.createElement('canvas');cv.width=W;cv.height=2560;const c=cv.getContext('2d')   // S = pixlar per meter
+ const NAVY='#14263a',IVORY='#fff3e2',TEAL='#1fb6ad'
+ const box=(x,y,w,h,fn)=>{c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);c.fillStyle=CORAL;c.fillRect(0,0,w,h);fn();c.restore()}
+ const text=(t,x,y,size,col,wide,font='italic 900 ')=>{c.font=font+size+'px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillStyle=col;c.fillText(t,x,y,wide)}
+ const wave=z=>{const k=Math.max(0,Math.min(1,(z+2.3)/3)),e=k*k*(3-2*k);return .36+.52*e+.045*Math.sin(z*2.6)}   // höjd (m) där det blå slutar, z = -2.3 fram, 2.3 bak
+ // sidorna: dir 1 = fronten till vänster i bilden, -1 = fronten till höger
+ const side=(y0,dir)=>box(0,y0,W,512,()=>{
+  const X=z=>W/2+dir*z*S,Y=y=>512-(y-.15)*S
+  const fill=(col,off)=>{c.fillStyle=col;c.beginPath();c.moveTo(X(-2.45),512);for(let z=-2.45;z<=2.46;z+=.05)c.lineTo(X(z),Y(wave(z)+off));c.lineTo(X(2.45),512);c.fill()}
+  fill(TEAL,.115);fill(CORAL,.085);fill(IVORY,.06);fill(NAVY,0)
+  text('CORAL IVORY',X(.2),Y(.6),88,IVORY,600)
+  text('REDERI · KVICKSUND',X(.2),Y(.465),32,TEAL,500)
+  text('PAPA',X(2.13),Y(.62),42,IVORY,135);text('JUN',X(2.13),Y(.51),42,IVORY,135);text('PIREN',X(-2.12),Y(.64),32,IVORY,130);text('RACING',X(-2.12),Y(.56),32,IVORY,130)
+ })
+ side(0,1);side(512,-1)
+ // huven: läses när man står framför bilen (z från -2.45 till 0)
+ const ship=(x,y,k,col)=>{c.save();c.translate(x,y);c.scale(k,k);c.fillStyle=col;c.beginPath();c.moveTo(-60,0);c.lineTo(66,0);c.lineTo(48,24);c.lineTo(-50,24);c.fill();c.fillRect(-46,-34,26,30);c.fillRect(-40,-48,10,12);for(let i=0;i<4;i++)c.fillRect(-12+i*15,-16,12,13);c.lineWidth=5;c.strokeStyle=col;c.beginPath();for(let i=-70;i<=76;i+=4)c.lineTo(i,36+4*Math.sin(i*.16));c.stroke();c.restore()}
+ const curve=(col,x,w,h)=>{c.fillStyle=col;c.beginPath();const f=y=>x+70*Math.sin(y/h*2.6);for(let y=0;y<=h;y+=16)c.lineTo(f(y),y);for(let y=h;y>=0;y-=16)c.lineTo(f(y)+w,y);c.fill()}
+ box(0,1024,1024,1024,()=>{
+  curve(NAVY,600,190,1024);curve(IVORY,800,26,1024);curve(TEAL,836,14,1024)
+  const y=z=>(-z)*S   // nära vindrutan = överst
+  c.fillStyle=NAVY;c.fillRect(512-310,y(-1.97)-50,620,100);c.fillStyle=IVORY;c.fillRect(512-310,y(-1.97)-58,620,8);c.fillRect(512-310,y(-1.97)+50,620,8)
+  text('CORAL IVORY',512,y(-1.97)+4,70,IVORY,570)
+  ship(330,y(-1.0),1.25,IVORY)
+ })
+ // taket och bakluckan: läses när man kör bakom bilen (z från 0 till 2.45)
+ box(1024,1024,1024,1024,()=>{
+  curve(NAVY,250,190,1024);curve(IVORY,450,26,1024);curve(TEAL,486,14,1024)
+  const y=z=>z*S
+  c.fillStyle=NAVY;c.fillRect(0,y(1.62),1024,1024)
+  c.fillStyle=IVORY;c.fillRect(0,y(1.62)-14,1024,14)
+  c.fillStyle=NAVY;c.fillRect(512-240,y(.82)-60,480,120)
+  text('CORAL IVORY',512,y(.82)+4,60,IVORY,440)
+  text('MÄLAREN RUNT',512,y(2.08),54,IVORY,560)
+ })
+ // fram och bak
+ box(0,2048,1024,512,()=>{const Y=y=>512-(y-.15)*S;c.fillStyle=TEAL;c.fillRect(0,Y(.475),1024,512);c.fillStyle=CORAL;c.fillRect(0,Y(.445),1024,512);c.fillStyle=IVORY;c.fillRect(0,Y(.42),1024,512);c.fillStyle=NAVY;c.fillRect(0,Y(.36),1024,512)})
+ box(1024,2048,1024,512,()=>{c.fillStyle=NAVY;c.fillRect(0,0,1024,512)})
+ const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
+ const mat=new T.MeshPhongMaterial({map:tex,shininess:60,specular:0x3a332e,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
+ car.updateMatrixWorld(true);const inv=pilenBody.matrixWorld.clone().invert(),paint=[]
+ pilenBody.traverse(m=>{if(m.isMesh&&m.material.color?.getHex()===red)paint.push(m)})
+ for(const m of paint){
+  if(m.geometry.index)m.geometry=m.geometry.toNonIndexed()
+  const p=m.geometry.attributes.position,uv=new Float32Array(p.count*2),M=inv.clone().multiply(m.matrixWorld),v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],e=new T.Vector3(),f=new T.Vector3()
+  for(let i=0;i<p.count;i+=3){
+   for(let k=0;k<3;k++)v[k].fromBufferAttribute(p,i+k).applyMatrix4(M)
+   const n=e.subVectors(v[1],v[0]).cross(f.subVectors(v[2],v[0])).normalize(),ax=Math.abs(n.x),ay=Math.abs(n.y),az=Math.abs(n.z),mz=(v[0].z+v[1].z+v[2].z)/3,mx=v[0].x+v[1].x+v[2].x
+   for(let k=0;k<3;k++){const {x,y,z}=v[k];let X,Y
+    if(ay>=ax&&ay>=az*.6){if(mz<-.3){X=512-x*S;Y=1024+Math.max(0,-z)*S}else{X=1536+x*S;Y=1024+Math.max(0,z)*S}}
+    else if(ax>=az){const l=mx<0;X=W/2+(l?1:-1)*z*S;Y=(l?0:512)+512-(y-.15)*S}
+    else{X=mz<0?512-x*S:1536+x*S;Y=2560-(y-.15)*S}
+    uv[(i+k)*2]=X/W;uv[(i+k)*2+1]=1-Y/2560}
+  }
+  m.geometry.setAttribute('uv',new T.BufferAttribute(uv,2))
+  const o=new T.Mesh(m.geometry,mat);o.position.copy(m.position);o.rotation.copy(m.rotation);o.scale.copy(m.scale);o.receiveShadow=true;o.visible=false;o.userData.livery=true
+  m.parent.add(o);coralTxt.push(o)}}
+// Kevin 1.17: avgasrören på Pilen RS. Korta blanka pipor med rullad kant på en mörk platta. Insidan är sotig och blir svart inåt.
+{const cv=document.createElement('canvas');cv.width=cv.height=64;const c=cv.getContext('2d'),q=c.createRadialGradient(32,32,2,32,32,32);q.addColorStop(0,'#000');q.addColorStop(.62,'#050506');q.addColorStop(.8,'#1a1614');q.addColorStop(1,'#4a413a');c.fillStyle=q;c.fillRect(0,0,64,64)
+ const hole=new T.MeshBasicMaterial({map:new T.CanvasTexture(cv)}),steel=new T.MeshPhongMaterial({color:0xaab0b8,shininess:110,specular:0xffffff,side:T.DoubleSide}),plateM=new T.MeshPhongMaterial({color:0x0c0d11,shininess:20,specular:0x222222})
+ const prof=[[.049,0],[.049,.036],[.0475,.042],[.044,.044],[.041,.041],[.040,.012]].map(([r,y])=>new T.Vector2(r,y))
+ for(const s of [-1,1]){
+  const pg=new T.BoxGeometry(.27,.135,.012);pg.translate(s*.31,.41,2.344);const pm=new T.Mesh(pg,plateM);pm.userData.stel=[s*.31,.41,2.35];pilenBody.add(pm)
+  for(const x of [.255,.365]){
+   const g=new T.LatheGeometry(prof,20);g.rotateX(Math.PI/2);g.translate(s*x,.41,2.349);const t=new T.Mesh(g,steel);t.castShadow=true;t.userData.stel=[s*.31,.41,2.35];pilenBody.add(t)
+   const d=new T.CircleGeometry(.0415,20);d.translate(s*x,.41,2.362);const dm=new T.Mesh(d,hole);dm.userData.stel=[s*.31,.41,2.35];pilenBody.add(dm)}}}
+// lite tomgångsrök ur rören när en Pilen RS står still med motorn igång (egen bil och andras)
+const idle={list:[],m:null,last:new WeakMap(),v:new T.Vector3(),d:new T.Object3D()}
+function idleSmoke(g,t){
+ if(t-(idle.last.get(g)||0)<.2||idle.list.length>=90)return
+ idle.last.set(g,t);g.updateMatrixWorld()
+ for(const s of [-1,1]){const p=g.localToWorld(idle.v.set(s*.31,.41,2.42)).clone(),q=g.localToWorld(idle.v.set(s*.31,.41,3.42)).sub(p)
+  idle.list.push({p,q,t,r:Math.random()-.5,r2:Math.random()})}
+}
+function idleFrame(t){
+ idle.list=idle.list.filter(o=>t-o.t<1.7)
+ if(!idle.m){if(!idle.list.length)return;idle.m=new T.InstancedMesh(new T.IcosahedronGeometry(.5,2),new T.MeshBasicMaterial({color:0xd9dade,transparent:true,opacity:.075,depthWrite:false}),92);idle.m.frustumCulled=false;scene.add(idle.m)}
+ idle.m.count=idle.list.length
+ idle.list.forEach((o,i)=>{const b=(t-o.t)/1.7,d=idle.d,k=1-(1-b)**2;d.position.copy(o.p).addScaledVector(o.q,.42*k);d.position.y+=.28*b*b+.05*b;d.position.x+=o.r*.22*b;d.position.z+=o.r2*.12*b
+  d.scale.setScalar((.06+.15*k)*(.8+.4*o.r2)*(b>.65?(1-b)/.35:1));d.updateMatrix();idle.m.setMatrixAt(i,d.matrix)})
+ idle.m.instanceMatrix.needsUpdate=true
+}
 // Kevin: Gnistan är en lätt driftbil från Blender (svarta skärmbreddare, röda bogseröglor, kolfiber)
 const GNS=blenderCar(GNISTAN,{accent:0xd8261c,carbon:0x22252c,liner:0x3a3d44}),gnistanBody=GNS.body,gnistanDoor=GNS.door
 rearGlass(gnistanBody,[.597,1.394,-.114],[.748,.889,-.795])   // Kevin 1.11: bakruta
@@ -3761,7 +3838,7 @@ chassis.traverse(m=>{
 })
 for(let m of oldParts)if(m.isMesh&&m.scale.z>4)big.push(m)
 sundBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===sundDoor?SUND56.hinge:null})})
-pilenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===pilenDoor?PILEN.hinge:null})})
+pilenBody.traverse(m=>{if(m.isMesh&&!m.userData.livery)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===pilenDoor?PILEN.hinge:null})})
 gnistanBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===gnistanDoor?GNISTAN.hinge:null})})
 sidvindBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===sidvindDoor?SIDVIND.hinge:null})})
 vikenBody.traverse(m=>{if(m.isMesh)dent.push({m,orig:m.geometry.attributes.position.array.slice(),off:m.parent===vikenDoor?VIKEN.hinge:null})})
@@ -3773,7 +3850,8 @@ function crumple(d){
  for(let {m,orig,off} of dent){
   let pos=m.geometry.attributes.position,a=pos.array
   for(let i=0;i<a.length;i+=3){
-   let x=orig[i]+(off?off[0]:0),y=orig[i+1]+(off?off[1]:0),z=orig[i+2]+(off?off[2]:0)
+   const st=m.userData.stel   // Kevin 1.17: avgasrören flyttas hela, så att de behåller formen
+   let x=st?st[0]:orig[i]+(off?off[0]:0),y=st?st[1]:orig[i+1]+(off?off[1]:0),z=st?st[2]:orig[i+2]+(off?off[2]:0)
    let j=.55+.9*hz(Math.round(x*18),Math.round(y*18),Math.round(z*18))
    let wf=cl((-z-1.3)/1.05),wb=cl((z-1.3)/1.05),band=Math.max(0,1-Math.abs(y-.72)/.55)
    let wl=cl((-x-.5)/.45)*band,wr=cl((x-.5)/.45)*band,end=d.front*wf+d.rear*wb
@@ -4278,6 +4356,7 @@ const KVM=(()=>{
    o.tag.visible=Math.hypot(o.tag.position.x-cam.position.x,o.tag.position.z-cam.position.z)<260
    engine(o,dt)
    if(!menu)tyres(o,now)
+  if(!menu&&s.m===1&&!s.f&&!s.v&&!(s.ln>=0)&&o.r?.g.visible&&Math.hypot(s.vx,s.vz)<1)idleSmoke(o.r.g,performance.now()/1000)   // Kevin 1.17
    o.fresh=false
   }
   // Andersson 0.63: de andras bråk med fotgängare och utkastade förare till life.js, med tiderna i den här datorns performance.now
@@ -5536,8 +5615,7 @@ const KVP=(()=>{
  q('.galb').onclick=()=>{const b=pickFor?'set':galPick!=null?'chat':'cam';pickFor=galPick=null;go(b)}
  function setStatus(v){myStatus=String(v).trim().slice(0,40);keep('status',myStatus);X()?.me&&X().send('*','stat',myStatus||'I rummet')}
  // Kevin 1.15: inställningsappen
- const ljud=k=>{try{return localStorage.getItem('kvd.'+k)!=='0'}catch(e){return true}},musik=()=>{try{const v=localStorage.getItem('kvd.musik');return v==null?50:Math.max(0,Math.min(100,+v||0))}catch(e){return 50}}
- globalThis.KVmusik=musik()/50
+ const ljud=k=>{try{return localStorage.getItem('kvd.'+k)!=='0'}catch(e){return true}}
  function drawSet(){
   const box=q('.setlist'),av=myAv?`background-image:url(${myAv})`:'',bg=wall?`background-image:url(${wall})`:'background:linear-gradient(160deg,#2a4b7c,#7a3f6d 60%,#d07a4a)'
   box.innerHTML=`<div class="sh">Profil</div>
@@ -5551,12 +5629,10 @@ const KVP=(()=>{
    <div class="snote">Bara du ser dina bilder. De andra får en bild först när du skickar den eller väljer den som profilbild.</div>
    <div class="sh">Ljud och notiser</div>
    <div class="srow" data-s="telljud">Ljud på telefonen<span class="sw2 ${ljud('telljud')?'on':''}"></span></div>
-   <div class="srow" data-s="notiser">Visa notiser<span class="sw2 ${ljud('notiser')?'on':''}"></span></div>
-   <div class="srow">Bandet på Papa Jun <input type="range" min="0" max="100" step="5" value="${musik()}" aria-label="Volym för bandet"></div>`
-  const st=box.querySelector('input[type=text]'),mu=box.querySelector('input[type=range]')
+   <div class="srow" data-s="notiser">Visa notiser<span class="sw2 ${ljud('notiser')?'on':''}"></span></div>`
+  const st=box.querySelector('input[type=text]')
   st.value=myStatus;st.onchange=()=>setStatus(st.value)
   for(const ev of ['keydown','keyup','keypress'])st.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&(e.key==='Enter'||e.key==='Escape'))st.blur()})
-  mu.oninput=()=>{globalThis.KVmusik=mu.value/50;try{localStorage.setItem('kvd.musik',mu.value)}catch(e){}};mu.onchange=()=>mu.blur()
   const pick=k=>{if(!photos.length){banner('BILDER','Ta en bild eller lägg till en från datorn först');return}pickFor=k;go('gal')}
   const act={prof:()=>pick('prof'),wall:()=>pick('wall'),noprof:()=>{myAv='';keep('profil','');X()?.me&&X().send('*','avt','bort');drawSet()},nowall:()=>{setWall('');drawSet()},gal:()=>go('gal'),fil:()=>q('.fil').click()}
   for(const r of box.querySelectorAll('[data-s]'))r.onclick=()=>{const k=r.dataset.s;if(act[k])return act[k]();try{localStorage.setItem('kvd.'+k,ljud(k)?'0':'1')}catch(e){};drawSet()}
@@ -5706,6 +5782,8 @@ KVD.frame(P,menu||P.park||P.dock||P.craft||P.golf||P.shop||P.loan?0:far,dt,menu,
 if(P.park||P.dock||P.craft||P.golf||P.loan)KVD.parts.driver.g.visible=false
 towTrailer(P,menu,dt)
 KVM.left(globalThis.KVCARS||[],P);KVM.frame(P,dt,menu)
+if(P.model===1&&!menu&&!parked&&!P.loan&&!P.craft&&!P.dock&&!P.airTime&&Math.hypot(vx,vz)<1)idleSmoke(car,performance.now()/1000)   // Kevin 1.17
+idleFrame(performance.now()/1000)
 if(pilenTail)pilenTail.material.color.set(stop?0xff5a44:0xb0101e)
 if(gnistanTail)gnistanTail.material.color.set(stop?0xff5a44:0x8a121c)
 if(sidvindTail)sidvindTail.material.color.set(stop?0xff5a44:0xb0101e)

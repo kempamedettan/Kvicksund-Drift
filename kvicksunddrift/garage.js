@@ -38,7 +38,7 @@ export function garage(P,ui){
   let b=document.createElement('button');b.style.background=color;b.title=['Röd','Gul','Lime','Turkos','Blå','Lila','Rosa','Vit','Grå','Svart'][i]
   b.onclick=()=>{P.tint=color;change()};ui('swatches').append(b);return b
  })
- const coralBtn=document.createElement('button');coralBtn.className='coral';coralBtn.style.background=CORAL;coralBtn.textContent='CI'
+ const coralBtn=document.createElement('button');coralBtn.className='coral';coralBtn.style.background='linear-gradient(160deg,'+CORAL+' 45%,#fff3e2 45% 53%,#14263a 53%)';coralBtn.textContent='CI'
  coralBtn.onclick=()=>{if(!coralOk()||P.model!==1)return;P.tint=CORAL;change()};ui('swatches').append(coralBtn)
  function change(){
   let v=vehicles[P.model]

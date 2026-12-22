@@ -1,3 +1,4 @@
+import * as BAND from './band.js'
 import {golfControls} from './golf.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units} from './drive.js'
 import {garage,points,vehicles} from './garage.js'
@@ -831,6 +832,7 @@ function radarCheck(x,z,dt){
  }
 }
 // Kevin 0.43: uppdrag på höger sida – kom upp i 280 km/h i fartkameran så låses Sidvind GT (elbilen) upp
+const CAR_COST=20   // Kevin 1.17: vad en ny bil kostar när ens egen har blivit snodd
 const MISSION=270,mission={done:0}   // William 1.07: sänkt från 280
 // William 0.74 (Kevins lista): tjäna pengar med lastbilen. Koppla släpet bakom ICA, välj jobb med 1, 2 eller 3,
 // kör efter GPS:en på minikartan och koppla loss släpet framme. Betalningen följer vägens längd: 50 kr till Tegelviken.
@@ -1505,7 +1507,7 @@ function changeCar(o){
  // William 0.79: bilen du tar blir din, och R tar dig inte tillbaka till den gamla. Föraren blir stående utan bil.
  // William 0.82: den gamla bilen står kvar där du lämnade den, som en egen sak i världen (KVCARS)
  const spec=P.loan?.spec||P.spec
- leaveCar()
+ leaveCar();P.lost=false
  P.loan={id,spec,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true}
  const wagon=id%3===0,tall=id%4===2
  P.spec=[wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]
@@ -1659,6 +1661,7 @@ function nearbyRemote(){
  return best
 }
 function takeRemote(R){
+ P.lost=false
  leaveCar()
  globalThis.KVM?.x.send(R.who,R.empty?'grab':'kick','')
  P.loan=null;P.model=R.m;P.tint=R.c||P.tint;P.reg=R.r||P.reg;P.spec=vehicles[R.m]||vehicles[0]
@@ -1695,8 +1698,8 @@ globalThis.KVkicked=(k,name)=>{
   else{wb=walkBoxes();walkUp=0;const q=walkSurface(P.x+1.4*sin(P.a),P.z-1.4*cos(P.a),true)||walkSurface(P.x,P.z,true)||{x:P.x,z:P.z};stepOut(q,far)}
  }else if(k==='kick'||!P.park)return
  if(P.loan){P.spec=P.loan.spec;P.loan=null}
- P.park={x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0,gone:true}
- notify((name||'Någon')+(k==='kick'?' slängde ut dig och tog bilen':' tog din bil'));message=2.5
+ P.park={x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0,gone:true};P.lost=true
+ notify((name||'Någon')+(k==='kick'?' slängde ut dig och tog bilen':' tog din bil')+' · hämta en ny i Garage för '+CAR_COST+' kr');message=4
 }
 function nearbyLeft(){
  if(!P.park||P.loan?.ride||P.small||P.under)return null
@@ -1706,6 +1709,7 @@ function nearbyLeft(){
 }
 function enterLeft(e){
  if(!e)return
+ P.lost=false
  const own=P.loan?P.loan.spec:P.spec   // min egen bils egenskaper (för garaget)
  leaveCar()
  if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);claim('u'+e.who+e.uid);notify('Du tog '+(e.name||'någons')+' bil')}   // William 0.83: någon annans bil
@@ -2075,43 +2079,38 @@ function skjulMusic(){
 // ===== William 1.06: musik. Livebandet på Papa Jun och en väldigt tyst temamelodi för hela spelet. =====
 // Båda byggs med Web Audio som skj-musiken ovan. Temat går långsamt genom åtta ackord (två takter var) och melodin
 // slumpas fram ton för ton längs skalan, så den låter likadan men aldrig upprepar sig exakt.
-const band={bus:null,next:0,step:0},theme={bus:null,next:0,step:0,deg:4}
+const band={bus:null,src:null,song:null,told:null},theme={bus:null,next:0,step:0,deg:4}
 function musicBus(gain,lpf){const ac=sound.ac,g=ac.createGain(),lp=ac.createBiquadFilter();g.gain.value=0;lp.type='lowpass';lp.frequency.value=lpf;g.connect(lp).connect(sound.out)
  const N=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),c=N.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1
  return {g,lp,N}}
-const BAND_CH=[[196,246.9,293.7,392],[220,277.2,329.6,440],[246.9,293.7,370,493.9],[220,277.2,329.6,440]],BAND_BASS=[98,110,123.5,110]
+// Kevin 1.17: bandet har en spellista (band.js) och byter låt. Alla hör samma låt på samma ställe, för låten räknas ut från klockan.
+const bandBuf=new Map()   // låt -> {buf} (högst två sparas: den som spelas och nästa)
+function bandLoad(q,ac){
+ if(bandBuf.has(q))return bandBuf.get(q)
+ const e={buf:null};bandBuf.set(q,e)
+ fetch('ljud/'+q.file).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{e.buf=b}).catch(()=>{setTimeout(()=>{if(bandBuf.get(q)===e)bandBuf.delete(q)},15000)})
+ return e
+}
 function bandMusic(){
  const S=sound,sp=globalThis.KVstage;if(!S?.ac||!sp)return 0
- const ac=S.ac,d=Math.hypot(P.x-sp[0],P.z-sp[1]),vol=!playing||home||P.shop||P.casino||d>70?0:Math.min(1,(70-d)/55)**2
+ const ac=S.ac,d=Math.hypot(P.x-sp[0],P.z-sp[1]),vol=!playing||home||P.shop||P.casino||d>90?0:.24/(1+(d/14)**2)*Math.min(1,(90-d)/25)   // Kevin 1.17: tydligt på parkeringen utanför, svagt vid Piren (35 m) och ICA (40–55 m)
  if(!band.bus){if(!vol)return 0;band.bus=musicBus(0,2600)}
  const B=band.bus,now=ac.currentTime
- // Kevin 1.11: bandet spelar en riktig låt: "Groovy Goblins" av Ragnar Random (Rock Music Pack på OpenGameArt, CC0).
- // Tills filen har laddats spelar det syntade bandet som förut.
- if(!band.load){band.load=fetch('ljud/band-groovy-goblins.ogg').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buf=>{
-  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buf;src.loop=true;g.gain.value=.4;src.connect(g).connect(B.g);src.start();band.src=src}).catch(()=>{})}
- B.g.gain.setTargetAtTime(vol*.5*(globalThis.KVmusik??1),now,.3);B.lp.frequency.setTargetAtTime(d<22?5200:1400,now,.3)   // Kevin 1.15: mycket lägre, och volymen ställs i telefonens Inställningar
- if(!vol&&B.g.gain.value<.003){band.next=0;return 0}
- const spb=60/116/4
- if(band.next<now)band.next=now+.05
- while(!band.src&&band.next<now+.3){bandStep(B,band.step,band.next,spb);band.next+=spb;band.step=(band.step+1)%128}
- return vol
-}
-function bandStep(B,s,t,spb){
- const ac=sound.ac,i=s%16,bar=(s>>4)%4
- const env=(node,peak,len,a=.005)=>{const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.001,t+len);node.connect(g).connect(B.g);return g}
- const osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;return o}
- const noise=()=>{const n=ac.createBufferSource();n.buffer=B.N;return n}
- const filt=(type,f)=>{const q=ac.createBiquadFilter();q.type=type;q.frequency.value=f;return q}
- // trummor: bas på 1 och 3, virvel på 2 och 4, hihat på åttondelar
- if(i===0||i===8||i===10&&bar===3){const o=osc('sine',110);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(o,.9,.35);o.start(t);o.stop(t+.4)}
- if(i===4||i===12){const n=noise(),q=filt('bandpass',2000);n.connect(q);env(q,.4,.16);n.start(t,Math.random()*.5);n.stop(t+.18)}
- if(i%2===0){const n=noise(),q=filt('highpass',8000);n.connect(q);env(q,.07,.04);n.start(t,Math.random()*.5);n.stop(t+.05)}
- // bas: grundton och kvint
- if(i%4===0){const f=BAND_BASS[bar]*(i===8?1.5:1);const o=osc('triangle',f);env(o,.5,spb*3.5);o.start(t);o.stop(t+spb*4)}
- // elpiano: ackord på offbeats
- if(i===2||i===6||i===10||i===14){for(const f of BAND_CH[bar]){const o=osc('sine',f),q=filt('lowpass',2400);o.connect(q);env(q,.06,spb*1.6,.01);o.start(t);o.stop(t+spb*1.8)}}
- // gitarr: en liten slinga i sextondelar ibland
- if(s%32>=16&&i%2===1){const f=BAND_CH[bar][(i>>1)%4]*2;const o=osc('sawtooth',f),q=filt('lowpass',1800);o.connect(q);env(q,.035,spb*.9);o.start(t);o.stop(t+spb)}
+ B.g.gain.setTargetAtTime(vol,now,.3);B.lp.frequency.setTargetAtTime(Math.max(1300,6500-Math.max(0,d-14)*200),now,.3)   // dovare ju längre bort
+ const stop=()=>{if(band.src){try{band.src.stop()}catch(e){}band.src=band.song=null}}
+ if(!vol&&B.g.gain.value<.001){stop();return 0}
+ const c=BAND.current(Date.now()+(globalThis.KVbandHopp||0))
+ if(band.song&&band.song!==c.song)stop()
+ if(!band.song){
+  const e=bandLoad(c.song,ac)
+  if(e.buf){
+   band.song=c.song
+   if(c.at<e.buf.duration){const src=ac.createBufferSource(),g=ac.createGain();src.buffer=e.buf;g.gain.value=c.song.gain||1;src.connect(g).connect(B.g);src.start(0,c.at);band.src=src}
+  }
+ }else if(c.left<25)bandLoad(c.next,ac)   // nästa låt görs klar i god tid
+ for(const q of bandBuf.keys())if(q!==c.song&&q!==c.next)bandBuf.delete(q)
+ if(band.src&&d<22&&band.told!==c.song){band.told=c.song;notify('♪ Bandet spelar '+c.song.name+(c.song.by?' · '+c.song.by:''))}
+ return vol&&d<65?1:0   // 1 = temamelodin tystnar
 }
 const TH_CH=[[0,2,4],[5,7,9],[3,5,7],[4,6,8],[0,2,4],[5,7,9],[1,3,5],[4,6,8]]   // skalsteg i D-dur
 const TH_SCALE=[146.8,164.8,185,196,220,246.9,277.2,293.7,329.6,370,392,440,493.9,587.3]
@@ -3258,7 +3257,7 @@ function viewZoom(){
 let view=$('view'),anchor=null,lookIdle,lockTold=false,hoverTold=false,edge=0,lastMove=0,ctrl=false
 const mouseLocked=()=>document.pointerLockElement===view
 const bigMap=()=>{let b=$('big');return !!(b&&b.offsetParent)}
-const canLook=()=>!home&&!P.junDown&&!P.talk&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&!P.casino&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen
+const canLook=()=>!home&&!P.junDown&&!P.talk&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&!P.casino&&$('overlay').hidden&&!bigMap()&&!globalThis.KVP?.isOpen&&$('emotes')?.hidden!==false   // Kevin 1.17: emote-menyn räknas som en meny, så att musen är fri och spelet inte pausar
 {let st=document.createElement('style')
  st.textContent='body.kv-nocur,body.kv-nocur *{cursor:none!important}body.kv-ctrl #view{cursor:default!important}'
  document.head.appendChild(st)}
@@ -3408,7 +3407,7 @@ document.addEventListener('pointerlockchange',()=>{
 })
 setInterval(()=>{
  autoLock()
- if(mouseLocked()&&(home||!$('overlay').hidden||P.garage||P.golf||P.shop||P.casino||bigMap()||globalThis.KVP?.isOpen))unlockMouse()
+ if(mouseLocked()&&(home||!$('overlay').hidden||P.garage||P.golf||P.shop||P.casino||bigMap()||globalThis.KVP?.isOpen||!$('emotes').hidden))unlockMouse()
  if(vOn&&!mouseLocked())vShow(false)
  cursorState()
 },150)
@@ -3569,7 +3568,31 @@ $('rotateLook').onclick=()=>P.turntable+=Math.PI/2
 
 $('use').onclick=interact
 const openGarage=$('garageBtn').onclick
-$('garageBtn').onclick=()=>{if(P.park){notify('Sätt dig i en bil först · garaget går bara när du sitter i en bil');return}originalCar();leaveRide();openGarage()}   // William 0.84
+// Kevin 1.17: blir bilen snodd (P.lost) kan man hämta ut en ny i garaget för CAR_COST kr. Den ställs på närmaste väg.
+// Frågan visas i en egen ruta, för texterna i spelet syns inte på startsidan.
+const carBox=document.createElement('div');carBox.id='carBox';carBox.hidden=true
+{const st=document.createElement('style');st.textContent=`#carBox{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#05101acc}#carBox[hidden]{display:none}
+#carBox div{width:min(400px,92vw);background:#0d1924;border-top:4px solid #d6ff36;border-radius:8px;padding:20px 22px;color:#fff;font:16px UI,Arial;box-shadow:0 18px 60px #0009}
+#carBox h3{margin:0 0 8px;font:26px Race,Arial;color:#d6ff36}#carBox p{margin:0 0 16px;line-height:1.4}
+#carBox button{font:inherit;cursor:pointer;border:0;border-radius:6px;padding:10px 16px;margin-right:8px;background:#1d3446;color:#fff}#carBox button.main{background:#d6ff36;color:#0b1720}#carBox button:disabled{opacity:.45;cursor:default}`
+ document.head.appendChild(st);document.body.appendChild(carBox)}
+function newCar(){
+ if(!P.lost||junCash<CAR_COST)return false
+ junCash-=CAR_COST;saveWallet();P.lost=false
+ const r=P.under||P.craft||P.ship||P.swim?null:nearest(P.x,P.z,segments.filter(s=>!s.cycle&&!s.bridge))
+ P.passenger=null;P.bus=null;repair()
+ if(r&&r.dist<200){const k=Math.min(1.8,r.s.w*.25);warp(r.x-sin(r.a)*k,r.z+cos(r.a)*k,r.a)}else warp(...icaSpawn().slice(1))   // högra körfältet
+ return true
+}
+function askCar(){
+ const råd=junCash>=CAR_COST
+ carBox.innerHTML=P.lost?`<div><h3>DIN BIL ÄR BORTA</h3><p>Hämta ut en ny för ${CAR_COST} kr. Den står på närmaste väg och du väljer bil i garaget.<br>Du har ${junCash} kr.${råd?'':' Det räcker inte.'}</p><button class="main" ${råd?'':'disabled'}>Hämta ny bil · ${CAR_COST} kr</button><button class="no">Avbryt</button></div>`
+  :'<div><h3>DU ÄR INTE I DIN BIL</h3><p>Gå till bilen och kliv in med F. Sedan kan du använda garaget.</p><button class="no">OK</button></div>'
+ carBox.hidden=false
+ carBox.querySelector('.no').onclick=()=>{carBox.hidden=true}
+ const m=carBox.querySelector('.main');if(m)m.onclick=()=>{carBox.hidden=true;if(newCar())openGarage()}
+}
+$('garageBtn').onclick=()=>{if(P.lost||P.park)return askCar();originalCar();leaveRide();openGarage()}   // William 0.84
 // Kevin: kugghjulet i startmenyn visar/döljer de mindre valen (trafik, spelgupp, skador, ljus, slumphändelser)
 $('gear').onclick=()=>{const o=$('options');o.hidden=!o.hidden;$('gear').setAttribute('aria-expanded',!o.hidden)}
 $('takeCart').onclick=()=>{
@@ -3631,11 +3654,12 @@ function punchSound(hit){
  g.gain.setValueAtTime(hit?.55:.07,t);g.gain.exponentialRampToValueAtTime(.001,t+(hit?.2:.1))
  o.connect(g).connect(S.out);o.start(t);o.stop(t+.22)
 }
-function emoteMenu(on){const m=$('emotes');if(!m)return;m.hidden=!on;if(on)document.exitPointerLock?.()}
+function emoteMenu(on){const m=$('emotes');if(!m)return;m.hidden=!on;if(on)unlockMouse();cursorState()}   // Kevin 1.17: spelet släpper musen självt, annars trodde det att man tryckte Esc och gick till startsidan
 function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:performance.now()};keys={};notify(globalThis.KVEMOTES?.[i]||'Emote')}
 {const m=$('emotes');(globalThis.KVEMOTES||['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']).forEach((n,i)=>{
  const b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)%10+'</kbd>'+n;b.onclick=()=>startEmote(i);m.append(b)})}
 window.onkeydown=e=>{
+ if(!carBox.hidden){if(e.code==='Escape')carBox.hidden=true;return}   // Kevin 1.17
  if(P.golf)return golfUI.key(e,true)
  if(P.casino){if(e.code==='Escape')KVCASINO.close();return}   // Kevin 0.61
  if(P.shop){
@@ -3650,6 +3674,7 @@ window.onkeydown=e=>{
   if(!home&&$('overlay').hidden&&['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))keys[k]=true
   return
  }
+ if(k==='Escape'&&!$('emotes').hidden){emoteMenu(false);return}   // Kevin 1.17
  if(k==='Escape'){if(!$('overlay').hidden)$('close').click();else if(!home)menu(true);return}
  if(k==='KeyT'){$('traffic').click();notify($('traffic').textContent);return}
  if(k==='KeyG'){$('humps').click();notify($('humps').textContent);return}
@@ -3657,7 +3682,7 @@ window.onkeydown=e=>{
  if(!$('overlay').hidden){if(k==='Enter'&&$('src').hidden)$('go').click();return}
  if(home&&['Enter','KeyW','ArrowUp','Space'].includes(k))menu(false)
  if(P.knock>0&&/^Key[EFRX]$/.test(k))return   // Andersson 0.63: nedslagen: vänta tills du är uppe igen
- if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){emoteMenu(canEmote()&&$('emotes').hidden);return}
+ if(k==='KeyX'&&!e.target?.closest?.('input,textarea')){if(!home&&!P.park&&!P.craft&&!P.golf&&!P.shop)notify('Kliv ur bilen med F först · emotes gör man till fots');emoteMenu(canEmote()&&$('emotes').hidden);return}
  if(!$('emotes').hidden&&/^Digit\d$/.test(k)){startEmote((+k.slice(5)+9)%10);return}
  if(k==='Tab'&&!e.target?.closest?.('input,textarea')){e.preventDefault();if(!e.repeat)board(true);return}   // William 0.75: poängtavlan
  if(!home&&/^Digit[123]$/.test(k)&&jobOffer()){takeJob((job.offer||jobPick())[+k.slice(5)-1]);return}   // William 0.74: välj lastbilsjobb
