@@ -1218,7 +1218,11 @@ const RIDES=[
  {kind:2,name:'mopeden',x:42.8,z:-234.4,a:1.9},
  {kind:3,name:'traktorn',x:1486,z:1693,a:PI},
  // Kevin 1.43: gokartarna vid kartbanan på Eskilstuna Track & Resort (f: färgen)
- ...[[2975.5,3690.5,0xd8261c],[2978.2,3690.4,0x2964d8],[2981,3690.2,0xfab623],[2983.7,3690,0x3b9a4a],[2986.4,3689.8,0xf07a1c]].map(([x,z,f])=>({kind:4,name:'gokarten',x,z,a:1.5,f}))
+ ...[[2975.5,3690.5,0xd8261c],[2978.2,3690.4,0x2964d8],[2981,3690.2,0xfab623],[2983.7,3690,0x3b9a4a],[2986.4,3689.8,0xf07a1c]].map(([x,z,f])=>({kind:4,name:'gokarten',x,z,a:1.5,f})),
+ // William 0.148: parkerade cyklar som går att sno (f: färg, typ 1 = damcykel med korg)
+ ...[[52.2,-147.6,1.25,0x2a63b8,0],[50.9,-148.0,1.25,0x7c2a26,1],[49.6,-148.5,1.3,0x2b2b2b,0],[24.5,-84,2.2,0x3a8a4a,1],[25.6,-82.6,2.2,0xe0a526,0],[125,-196,.4,0x2f6f8f,1]].map(([x,z,a,f,typ])=>({kind:5,name:'cykeln',x,z,a,f,typ})),
+ // reservplatser: när man snor cykeln av en cyklist flyttas en av dem dit
+ ...[0,1,2,3].map(i=>({kind:5,name:'cykeln',x:1e5,z:1e5+i*50,a:0,f:0x2a63b8,typ:0,reserv:true}))
 ]
 
 // ---------------------------------------------------------------- Piren
@@ -2543,12 +2547,14 @@ export function prepare(D,{wet}){
    return abs(f-L/2)<1.7&&abs(r)<CAS.door.gw/2+.4?CAS.door:null
   },
   label(P){
-   const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return 'Ta '+v.name
+   const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return (v.kind===5?'Sno ':'Ta ')+v.name
+   if(globalThis.KVcyklistNara?.(P))return 'Sno cykeln'
    {const o=PL.casinoDoor(P);if(o)return o.target?'Stäng porten':'Öppna porten'}
    const o=PL.near(P);if(o)return o.target?'Stäng dörren':'Öppna dörren'
    return ''
   },
   use(label,P,takeRide){
+   if(label==='Sno cykeln'){const v=PL.ride(P)||globalThis.KVsnoCykel?.(P,RIDES);if(v){takeRide(v);return true}}
    if(label.startsWith('Ta ')){const v=PL.ride(P);if(v&&label==='Ta '+v.name){takeRide(v);return true}}
    if(label.endsWith('dörren')){const o=PL.near(P);if(o){const on=!o.target;PL.setDoor(doors.indexOf(o),on,true);if(o.pair)PL.setDoor(doors.indexOf(o.pair),on,true);return true}}   // Kevin 0.79: pair = dubbeldörr
    if(label.endsWith('porten')){const o=PL.casinoDoor(P);if(o){PL.setDoor(-1,!o.target,true);return true}}

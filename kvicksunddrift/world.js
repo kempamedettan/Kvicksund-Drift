@@ -1,6 +1,7 @@
 import {golfView} from './golf.js'
 import {PILEN,SUND56,GNISTAN,LASTBIL,SIDVIND,VIKEN,SUNDWR} from './kevin-bilar.js'
 import {TJUREN} from './tjuren.js'
+import * as NPCBIL from './trafikbilar.js'   // William 0.148
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {ground as placesGround,build as placesBuild} from './platser.js'
 import {klister,MARKEN,markeOk,PLATSER} from './klister.js'   // Isak 1.38: klistermärken
@@ -3004,51 +3005,12 @@ function husbilRig(){
 function commuter(id,borrow=false){
  if(id===globalThis.KVHUSBILID)return husbilRig()
  if(id===globalThis.KVPOLISBILID){const r=v70();scene.add(r.m);return r}
- let m=new T.Group(),body=paint[id%paint.length],estate=id%3===0,tall=id%4===2,top=tall?1.46:1.26
- function chunk(x,y,z,w,h,d,c,lit=false){
-  let mat=lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c})
-  let part=new T.Mesh(cube,mat);part.position.set(x,y,z);part.scale.set(w,h,d);part.castShadow=true;m.add(part);return part
- }
- chunk(0,.51,0,1.79,.43,4.22,0x222836)
- chunk(0,.74,0,1.84,.49,4.26,body)
- chunk(0,top-.12,estate?.29:.11,1.61,top-.86,estate?2.99:2.44,0x1b3544)
- chunk(0,top+.14,estate?.29:.11,1.68,.112,estate?2.91:2.37,body)
- chunk(0,.75,-2.14,.91,.19,.055,0x171b21)
- chunk(0,.669,2.15,.52,.142,.03,0xf1eddc)
- const lamps=[]
- for(let s of [-1,1]){
-  chunk(.625*s,.82,-2.146,.47,.153,.045,0xfff7ce,true)
-  lamps.push(chunk(.661*s,.806,2.143,.433,.168,.044,0xb51d11,true))
-  chunk(.814*s,top-.12,.15,.07,top-.78,.105,body)
-  for(let f of [-1.34,1.34]){
-   let tire=new T.Mesh(new T.CylinderGeometry(.339,.339,.244,12),new T.MeshLambertMaterial({color:0x15161e}))
-   tire.rotation.z=Math.PI/2;tire.position.set(s*.842,.346,f);m.add(tire)
-   chunk(.967*s,.346,f,.025,.278,.278,0x9ca6ad)
-  }
- }
- chunk(0,.016,0,1.81,.01,4.14,0x292a30)
- // Hinged side panel in the borrowed vehicle's local frame.
- let hinge=null,lining=null
- if(borrow){
-  hinge=new T.Group();m.add(hinge)
-  function panel(y,z,w,h,d,c){
-   const part=chunk(0,y,z,w,h,d,c)
-   hinge.add(part)
-  }
-  panel(.703,.562,.082,.55,1.12,body)
-  panel(.465,.562,.097,.083,1.13,0x202530)
-  panel((top+1.02)/2,.562,.047,top-.9,1.06,0x345260)
-  panel(top+.065,.56,.071,.061,1.14,body)
-  for(let f of [.02,1.09])panel((top+1)/2,f,.073,top-.8,.052,body)
-  panel(.84,.927,.116,.047,.18,0xd1d8da)
-  lining=chunk(0,.717,-.45,.017,.527,1.118,0x1b2530)
- }
- scene.add(m);return {m,lamps,hinge,lining}
-
+ const r=NPCBIL.bil(id,borrow);scene.add(r.m);return r   // William 0.148: nya modeller i trafikbilar.js
 }
 // William 0.79: fler fordon i trafiken. Nosen pekar mot −z, som personbilarna ovanför.
 function trafficRig(kind,id){
  if(kind==='car'||!kind)return commuter(id)
+ if(kind!=='truck'&&kind!=='bus'){const r=NPCBIL.fordon(kind,id);scene.add(r.m);return r}
  const m=new T.Group(),lamps=[]
  function box(g,x,y,z,w,h,d,c,lit=false){
   const mat=lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c})
@@ -3097,38 +3059,6 @@ function trafficRig(kind,id){
   box(m,0,3.16,1.5,2.2,.2,5.0,0x3aa055)
   for(const s of [-1,1]){lamps.push(box(m,s*1.05,.95,6.1,.3,.22,.05,0xb51d11,true));box(m,s*.95,.8,-6.11,.4,.2,.04,0xfff7ce,true)
    for(const f of [-3.9,3.4])wheel(m,s*1.08,.5,f,.5,.34)}
- }else if(kind==='pickup'){   // William 0.91: pickup
-  const c=cols[(id+1)%cols.length]
-  box(m,0,.72,0,1.86,.55,4.62,c);box(m,0,1.36,-.6,1.76,.72,2.0,c);box(m,0,1.42,-.6,1.78,.4,1.7,0x16303c);box(m,0,1.42,-1.61,1.6,.42,.04,0x16303c)
-  for(const s of [-1,1]){box(m,s*.89,1.14,1.32,.08,.36,1.95,c);box(m,s*.7,.82,-2.32,.34,.16,.04,0xfff7ce,true);lamps.push(box(m,s*.75,1.05,2.33,.2,.26,.05,0xb51d11,true))
-   for(const f of [-1.45,1.45])wheel(m,s*.92,.4,f,.4,.28)}
-  box(m,0,1.14,2.28,1.8,.36,.06,c);box(m,0,.62,-2.33,1.7,.22,.06,0x2a2f36)
- }else if(kind==='van'){   // William 0.91: lätt lastbil (skåpbil)
-  const c=cols[(id+3)%cols.length]
-  box(m,0,.5,0,1.9,.26,5.6,0x23262d);box(m,0,1.15,-2.15,1.96,1.35,1.36,0xecece6);box(m,0,1.55,-2.84,1.7,.62,.04,0x16303c)
-  box(m,0,1.72,.62,2.18,2.3,4.2,0xf3f3ef);box(m,0,1.05,.62,2.2,.2,4.2,c);box(m,0,2.25,.62,2.2,.14,4.2,c)
-  for(const s of [-1,1]){box(m,s*.99,1.6,-2.15,.02,.55,1.0,0x16303c);box(m,s*.72,.9,-2.84,.32,.18,.04,0xfff7ce,true);lamps.push(box(m,s*.9,1.0,2.73,.22,.3,.05,0xb51d11,true))
-   wheel(m,s*.95,.42,-1.95,.42,.3);wheel(m,s*.95,.42,1.75,.42,.3)}
- }else if(kind==='golf'){   // William 0.91: golfbil
-  box(m,0,.48,0,1.16,.3,2.3,0xf3f1e8);box(m,0,.8,.25,1.0,.14,.62,0x2b2b2b);box(m,0,1.05,.55,1.0,.5,.12,0x2b2b2b)
-  box(m,0,1.82,0,1.22,.06,2.1,0xf3f1e8);box(m,0,1.25,-.95,1.0,.55,.03,0x9fc4d6)
-  for(const s of [-1,1]){for(const f of [-.9,.85])box(m,s*.54,1.28,f,.05,1.05,.05,0xd8d6cf);lamps.push(box(m,s*.38,.55,1.16,.16,.08,.04,0xb51d11,true))
-   for(const f of [-.78,.78])wheel(m,s*.52,.22,f,.22,.18)}
-  rider(m,.82,.22,cols[(id+5)%cols.length])
- }else if(kind==='moped'){
-  const c=cols[(id+2)%cols.length]
-  box(m,0,.55,.1,.36,.32,1.1,c);box(m,0,.72,.35,.3,.1,.62,0x1c1e24);box(m,0,.95,-.62,.08,.6,.08,0x2a2f36)
-  box(m,0,1.22,-.6,.62,.05,.06,0x2a2f36);box(m,0,1.02,-.72,.16,.14,.06,0xfff7ce,true)
-  lamps.push(box(m,0,.68,.68,.14,.08,.04,0xb51d11,true))
-  wheel(m,0,.28,-.66,.28,.12);wheel(m,0,.28,.62,.28,.14)
-  rider(m,.72,.28,cols[(id+4)%cols.length])
- }else{   // fyrhjuling
-  const c=[0xc8402c,0x3a6b2e,0x2a2f36,0xe0a526][id%4]
-  box(m,0,.72,0,1.0,.34,1.7,c);box(m,0,.95,.2,.5,.16,.8,0x1c1e24);box(m,0,.9,-.78,1.06,.12,.35,c);box(m,0,.9,.85,1.06,.12,.35,c)
-  box(m,0,1.25,-.55,.72,.06,.08,0x2a2f36);box(m,0,1.0,-.92,.3,.1,.05,0xfff7ce,true)
-  lamps.push(box(m,0,.78,.92,.3,.08,.04,0xb51d11,true))
-  for(const s of [-1,1])for(const f of [-.68,.68])wheel(m,s*.6,.33,f,.33,.32)
-  rider(m,.88,.15,cols[(id+3)%cols.length])
  }
  scene.add(m);return {m,lamps,tr}
 }
@@ -3169,7 +3099,9 @@ function busRig(id){
  for(const f of [-3.5,-.5,2.5])for(const s of [-1,1])box(s*.32,1.9,-f,.05,2.4,.05,0xf2c230)
  scene.add(m);return {m,lamps}
 }
+let trafikT=performance.now(),dtTrafik=0
 function displayTraffic(P){
+ dtTrafik=Math.min(.1,(performance.now()-trafikT)/1000);trafikT=performance.now()
  for(let q of borrowed.values())q.m.visible=false
  let i=0
  if(P.traffic)for(let [id,o] of P.cars.entries()){
@@ -3184,6 +3116,8 @@ function displayTraffic(P){
   if(tr){const S=globalThis.KVUNITS?.(o)?.[1]   // William 0.79: lastbilens släp
    if(S){tr.position.set(S.x,H(S.x,S.z)+.10,S.z);tr.rotation.set(0,-S.a-Math.PI/2,0,'YXZ');tr.visible=m.visible&&!globalThis.KB?.gap(S.x,S.z)}}
   layer=-1;for(let b of lamps)b.material.color.set(o.braking?0xff6343:0xbc2018)
+  if(slot.hjul)for(const h of slot.hjul)h.rotation.x-=(o.speed||0)*dtTrafik/h.userData.r
+  if(slot.forare)slot.forare.visible=!(o.walker||o.tom)
  }
  for(let o of commuters)if(o){o.m.visible=!!o.used;if(o.tr&&!o.used)o.tr.visible=false;o.used=false}
  // William 0.86: länsbussen (linje 61) efter tidtabellen i game.js (KVBUS). Ritas för alla, även när trafiken är avstängd.
@@ -4211,7 +4145,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,4)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,ra:Array.isArray(s.ra)&&s.ra.length===5&&s.ra.every(v=>Number.isFinite(+v))?[num(+s.ra[0],0,1e14),num(+s.ra[1],-90,90),num(+s.ra[2],-40,60),num(+s.ra[3],-90,90),s.ra[4]?1:0]:0,fl:s.fl?1:0,wz:globalThis.KVWATZ?.tvatta(s.wz)||0,po:globalThis.KVPOLIS?.tvatta(s.po)||0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
+   v:Math.round(n('v',0,5)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,ra:Array.isArray(s.ra)&&s.ra.length===5&&s.ra.every(v=>Number.isFinite(+v))?[num(+s.ra[0],0,1e14),num(+s.ra[1],-90,90),num(+s.ra[2],-40,60),num(+s.ra[3],-90,90),s.ra[4]?1:0]:0,fl:s.fl?1:0,wz:globalThis.KVWATZ?.tvatta(s.wz)||0,po:globalThis.KVPOLIS?.tvatta(s.po)||0,pu:Array.isArray(s.pu)&&s.pu.length===2?[+s.pu[0]>0?1:-1,num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),+s.hu[1]>0?1:-1]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null).concat(typeof s.ou[4]==='string'&&/^[a-z.]{0,40}$/.test(s.ou[4])?[s.ou[4]].concat(typeof s.ou[5]==='string'&&/^\d{1,2}\.\d(\.\d)?$/.test(s.ou[5])?[s.ou[5]].concat(typeof s.ou[6]==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4})?$/.test(s.ou[6])?[s.ou[6]]:[]):[]):[]):null,   // Isak 0.58: ou[4] = trycken på merch-kläderna
    go:Array.isArray(s.go)&&s.go.length===10&&s.go.every(v=>Number.isFinite(+v))?(g=>[num(g[0],0,8)|0,num(g[1],-2e4,2e4),num(g[2],-2e4,2e4),num(g[3],-50,900),num(g[4],-1e3,1e3),num(g[5],0,3)|0,num(g[6],0,99)|0,num(g[7],0,999)|0,num(g[8],0,9)|0,num(g[9],-99,999)|0])(s.go.map(Number)):0,   // Kevin 0.64: golf
    cs:Array.isArray(s.cs)&&s.cs.length>=2?[Math.round(num(+s.cs[0],0,2)),Math.round(num(+s.cs[1],0,1e7)),cleanBets(s.cs[2])]:0,
@@ -4219,7 +4153,7 @@ const KVM=(()=>{
     [Math.round(num(id,0,999)),num(t,0,1e6),num(ox,-80,80),num(oz,-80,80),num(yaw,-1e3,1e3),num(st,0,1),num(run,0,1),num(hit,0,1e14),hs>0?1:-1,num(pu,0,1e14),ps>0?1:-1,num(dn,0,1e14),num(gu,0,1)]):null,
    dr:Array.isArray(s.dr)&&s.dr.length===12&&s.dr.every(v=>Number.isFinite(+v))?(([x,y,z,yaw,st,run,hit,hs,pu,ps,dn,gu])=>   // och den utkastade föraren
     [num(x,-2e4,2e4),num(y,-50,800),num(z,-2e4,2e4),num(yaw,-1e3,1e3),num(st,0,1),num(run,0,1),num(hit,0,1e14),hs>0?1:-1,num(pu,0,1e14),ps>0?1:-1,num(dn,0,1e14),num(gu,0,1)])(s.dr.map(Number)):null,
-   rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,20)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
+   rd:Array.isArray(s.rd)?s.rd.slice(0,8).filter(r=>Array.isArray(r)&&r.length===6).map(r=>[Math.round(num(+r[0],0,60)),num(+r[1],-2e4,2e4),num(+r[2],-2e4,2e4),num(+r[3],-1e3,1e3),r[4]?1:0,num(+r[5],0,1e14)]):[]}
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
  function buildCar(){
@@ -4278,7 +4212,7 @@ const KVM=(()=>{
   const taken=globalThis.KVtakenUids
   list=list.concat(KVM.leftRemote.filter(e=>!taken?.has(e.who+e.uid)).map(e=>({...e,id:e.who+':'+e.uid,traffic:e.traffic>=0?e.traffic:null,spec:globalThis.KVVEH?.[e.m]||[0,0,0,0,0,0,0,0,1,1,1]})))
   for(const e of list){seen.add(e.id);let r=leftRigs.get(e.id)
-   if(!r){r=e.traffic!=null?commuter(e.traffic):buildCar();leftRigs.set(e.id,r);if(r.driver)r.driver.visible=false;if(r.dpLast)r.dpLast.g.visible=false;if(r.glow)r.glow.visible=false}
+   if(!r){r=e.traffic!=null?commuter(e.traffic):buildCar();leftRigs.set(e.id,r);if(r.driver)r.driver.visible=false;if(r.forare)r.forare.visible=false;if(r.dpLast)r.dpLast.g.visible=false;if(r.glow)r.glow.visible=false}
    const g=r.g||r.m
    g.visible=Math.hypot(e.x-P.x,e.z-P.z)<400
    g.position.set(e.x,roadHeight(D,e.roadId??-1,e.x,e.z)+(e.traffic!=null?.10:.104)+(e.tak&&globalThis.KVTAK?.at(e.x,e.z)!=null?KVTAK.at(e.x,e.z)-roadHeight(D,e.roadId??-1,e.x,e.z):0),e.z);g.rotation.set(0,-e.a-Math.PI/2,0,'YXZ')
@@ -4451,7 +4385,8 @@ const KVM=(()=>{
    // golfbil, moppe eller traktor i stället för bilen
    const RM=globalThis.KVRIDEMODELS
    if(o.rideKind!==s.v){o.rideKind=s.v;if(o.ride){scene.remove(o.ride);o.ride=null}
-    const src=s.v===4?RM?.kart((globalThis.PL?.rides||[])[(s.rd||[]).find(q=>q[4])?.[0]]?.f):s.v===3?globalThis.PL?.tractor:s.v===2?RM?.moped:s.v===1?RM?.cart:null   // Kevin 1.43: gokart
+    if(s.v===5&&RM){const v=(globalThis.PL?.rides||[])[(s.rd||[]).find(q=>q[4])?.[0]];o.ride=RM.cykel(v?.f,v?.typ)}
+    const src=s.v===5?null:s.v===4?RM?.kart((globalThis.PL?.rides||[])[(s.rd||[]).find(q=>q[4])?.[0]]?.f):s.v===3?globalThis.PL?.tractor:s.v===2?RM?.moped:s.v===1?RM?.cart:null   // Kevin 1.43: gokart
     if(src){o.ride=src.clone();o.ride.visible=true;scene.add(o.ride)}}
    // Kevin 1.16: någon kör en trafikbil den har tagit (förut syntes den inte alls)
    if(o.ln!==s.ln){o.ln=s.ln;if(o.lm){scene.remove(o.lm);o.lm=null}if(s.ln>=0){o.lm=commuter(s.ln,true).m;scene.add(o.lm)}}
@@ -6077,6 +6012,8 @@ if(P.loan?.ride){
  let id=P.loan.id,q=borrowed.get(id)
  if(!q){q=commuter(id,true);borrowed.set(id,q)}
  q.m.visible=car.visible;q.m.position.copy(car.position);q.m.rotation.copy(car.rotation)
+ if(q.hjul)for(const w of q.hjul)w.rotation.x-=(vx*Math.cos(a)+vz*Math.sin(a))*dt/w.userData.r
+ if(q.forare)q.forare.visible=!P.park
  if(id===globalThis.KVPOLISBILID)KVPOLIS.blinka(q.m,KVPOLIS.bla)
  const side=P.departed?.side||-1,t=P.day-(P.departed?.at??-10)
  let fraction=Math.max(0,Math.min(1,t/.35,(1.18-t)/.41))

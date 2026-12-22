@@ -1,3 +1,4 @@
+import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
 export function life(T,scene,D,cube,ball,heightAt){
  function group(){let g=new T.Group();scene.add(g);return g}
@@ -805,28 +806,51 @@ export function life(T,scene,D,cube,ball,heightAt){
  D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<60)return
   const n=Math.min(4,1+Math.floor(line.length/180))
   for(let j=0;j<n;j++){let p=person(walkers.length+40);walkers.push({...p,line,lane:j%2?-.9:.9,t:((j+.5)/n+.13*(i%5))*line.length%line.length,speed:1.0+.1*(p.index%5),wave:0})}})
+ // William 0.148: cyklarna (modellen i trafikbilar.js). Gubben sitter på sadeln, händerna på styret och fötterna följer pedalerna.
+ function nyCykel(f,typ){const g=cykel(f,typ);g.userData.f=f;g.userData.typ=typ;scene.add(g);return g}
+ const cq=new T.Quaternion(),cx=new T.Vector3(1,0,0),cv=new T.Vector3()
+ function led(dy,dz,a,b){const d=Math.max(.08,Math.min(a+b-.004,Math.hypot(dy,dz))),fi=Math.atan2(dz,-dy);return [fi,Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d)))),Math.PI-Math.acos(Math.max(-1,Math.min(1,(a*a+b*b-d*d)/(2*a*b))))]}
+ function paCykel(r,bike){
+  const u=bike.userData,q=bike.position,l=u.sist
+  if(l){const d=Math.hypot(q.x-l[0],q.z-l[1]);if(d<3){u.ph=(u.ph||0)+d*1.55;u.rull=(u.rull||0)+d/.345}}
+  u.sist=[q.x,q.z];u.tramp?.(u.ph||0,u.rull||0)
+  const g=r.g,s=g.scale.y,L=.34,c=Math.cos(L),n=Math.sin(L),hy=1.0,hz=-.21   // höften på sadeln, ryggen framåt
+  g.visible=bike.visible;g.quaternion.copy(bike.quaternion).multiply(cq.setFromAxisAngle(cx,L))
+  cv.set(0,hy-.874*s*c,hz-.874*s*n).applyQuaternion(bike.quaternion);g.position.copy(q).add(cv)
+  // från cykelns mått till gubbens lutade: y' = y·c + z·n, z' = z·c − y·n
+  for(const [hip,knee,k] of r.legs){const p=pedal(u.ph||0,k),y=p[1]+.05-hy,z=p[2]-.02-hz,[fi,al,b]=led((y*c+z*n)/s,(z*c-y*n)/s,.42,.4)
+   hip.position.z=0;hip.rotation.set(-(fi+al),0,k*.02);knee.rotation.x=b}
+  const sy=1.35-.874,Y=1.05-hy,Z=.2-hz
+  for(const [arm,k,e] of r.arms){const [fi,al,b]=led((Y*c+Z*n)/s-sy,(Z*c-Y*n)/s,.29,.3);arm.position.z=0;arm.rotation.set(-(fi-al*.8),0,k*.03);e.rotation.x=-b;e.rotation.z=0}
+  if(r.head)r.head.rotation.x=-L*.8
+ }
  // William 0.91: cyklister på de längre cykelbanorna, fram och tillbaka. Kör man på dem ramlar de (eller blir legobitar i hög fart).
  const cyclists=globalThis.KVcyclists=[]
  D.cycles.forEach((c,i)=>{if(c.hide)return;const line=route(c[0]);if(line.length<150)return
-  const body=person(300+i),bike=group(),col=[0x2a63b8,0xc8402c,0x2b2b2b,0x3a8a4a,0xe0a526][i%5]
-  for(const f of [-.52,.52])piece(bike,0,.34,f,.05,.66,.66,0x1c1c1c,true)
-  piece(bike,0,.62,0,.05,.05,1.0,col);piece(bike,0,.8,-.18,.04,.36,.04,col);piece(bike,0,.7,.46,.04,.6,.04,col)
-  piece(bike,0,.98,-.2,.13,.05,.24,0x222222);piece(bike,0,1.02,.42,.5,.04,.04,0x333333)
+  const body=person(300+i),bike=nyCykel([0x2a63b8,0xc8402c,0x2b2b2b,0x3a8a4a,0xe0a526][i%5],i%3===1?1:0)
   cyclists.push({body,bike,line,t:(i*53)%(2*line.length),speed:4+(i%3)*.7,ph:0})})
  // William 0.98: en cyklist till på de längsta cykelbanorna
  D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<400)return
-  const first=cyclists.find(q=>q.line.length===line.length&&q.body),body=person(340+i),bike=first?first.bike.clone():group()
-  if(first)first.bike.parent?.add(bike)
+  const body=person(340+i),bike=nyCykel([0x733868,0x2f6f8f,0xd7dbdd][i%3],i%2)
   cyclists.push({body,bike,line,t:(i*53+line.length)%(2*line.length),speed:3.6+(i%4)*.6,ph:0})})
  function cyclistsTick(P,dt){
   const now=performance.now()
   for(const c of cyclists){const L=c.line.length
    if(c.goneUntil>now){c.body.g.visible=c.bike.visible=false;continue}
+   if(c.stulen){const tt=(now-c.stulen)/1000,B=c.body,[sx,sz,sa]=c.std   // någon tog cykeln: står kvar och skäller, går sedan hem
+    if(tt>60){c.stulen=0;continue}
+    c.bike.visible=false;B.g.visible=tt<14&&Math.hypot(P.x-sx,P.z-sz)<155;if(!B.g.visible)continue
+    const gar=tt>7,w=(tt-7)*1.3,ax=gar?sx+Math.sin(sa)*w:sx,az=gar?sz+Math.cos(sa)*w:sz
+    pose(B,ax,az,heightAt(D,ax,az),gar?sa:Math.atan2(P.x-sx,P.z-sz),gar?tt*5:0,gar?1:0,0,gar?0:.8+.2*Math.sin(tt*9));continue}
    const fallen=c.downAt&&now-c.downAt<5000
-   if(!fallen)c.t=(c.t+dt*c.speed)%(2*L)
+   // står man i vägen bromsar cyklisten och plingar
+   if(P.park&&!fallen&&!c.body.rag&&c.at){const dx=P.x-c.at[0],dz=P.z-c.at[1],f=dx*Math.sin(c.at[2])+dz*Math.cos(c.at[2]),r=Math.abs(dx*Math.cos(c.at[2])-dz*Math.sin(c.at[2])),stopp=f>-.8&&f<4&&r<1.7
+    if(stopp&&!(c.pling>now)){c.pling=now+5000;speak(c.body,pick(['Pling pling!','Flytta dig!','Ursäkta, jag ska fram','Det här är en cykelbana!']),2200)}
+    c.fart=Math.max(0,Math.min(1,(c.fart??1)+(stopp?-3:1.2)*dt))}else c.fart=Math.min(1,(c.fart??1)+dt)
+   if(!fallen)c.t=(c.t+dt*c.speed*c.fart)%(2*L)
    const back=c.t>L,d=back?2*L-c.t:c.t,[x0,z0]=c.line.at(d),[u,v]=c.line.at(Math.max(0,d-.5)),[a,b]=c.line.at(Math.min(L,d+.5))
    let yaw=Math.atan2(a-u,b-v)+(back?Math.PI:0),x=x0+.5*Math.cos(yaw),z=z0-.5*Math.sin(yaw),y=heightAt(D,x,z)
-   const vis=Math.hypot(P.x-x,P.z-z)<155;c.body.g.visible=c.bike.visible=vis;if(!vis)continue
+   c.at=[x,z,yaw];const vis=Math.hypot(P.x-x,P.z-z)<155;c.body.g.visible=c.bike.visible=vis;if(!vis)continue
    // påkörd?
    if(!P.park&&!fallen&&!P.craft){const sp=Math.hypot(P.vx,P.vz),cc=Math.cos(P.a),ss=Math.sin(P.a),dx=x-P.x,dz=z-P.z
     if(sp>2.2&&Math.abs(dx*cc+dz*ss)<2.4&&Math.abs(dz*cc-dx*ss)<1.2&&Math.abs(P.level||0)<1.5){
@@ -838,15 +862,16 @@ export function life(T,scene,D,cube,ball,heightAt){
     if(R.still>2.6){ragEnd(c.body);c.body.up=null;c.downAt=0;c.fall=null}
     continue}
    c.bike.position.set(x,y,z);c.bike.rotation.set(0,yaw,fallen?Math.PI/2.2:0,'YXZ')
-   c.ph+=fallen?0:dt*c.speed*1.9
-   pose(c.body,x,z,y+.14,yaw,0,0,0)
-   const g=c.body.g
-   if(fallen){g.rotation.z=1.35;g.position.y=y+.15;continue}
-   g.rotation.x=.28
-   for(const [hip,knee,k] of c.body.legs){hip.rotation.x=-1.2+.5*Math.sin(c.ph+(k>0?0:Math.PI));knee.rotation.x=1.25+.45*Math.cos(c.ph+(k>0?0:Math.PI))}
-   for(const [arm] of c.body.arms)arm.rotation.x=-1.1
+   if(fallen){pose(c.body,x,z,y+.14,yaw,0,0,0);c.body.g.rotation.z=1.35;c.body.g.position.y=y+.15;continue}
+   paCykel(c.body,c.bike)
   }
  }
+ globalThis.KVcyklistNara=P=>P.park&&!P.jumpY?cyclists.find(c=>c.at&&c.bike.visible&&!c.stulen&&!c.body.rag&&!c.downAt&&Math.hypot(P.x-c.at[0],P.z-c.at[1])<2.3):null
+ globalThis.KVsnoCykel=(P,R)=>{const c=globalThis.KVcyklistNara(P),v=c&&R.find(v=>v.reserv&&v.x>9e4);if(!v)return null
+  Object.assign(v,{x:c.at[0],z:c.at[1],a:Math.PI/2-c.at[2],f:c.bike.userData.f,typ:c.bike.userData.typ})
+  c.stulen=performance.now();c.std=[c.at[0]+1.1*Math.cos(c.at[2]),c.at[1]-1.1*Math.sin(c.at[2]),c.at[2]];c.body.g.rotation.set(0,0,0);c.body.head.rotation.x=0
+  setTimeout(()=>speak(c.body,pick(['HALLÅ! Det är min cykel!','Tjuv! Kom tillbaka!','Ey! Jag ringer polisen!','Min cykel! Den var ny!']),4200),250)
+  return v}
  // Isak 0.66: kidsgänget. Ett enda gäng (tre kids) går fram och tillbaka mellan ICA och Tegelvikens skola, längs
  // gångfältet på Södra Kvicksundsvägen och sedan cykelbanan. Pratar man med dem (E) blir de arga och jagar en i 20 s och
  // vill ha pengarna. Hinner de ikapp och man står still slår de ner en och tar hälften (KVgangRob i game.js). Springer man
@@ -1159,20 +1184,24 @@ export function life(T,scene,D,cube,ball,heightAt){
   p(.4,.26,-.42,.26,.26,.3,ST);p(.4,.42,-.42,.2,.08,.24,SV);p(.42,.24,-.75,.09,.09,.4,0x6d6f72);p(-.36,.24,-.45,.16,.2,.26,0xe8e4d6)
   g.visible=false;karts.set(f,g);return g
  }
- const parked=new Map()
+ const parked=new Map(),egna=new Map()
+ function minCykel(f=0x2a63b8,typ=0){let g=egna.get(f+'.'+typ);if(!g){g=nyCykel(f,typ);egna.set(f+'.'+typ,g)}return g}
  function riding(P,t,menu){
+  for(const g of egna.values())g.visible=false
   const PL=globalThis.PL,ridden=P.loan?.ride
-  const bike=P.small===2,body=P.small===4?kart(ridden?.f):P.small===3&&PL?.tractor||(bike?moped:cart),spot=ridden?P.park||P:P.loan?.park||P.park||P
+  const bike=P.small===2||P.small===5,body=P.small===5?minCykel(ridden?.f,ridden?.typ):P.small===4?kart(ridden?.f):P.small===3&&PL?.tractor||(bike?moped:cart),spot=ridden?P.park||P:P.loan?.park||P.park||P
   cart.visible=moped.visible=rider.g.visible=false
   if(PL?.tractor)PL.tractor.visible=false
   for(const g of karts.values())g.visible=false
   // Golfbilen, mopeden och traktorn står parkerade ute på kartan tills du tar dem.
   if(PL)for(const v of PL.rides){
    let m=parked.get(v)
+   if(m&&v.kind===5&&m.userData.f!==v.f){scene.remove(m);m=null}
+   if(!m&&v.kind===5){m=nyCykel(v.f,v.typ);parked.set(v,m)}
    if(!m){m=(v.kind===4?kart(v.f):v.kind===3?PL.tractor:v.kind===2?moped:cart).clone();m.visible=true;scene.add(m);parked.set(v,m)}
    const show=ridden!==v&&!v.remote&&!(P.small===v.kind&&!ridden)&&Math.hypot(v.x-P.x,v.z-P.z)<400
    m.visible=show
-   if(show){m.position.set(v.x,heightAt(D,v.x,v.z)+.079,v.z);m.rotation.set(0,Math.PI/2-v.a,0,'YXZ')}
+   if(show){m.position.set(v.x,heightAt(D,v.x,v.z)+.079,v.z);m.rotation.set(0,Math.PI/2-v.a,v.kind===5?.16:0,'YXZ')}
   }
   if(!P.small||P.craft||P.shop||P.golf)return
   let {x,z,a,level}=spot
@@ -1189,6 +1218,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  }
  // Föraren på golfbil, moppe eller traktor: samma ställning för dig själv och för andra i Spela tillsammans
  function seat(r,body,kind){
+  if(kind===5){r.sits=true;paCykel(r,body);r.g.visible=true;return}
   const g=r.g,bike=kind===2,trac=kind===3,go=kind===4;r.sits=true
   g.visible=true;g.rotation.copy(body.rotation);g.position.copy(body.position)
   g.translateX(bike||trac||go?0:-.24);g.translateY(go?-.7:bike?-.014:trac?.33:-.082);g.translateZ(go?-.3:bike?-.15:trac?-.5:-.16)
@@ -1210,7 +1240,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t);r.punch=(side,t)=>punch(r,side,t);r.hurt=(t,side)=>hurt(r,t,side)
   return r}
  colorsFor(rider)
- globalThis.KVRIDEMODELS={cart,moped,kart}
+ globalThis.KVRIDEMODELS={cart,moped,kart,cykel:(f,typ)=>nyCykel(f??0x2a63b8,typ||0)}
  const driver=person(4);driver.who='Föraren'
  let lastTime=0
  function stroll(P,time){

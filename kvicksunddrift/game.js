@@ -3,6 +3,7 @@ import {golfControls} from './golf.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa,KLASS,farKora} from './drive.js'
 import './ragdoll.js'
 import {TAK} from './tak.js'
+import {NAMN,sort} from './trafikbilar.js'
 import {garage,points,vehicles} from './garage.js'
 import {v12} from './v12.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
@@ -1500,8 +1501,8 @@ function walkTick(dt){
 function ride(kind){
  if(!P.small)P.regular=P.spec
  P.small=kind;far=0
- P.spec=kind===4?['Gokart','Bensin',9.4,86,1.5,1.5,1.25,.12,.42,.42,.66]:kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:kind===3?['Traktor','Diesel',3.6,38,1.4,.1,.85,1.25,.78,1.3,.95]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
- notify(kind===4?'Gokart · Eskilstuna Track & Resort':kind===1?'Golfbil · El':kind===3?'Traktor · Watts gård':'Moppe · ICA')
+ P.spec=kind===5?['Cykel','Trampas',2.5,29,1.2,.3,1.7,.1,.35,.8,.4]:kind===4?['Gokart','Bensin',9.4,86,1.5,1.5,1.25,.12,.42,.42,.66]:kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:kind===3?['Traktor','Diesel',3.6,38,1.4,.1,.85,1.25,.78,1.3,.95]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
+ notify(kind===5?'Cykel · trampa med W':kind===4?'Gokart · Eskilstuna Track & Resort':kind===1?'Golfbil · El':kind===3?'Traktor · Watts gård':'Moppe · ICA')
 }
 function leaveRide(){
  if(P.small){P.spec=P.regular;P.small=0}
@@ -1527,7 +1528,7 @@ globalThis.KVlostRide=v=>{
  if(P.loan?.ride!==v)return
  const L=P.loan;P.small=0;P.spec=L.spec;P.loan=null
  if(L.park)P.park=L.park
- notify('Någon tog '+(v.kind===1?'golfbilen':v.kind===3?'traktorn':v.kind===4?'gokarten':'mopeden'))
+ notify('Någon tog '+(v.kind===1?'golfbilen':v.kind===3?'traktorn':v.kind===4?'gokarten':v.kind===5?'cykeln':'mopeden'))
 }
 function takeRide(v){
  Object.assign(v,{ts:Math.round(globalThis.KVM?.now?.()??Date.now()),mine:true,remote:null,owner:null})
@@ -1624,8 +1625,8 @@ const HUSBIL=globalThis.KVHUSBILID=4999,husbilSpec=()=>['Husbil','Hemligt fordon
 const husbilen={id:'husbil',uid:'husbil',traffic:HUSBIL,x:HEMLIG[0],z:HEMLIG[1],a:HEMLIG[2],roadId:-1,level:0,under:false,far:0,spec:husbilSpec()}
 const husbilHemma=globalThis.KVhusbil=()=>P.loan?.id===HUSBIL||KVCARS.some(e=>e.traffic===HUSBIL)||globalThis.KVM?.harLan?.(HUSBIL)||(globalThis.KVM?.leftRemote||[]).some(e=>e.traffic===HUSBIL)?[]:[husbilen]
 function civilSpec(id){if(id===HUSBIL)return husbilSpec();if(id===POLISBIL)return polisSpec()
- const wagon=id%3===0,tall=id%4===2
- return [wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
+ const wagon=id%3===0,tall=!wagon&&id%4===2
+ return [NAMN[sort(id)],'Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
 // William 0.83: de andra spelarnas lämnade bilar (från KVM.leftRemote) som bilar man kan kliva in i
 // William 1.00: knuffade parkerade bilar glider en bit och stannar. Mina egna flyttas direkt (KVCARS). Kompisarnas
 // flyttas här hos mig (leftPush) och ägaren får det nya läget ('nudge'), så att alla ser bilen där den hamnade.
@@ -2754,7 +2755,7 @@ $('events').onclick=()=>{eventsOn=!eventsOn;try{localStorage.setItem('kvd.events
 eventSetting()
 globalThis.KVnote=t=>notify(t)
 globalThis.KVDdent=(Q,force,nx,nz)=>{
- if(Q===P&&(P.small===1||P.small===2)&&!P.park&&force>(P.small===2?7.5:5.5))P.kastad={force,vx:P.vx,vz:P.vz}   // William 0.145: slängs av i en hård krock
+ if(Q===P&&(P.small===1||P.small===2||P.small===5)&&!P.park&&force>(P.small===2?7.5:5.5))P.kastad={force,vx:P.vx,vz:P.vz}   // William 0.145: slängs av i en hård krock
  if(!damageOn||Q!==P||force<3.2||P.foot)return
  let amt=Math.min(.3,(force-3.2)*.03),c=Math.cos(P.a),s=Math.sin(P.a),fwd=-(c*nx+s*nz),side=-(-s*nx+c*nz),d=P.dmg,before=dmgTotal()
  d.front=Math.min(1,d.front+amt*Math.max(0,fwd));d.rear=Math.min(1,d.rear+amt*Math.max(0,-fwd))
@@ -2776,7 +2777,7 @@ $('realtime').onclick=()=>{lightMode=lightModes[(lightModes.indexOf(lightMode)+1
 timeSetting()
 // William 0.146: krock mellan två bilar, som i ett racingspel. Bilarna har vikt och kontaktpunkten avgör: puttar man på någons
 // högra bakdel åker bakdelen åt vänster, den tappar grepp och kan snurra ut. Ingenting är skriptat, allt kommer ur stöten.
-const minVikt=()=>P.loan&&!P.loan.ride?VIKT[(cars[P.loan.id]||{}).kind]||1500:P.small===1?420:P.small===2?230:P.small===3?3200:P.small===4?210:[1250,1300,1950,1200,1750,1500,1280,2050,9500,1450][P.model]||1400
+const minVikt=()=>P.loan&&!P.loan.ride?VIKT[(cars[P.loan.id]||{}).kind]||1500:P.small===1?420:P.small===2?230:P.small===3?3200:P.small===4?210:P.small===5?95:[1250,1300,1950,1200,1750,1500,1280,2050,9500,1450][P.model]||1400
 function stot(u,o,x,z,a,vx,vz){
  const c=cos(u.a),s=sin(u.a),seg=Math.max(0,u.L-u.W),R=u.W+.95
  let hitBest=null
@@ -3396,7 +3397,7 @@ function audio(s=0){if(!sound)return
  const kart=P.small===4,mod=kart?'kart':P.model;let E=kart?KARTMOTOR:ENGINES[P.model]||ENGINES[0]   // Kevin 1.43
  if(S.model!==mod){S.model=mod;S.shaper.curve=shapeCurve(E.drive);S.gHalf.gain.value=E.half;S.gSub.gain.value=E.sub;S.lopeAmt.gain.value=E.lope*.5;S.mix.gain.value=1-E.lope*.5;S.gEx.gain.value=E.ex;S.gClat.gain.value=E.clat;S.clMod.gain.value=E.clat;S.rpm=E.idle}
  // Backastigen: till fots (P.park) är motorn avstängd, i båten finns ingen förarplats
- let live=playing&&$('overlay').hidden,foot=!!P.foot||!!P.park,cab=far===2&&!foot&&!P.aerial&&!P.craft&&!P.golf
+ let live=playing&&$('overlay').hidden,foot=!!P.foot||!!P.park||P.small===5,cab=far===2&&!foot&&!P.aerial&&!P.craft&&!P.golf
  let gas=!foot&&!home&&!P.splash&&!P.doorSeq&&!P.aerial&&!!(keys.KeyW||keys.ArrowUp)   // fågelvyn: W flyger, bilen gasar inte
  let v=Math.abs(s),top=(P.spec?.[3]||175)/3.6,G=E.G||[.26,.42,.6,.8,1.02],rpmAt=k=>E.red*.97*v/(top*G[k])
  let g=Math.min(S.gear,G.length-1)
