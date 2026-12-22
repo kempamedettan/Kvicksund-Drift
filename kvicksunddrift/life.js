@@ -163,6 +163,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   byx:{part:1,lines:['KVICKSUND'],side:true},
   sko:{part:2,stripe:true},
   keps:{part:3,lines:['KVD']},
+  polis:{part:0,lines:['POLIS'],rygg:true},polismossa:{part:3,lines:['POLIS']},   // Andersson 1.41: uniformen, även på ryggen
   weed:{part:0,leaf:true},   // William 1.07: låses upp med achievementet Känner en kille
  }
  const printMats=new Map()
@@ -205,7 +206,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(!body.decals){
    const L=body.legs,head=body.head
    body.decals=[
-    [decal(body.g,0,1.1,.1395,.3,.3)],
+    [decal(body.g,0,1.1,.1395,.3,.3),Object.assign(decal(body.g,0,1.14,-.1395,.34,.34,Math.PI),{rygg:true})],
     L.map(([hip,,k])=>decal(hip,0,-.2,.0955,.32,.12,0,k<0?Math.PI/2:-Math.PI/2)).slice(0,1),   // längs ena låret
     L.flatMap(([,knee,k])=>[decal(knee,k*.0815,-.378,.04,.29,.12,k*Math.PI/2)]),
     [decal(head,0,.171,.177,.22,.055)],
@@ -213,7 +214,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   const ids=str.split('.')
   body.decals.forEach((ms,part)=>{const id=ids[part],p=PRINTS[id]
-   for(const m of ms){m.visible=!!p&&p.part===part&&(part!==3||cap);if(m.visible)m.material=printMat(id)}})
+   for(const m of ms){m.visible=!!p&&p.part===part&&(part!==3||cap)&&(!m.rygg||!!p.rygg);if(m.visible)m.material=printMat(id)}})
  }
  // Swing from the shoulders and hips, with knee recovery after toe-off.
  function pose(body,x,z,y,yaw,phase,stride,run,wave=0){
@@ -377,7 +378,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
-   if(!w.g.visible||w.rwas||w===driver&&!driver.out||w.downAt&&now-w.downAt<4000)continue
+   if(!w.g.visible||w.rwas||w.fange||w===driver&&!driver.out||w.downAt&&now-w.downAt<4000)continue
    const q=w.g.position,dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,dz)
    if(d>1.6||Math.abs(q.y-y)>1.2||d>.3&&(dx*Math.cos(a)+dz*Math.sin(a))/d<.5)continue
    if(!best||d<best.d)best={w,d,dx,dz}
@@ -1231,9 +1232,11 @@ export function life(T,scene,D,cube,ball,heightAt){
    // Andersson 0.63: slag och träff
    if(P.punch)punch(player,P.punch.side,(performance.now()-P.punch.t0)/1000)
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
+   globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player)   // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns
   }
   for(let w of walkers){
+   if(w.fange){globalThis.KVPOLIS.vandrare(w,{pose,emote},(x,z)=>heightAt(D,x,z),dt);continue}   // Andersson 1.41: gripen (polis.js)
    // Andersson 0.63: slåss någon annan med den här fotgängaren (och inte man själv)? Då står hen på samma plats på vägen som hos dem.
    // När det är slut går hen tillbaka till vägen härifrån, som hos dem.
    w.id??=walkers.indexOf(w)

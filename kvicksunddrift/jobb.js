@@ -4,6 +4,8 @@
 // Så lägger man till ett jobb: en rad i EKONOMI (lönen), en rad i JOBBEN (det som syns i appen) och jobbets steg i
 // label/use/ui. Man har ett uppdrag i taget: U. U.mal är dit GPS:en och ljuspelaren pekar.
 import * as T from './three.js'
+import {POLIS} from './polis.js'
+import {WATZ} from './perwatz.js'
 
 // ---------------------------------------------------------------- ekonomin
 // Lönen för alla jobb räknas på samma ställe: bas + kr per km väg, avrundat till hela femmor (minst min).
@@ -11,7 +13,9 @@ import * as T from './three.js'
 export const EKONOMI={
  lastbil:{bas:50},
  paket:{bas:20,km:22,min:25,xp:8},
- taxi:{bas:25,km:32,min:35,xp:8}}
+ taxi:{bas:25,km:32,min:35,xp:8},
+ watz:{bas:30,km:45,min:50,xp:8},   // Andersson 1.41: per km enkel väg, man åker ju både dit och tillbaka
+ polis:{min:12}}   // Andersson 1.41: kr per minut, hela tiden. Ungefär hälften av vad taxin ger när man kör hela tiden.
 const femma=n=>Math.round(n/5)*5
 export const lon=(typ,m)=>{const e=EKONOMI[typ];return Math.max(e.min,femma(e.bas+e.km*m/1000))}
 export const jobbXP=(typ,kr)=>Math.max(50,Math.round(kr*EKONOMI[typ].xp/50)*50)
@@ -20,8 +24,21 @@ export const jobbXP=(typ,kr)=>Math.max(50,Math.round(kr*EKONOMI[typ].xp/50)*50)
 // Kunden bjuder först. Man säger ja eller begär mer, och då avgör slumpen: ja, ett nytt bud eller "åk härifrån".
 // Ju mer man begär och ju fler gånger man försöker, desto större risk att kunden tröttnar.
 export const BEGAR=[['Lite mer',1.2],['Mycket mer',1.5],['Dubbelt',2]]
-export function forhandla(bud,pris,runda=0,slump=Math.random){
- const over=pris/bud-1,ja=Math.max(.04,.72-over*.75-runda*.08),nej=Math.min(.9,.03+over*.45+runda*.12),r=slump()
+// Andersson 1.41: kundens humör. ja: läggs till chansen att kunden går med på priset, nej: gånger risken för "åk härifrån",
+// del: hur ofta humöret kommer, syns: det spelaren ser i samtalet. vinglig är bara Tommen.
+export const HUMOR={
+ glad:{ja:.15,nej:.5,del:35,syns:'verkar vara på bra humör'},
+ lugn:{ja:.06,nej:.8,del:30,syns:'verkar lugn'},
+ stressad:{ja:.2,nej:1.2,del:20,syns:'har bråttom'},
+ snal:{ja:-.15,nej:1.1,del:15,syns:'håller hårt i plånboken'},
+ vinglig:{ja:.35,nej:.25,del:0,syns:'är lite vinglig'}}
+export function nyttHumor(id,slump=Math.random){
+ if(id==='tommen'&&slump()<.7)return 'vinglig'
+ let r=slump()*100;for(const [k,h] of Object.entries(HUMOR)){r-=h.del;if(r<0)return k}
+ return 'lugn'
+}
+export function forhandla(bud,pris,runda=0,humor='lugn',slump=Math.random){
+ const h=HUMOR[humor],over=pris/bud-1,ja=Math.max(.04,.72-over*.75-runda*.08+h.ja),nej=Math.min(.9,1-ja,(.03+over*.45+runda*.12)*h.nej),r=slump()
  if(r<ja)return {svar:'ja',pris}
  if(r>1-nej)return {svar:'nej'}
  const nytt=Math.min(pris-5,Math.max(bud+5,femma(bud+(pris-bud)*(.25+.4*slump()))))
@@ -64,7 +81,7 @@ const KANDA=[
 let A=null,P=null,U=null,vag=null,skylt=null,figur=null,snack=false,sista='',vink=false,vinkat=false,vila=0   // vink: Olle står och vinkar in taxin
 // vag: "Visa vägen" i appen, bara en GPS-linje till platsen där jobbet börjar
 const gps={rutt:null,t:0,kvar:0,hela:0,mal:null}
-const stat={kr:0,lastbil:0,paket:0,taxi:0}
+const stat={kr:0,lastbil:0,paket:0,taxi:0,polis:0,watz:0}
 const avst=(x,z)=>Math.hypot(P.x-x,P.z-z)
 const mal=()=>U?U.mal:vag
 const plats=([n,visa])=>{const s=A.starts().find(q=>q[0]===n);return s&&{name:visa||n,x:s[1],z:s[2]}}
@@ -78,7 +95,18 @@ function klart(typ,kr,xp,text){
  if(stat.lastbil>=10)globalThis.KVach?.('icalast')   // Kevin 1.40: tio leveranser med lastbilen låser upp ICA-lacken
  A.pengar(kr);A.xp(xp);A.notify(text+' +'+kr+' kr · +'+xp+' XP',4)
 }
-function sluta(text){U=null;nyttMal(null);if(figur)figur.g.visible=false;if(snack){snack=false;A.stang()}if(text)A.notify(text,3)}
+function sluta(text){const pol=U?.typ==='polis';U=null;if(pol)POLIS.av();nyttMal(null);if(figur)figur.g.visible=false;if(snack){snack=false;A.stang()}if(text)A.notify(text,3)}
+
+// J eller knappen i rutan till höger: avbryt jobbet. Man trycker två gånger, så att det inte händer av misstag.
+let saker=0
+const fragar=()=>performance.now()<saker
+function avbryt(){
+ if(!U&&!vag)return false
+ if(!U){nyttMal(null);A.notify('GPS:en är avstängd');return true}
+ if(U.typ==='polis'&&!POLIS.kanSluta())return true
+ if(!fragar()){saker=performance.now()+4000;A.notify('Tryck J igen för att avbryta jobbet',3);return true}
+ saker=0;sluta('Jobbet avbrutet');return true
+}
 
 // ---------------------------------------------------------------- lastbilen (William 0.74)
 let priser=null,erbjud=null
@@ -127,7 +155,7 @@ function stallKund(x,z,exakt){   // var kunden står: bredvid vägen, på en pun
 }
 function kandKund(k,vid){   // vid: Olle vinkar in taxin där han går
  const till=k.till(),f=vid||k.fran;sista=k.namn;vag=null
- U={typ:'taxi',steg:'hamta',kr:0,kund:{id:k.id,namn:k.namn,hej:k.hej,ou:k.ou,x:f.x,z:f.z,till,runda:0,dold:!!vid||k.dold,gar:!!vid,bud:forstaBud(f.x,f.z,till)}}
+ U={typ:'taxi',steg:'hamta',kr:0,kund:{id:k.id,humor:nyttHumor(k.id),namn:k.namn,hej:k.hej,ou:k.ou,x:f.x,z:f.z,till,runda:0,dold:!!vid||k.dold,gar:!!vid,bud:forstaBud(f.x,f.z,till)}}
  nyttMal({name:k.namn+' · '+f.name,x:f.x,z:f.z})
 }
 const forstaBud=(x,z,till)=>Math.max(EKONOMI.taxi.min,femma(lon('taxi',vagLangd(x,z,till.x,till.z))*(.75+Math.random()*.3)))
@@ -140,7 +168,7 @@ function nyKund(forsta){
  const till=blanda(alla).find(m=>{const d=Math.hypot(m.x-fran.x,m.z-fran.z);return d>450&&m.name!==fran.name})
  const [namn,hej,ou]=blanda(KUNDER).find(k=>k[0]!==sista);sista=namn
  const [x,z]=stallKund(fran.x,fran.z,forsta)
- U={typ:'taxi',steg:'hamta',kr:0,kund:{namn,hej,ou,x,z,till,runda:0,bud:forstaBud(x,z,till)}}
+ U={typ:'taxi',steg:'hamta',kr:0,kund:{humor:nyttHumor(),namn,hej,ou,x,z,till,runda:0,bud:forstaBud(x,z,till)}}
  vag=null;nyttMal({name:namn+' · '+fran.name,x,z})
  A.notify('Kund: '+namn+' väntar vid '+fran.name,3)
 }
@@ -166,10 +194,10 @@ function hamtad(kr){
 }
 function prata(sagt){
  const k=U.kund;snack=true
- A.val(k.namn,sagt||'"'+k.hej+' Jag ska till '+k.till.name+'. Du får '+k.bud+' kr."',[
+ A.val(k.namn,k.namn+' '+HUMOR[k.humor].syns+'. '+(sagt||'"'+k.hej+' Jag ska till '+k.till.name+'. Du får '+k.bud+' kr."'),[
   {t:'Okej, hoppa in',h:k.bud+' kr',go:()=>hamtad(k.bud)},
   ...BEGAR.map(([t,f])=>({t,p:Math.max(k.bud+5,femma(k.bud*f))})).map(({t,p})=>({t,h:p+' kr',go(){
-   const s=forhandla(k.bud,p,k.runda++)
+   const s=forhandla(k.bud,p,k.runda++,k.humor)
    if(s.svar==='ja')return hamtad(s.pris)
    if(s.svar==='nej')return kundAker(k.namn+': "Glöm det, åk härifrån!"')
    k.bud=s.pris;prata('"'+p+' kr är för mycket. Du får '+k.bud+' kr."')}})),
@@ -179,6 +207,7 @@ function prata(sagt){
 // ---------------------------------------------------------------- knappen (E)
 function label(){
  if(!A||A.home()||P.doorSeq||P.talk)return ''
+ {const l=POLIS.label()||WATZ.label();if(l)return l}   // Andersson 1.41
  if(vidDisken()&&!U)return 'Jobba som paketbud'
  if(!U&&taxibil()&&still()&&avst(...TAXISTOLPE)<11&&!slap()?.near?.(P.a))return 'Börja köra taxi'
  if(U?.typ==='paket'&&P.park&&avst(U.mal.x,U.mal.z)<14)return 'Lämna paketet'
@@ -191,6 +220,7 @@ function label(){
 }
 function use(l){
  if(!l||l!==label())return false
+ if(POLIS.use(l)||WATZ.use(l))return true
  if(l==='Jobba som paketbud')paketMeny()
  else if(l==='Börja köra taxi')taxiMeny()
  else if(l==='Lämna paketet'){const {kr,mal:{name}}=U;sluta();klart('paket',kr,jobbXP('paket',kr),'Paketet är lämnat · '+name+'.')}
@@ -202,8 +232,11 @@ function use(l){
 // ---------------------------------------------------------------- rutan till höger, GPS:en och figuren
 const meter=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km'
 function rubrik(){
+ if(U.typ==='polis')return U.mal?['Kör till '+U.mal.name,(avst(U.mal.x,U.mal.z)<28?'Framme! Stanna och lämna (E)':meter(gps.kvar)+' kvar · följ GPS:en')+' · '+POLIS.fangar+' i bilen']:['Carlsburgs högra hand',EKONOMI.polis.min+' kr i minuten · tjänat '+POLIS.tjanat+' kr']
+ if(U.typ==='watz'&&WATZ.andel!==null)return ['Klipper elskåpet','Stå stilla · '+Math.round(WATZ.andel*100)+' %']
  const n=U.mal.name,d=avst(U.mal.x,U.mal.z),k=meter(gps.kvar)+' kvar · följ GPS:en'
  if(U.typ==='lastbil')return ['Kör släpet till '+n,(d<NARA?'Framme! Koppla loss släpet (E)':k)+' · '+U.kr+' kr']
+ if(U.typ==='watz')return U.steg==='klipp'?['Klipp '+n,(d<14?'Framme! '+(P.park?'Klipp elskåpet (E)':'Kliv ur och klipp elskåpet'):k)+' · '+U.kr+' kr']:['Åk tillbaka till Per Watz',(d<14?'Framme! Ta betalt (E)':k)+' · '+U.kr+' kr']
  if(U.typ==='paket')return ['Lämna paketet: '+n,(d<14?'Framme! '+(P.park?'Lämna paketet (E)':'Kliv ur och lämna paketet'):k)+' · '+U.kr+' kr']
  if(!taxibil())return ['Taxi',P.model===8&&!P.park&&!P.loan?'Lastbilen går inte att köra taxi med':'Sätt dig i en bil för att köra taxi']
  if(U.steg==='hamta')return ['Hämta '+n,d<13?'Framme! Stanna och prata (E)':k]
@@ -211,7 +244,7 @@ function rubrik(){
 }
 function ui(el,dt,hide){
  if(!A)return false
- const m=mal();globalThis.KVJOBMARK=m&&!(U?.steg==='hamta'&&avst(m.x,m.z)<25)?{x:m.x,z:m.z}:null   // Kevin 1.11: ljuspelaren vid målet (ritas i world.js)
+ const m=mal();globalThis.KVJOBMARK=m&&!(U?.steg==='hamta'&&avst(m.x,m.z)<25)&&!(U?.typ==='watz'&&avst(m.x,m.z)<14)?{x:m.x,z:m.z}:null   // Kevin 1.11: ljuspelaren vid målet (ritas i world.js)
  varlden()
  if(snack&&!P.talk)snack=false
  if(snack&&(U?.steg!=='hamta'||avst(U.mal.x,U.mal.z)>18)){snack=false;A.stang()}
@@ -220,12 +253,13 @@ function ui(el,dt,hide){
   if(gps.t<=0){gps.t=3;const r=A.nav.path(P.x,P.z,m.x,m.z);gps.rutt=r?[[P.x,P.z],...r.pts,[m.x,m.z]]:null;gps.kvar=Math.max(r?r.len:0,avst(m.x,m.z));gps.hela||=gps.kvar}
   if(!U&&avst(m.x,m.z)<16){nyttMal(null);A.notify('Framme · här börjar jobbet',3)}
  }
- const text=$=>document.getElementById($)
+ const text=$=>document.getElementById($),stopp=text('missionStop');if(!U)saker=0
+ if(stopp){stopp.hidden=!U&&!vag;stopp.className=fragar()?'saker':'';const s=!U?'J · Stäng av GPS':fragar()?'J · Säker? Tryck igen':'J · Avbryt jobbet';if(stopp.textContent!==s)stopp.textContent=s;stopp.onclick??=()=>{stopp.blur();avbryt()}}
  if(U||vag){
   el.hidden=hide;if(hide)return true
   const [a,b]=U?rubrik():['Till jobbet: '+vag.name,meter(gps.kvar)+' kvar · följ GPS:en']
   el.classList.remove('done');text('missionText').textContent=a;text('missionInfo').textContent=b
-  text('missionBar').style.width=Math.max(0,Math.min(100,100-gps.kvar/Math.max(1,gps.hela)*100))+'%'
+  text('missionBar').style.width=(U?.typ==='polis'&&!U.mal?0:WATZ.andel!==null?WATZ.andel*100:Math.max(0,Math.min(100,100-gps.kvar/Math.max(1,gps.hela)*100)))+'%'
   return true
  }
  if(kanLastbil()){
@@ -263,21 +297,28 @@ const JOBBEN=[
  {id:'taxi',i:'🚕',farg:'#ffd21f',n:'Taxichaufför',text:'Börja vid stolpen bakom ICA. Förhandla om priset med kunden.',start:{name:'Taxistolpen bakom ICA',x:TAXISTOLPE[0],z:TAXISTOLPE[1]},
   lon:()=>'från '+EKONOMI.taxi.min+' kr'},
  {id:'lastbil',i:'🚚',farg:'#5b8def',n:'Lastbilschaufför',text:'Koppla ett släp bakom ICA med lastbilen och välj mål.',start:{name:'Släpen bakom ICA',x:ICA_SLAP[0],z:ICA_SLAP[1]},
-  lon:()=>spann(lastbilPris())}]
+  lon:()=>spann(lastbilPris())},
+ // hemliga jobb: appen visar bara namnet, inte beskrivning, lön eller GPS
+ {id:'polis',i:'👮',farg:'#1c47c4',n:'Carlsburgs högra hand',hemlig:true},
+ {id:'watz',i:'✂️',farg:'#5a6b3a',n:'Hjälpa Per Watz',hemlig:true}]
 const spann=l=>Math.min(...l)+'–'+Math.max(...l)+' kr'
 function draw(list){
  if(!A||!list)return
  const nu=U&&JOBBEN.find(j=>j.id===U.typ)
  list.innerHTML='<div class="mtop">Plånbok: <b>'+A.kr()+' kr</b> · Tjänat: <b>'+stat.kr+' kr</b></div>'+
   (nu?'<div class="mrow" style="background:#eaf6df"><div class="mico" style="background:'+nu.farg+'">'+nu.i+'</div><div class="minfo"><div class="n">Pågår: '+nu.n+'</div><div class="how">'+rubrik()[0]+'</div></div><button data-sluta style="background:#d93b30">Avsluta</button></div>':'')+
-  JOBBEN.map(j=>'<div class="mrow"><div class="mico" style="background:'+j.farg+'">'+j.i+'</div><div class="minfo"><div class="n">'+j.n+'</div><div class="how">'+j.text+'</div><div class="gives">'+j.lon()+' · '+(stat[j.id]?stat[j.id]+' klara':'nytt')+'</div></div><button data-vag="'+j.id+'"'+(U?' disabled':'')+'>GPS</button></div>').join('')+
+  JOBBEN.map(j=>'<div class="mrow"><div class="mico" style="background:'+j.farg+'">'+j.i+'</div><div class="minfo"><div class="n">'+j.n+'</div>'+(j.hemlig?'</div></div>':'<div class="how">'+j.text+'</div><div class="gives">'+j.lon()+' · '+(stat[j.id]?stat[j.id]+' klara':'nytt')+'</div></div><button data-vag="'+j.id+'"'+(U?' disabled':'')+'>GPS</button></div>')).join('')+
   '<div class="mfoot">Du kan ha ett jobb i taget</div>'
- const s=list.querySelector('[data-sluta]');if(s)s.onclick=()=>{sluta('Jobbet avslutat');draw(list)}
+ const s=list.querySelector('[data-sluta]');if(s)s.onclick=()=>{if(U?.typ==='polis'&&!POLIS.kanSluta())return;sluta('Jobbet avslutat');draw(list)}
  for(const b of list.querySelectorAll('[data-vag]'))b.onclick=()=>{nyttMal({...JOBBEN.find(j=>j.id===b.dataset.vag).start});A.notify('GPS: '+vag.name,3);globalThis.KVP?.close?.()}
 }
 globalThis.KVJOBB={draw}
 
 export const JOBB={
  init(a){A=a;P=a.P;try{const s=JSON.parse(localStorage.getItem('kvd.jobb')||'{}');for(const k in stat)stat[k]=Math.max(0,Math.floor(+s[k]||0))}catch{}},
- label,use,ui,siffra,kopplaLoss,
+ label,use,ui,siffra,kopplaLoss,avbryt,
+ watz:{ledig:()=>!U,uppdrag:()=>U?.typ==='watz'?U:null,lon:(x0,z0,x,z)=>lon('watz',vagLangd(x0,z0,x,z)),starta({i,kr,mal}){vag=null;U={typ:'watz',steg:'klipp',i,kr};nyttMal(mal)},
+  klippt(m){U.steg='hem';nyttMal(m)},betalt(){const {kr}=U;sluta();klart('watz',kr,jobbXP('watz',kr),'Per Watz: "Snyggt jobbat!"')}},   // Andersson 1.41
+ polis:{ledig:()=>!U,starta(){vag=null;U={typ:'polis',mal:null};stat.polis++;gps.rutt=null},mal(m){if(U?.typ==='polis'&&(U.mal?.name!==m?.name))nyttMal(m)},sluta,
+  lon(kr){A.pengar(kr);stat.kr+=kr;try{localStorage.setItem('kvd.jobb',JSON.stringify(stat))}catch{}}},   // Andersson 1.41
  get mal(){return mal()},get rutt(){return mal()?gps.rutt:null},get aktiv(){return !!U},get uppdrag(){return U}}

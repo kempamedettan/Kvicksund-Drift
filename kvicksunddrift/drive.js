@@ -230,6 +230,8 @@ export function advanceTraffic(cars,ME,dt,bumps){
    wanted=Math.min(wanted,Math.abs(o.dodgeTo-(o.dodge||0))>.3?(ahead>0&&ahead<7&&Math.abs(across)<2.4?.8:3.2):6.5)
    if(o.dodgeTo!==0&&ahead< -7)o.dodgeTo=0
   }
+  if(o.polis>performance.now()){wanted=Math.abs(1.9-(o.dodge||0))>.25?Math.min(wanted,2.6):0;o.dodgeTo=1.9;o.stannad=true}   // Andersson 1.41: blåljus bakom, stannar vid kanten (polis.js)
+  else if(o.stannad){o.stannad=false;o.dodgeTo=0}
   for(let b of cars)if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
   let kb=globalThis.KB?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)
   if(bumps&&o.index>=4)for(let [x,z] of bumps)if(Math.abs(x-o.x)<13&&Math.abs(z-o.z)<13)wanted=Math.min(wanted,4.6)
