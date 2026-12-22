@@ -1,8 +1,6 @@
 import {golfView} from './golf.js'
 import {DEKOR,dekorMat} from './dekor.js'
 import {PILEN,SUND56,GNISTAN,LASTBIL,SIDVIND,VIKEN,SUNDWR,BARGARE} from './kevin-bilar.js'
-import {BERGLUND} from './berglund.js'   // Kevin 0.161: Berglunds lastbil
-import {TRAIL} from './drive.js'
 import {BUSS} from './buss.js'   // Kevin 0.159: länsbussen
 import {TJUREN} from './tjuren.js'
 import * as NPCBIL from './trafikbilar.js'   // William 0.148
@@ -3013,15 +3011,13 @@ function husbilRig(){
 }
 function commuter(id,borrow=false){
  if(id===globalThis.KVHUSBILID)return husbilRig()
- if(id===globalThis.KVBERGID)return bergRig(7)   // Kevin 0.161
  if(id===globalThis.KVPOLISBILID){const r=v70();r.m.userData.ingenSno=true;scene.add(r.m);return r}
  const r=NPCBIL.bil(id,borrow);r.m.userData.ingenSno=true;scene.add(r.m);return r   // William 0.148: nya modeller i trafikbilar.js
 }
 // William 0.79: fler fordon i trafiken. Nosen pekar mot −z, som personbilarna ovanför.
 function trafficRig(kind,id){
  if(kind==='car'||!kind)return commuter(id)
- if(kind==='truck')return bergRig(id)   // Kevin 0.161: lastbilen från Blender
- if(kind!=='bus'){const r=NPCBIL.fordon(kind,id);scene.add(r.m);return r}
+ if(kind!=='truck'&&kind!=='bus'){const r=NPCBIL.fordon(kind,id);scene.add(r.m);return r}
  const m=new T.Group(),lamps=[]
  function box(g,x,y,z,w,h,d,c,lit=false){
   const mat=lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c})
@@ -3073,52 +3069,6 @@ function trafficRig(kind,id){
  }
  m.userData.ingenSno=true;scene.add(m);return {m,lamps,tr}
 }
-// Kevin 0.161: Berglunds Åkeris lastbil och trailer från Blender (berglund.js). Allt ogenomskinligt är en enda form med färger per hörn,
-// så att en hel lastbil bara är några få saker att rita. Släpet (slap) sitter i kopplingen på dragbilen och vrids av bergSlap.
-const bergDel=(()=>{const lit=['head','amber','lamp'],C=new T.Color(),mats={
-  solid:new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:45,specular:0x2c2f33}),lit:new T.MeshBasicMaterial({vertexColors:true}),
-  glass:new T.MeshPhongMaterial({color:0xa9d0e2,transparent:true,opacity:.24,depthWrite:false,shininess:90,specular:0x8899aa})}
- const delar={};for(const d of ['truck','slap']){const p={};
-  for(const [k,arr] of Object.entries(BERGLUND[d])){const n=k==='glass'||k==='tail'?k:lit.includes(k)?'lit':'solid',q=p[n]??={v:[],c:[]};C.set(BERGLUND.colors[k])
-   for(let i=0;i<arr.length;i+=3){q.v.push(arr[i],arr[i+1],arr[i+2]);q.c.push(C.r,C.g,C.b)}}
-  delar[d]=Object.entries(p).map(([n,q])=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(q.v,3));g.setAttribute('color',new T.Float32BufferAttribute(q.c,3));g.computeVertexNormals();return [n,g]})}
- const m=k=>new T.MeshPhongMaterial({color:BERGLUND.colors[k],shininess:k==='rubber'?8:80,specular:k==='rubber'?0x111111:0x8899aa}),R=m('rubber'),V=m('silver'),K=m('chrome')
- const hjul=BERGLUND.wheels.map(w=>[w,[[w.r,w.w,R,20],[w.r*.62,w.w+.02,V,14],[w.r*.24,w.w+.08,K,8]].map(([r,b,mt,n])=>[new T.CylinderGeometry(r,r,b,n),mt])])
- // Texten och ränderna är ritade efter bilder på de riktiga bilarna: "Berglunds" i skrivstil, ÅKERI på snedden, orten under, webbadressen fram och bak
- const ROD='#c9182a',GRA='#a9adb3',bild=(w,h,rita)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;const c=cv.getContext('2d');c.textAlign='center';c.textBaseline='alphabetic';c.lineJoin='round';rita(c,w,h)
-  const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;tx.anisotropy=8;return new T.MeshLambertMaterial({map:tx,transparent:true,depthWrite:false})}
- const ord=(c,t,x,y,font,max,kant)=>{c.font=font;if(kant){c.strokeStyle='#f4f4f1';c.lineWidth=kant;c.strokeText(t,x,y,max)}c.fillStyle=ROD;c.fillText(t,x,y,max)}
- const SKR='"Brush Script MT","Segoe Script","Lucida Handwriting",cursive'
- const logga=(c,x,y,s,ort=true)=>{c.save();c.translate(x,y);c.scale(s,s);c.save();c.transform(1,-.2,0,1,0,0)
-  ord(c,'Berglunds',0,0,'bold 170px '+SKR,560,18);ord(c,'ÅKERI',78,112,'bold 104px "Arial Narrow",Arial,sans-serif',300,14);c.restore()
-  if(ort)ord(c,'ESKILSTUNA',30,186,'bold 50px Arial,sans-serif',330,10);c.restore()}
- // ett band som börjar vid fronten (f=0) och sveper uppåt bakåt (f=1). fram = på vilken kant av bilden fronten är
- const band=(c,w,h,hoger,y0,y1,b,farg,knyck)=>{const X=f=>(hoger?1-f:f)*w;c.fillStyle=farg;c.beginPath();c.moveTo(X(-.01),y0);c.bezierCurveTo(X(knyck),y0,X(knyck+.12),y0,X(1.01),y1);c.lineTo(X(1.01),y1+b*1.7);c.bezierCurveTo(X(knyck+.14),y0+b,X(knyck),y0+b,X(-.01),y0+b);c.fill()}
- const sida=h=>bild(2048,416,(c,W,H)=>{band(c,W,H,h,262,-6,26,ROD,.42);band(c,W,H,h,302,52,9,GRA,.42);logga(c,h?W*.36:W*.62,190,1.02)})
- const hytt=h=>bild(512,256,(c,W,H)=>{band(c,W,H,h,222,36,17,ROD,.2);band(c,W,H,h,250,66,6,GRA,.2);logga(c,h?W*.62:W*.36,120,.42,false)})
- const webb=bild(1024,80,(c,W)=>ord(c,'WWW.BERGLUNDSAKERI.SE',W/2,60,'bold 62px Arial,sans-serif',W-20))
- return {mats,delar,hjul,K,ekrar:new T.BoxGeometry(1,1,1),sida:[sida(false),sida(true)],hytt:[hytt(false),hytt(true)],webb,bak:bild(512,360,c=>logga(c,240,170,.78))}})()
-function bergRig(nr){
- const m=new T.Group(),slap=new T.Group(),{mats,delar,hjul,K,ekrar,sida,hytt,webb,bak}=bergDel,tail=new T.MeshBasicMaterial({color:0xbc2018}),lamps=[],snurr=[]
- for(const d in delar){const g=d==='slap'?slap:m
-  for(const [k,geo] of delar[d]){const o=new T.Mesh(geo,k==='tail'?tail:mats[k]);o.castShadow=k==='solid';o.receiveShadow=k==='solid';if(k==='glass')o.renderOrder=3;if(k==='tail')lamps.push(o);g.add(o)}}
- for(const [w,l] of hjul){const g=new T.Group();for(const [geo,mt] of l){const o=new T.Mesh(geo,mt);o.rotation.z=Math.PI/2;g.add(o)}
-  for(let i=0;i<4;i++){const b=new T.Mesh(ekrar,K);b.scale.set(w.w+.05,.05,.42);b.rotation.x=i*Math.PI/4;g.add(b)}
-  g.position.set(w.x,w.y,w.z);g.userData.r=w.r;(w.del==='slap'?slap:m).add(g);snurr.push(g)}
- const skylt=(g,w,h,mt,x,y,z,ry)=>{const p=new T.Mesh(new T.PlaneGeometry(w,h),mt);p.position.set(x,y,z);p.rotation.y=ry;p.renderOrder=2;g.add(p)}
- for(const s of [-1,1]){const h=s>0?1:0;skylt(slap,11.3,2.295,sida[h],s*1.287,2.42,TRAIL.mid,s*Math.PI/2);skylt(m,1.8,.86,hytt[h],s*1.25,1.5,-1.68,s*Math.PI/2)}
- skylt(m,1.9,.148,webb,0,2.93,-3.16,Math.PI);skylt(slap,2.0,.156,webb,0,3.36,TRAIL.mid+TRAIL.L+.115,0);skylt(slap,1.9,1.336,bak,0,2.35,TRAIL.mid+TRAIL.L+.115,0)
- slap.position.set(0,0,TRAIL.hitch);m.add(slap)
- const forare=globalThis.KVbussfolk([[-.6,1.5,-1.45,Math.abs(nr*5+2)%36,true]]);m.add(forare)
- m.userData.ingenSno=true;scene.add(m);return {m,lamps,slap,hjul:snurr,forare,hinge:new T.Group(),lining:new T.Mesh(cube,mat)}
-}
-// vrid släpet: rel = släpets riktning minus dragbilens. Det följer marken själv, så att det lutar rätt i backar och på broar
-function bergSlap(r,rel,x,z,a,road){
- if(!r?.slap)return
- const h=(u,v)=>roadHeight(D,road??-1,u,v),c=Math.cos(a),s=Math.sin(a),b=a+rel,hx=x-c*TRAIL.hitch,hz=z-s*TRAIL.hitch,L=TRAIL.ax+2
- const lut=Math.atan2(h(hx,hz)-h(hx-Math.cos(b)*L,hz-Math.sin(b)*L),L),mig=Math.atan2(h(x+c*1.34,z+s*1.34)-h(x-c*1.34,z-s*1.34),2.68)
- r.slap.rotation.set(lut-mig,-rel,0,'YXZ')
-}
 const borrowed=new Map()
 const lineBuses=[]
 // William 0.92: länsbussen i detalj: genomskinliga fönster, säten, förare och passagerare, skylt med linje 61.
@@ -3164,7 +3114,6 @@ function displayTraffic(P){
   m.rotation.set(Math.atan2(delta(1.34,0)-delta(-1.34,0),2.68),-a-Math.PI/2,Math.atan2(delta(0,.85)-delta(0,-.85),1.7),'YXZ')
   if(tr){const S=globalThis.KVUNITS?.(o)?.[1]   // William 0.79: lastbilens släp
    if(S){tr.position.set(S.x,H(S.x,S.z)+.10,S.z);tr.rotation.set(0,-S.a-Math.PI/2,0,'YXZ');tr.visible=m.visible&&!globalThis.KB?.gap(S.x,S.z)}}
-  if(slot.slap){const S=globalThis.KVUNITS?.(o)?.[1];if(S)bergSlap(slot,Math.atan2(Math.sin(S.a-a),Math.cos(S.a-a)),x,z,a,layer)}   // Kevin 0.161
   layer=-1;for(let b of lamps)b.material.color.set(o.braking?0xff6343:0xbc2018)
   if(slot.hjul)for(const h of slot.hjul)h.rotation.x-=(o.speed||0)*dtTrafik/h.userData.r
   if(slot.forare)slot.forare.visible=!(o.walker||o.tom)
@@ -4260,14 +4209,13 @@ const KVM=(()=>{
    cr:P.craft?(P.craft==='Vattenskoter'?2:1):0,   // sitter i båten eller på vattenskotern
    tl:SL.id>=0?[SL.id,SL.hooked&&P.model===8&&!P.loan?1:0,r3(SL.hx),r3(SL.hz),r3(SL.b),Math.round(SL.ts)]:0,tk:SL.id>=0?[SL.k,SL.c]:0,   // Kevin 1.16: vilket släp jag har, om det är kopplat och var det står
    ri:P.park?P.park.roadId??-1:P.roadId??-1,ln:lent?P.loan.id|0:-1,ai:P.airTime&&!P.park?[r3(P.vertical||0)]:0,   // Kevin 1.16: vägen jag är på (broar), och trafikbilen jag har tagit
-   bt:lent&&P.loan.id===globalThis.KVBERGID?r3(globalThis.KVBERG?.rel()||0):0,   // Kevin 0.161: hur Berglunds släp är vridet
    tx:lent&&globalThis.KVPASS?.bil===P.loan.id?[KVPASS.n,KVPASS.fro]:0,   // Kevin 0.156: taxikunderna i bilen
    fi:walk&&globalThis.KVFISKE?.net()||0,   // William 0.160: fiskespöet (spö, läge, flötets plats)
    mk:globalThis.KVMEK?.lage()||0,   // Kevin 0.156: mekanikern som kör fram min bil
    dm:lent?0:dmNet(P.dmg),sp:P.splash&&!walk?r3(Math.min(9,P.splash)):0,sw:walk&&P.swim?r3(P.swimPh||0)||.001:0,bu:P.bus&&P.park?[P.bus.id,P.bus.seat]:0,kr:walk&&(P.krymp??1)<1?r3(P.krymp):1,   // Kevin 0.156: bucklor, plask, simning, bussen och krympt
    bl:flakNet(P.last,P.flak),   // Kevin 0.152: flaket på bärgningsbilen och det som står på det
    ps:P.passenger?String(P.passenger.who):0,   // Kevin 1.11: vems bil jag sitter bredvid i
-   lc:(globalThis.KVCARS||[]).map(e=>[e.uid||'',r3(e.x),r3(e.z),r3(e.a),e.traffic!=null?0:e.m|0,e.c||'#ed3925',e.r||'',e.traffic??-1,r3(e.level||0),e.k||'',flakNet(e.b),e.traffic!=null?0:dmNet(e.dmg),r3(e.tb||0)]),   // William 0.83: mina lämnade bilar
+   lc:(globalThis.KVCARS||[]).map(e=>[e.uid||'',r3(e.x),r3(e.z),r3(e.a),e.traffic!=null?0:e.m|0,e.c||'#ed3925',e.r||'',e.traffic??-1,r3(e.level||0),e.k||'',flakNet(e.b),e.traffic!=null?0:dmNet(e.dmg)]),   // William 0.83: mina lämnade bilar
    lv:globalThis.KVSTATS?.lv||1,pg:globalThis.KVSTATS?.pg||0,sc:globalThis.KVSTATS?.sc||0,   // William 0.75: poängtavlan (level, pengar, bästa drift)
    rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
    cs:globalThis.KVCASINO?.me()||0,   // Kevin 0.61: vid vilket casinobord (1 roulette, 2 lyckohjulet) och hur mycket man satsat
@@ -4287,9 +4235,9 @@ const KVM=(()=>{
  function clean(s){
   if(!s||typeof s!=='object')return null
   const n=(k,lo,hi,d=0)=>num(+s[k],lo,hi,d)
-  const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,8)),
-   /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF,tvattaFlak(c[10]),dmTvatt(c[11]),num(+c[12],-2.2,2.2)]):[]
-  return {lc,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&s.tx.length===2&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500))]:0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,3)|0,s.tl[1]?1:0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
+  const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,(globalThis.KVVEH?.length||10)-1)),
+   /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF,tvattaFlak(c[10]),dmTvatt(c[11])]):[]
+  return {lc,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&s.tx.length===2&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500))]:0,dm:dmTvatt(s.dm),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,3)|0,s.tl[1]?1:0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
    ri:Math.round(n('ri',-1e4,1e4,-1)),ln:Math.round(n('ln',-1,1e4,-1)),ai:Array.isArray(s.ai)&&Number.isFinite(+s.ai[0])?[num(+s.ai[0],-60,60)]:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,9)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
@@ -4365,7 +4313,6 @@ const KVM=(()=>{
   for(const e of list){seen.add(e.id);let r=leftRigs.get(e.id)
    if(!r){r=e.traffic!=null?commuter(e.traffic):buildCar();leftRigs.set(e.id,r);if(r.driver)r.driver.visible=false;if(r.forare)r.forare.visible=false;if(r.dpLast)r.dpLast.g.visible=false;if(r.glow)r.glow.visible=false}
    const g=r.g||r.m
-   if(r.slap)bergSlap(r,e.tb||0,e.x,e.z,e.a,e.roadId)   // Kevin 0.161
    g.visible=Math.hypot(e.x-P.x,e.z-P.z)<400
    g.position.set(e.x,roadHeight(D,e.roadId??-1,e.x,e.z)+(e.traffic!=null?.10:.104)+(e.tak&&globalThis.KVTAK?.at(e.x,e.z)!=null?KVTAK.at(e.x,e.z)-roadHeight(D,e.roadId??-1,e.x,e.z):0),e.z);g.rotation.set(0,-e.a-Math.PI/2,0,'YXZ')
    if(e.traffic==null){g.scale.set(e.spec[10],e.spec[9],e.spec[8]);look(r,{m:e.m,c:e.c,r:e.r,k:e.k});skador(r,e.m,Array.isArray(e.dm)?e.dm:dmNet(e.dmg));const ne=r.M(KVKIT.neon);if(ne)ne.material.opacity=KVKIT.natt()*KVKIT.neonKor(e.k,ne)}
@@ -4593,7 +4540,6 @@ const KVM=(()=>{
    // Kevin 0.156: hjulen snurrar, föraren försvinner när den kliver ur och taxikunderna syns, precis som för den som kör
    if(o.lq){if(o.lq.hjul)for(const w of o.lq.hjul)w.rotation.x-=(s.vx*Math.cos(s.a)+s.vz*Math.sin(s.a))*dt/w.userData.r
     if(o.lq.forare)o.lq.forare.visible=!s.f
-    if(o.lq.slap){o.bt=o.bt==null||Math.abs(s.bt-o.bt)>1?s.bt:o.bt+(s.bt-o.bt)*(1-Math.exp(-dt*12));bergSlap(o.lq,o.bt,g.position.x,g.position.z,s.a,s.ri)}   // Kevin 0.161: samma släp som den som kör ser
     if(o.lq.hjul&&(s.tx||o.lq.pass))NPCBIL.sattPassagerare(o.lq,s.tx?s.tx[0]:0,s.tx?s.tx[1]:0)}
    if(o.lm&&s.ln===globalThis.KVPOLISBILID)KVPOLIS.blinka(o.lm,!!s.po?.[1])
    if(o.lm){o.lm.visible=!s.ps;o.lm.position.copy(g.position);o.lm.quaternion.copy(g.quaternion)}
@@ -4731,7 +4677,7 @@ const KVM=(()=>{
    const gTyre=amp(0);tyre.connect(tf).connect(gTyre).connect(pan)
    o.eng={fire,half,sub,gHalf,gSub,shaper,tone,gain,pan,tyre,gTyre,model:-1,rpm:800,gear:0}
   }
-  const e=o.eng,mod=s.v===4?'kart':s.m,E=s.v===4?KARTMOTOR:ENGINES[s.m]||ENGINES[0],g=s.v&&o.ride?o.ride:o.r.g   // Kevin 0.156: gokart, moppe och traktor hörs där de är
+  const e=o.eng,mod=KVmotor.nyckel(s.m,s.ln,s.v),E=KVmotor.siffror(mod),g=s.v&&o.ride?o.ride:o.r.g   // Kevin 0.156: gokart, moppe och traktor hörs där de är
   // Kevin 0.75: har kompisen klivit ur (går, åker moppe, sitter i båten eller spelar golf) är motorn avstängd.
   // Förut räknades varvet från gångfarten och W-tangenten, så den parkerade bilen varvade medan de gick.
   const out=!!(s.f||s.v===5||s.cr||s.go||s.ps)
@@ -4909,8 +4855,8 @@ const KVM=(()=>{
    const sc=Math.abs(across)<2.4&&ahead>0&&ahead<40?ahead:1e6+Math.hypot(dx,dz)
    if(sc<score){score=sc;best={x,z,vx,vz,model}}
   }
-  test(ME.x,ME.z,ME.vx||0,ME.vz||0,ME.loan?.id===globalThis.KVBERGID?99:ME.loan||ME.small?-1:ME.model)
-  for(const q of others.values()){const t=q.s;if(!t)continue;const a=ageOf(q,now);test(t.px+t.vx*a,t.pz+t.vz*a,t.vx,t.vz,t.ln===globalThis.KVBERGID?99:t.v?-1:t.m)}
+  test(ME.x,ME.z,ME.vx||0,ME.vz||0,ME.loan||ME.small?-1:ME.model)
+  for(const q of others.values()){const t=q.s;if(!t)continue;const a=ageOf(q,now);test(t.px+t.vx*a,t.pz+t.vz*a,t.vx,t.vz,t.v?-1:t.m)}
   return best
  }
  // gäst: tid, bro och tåg följer värden (mjukt, utan hopp)
@@ -5322,16 +5268,15 @@ const KVM=(()=>{
   // William 0.79: de andra spelarnas bilar som lådor (hitbox), även när de står parkerade
   // William 0.83: de andra spelarnas lämnade bilar
   get leftRemote(){const l=[],mina=new Set((globalThis.KVCARS||[]).map(e=>e.uid));   // Kevin 1.24: samma bil ritas aldrig två gånger
-   for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k,b,dm,tb] of o.s?.lc||[])if(!mina.has(uid)&&mina.add(uid))l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k,b:b||null,dm:dm||0,tb:tb||0});return l},
+   for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k,b,dm] of o.s?.lc||[])if(!mina.has(uid)&&mina.add(uid))l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k,b:b||null,dm:dm||0});return l},
   get lasterRemote(){const l=[];for(const o of others.values())if(o.s){if(o.s.bl)l.push(o.s.bl);for(const c of o.s.lc||[])if(c[10])l.push(c[10])}return l},   // Kevin 0.152: allt som står på andras flak
   last:lastRita,
   lanade:()=>[...others.values()].map(o=>o.s?.ln).filter(n=>n>=5000),   // William 0.149: parkerade bilar som andra kör
   harLan:id=>[...others.values()].some(o=>o.s?.ln===id),   // Kevin 1.37: kör någon annan den här tagna bilen?
   get rides(){const l=[],e=new T.Euler();for(const [who,o] of others){const s=o.s;if(!o.r||!s||s.cr||!(o.r.g.visible||o.lm?.visible))continue
-   const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const bg=s.ln===globalThis.KVBERGID,big=s.m===8||bg,barg=s.m===5&&!bg
-   if(bg)l.push({...globalThis.KVBERG.lada(g.position.x,g.position.z,-e.y-Math.PI/2,o.bt||0),vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,trailer:true})   // Kevin 0.161: Berglunds släp
+   const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8,barg=s.m===5
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:barg?4.58:big?3.3:2.2,W:barg?1.3:big?1.25:.95,h:barg?2.6:big?3.15:1.45,k:s.k,bl:s.bl,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
-    who,name:o.name,m:s.m|0,c:s.c,r:s.r,empty:!!s.f,small:!!s.v||s.ln>=0,berg:bg&&!s.v,rel:o.bt||0})
+    who,name:o.name,m:s.m|0,c:s.c,r:s.r,empty:!!s.f,small:!!s.v||s.ln>=0})
    // Kevin 1.11: släpet efter de andras lastbil är också en låda man krockar med (utan who, så att man inte kan ta det eller sätta sig i det)
    if(o.trl?.visible){const b=-o.trl.rotation.y-Math.PI/2,m=SL.mid??4.8;l.push({x:o.trl.position.x-Math.cos(b)*m,z:o.trl.position.z-Math.sin(b)*m,a:b,L:SL.half??5.8,W:1.3,h:3.9,vx:s.vx||0,vz:s.vz||0,trailer:true})}}return l},   // William 0.87: vem som kör, för Ta bilen och Sätt dig bredvid
   // William 0.89: de andra som går till fots (för att kunna köra på dem)
@@ -6285,7 +6230,6 @@ if(P.loan?.ride){
  q.m.visible=car.visible;q.m.position.copy(car.position);q.m.rotation.copy(car.rotation)
  if(q.hjul)for(const w of q.hjul)w.rotation.x-=(vx*Math.cos(a)+vz*Math.sin(a))*dt/w.userData.r
  if(q.forare)q.forare.visible=!P.park
- if(q.slap){const c=P.park||P;bergSlap(q,globalThis.KVBERG?.rel()||0,c.x,c.z,c.a,c.roadId)}   // Kevin 0.161: Berglunds släp
  {const g=globalThis.KVPASS;if(g?.bil===id)NPCBIL.sattPassagerare(q,g.n,g.fro);else if(q.pass)NPCBIL.sattPassagerare(q,0)}   // William 0.153: taxikunderna
  if(id===globalThis.KVPOLISBILID)KVPOLIS.blinka(q.m,KVPOLIS.bla)
  const side=P.departed?.side||-1,t=P.day-(P.departed?.at??-10)
@@ -6405,16 +6349,14 @@ else if(menu){
  {const fwd=vx*Math.cos(a)+vz*Math.sin(a);if(fwd< -1.6)backGoal=Math.PI;else if(fwd>.8)backGoal=0;backTurn+=(backGoal-backTurn)*(1-Math.exp(-dt*2.6))}
  cameraYaw+=Math.atan2(Math.sin(dir-cameraYaw),Math.cos(dir-cameraYaw))*(1-Math.exp(-dt*8))
  cameraSpeed+=(sp-cameraSpeed)*(1-Math.exp(-dt*5))
- const bl=P.loan?.id===globalThis.KVBERGID   // Kevin 0.161: Berglunds lastbil
  const hb=P.loan?.id===globalThis.KVHUSBILID   // Kevin 1.37: husbilen är hög, kameran längre bak
- let rush=Math.min(1.17,cameraSpeed/32),dist=bl?(far?28:21):hb?(far?17:12.5):P.rig?.hook?(far?15.6:13.6):P.model===8?(far?28:22):P.model===5?(far?22:16):far?11.2:6.52-rush*.64
+ let rush=Math.min(1.17,cameraSpeed/32),dist=hb?(far?17:12.5):P.rig?.hook?(far?15.6:13.6):P.model===8?(far?28:22):P.model===5?(far?22:16):far?11.2:6.52-rush*.64
  cam.fov=(far?60:57)+rush*20
  let wobble=P.shake*.115+rush*rush*.014
  let sway=wobble*Math.sin(64*t)
  
  let angle=cameraYaw+P.orbit+backTurn+(P.rig?.hook?.34:0)
  cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),hb?(far?9:5.4):P.model===8?(far?12:8.6):P.model===5?(far?10.5:6.6):(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
- if(bl)cam.position.y=far?12:8.2
  // Kevin 0.64: uppe på vägen över passagen mäts kamerans höjd från vägen, aldrig från tunnelgolvet (annars dök kameran ner och upp)
  // William 0.96: över tunneln mäts kamerans höjd från tunneltaket (fast mark), så att kameran inte dyker ner när man kör över
  const CH=(u,v)=>{const g=H(u,v);if(P.ship)return Math.max(g,KVS.DECK);const top=h+air>2.5?globalThis.KVPIR?.top(u,v):null;return top!=null?Math.max(g,top):g}

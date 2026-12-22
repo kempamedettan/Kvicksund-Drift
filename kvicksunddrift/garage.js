@@ -77,7 +77,7 @@ export function garage(P,ui){
   ui('garageBtn').textContent='Garage · '+v[0]
   ui('garNamn').innerHTML='<strong>'+v[0]+'</strong><span>'+v[1]+'</span>'
   P.warp=true
-  try{localStorage.setItem('kvd.garage',JSON.stringify({finishes,color:P.tint,id:P.model,reg:P.reg}))}catch{}
+  if(open(P.model))try{localStorage.setItem('kvd.garage',JSON.stringify({finishes,color:P.tint,id:P.model,reg:P.reg}))}catch{}   // Filip 0.161: en bil man tagit men inte äger sparas inte som ens egen
  }
  ui('color').oninput=e=>{P.tint=e.target.value;change()}
  ui('plate').value=P.reg
@@ -103,6 +103,10 @@ export function garage(P,ui){
    b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
   b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 270 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 270 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
  globalThis.KVGARAGE={refresh(){locks();change()}}
+ // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)
+ globalThis.KVegenBil=()=>{let q;try{q=JSON.parse(localStorage.getItem('kvd.garage'))}catch{}
+  if(!q||!vehicles[q.id]||!open(q.id))return false
+  P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,8);const sp=P.spec;change();if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
  locks()
  ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
  change()

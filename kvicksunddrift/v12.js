@@ -4,12 +4,12 @@ const VOL=.48
 export function v12(S,use,rpm,load,gear,vol){
  const T=S.ac.currentTime
  if(use&&!S.v12){
-  S.v12={node:null,gear:0}
+  S.v12={node:null,gear:0,fel:!S.ac.audioWorklet}
   if(S.ac.audioWorklet)S.ac.audioWorklet.addModule(new URL('./v12-ljud.js',import.meta.url)).then(()=>{
    const n=new AudioWorkletNode(S.ac,'tjuren-v12',{numberOfInputs:0,outputChannelCount:[2]}),g=S.ac.createGain();g.gain.value=0
-   n.connect(g).connect(S.cabin);S.v12.node=n;S.v12.gain=g}).catch(e=>console.warn('V12-ljudet gick inte att starta',e))
+   n.connect(g).connect(S.cabin);S.v12.node=n;S.v12.gain=g}).catch(e=>{S.v12.fel=true;console.warn('V12-ljudet gick inte att starta',e)})
  }
- const V=S.v12;if(!V?.node)return false
+ const V=S.v12;if(!V?.node)return !!use&&!!V&&!V.fel   // Filip 0.161: tyst medan ljudet laddas, i stället för det vanliga motorljudet
  const p=V.node.parameters
  if(use){p.get('rpm').setTargetAtTime(rpm,T,.012);p.get('load').setTargetAtTime(load,T,.01);if(gear!==V.gear){V.node.port.postMessage({gear,force:load>.5?.8:1});V.gear=gear}}
  V.gain.gain.setTargetAtTime(use?vol*VOL*(1+.9*Math.max(0,Math.min(1,(2500-rpm)/1500))):0,T,.04)
