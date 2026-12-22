@@ -3468,7 +3468,7 @@ function towTrailer(P,menu,dt){
  for(const t of SL.list){
   const c=own[t.i],was=t.home;t.home=!c;t.on=!c||!c.h
   const p=c||SLAP_HOME[t.i];t.x=p.x;t.z=p.z;t.b=p.b
-  if(!t.m){t.m=trailer.clone(true);t.m.visible=false;scene.add(t.m)}
+  if(!t.m){t.m=trailer.clone(true);t.m.traverse(o=>o.layers.set(0));t.m.visible=false;scene.add(t.m)}
   KVKIT.slap(t.m,c?c.k:'',c?c.c:'')   // Kevin 1.22: ett släp ser ut som den som har det har valt, annars vitt
   t.m.visible=show&&t.on&&Math.hypot(P.x-t.x,P.z-t.z)<600
   if(!t.on){t.box=null;t.sig='';t.ghost=false;continue}
@@ -3518,7 +3518,7 @@ const KVKIT=(()=>{
   ['lack','Lackens yta',['Blank','Matt','Metallic'],0,0],
   ['rutor','Rutor',['Klara','Tonade'],0,0],
   ['lyktor','Strålkastare',['Vita','Gula','Blå','Lila','Gröna'],0,2,['#fff6d8','#ffc928','#4aa8ff','#b06bff','#5dff7a']],
-  ['neon','Neonljus under bilen',['Inget','Blått','Lila','Grönt','Rött','Vitt','Orange'],0,2,[,'#1f7bff','#a03cff','#2bff5a','#ff2323','#ffffff','#ff8a1c']],
+  ['neon','Neonljus under bilen (lyser på natten)',['Inget','Blått','Lila','Grönt','Rött','Vitt','Orange'],0,2,[,'#1f7bff','#a03cff','#2bff5a','#ff2323','#ffffff','#ff8a1c']],
   ['skylt','Skyltens färg',['Vit','Gul','Svart'],0,3,['#fffcf6','#ffcf2b','#15171c']],
   ['flak','Flak',['Öppet','Flakkåpa','Flakbåge med lampor','Kapell'],1,1],
   ['fram','Fronten',['Vanlig','Splitter','Extraljus på båge'],0,1],
@@ -3619,7 +3619,9 @@ const KVKIT=(()=>{
   const a=[...mine];a[+b.dataset.i]=b.dataset.j;mine=a.join('')
   saved[cur]=mine;try{localStorage.setItem(KEY[cur],mine)}catch{}
   mark()}
- return {code:()=>mine,ok,DEF,apply,neon,slap,kod:m=>m===cur?mine:saved[m],get flik(){return flik},
+ // Kevin 1.23: neonljuset tänds i skymningen, samtidigt som strålkastarna
+ const natt=()=>.85*Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35))
+ return {code:()=>mine,ok,DEF,apply,neon,natt,slap,kod:m=>m===cur?mine:saved[m],get flik(){return flik},
   camber:(c,m)=>m===8?0:CAMBER[+full(c??mine,m)[AT.camber]||0],   // hur mycket hjulen lutar inåt upptill
   skylt:c=>SKYLT[+(c||'')[AT.skylt]||0],lamp:c=>LAMP[+(c??mine)[AT.lyktor]||0],
   glas:(c,fp)=>(fp?[.1,.2]:[.45,.72])[+(c??mine)[AT.rutor]||0],   // hur mörka rutorna är, inifrån alltid genomskinliga
@@ -4140,7 +4142,7 @@ const KVM=(()=>{
  }
  // ---------- andras bilar: en kopia av spelets bil med egna material, samma regler som garaget (customize)
  function buildCar(){
-  const g=car.clone(true),pairs=new Map(),a=[],b=[]
+  const g=car.clone(true),pairs=new Map(),a=[],b=[];g.traverse(o=>o.layers.set(0))   // Kevin 1.23: en kopia ska inte synas i mitt garage (lager 7)
   car.traverse(o=>a.push(o));g.traverse(o=>b.push(o));a.forEach((o,i)=>pairs.set(o,b[i]))
   g.traverse(o=>{if(o.isMesh&&o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()})
   const M=o=>pairs.get(o),each=(list,fn)=>{for(const o of list){const c=M(o);if(c)fn(c,o)}}
@@ -4187,7 +4189,7 @@ const KVM=(()=>{
    const g=r.g||r.m
    g.visible=Math.hypot(e.x-P.x,e.z-P.z)<400
    g.position.set(e.x,roadHeight(D,e.roadId??-1,e.x,e.z)+(e.traffic!=null?.10:.104),e.z);g.rotation.set(0,-e.a-Math.PI/2,0,'YXZ')
-   if(e.traffic==null){g.scale.set(e.spec[10],e.spec[9],e.spec[8]);look(r,{m:e.m,c:e.c,r:e.r,k:e.k})}
+   if(e.traffic==null){g.scale.set(e.spec[10],e.spec[9],e.spec[8]);look(r,{m:e.m,c:e.c,r:e.r,k:e.k});const ne=r.M(KVKIT.neon);if(ne)ne.material.opacity=KVKIT.natt()}
   }
   for(const [id,r] of leftRigs)if(!seen.has(id)){scene.remove(r.g||r.m);leftRigs.delete(id)}
  }
@@ -4348,6 +4350,7 @@ const KVM=(()=>{
    look(o.r,s)
    // framlysen när det är mörkt
    {const on=Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35)),lit=s.f||s.v?0:on
+    {const ne=o.r.M(KVKIT.neon);if(ne)ne.material.opacity=KVKIT.natt()}
     o.r.beam.intensity=o.r.beam2.intensity=lit*130;o.r.glow.visible=false}   // Kevin: inga lysande bollar eller ljuskäglor – bilens egna lyktor lyser och strålkastarna lyser upp vägen, som på den egna bilen
    // golfbil, moppe eller traktor i stället för bilen
    const RM=globalThis.KVRIDEMODELS
@@ -4360,7 +4363,7 @@ const KVM=(()=>{
    g.visible=!o.ride&&!s.ps&&!o.lm
    // Kevin: andra spelares lastbil drar ett eget släp (samma koppling som den egna i towTrailer)
    if(s.m===8&&g.visible&&s.tl&&s.tl[1]){   // William 0.73: bara när släpet är kopplat
-    if(!o.trl){o.trl=trailer.clone(true);o.trl.visible=true;scene.add(o.trl);o.tw={x:0,z:0,ok:false}}
+    if(!o.trl){o.trl=trailer.clone(true);o.trl.traverse(o=>o.layers.set(0));o.trl.visible=true;scene.add(o.trl);o.tw={x:0,z:0,ok:false}}
     KVKIT.slap(o.trl,s.k,s.c)
     const tb=o.r.M(truckBody),tw=o.tw,L=9.55
     if(tb){g.updateMatrixWorld(true);tb.localToWorld(hv.set(0,LASTBIL.hitch[1],LASTBIL.hitch[2]))
@@ -5858,7 +5861,8 @@ if(P.tumble){pitch+=P.tumble.p;roll+=P.tumble.r}   // krasch-volt
 shade.position.y=(.009-air)/P.spec[9]
 shade.rotation.x=-Math.PI/2+surfacePitch-pitch
 shade.material.opacity=.52/(1+air*.78)
-KVKIT.neon.position.y=shade.position.y+.02;KVKIT.neon.rotation.x=shade.rotation.x;KVKIT.neon.material.opacity=.85/(1+air)
+KVKIT.neon.position.y=shade.position.y+.02;KVKIT.neon.rotation.x=shade.rotation.x;KVKIT.neon.material.opacity=(menu&&P.garage?.85:KVKIT.natt())/(1+air)   // i garaget syns det alltid, så att man kan välja färg
+
 car.visible=true;car.position.set(x,P.splash?Math.max(-2.6,P.entry+.1-.38*Math.min(1,P.splash*2.1)-Math.max(0,P.splash-.44)**1.5*3.1):h+air+.104,z);car.rotation.set(pitch-Math.min(.72,P.splash*.44),-a-Math.PI/2,roll,'YXZ')
 if(P.golf||P.small&&!P.loan)car.visible=false
 if(P.loan?.ride){
