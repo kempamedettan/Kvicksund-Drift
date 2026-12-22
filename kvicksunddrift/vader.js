@@ -2,6 +2,8 @@
 // sol, mulet, regn eller snö. Valet sparas i webbläsaren (kvd.vader).
 // Kevin 1.15: vädret är samma för alla i rummet. Bara värden (lobbyns ägare) kan ändra det. Värden skickar det med världen
 // (va i worldState i world.js): [läge, regn, snö, moln, snötäcke]. Tar någon annan över som värd fortsätter samma väder.
+// Andersson 1.28: alla i rummet kan ändra vädret. Den som väljer skickar valet till alla (meddelandet 'vader' i KVM.x),
+// värden byter till det och skickar det med världen som förut. Alla får en rad om vem som ändrade.
 // Regn och snö är små partiklar runt kameran. Mulet gör himlen grå och solen svagare.
 // Snö lägger sig på gräs, åkrar och träd (gröna och gula färger blir vita). Grepp: regn sämre, snö mycket sämre,
 // och i regn över 90 km/h kan bilen vattenplana (game.js/drive.js frågar KVVADER.grip).
@@ -29,6 +31,13 @@ async function fetchReal(){
 const DESC=c=>c===0?'Klart':c<=2?'Lätt molnigt':c===3?'Mulet':c<=48?'Dimma':c<=57?'Duggregn':c<=67?'Regn':c<=77?'Snöfall':c<=82?'Regnskurar':c<=86?'Snöbyar':'Åska'
 let host=null   // {mode,t} från värden
 const guest=()=>!!globalThis.KVM?.isGuest
+let hooked=false   // Andersson 1.28: tar emot andras väderval
+function onX(d){
+ const m=d&&d.k==='vader'&&MODES.find(m=>m[0]===d.text);if(!m)return
+ globalThis.KVnote?.(d.name+' ändrade vädret: '+m[1])
+ if(!guest()){mode=m[0];if(mode==='real')fetchReal()}else if(host)host.mode=m[0]   // värden byter, gästerna visar valet tills världen kommer
+ if(page?.offsetParent)draw(page)
+}
 function pack(){const t=target();return [mode,...['rain','snow','cloud','cover'].map(k=>Math.round(t[k]*100)/100)]}
 function unpack(a){
  if(!Array.isArray(a)||!MODES.some(m=>m[0]===a[0]))return
@@ -77,6 +86,7 @@ function cover(scene,k,force){
 }
 
 function tick(cam,scene,dt,menu){
+ if(!hooked&&globalThis.KVM?.x?.on){hooked=true;globalThis.KVM.x.on(onX)}   // Andersson 1.28
  if(host&&!guest()){mode=host.mode;host=null}   // man har blivit värd eller lämnat rummet: vädret fortsätter som det var
  if(mode==='real'&&Date.now()-realAt>10*60e3)fetchReal()
  if(!pts)makePts(scene)
@@ -132,11 +142,14 @@ function draw(box){
  const las=guest(),vald=las?host?.mode||'real':mode
  let h=real?row('🌡️','#3a7bd5',Math.round(real.temp)+' °C · '+DESC(real.code),'Kvicksund just nu · moln '+Math.round(real.cloud)+' % · vind '+Math.round(real.wind/3.6)+' m/s'+(real.depth>.01?' · '+Math.round(real.depth*100)+' cm snö':''),'style="cursor:default"')
   :row('🌡️','#3a7bd5','Kvicksund',realErr||'Hämtar vädret …','style="cursor:default"')
- for(const [k,n,ico] of MODES)h+=row(ico,k===vald?'#0a84ff':'#c7c7cc',n+(k===vald?' ✓':''),k==='real'?'Samma väder som i Kvicksund nu':k==='sno'?'Snö faller och lägger sig, halt':k==='regn'?'Blött, sämre grepp, vattenplaning i hög fart':k==='mulet'?'Grå himmel':'Klart och torrt','data-vader="'+k+'"'+(las&&k!==vald?' style="opacity:.45"':''))
- h+='<div class="l" style="padding:8px 12px 0;font-size:10.5px;color:#777">'+(las?'🔒 Bara lobbyns ägare kan ändra vädret. Det är samma för alla.':globalThis.KVM?.x?.me?'Du äger lobbyn. Vädret ändras för alla i rummet.':'')+'</div>'
+ for(const [k,n,ico] of MODES)h+=row(ico,k===vald?'#0a84ff':'#c7c7cc',n+(k===vald?' ✓':''),k==='real'?'Samma väder som i Kvicksund nu':k==='sno'?'Snö faller och lägger sig, halt':k==='regn'?'Blött, sämre grepp, vattenplaning i hög fart':k==='mulet'?'Grå himmel':'Klart och torrt','data-vader="'+k+'"')   // Andersson 1.28: inte grått för gäster, alla kan välja
+ h+='<div class="l" style="padding:8px 12px 0;font-size:10.5px;color:#777">'+(las||globalThis.KVM?.x?.me?'Alla i rummet kan ändra vädret. Det är samma för alla.':'')   // Andersson 1.28+'</div>'
  h+='<div class="l" style="padding:8px 12px;font-size:10px;color:#999">Väderdata: Open-Meteo.com</div>'
  box.innerHTML=h
- for(const r of box.querySelectorAll('[data-vader]'))r.onclick=()=>{if(guest()){globalThis.KVnote?.('Bara lobbyns ägare kan ändra vädret');draw(box);return}mode=r.dataset.vader;try{localStorage.setItem('kvd.vader',mode)}catch(e){};if(mode==='real')fetchReal();draw(box)}
+ for(const r of box.querySelectorAll('[data-vader]'))r.onclick=()=>{const k=r.dataset.vader,x=globalThis.KVM?.x   // Andersson 1.28: gästen skickar valet, värden byter själv och berättar för alla
+  if(guest()){if(!x?.send||!x.send('*','vader',k)){globalThis.KVnote?.('Kunde inte skicka vädret till de andra');return}if(host)host.mode=k}
+  else{mode=k;if(mode==='real')fetchReal();if(x?.me)x.send('*','vader',k)}
+  try{localStorage.setItem('kvd.vader',k)}catch(e){};draw(box)}
 }
 if(mode==='real')fetchReal()
 globalThis.KVVADER={tick,grip,draw,pack,unpack,get mode(){return mode},get now(){return now}}
