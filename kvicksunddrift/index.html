@@ -355,7 +355,7 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <div id="lookCost" class="cost"></div><div class="twist"><button id="rotateLook">↻ Vrid</button><button id="outfitExit">Avbryt</button></div><button id="outfitOK">Köp</button></div></section>
 <section id="salon" hidden><div id="salonBox"><h2>AZITAS</h2><p>SALONG &nbsp; / &nbsp; 100 KR PER KLIPPNING</p><b class="sh">Frisyr</b><div id="hairStyles" class="pick"></div><b class="sh">Färg</b><div id="hairCols" class="pick"></div><b class="sh">Solglasögon</b><div id="glassRow" class="pick"></div>
 <div id="hairCost" class="cost"></div><div class="twist"><button id="hairTurn">↻ Vrid</button><button id="hairExit">Gå ut</button></div><button id="hairOK">Klipp mig</button></div></section><canvas id="view"></canvas>
-<section class="layer" id="home"><div id="intro"><div id="eyebrow"><i id="flag"></i>Kvicksund &nbsp;/&nbsp; Sverige &nbsp;·&nbsp; 1.43</div><h1>KVICKSUND<span>DRIFT</span></h1>
+<section class="layer" id="home"><div id="intro"><div id="eyebrow"><i id="flag"></i>Kvicksund &nbsp;/&nbsp; Sverige &nbsp;·&nbsp; 0.144</div><h1>KVICKSUND<span>DRIFT</span></h1>
 <div id="buttons"><button id="start" disabled><svg viewBox="0 0 24 24"><path d="M4 2L21 12L4 22Z"/></svg><b id="ready">Laddar</b></button><button id="choose"><svg viewBox="0 0 24 24"><path d="M3 5l6-3 6 3 6-3v17l-6 3-6-3-6 3zm6-3v17m6-14v17"/></svg>Välj startplats</button></div><div id="big2"><button id="garageBtn">Garage</button><button id="gear" title="Inställningar" aria-label="Inställningar" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></button></div><div id="options" hidden><button id="traffic" title="Civila bilar (T)">Trafik på</button><button id="banbilar" title="NPC-bilar som kör varv på Eskilstuna Track &amp; Resort">Bilar på racingbanan på</button><button id="humps" title="Fiktiva farthinder på utvalda 30-vägar (G)">Spelgupp av</button><button id="damage" title="Bilen bucklas och blir svårkörd vid krockar (K)">Skador på</button><button id="realtime" title="Byt ljus: dag, natt, dygn (20 min dag + 10 min natt) eller riktig tid">Ljus: Dag</button><button id="events" title="Slumphändelser, t.ex. att ett stort fartyg åker genom Kvicksundsbron">Slumphändelser på</button></div></div>
 <div id="garage" hidden><div id="garTop"><h2>GARAGE</h2><nav id="garSteg"><button data-s="1"><b>1</b>Bilmodell</button><button data-s="2"><b>2</b>Färg och tillval</button></nav></div>
 <div id="garPanel"><div id="garS1" class="garS"><div id="models"></div></div>
@@ -363,7 +363,11 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <div id="skylt" hidden><label>Registreringsskylt<input id="plate" maxlength="8" spellcheck="false" autocomplete="off"></label><div id="skyltval"></div></div>
 <div id="confirm"><button id="takeCart">Kör golfbil</button><button id="garBack" hidden>← Byt bil</button><button id="garNext" class="garGo">Färg och tillval →</button><button id="done">Klar ✓</button></div></div>
 <div id="garCar"><div id="garNamn"></div><div id="garTips">Dra för att snurra · scrolla för att zooma</div><div id="stats"></div><div id="garVy"><button data-v=".45">Fram</button><button data-v="1.571">Sida</button><button data-v="2.7">Bak</button></div></div></div>
-<aside id="patch" hidden><button id="patchX" aria-label="Stäng">×</button><div id="patchBody"><h3>Nytt i <span id="patchV">1.43</span> · Kevin · Track &amp; Resort inifrån, speedway och gokart</h3><ul>
+<aside id="patch" hidden><button id="patchX" aria-label="Stäng">×</button><div id="patchBody"><h3>Nytt i <span id="patchV">0.144</span> · William · Rätt versionsnummer</h3><ul>
+<li>Spelet är inte 1.0 än. Det som hette 1.00–1.43 heter nu 0.100–0.143</li>
+<li>Köpt Tjuren V12? Nu försvinner den inte när du lämnar en bil någonstans</li>
+</ul><div id="patchOld"><h4 class="old">Tidigare versioner</h4>
+<h4>0.143 · Kevin</h4><ul>
 <li>Gå in i Eskilstuna Track &amp; Resort: lounge med glasgavel, reception, kafé, konferensrum och verkstad</li>
 <li>Tävlingsledningens hus har två våningar med trappa, förargenomgång och balkong över startrakan</li>
 <li>Skärmarna i husen visar vilka som kör på banan just nu</li>
@@ -371,8 +375,8 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Kör gokart! Fem gokartar står vid gokartbanan. Tryck E för att ta en</li>
 <li>Speedwaybanan är ombyggd med jordbana, sarg, läktare med publik, depå, resultattavla och startgrind. Den lilla banan bredvid är också ny</li>
 <li>Gå upp på läktarna och titta på när andra kör</li>
-</ul><div id="patchOld"><h4 class="old">Tidigare versioner</h4>
-<h4>1.42 · Filip · Tjuren V12</h4><ul>
+</ul>
+<h4>0.142 · Filip · Tjuren V12</h4><ul>
 <li>Ny bil i garaget: Tjuren V12, en låg supersportbil med motorn i mitten, stora luftintag i sidorna och lameller över motorn</li>
 <li>Den kostar 1000 kr i garaget. Pengar tjänar du på jobben i telefonen, och har du köpt den är den din för alltid</li>
 <li>Den går i 290 km/h och är snabbare än Pilen RS på raksträckan, men riktigt dålig på gräs</li>
@@ -380,11 +384,11 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Dörren öppnas uppåt när du kliver i och ur</li>
 <li>Tillval: vinge eller racingvinge, kanarder, takluftintag, ränder och klistermärken</li>
 </ul>
-<h4>1.41 · Andersson · Nya jobb</h4><ul>
+<h4>0.141 · Andersson · Nya jobb</h4><ul>
 <li>Jobb med Per Watz</li>
 <li>Jobb med Peter von Carlsburg</li>
 </ul>
-<h4>1.40 · Kevin · Racingbanan och högre fps</h4><ul>
+<h4>0.140 · Kevin · Racingbanan och högre fps</h4><ul>
 <li>Högre fps på hela kartan. Spelet räknar och ritar inte längre det som inte syns</li>
 <li>Spelet fryser inte längre till när någon går med</li>
 <li>Eskilstuna Track &amp; Resort är ombyggd efter flygbilden: racingbanan, gokartbanan, depån, murarna, däcken och kantstenarna</li>
@@ -394,7 +398,7 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>ICA-lack till lastbilen. Du får den när du har kört 10 leveranser med den</li>
 <li>Taken på hallen, tälten och läktarna i Gröndal ligger rätt</li>
 </ul>
-<h4>1.39 · Andersson · Ekonomi jobbs</h4><ul>
+<h4>0.139 · Andersson · Ekonomi jobbs</h4><ul>
 <li>Ny app i telefonen: Jobb. Den visar alla jobb, lönen, vad du har tjänat och GPS till platsen där jobbet börjar.</li>
 <li>Paketbud: hämta paket vid disken inne på ICA och lämna dem hos till exempel Kvicksunds pizzeria, Anderssons hus och Tumbo Möbler.</li>
 <li>Taxi: börja vid taxistolpen bakom ICA. Kunderna väntar runt om i Kvicksund och vill till olika ställen.</li>
@@ -402,13 +406,13 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Förhandla om priset med kunden. Kunden säger ja, ger ett nytt bud eller ber dig åka därifrån.</li>
 <li>Lastbilsjobbet fungerar som förut och finns också i appen.</li>
 </ul>
-<h4>1.38 · Isak · Klistermärken</h4><ul>
+<h4>0.138 · Isak · Klistermärken</h4><ul>
 <li>Klistermärken till bilarna: ny flik i garaget som heter Märken. Välj stort på motorhuven, på dörrarna, på taket och baktill</li>
 <li>Första märket är det rosa RB1. Det är låst tills du åker hem till Isaks stuga och dansar</li>
 <li>Märket ligger ovanpå bilens streck och följer med när bilen blir bucklig</li>
 <li>Nytt achievement: Hemma hos Isak</li>
 </ul>
-<h4>1.37 · Kevin · Gröndals motorområde</h4><ul>
+<h4>0.137 · Kevin · Gröndals motorområde</h4><ul>
 <li>MK Eskils lilla bana i Gröndal finns nu: en slingrig asfaltbana och en jordbana, med klubbhus, startportal och staket. Kör in från Tommy Janssons väg</li>
 <li>Timmerupplaget mellan 56:an och Tommy Janssons väg är byggt, med långa timmerstaplar och hjullastare</li>
 <li>Ställplatserna norr om Tumbo Husvagnar är byggda, med skylt, husbilar och husvagnar</li>
@@ -416,77 +420,77 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Ett hemligt fordon står gömt i Gröndal. Det finns bara ett, så den som hittar det först får köra</li>
 <li>Kompisarnas prickar på stora kartan rör sig igen när kartan är öppen</li>
 </ul>
-<h4>1.36 · Andersson · Female version</h4><ul>
+<h4>0.136 · Andersson · Female version</h4><ul>
 <li>Välj Manlig eller Kvinnlig överst på Azitas. De har olika kroppsform, och dina val sparas var för sig.</li>
 <li>Kvinnlig: figurerna Rak, Timglas, Päron och Atletisk, och fyra sorters smink. Manlig: Normal, Atletisk och Muskulös, och skägg.</li>
 <li>Alla kan ha örhängen: stift, ringar eller hängande.</li>
 <li>Sju nya frisyrer: lockar, två knutar, sidfläta, lång med lugg, flattop, flint och undercut.</li>
 <li>Azitas får plats bättre på mobilen.</li>
 </ul>
-<h4>1.35 · Isak · Tumbo</h4><ul>
+<h4>0.135 · Isak · Tumbo</h4><ul>
 <li>Tumbo Husvagnar vid Gröndalsrondellen är byggt: fyra hallar, stängslad gård och rader av husvagnar och husbilar. Gå in genom glasentrén</li>
 <li>Tumbo Möbler är byggt med sängar, soffor och matbord inne, lager med lastkaj och Släpcenter bredvid</li>
 <li>Tumbo kyrka är ombyggd med rätt torn och spira, kyrkogård, stenmur och röda bodar</li>
 <li>Anstalten Hällby har fått mur, stängsel, port och rätt form på husen</li>
 <li>Över 550 hus mellan Kvicksund och Gröndal är mer detaljerade, och längs vägen finns lyktor, elstolpar, busskurer, brevlådor och höbalar</li>
 </ul>
-<h4>1.34 · Kevin · Admin tar över</h4><ul>
+<h4>0.134 · Kevin · Admin tar över</h4><ul>
 <li>Kraschar adminens spel tar en annan spelare över av sig själv. Förut kunde alla andra bli kvar i ett rum som stod stilla</li>
 </ul>
-<h4>1.33 · Andersson · Karaktären på Azitas</h4><ul>
+<h4>0.133 · Andersson · Karaktären på Azitas</h4><ul>
 <li>Azitas har fem flikar: Frisyr, Kropp, Stil, Stats och Achievements. Man står upp, och man drar för att vrida gubben.</li>
 <li>I Kropp väljer du längd, vikt, axlar, skägg och hudfärg. Det är gratis och kompisarna ser det.</li>
 <li>Vikten syns på riktigt: mage, midja, haka och rumpa ändras, inte bara storleken.</li>
 <li>Femton frisyrer. De gamla är ombyggda och åtta är nya: lockigt, page, knut, flätor, mittbena, hockeyfrilla, bakåtslick och dreads.</li>
 <li>I Stil byter du mellan tröjtryck som du redan äger. Esc går ut från Azitas.</li>
 </ul>
-<h4>1.32 · Kevin · Lobbyadmin</h4><ul>
+<h4>0.132 · Kevin · Lobbyadmin</h4><ul>
 <li>Poängtavlan (håll in Tab) visar vem som är lobbyns admin med 👑 Admin bredvid namnet. Lämnar admin rummet flyttas märket till den som tar över</li>
 </ul>
-<h4>1.31 · Isak · Insidan av ICA</h4><ul>
+<h4>0.131 · Isak · Insidan av ICA</h4><ul>
 <li>ICA Nära Bron är ombyggd inuti efter den riktiga butiken: in till vänster i slussen, ut till höger</li>
 <li>Frukt, ost och bröd till vänster, frysarna längs kortsidan, kylar med glasdörrar längst in och läsk och julmust i mitten</li>
 <li>Två kassor, lösgodis bakom slussen, och kaffehörnan coffee dreams och paketdisken vid utgången</li>
 <li>Ny vara: energidryck för 15 kr i kylen längst in till höger. Du går och springer 50 % fortare i 45 sekunder</li>
 </ul>
-<h4>1.30 · Kevin · FaceTime</h4><ul>
+<h4>0.130 · Kevin · FaceTime</h4><ul>
 <li>FaceTime i telefonen: ring en kompis med bild och prata med varandra. Man ser den andras gubbe, även när hen kör</li>
 <li>Bilden är gubben i spelet, aldrig datorns kamera. Mikrofonen och bilden går att stänga av under samtalet</li>
 <li>Selfie fungerar när man kör: i bilen, lastbilen, på moppen, i golfbilen, båten och som passagerare</li>
 <li>Vanliga samtal försöker igen om ljudet inte kommer fram, och man hör den andra även utan egen mikrofon</li>
 </ul>
-<h4>1.29 · Isak · ICA och avfarten</h4><ul>
+<h4>0.129 · Isak · ICA och avfarten</h4><ul>
 <li>ICA Nära Bron ser ut som på riktigt: svart plåttak, skärmtak med röda stolpar, bandet med öppettiderna, affischer och uteplatsen mot 56:an</li>
 <li>Entrén sitter på rätt sida av fasaden, så insidan är spegelvänd</li>
 <li>Ny avfart från 56:an med svängfält, refug, påbudsskyltar och väjningslinje</li>
 <li>Busshållplatsen Kvicksund med väderskydd finns nu vid ICA, och buss 61 stannar där</li>
 <li>Ny parkering med rutor, stora stenar och infart från Tumbovägen. Bilarna i trafiken kör samma väg in och ut</li>
 </ul>
-<h4>1.28 · Andersson · Vädret</h4><ul>
+<h4>0.128 · Andersson · Vädret</h4><ul>
 <li>Alla i rummet kan ändra vädret i Väder-appen, inte bara lobbyns ägare. Alla ser vem som ändrade.</li>
 </ul>
-<h4>1.27 · Andersson · Ny himmel</h4><ul>
+<h4>0.127 · Andersson · Ny himmel</h4><ul>
 <li>Ny himmel med moln som rör sig. Dag, skymning och natt glider över i varandra, och diset vid horisonten har himlens färg.</li>
 <li>Spelet stannar inte längre i webbläsare utan WebGL2, där bilden ritas av processorn. Brotornets skärmar fick det att krascha.</li>
 <li>Vädret skenar inte längre när spelet hackar. Regn och dimma kunde bli mörkröda eller vita.</li>
 </ul>
-<h4>1.26 · Isak · Kartan</h4><ul>
+<h4>0.126 · Isak · Kartan</h4><ul>
 <li>En liten fix på kartan.</li>
 </ul>
-<h4>1.25 · Kevin · Parkbänkshoppet</h4><ul>
+<h4>0.125 · Kevin · Parkbänkshoppet</h4><ul>
 <li>Achievementet Parkbänkshoppet går att klara nu. Förut räknades inte landningen vid stranden på Stensjöpärlan.</li>
 </ul>
-<h4>1.24 · Kevin · Inga dubbletter</h4><ul>
+<h4>0.124 · Kevin · Inga dubbletter</h4><ul>
 <li>Tar två spelare samma bil är det bara den som hann först som får den. Förut kunde båda få varsin.</li>
 <li>Tar någon din bil medan du kliver i eller ur, är i menyn eller åker moped är den borta på riktigt.</li>
 <li>Är din bil snodd får du inte tillbaka den av att dö. Hämta en ny i garaget för 20 kr.</li>
 <li>Din egen bil står inte längre kvar som en kopia när du laddar om sidan eller går in i garaget.</li>
 </ul>
-<h4>1.23 · Kevin · Neon på natten</h4><ul>
+<h4>0.123 · Kevin · Neon på natten</h4><ul>
 <li>Neonljuset under bilen lyser bara på natten. Det tänds i skymningen, samtidigt som strålkastarna. I garaget syns det alltid.</li>
 <li>Andra spelares bilar syns inte längre inne i ditt garage.</li>
 </ul>
-<h4>1.22 · Kevin · Nytt garage och nya bilar</h4><ul>
+<h4>0.122 · Kevin · Nytt garage och nya bilar</h4><ul>
 <li>Garaget är omgjort. Först väljer du bilmodell, sedan färg, tillval och skylt. Bilen står i en egen ruta där du kan snurra och zooma.</li>
 <li>Viken 4×4, Gnistan och lastbilen har fått helt nya modeller.</li>
 <li>Gnistan är nu en riktig driftbil med intercooler, störtbåge, dragöglor och lutande hjul (negativ camber).</li>
@@ -496,22 +500,22 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Sund 56 kan få racingvinge, breda skärmar, takbox, surfbräda, splitter och fler avgasrör. Viken kan få snorkel, viltfångare, vinsch, takräcke och kapell.</li>
 <li>De breda och extra breda skärmarna till Pilen RS är omgjorda i samma stil som den nya karossen. Kjolen och hjulen följer med ut, och de extra breda har gälar ovanpå och bultar längs kanten.</li>
 </ul>
-<h4>1.21 · Kevin · Snyggare Pilen RS</h4><ul>
+<h4>0.121 · Kevin · Snyggare Pilen RS</h4><ul>
 <li>Pilen RS har fått ny kaross: rundade skärmar som buktar över huven, midja i sidorna, gälar, nya luftintag och en splitter som följer nosen.</li>
 <li>Baktill har den ett lysande band över hela bredden, upphöjd baklucka, större diffuser och en ny vinge med en rand i bilens färg.</li>
 </ul>
-<h4>1.20 · Kevin · Ny Sund WR</h4><ul>
+<h4>0.120 · Kevin · Ny Sund WR</h4><ul>
 <li>Sund WR är helt ombyggd till en riktig rallybil: breda skärmar, större hjul, störtbur, hasplåt och en förardörr som öppnas.</li>
 <li>Den är bäst av alla bilar i terräng. Gräs och grus bromsar den nästan inte. Toppfarten är sänkt till 178 km/h.</li>
 <li>Tillval i garaget: vinge, luftintag på huven, stänkskydd, extraljus, dekor med startnummer 56, fälgar och takluftintag eller ljusramp.</li>
 </ul>
-<h4>1.19 · Kevin · Bakgrundsmusik av eller på</h4><ul>
+<h4>0.119 · Kevin · Bakgrundsmusik av eller på</h4><ul>
 <li>Den lugna bakgrundsmusiken (det som plingade när man körde) är av från början. Vill du ha den slår du på den i telefonen: Inställningar, Bakgrundsmusik.</li>
 </ul>
-<h4>1.18 · Kevin · Genomskinliga rutor</h4><ul>
+<h4>0.118 · Kevin · Genomskinliga rutor</h4><ul>
 <li>Rutorna på Pilen RS och Sidvind GT är genomskinliga, precis som på de andra bilarna. Förut var de helt svarta.</li>
 </ul>
-<h4>1.17 · Kevin · Coral Ivory, emotes och bandet</h4><ul>
+<h4>0.117 · Kevin · Coral Ivory, emotes och bandet</h4><ul>
 <li>Coral Ivory-lacken till Pilen RS är helt ny: korall, marinblått, elfenben och turkos, med sponsortext på dörrar, huv, tak och bak.</li>
 <li>Pilen RS har nya avgasrör, och det kommer lite rök ur dem när bilen går på tomgång.</li>
 <li>X öppnar alltid emotes. Man hamnar inte på startsidan längre.</li>
@@ -519,7 +523,7 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Går du in i Garage utan att sitta i bilen får du nu veta vad du ska göra.</li>
 <li>Bandet på Papa Jun har en spellista och byter låt: bland annat When the Saints, Drunken Sailor, Oh! Susanna och Till glädjen. I december spelar de Jingle Bells. Musiken är mycket lägre och hörs bara svagt från Piren och ICA. Reglaget i telefonen är borttaget.</li>
 </ul>
-<h4>1.16 · Kevin · Släp och andras bilar</h4><ul>
+<h4>0.116 · Kevin · Släp och andras bilar</h4><ul>
 <li>Det finns alltid fyra släp bakom ICA, och alla ser samma släp. När du lämnar av ett försvinner det och ett nytt står bakom ICA.</li>
 <li>Andras bilar följer vägen även när det går fort. De åker inte ner i backarna eller svävar längre.</li>
 <li>Tar någon en trafikbil syns den nu för alla.</li>
@@ -528,7 +532,7 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Poängtavlan stannar kvar så länge du håller in Tab.</li>
 <li>Din level och en liten mätare till nästa level syns ovanför pengarna.</li>
 </ul>
-<h4>1.15 · Kevin · Pickup, telefon och väder</h4><ul>
+<h4>0.115 · Kevin · Pickup, telefon och väder</h4><ul>
 <li>Viken 4×4 är en stor pickup nu: flakkåpa, stora dragspeglar, ljusramp på taket, stor grill och breda svarta skärmar.</li>
 <li>Vädret är samma för alla. Bara lobbyns ägare kan ändra det i Väder-appen.</li>
 <li>Ny app i telefonen: Inställningar. Välj profilbild, bakgrund, status, ljud, notiser och hur högt bandet på Papa Jun ska spela. Du kan också lägga till en bild från datorn.</li>
@@ -537,21 +541,21 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Telefonens appar ligger på raka rader, och knapparna under en bild är tydliga.</li>
 <li>Bandet på Papa Jun spelar mycket lägre.</li>
 </ul>
-<h4>1.14 · Isak · Husen i söder</h4><ul>
+<h4>0.114 · Isak · Husen i söder</h4><ul>
 <li>Över 700 hus, garage och bodar i södra Kvicksund är ombyggda efter verkligheten, som husen på Nyckelön.</li>
 <li>Husen har rätt form, tak och takfärg, med takkupor, entréer med tak, solceller, altaner och brevlådor.</li>
 <li>Ungefär 180 av byggnaderna har sin riktiga väggfärg. Resten har en gissad färg, säg till om ditt hus är fel.</li>
 </ul>
-<h4>1.13 · Isak · Brotornet</h4><ul>
+<h4>0.113 · Isak · Brotornet</h4><ul>
 <li>Det röda tornet på Kvicksundsbron ser nu ut som i verkligheten.</li>
 <li>Man kan gå in i tornet genom den grå dörren på gångvägen. Högst upp finns kontrollrummet med övervakningskameror, och en balkong.</li>
 <li>Gångvägen över bron går att gå på. Förut föll man igenom den ner i vattnet.</li>
 </ul>
-<h4>1.12 · Kevin · Gamla motorljudet</h4><ul>
+<h4>0.112 · Kevin · Gamla motorljudet</h4><ul>
 <li>Bilarna har det gamla motorljudet igen. Det nya från 1.11 är borttaget.</li>
 <li>Listan med tidigare versioner i patch notes är rättad.</li>
 </ul>
-<h4>1.11 · Kevin · Väder, telefon och ljud</h4><ul>
+<h4>0.111 · Kevin · Väder, telefon och ljud</h4><ul>
 <li>Väder: ny Väder-app i telefonen. Välj riktigt väder (som det är i Kvicksund just nu), sol, mulet, regn eller snö. Snön lägger sig på gräs, åkrar och träd.</li>
 <li>Regn ger sämre grepp och vattenplaning i hög fart. Snö är halt.</li>
 <li>Telefonen: bilderna finns kvar när du laddar om. Klicka på en bild för att spara, skicka eller ta bort den. Selfie, stående eller liggande bild, och en bild som bakgrund.</li>
@@ -565,54 +569,54 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <li>Passagen under Kvicksundsbron är inte platt längre, och de konstiga pixlarna i slänten vid stationen är borta.</li>
 <li>Den som blir påkörd ramlar i stället för att bli jätteliten.</li>
 </ul>
-<h4>1.09 · Isak · Tumbo-easteregg</h4><ul>
+<h4>0.109 · Isak · Tumbo-easteregg</h4><ul>
 <li>Tumbo-easteregg, nu lite djupare</li>
 </ul>
-<h4>1.08 · William · Häckar och staket</h4><ul>
+<h4>0.108 · William · Häckar och staket</h4><ul>
 <li>De flesta tomter har nu en häck eller ett trästaket runt sig. Grannar delar på samma gräns.</li>
 <li>Kör du igenom en häck plattas den till en stund. Kör du in i ett trästaket exploderar det i plankor.</li>
 <li>Båda kommer tillbaka efter en minut.</li>
 </ul>
-<h4>1.07 · William</h4><ul>
+<h4>0.107 · William</h4><ul>
 <li>Ny app i telefonen: Achievements. Håll över ett achievement för att se vad du ska göra och vad det låser upp.</li>
 <li>Fartkameran räcker nu med 270 km/h för Sidvind GT, och uppdraget på högersidan är borta.</li>
 <li>Landar du bilen på Coral Ivory får du Coral Ivory-lacken till Pilen RS.</li>
 <li>Parkbänkshoppet från Piren till Stensjöpärlan ger 20 % snabbare springfart för alltid.</li>
 <li>Merch-appen är omgjord: Ollken- och Kvicksund-tröjorna är kvar, och nya låsta saker kommer med achievements.</li>
 </ul>
-<h4>1.06 · William</h4><ul>
+<h4>0.106 · William</h4><ul>
 <li>Fyllot på Papa Jun sitter med en Kvicksundsraket, har gröna bubblor runt sig och säger saker när du går förbi.</li>
 <li>Livebandet på Papa Jun hörs nu när du kommer nära.</li>
 <li>En väldigt tyst temamelodi går i bakgrunden i hela spelet. Den vandrar runt och låter aldrig exakt likadant.</li>
 </ul>
-<h4>1.05 · William</h4><ul>
+<h4>0.105 · William</h4><ul>
 <li>Bartendern i Tikibaren har en meny: öl eller Kvicksundsraketen. Samma effekt, ölen är billigare.</li>
 <li>Snubben i Tumbo säljer nu också svamp, med effekt.</li>
 <li>Weed stackar: ju mer du röker, desto mer fejdad blir du.</li>
 <li>Full och hög samtidigt ger en candy trip: du springer fortare, slår hårdare och tål mycket mer.</li>
 </ul>
-<h4>1.04 · William</h4><ul>
+<h4>0.104 · William</h4><ul>
 <li>Varje öl eller Kvicksundsraket stackar: du blir sneare och fullare, vinglar när du går och bilen drar åt sidorna.</li>
 <li>Från två drinkar hickar du och det kommer gröna bubblor ur munnen.</li>
 <li>Att vara full gör dig starkare: full stamina, mer styrka, fart och liv. Det syns uppe till vänster.</li>
 <li>Du klarar mellan 4 och 10 drinkar. Sedan blir det blackout och du vaknar på en slumpad gata, bakis.</li>
 <li>Solglasögon finns att köpa på Azitas. Med dem på dig blir du inte bakis.</li>
 </ul>
-<h4>1.03 · William</h4><ul>
+<h4>0.103 · William</h4><ul>
 <li>Gubben kan gå ut i sjön och simma, till exempel över till andra sidan bron.</li>
 <li>Simning tar stamina hela tiden. Tar den slut drunknar man.</li>
 <li>Bilar som kör ner i vattnet plaskar och sjunker som förut.</li>
 </ul>
-<h4>1.02 · William</h4><ul>
+<h4>0.102 · William</h4><ul>
 <li>Din bil syns som en liten bil på kartan i stället för en väska.</li>
 <li>Registreringsnumret får vara åtta tecken.</li>
 </ul>
-<h4>1.01 · William</h4><ul>
+<h4>0.101 · William</h4><ul>
 <li>Slår man en kille säger han något i en pratbubbla, till exempel "Ey, vill du slåss?", och slår tillbaka.</li>
 <li>Slår han ner en blir han glad, säger något och springer därifrån.</li>
 <li>Slår man en tjej skriker hon och springer iväg.</li>
 </ul>
-<h4>1.00 · William</h4><ul>
+<h4>0.100 · William</h4><ul>
 <li>Man börjar på en slumpad ruta på ICA-parkeringen, med nosen mot bron.</li>
 <li>Parkerade bilar går att knuffa, även kompisarnas. De glider iväg en bit och snurrar lite.</li>
 <li>Tar livet slut dör man i stället för att svimma, och vaknar på ICA-parkeringen.</li>
@@ -1061,7 +1065,7 @@ body:has(#junDeath[open]) :is(#hud,#tools,#pause,#mapbtn,#camera,#air,#reset){vi
 <button id="full" title="Helskärm"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
 <button id="pause" hidden title="Meny (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button></div>
 <section id="overlay" class="layer" hidden><button id="close" title="Stäng">✕</button><div id="panel"><canvas id="big" width="960" height="1060"></canvas><aside><h2>STARTPLATS</h2><div id="desc">Välj en startplats eller klicka på kartan. Tryck V för fågelvy. <span>Turkos visar cykelstråk.</span></div><button id="go">Kör här</button></aside>
-<div id="src" hidden><h2>KVICKSUND DRIFT</h2>Version 1.43 · Fri körning<p>Husen i södra Kvicksund följer byggnadskonturer från OpenStreetMap. Tak och färger är tolkade efter flygbild och gatuvy.</p><p>På Nyckelövägen följer huskropparna kartans byggnadskonturer. Takfärger, fasader, våningsantal, uppfarter och tomter är tolkningar för spelet. Välj en av de tre nya startplatserna under Vägar och tryck V för fågelvy.</p><p>Par och längder från <a href="https://www.caddee.se/klubb/kvicksund-golfklubb" target="_blank">Caddee</a>, tee 41, 47 och 55. Banans former följer OpenStreetMap. Hålordning, utslag, flaggor och bunkrar är tolkningar för spelet.</p><p>Välj Sjö för att starta direkt på vattenskotern vid Norra kanalen, Vargholmen eller Kvicksundsbron. Den turkosa linjen visar en runda på 12,2 km runt Nyckelön. Streckade linjer går till Båt-Sam och Vargholmen. Tryck N för att dölja rutten. Håll Skift för lågfart. R startar om på sjön och E tar dig till Båt-Sam.</p><p>Strandlinjer och sjömärken följer OpenStreetMap. Vargholmens läge bygger på Svenska ortnamn (Tumbo, 369219). Stenar, växter och frihöjd är tolkningar för spelet.</p><p>Välj Golfbil eller Moppe bland kartans startplatser för att köra dem. Gå fram till en långsam trafikbil och tryck E för att ta över den. Vid Navet går du till dörren och trycker E. Vid Båt-Sam · Släp får du en vy ovanifrån på minikartan. När båten blir grön är ekipaget i rätt läge. Sjömacken och kranen är landmärken med uppskattad placering. Kyrkans bakre entré och rampens mått är uppskattade. Vid Båt-Sam · Släp trycker du E, backar med S till rampen och sjösätter med E. För att lasta båten igen, vänd fören mot släpet och kör in mellan stolparna. Bromsa med mellanslag till högst 10 km/h och tryck E för att vinscha. Kör upp med W. Välj Vattenskoter på kartan och tryck E vid bryggan. R tar dig tillbaka till bilen.</p><p>Stanna och tryck F för att kliva ur bilen. Gå med W och S, sväng med A och D eller dra med musen. Håll Skift för att springa. Vänster musknapp slår. C växlar perspektiv. F vid bilen tar dig in igen. R tar dig direkt tillbaka.</p><p>Välj M → Vägar → Fartkamera 56. Kör norrut och tryck J efter passagen för att försöka igen. Rekordet sparas i din webbläsare. Kamerans läge kommer från OpenStreetMap, nod 1730033103. Mätningen gäller bara i spelet.</p><p>Välj Sund WR eller Bryggan V8 i garaget. Under M → Vägar hittar du Krönet på Nyckelövägen. Håll W från start för att prova hur bilen lyfter och landar i fart.</p><p>Tryck C två gånger från följkameran för att sätta dig bakom ratten. Dra med vänster musknapp för att titta åt sidan, uppåt eller nedåt. Släpp för att titta framåt igen.</p><p>Tryck M och välj Kvicksund station för att se tåget stanna. Välj Stationstunneln för att köra ner under vägen. Följ svängen åt vänster mot stationen. Azitas placering är ungefärlig. Bron är i körläge. Tunneln är breddad för spelet.</p><p>Under Platser hittar du båda badplatserna, Tegelviken, Backastigen 4 och båtgården. Tryck V för fågelvy och dra med musen. Tryck V igen för att köra. Villans mått och kulörer är uppskattade från kartor, flygbilder och gatuvyer.</p><p>Öppna kartan med M och välj Företag för att starta vid en verksamhet. Fasaderna är förenklade tolkningar av gatubilder, flygbilder och lokala uppgifter. Golfhuset och bryggorna är uppskattade.</p><p>Sladda, kör fort eller passera trafiken med liten marginal. Kombinera inom 3,3 sekunder för upp till fem gånger poängen. En krock bryter kedjan. Poängrekord och garage sparas i din webbläsare.</p><p>C växlar mellan tre kameror. Dra med vänster musknapp för att se dig om. Esc öppnar menyn med garaget.</p><p>T slår av och på trafiken. G aktiverar fiktiva gupp på utvalda 30-vägar. De visas i orange på kartan.</p><p>Hastighetsgränser från Trafikverkets NVDB och OpenStreetMap. Streck betyder att uppgift saknas. Skyltarnas placering är anpassad för spelet. Använd inte spelet som trafikguide.</p><p>Vägar, järnväg, strandlinjer och delar av bebyggelsen kommer från <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMaps bidragsgivare</a>. <a href="karta.json" download>Bearbetad karta</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank">ODbL</a>. Kompletterande byggnadsdata från Microsoft Global ML Building Footprints, <a href="CDLA.txt" target="_blank">CDLA 2.0</a>.</p><p>Byggnaderna är förenklade och kan saknas eller vara feltolkade. Höjder baseras på Copernicus GLO-30 med förstärkta sluttningar. Slänten vid 56:an, brohöjder, räcken, gårdar och anslutningar är uppskattade för spelet. Gatuvyer från Google Maps och flygbilder från Esri World Imagery har använts som visuell referens. Inga fotografier ingår. Turkosa linjer visar kartlagda cykelstråk, inklusive gemensamma gång- och cykelbanor. Träd, fasader, brodetaljer och ICA-parkeringen är illustrativa.</p>WASD eller piltangenter för att köra. Håll mellanslag i kurvan, släpp och motstyr. C byter kamera. R tar dig till vägen. M öppnar kartan och Esc pausar.<small>Trädens placering är genererad. Skogsytor kompletterade och bearbetade från © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>.<br>Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small></div></div></section>
+<div id="src" hidden><h2>KVICKSUND DRIFT</h2>Version 0.144 · Fri körning<p>Husen i södra Kvicksund följer byggnadskonturer från OpenStreetMap. Tak och färger är tolkade efter flygbild och gatuvy.</p><p>På Nyckelövägen följer huskropparna kartans byggnadskonturer. Takfärger, fasader, våningsantal, uppfarter och tomter är tolkningar för spelet. Välj en av de tre nya startplatserna under Vägar och tryck V för fågelvy.</p><p>Par och längder från <a href="https://www.caddee.se/klubb/kvicksund-golfklubb" target="_blank">Caddee</a>, tee 41, 47 och 55. Banans former följer OpenStreetMap. Hålordning, utslag, flaggor och bunkrar är tolkningar för spelet.</p><p>Välj Sjö för att starta direkt på vattenskotern vid Norra kanalen, Vargholmen eller Kvicksundsbron. Den turkosa linjen visar en runda på 12,2 km runt Nyckelön. Streckade linjer går till Båt-Sam och Vargholmen. Tryck N för att dölja rutten. Håll Skift för lågfart. R startar om på sjön och E tar dig till Båt-Sam.</p><p>Strandlinjer och sjömärken följer OpenStreetMap. Vargholmens läge bygger på Svenska ortnamn (Tumbo, 369219). Stenar, växter och frihöjd är tolkningar för spelet.</p><p>Välj Golfbil eller Moppe bland kartans startplatser för att köra dem. Gå fram till en långsam trafikbil och tryck E för att ta över den. Vid Navet går du till dörren och trycker E. Vid Båt-Sam · Släp får du en vy ovanifrån på minikartan. När båten blir grön är ekipaget i rätt läge. Sjömacken och kranen är landmärken med uppskattad placering. Kyrkans bakre entré och rampens mått är uppskattade. Vid Båt-Sam · Släp trycker du E, backar med S till rampen och sjösätter med E. För att lasta båten igen, vänd fören mot släpet och kör in mellan stolparna. Bromsa med mellanslag till högst 10 km/h och tryck E för att vinscha. Kör upp med W. Välj Vattenskoter på kartan och tryck E vid bryggan. R tar dig tillbaka till bilen.</p><p>Stanna och tryck F för att kliva ur bilen. Gå med W och S, sväng med A och D eller dra med musen. Håll Skift för att springa. Vänster musknapp slår. C växlar perspektiv. F vid bilen tar dig in igen. R tar dig direkt tillbaka.</p><p>Välj M → Vägar → Fartkamera 56. Kör norrut och tryck J efter passagen för att försöka igen. Rekordet sparas i din webbläsare. Kamerans läge kommer från OpenStreetMap, nod 1730033103. Mätningen gäller bara i spelet.</p><p>Välj Sund WR eller Bryggan V8 i garaget. Under M → Vägar hittar du Krönet på Nyckelövägen. Håll W från start för att prova hur bilen lyfter och landar i fart.</p><p>Tryck C två gånger från följkameran för att sätta dig bakom ratten. Dra med vänster musknapp för att titta åt sidan, uppåt eller nedåt. Släpp för att titta framåt igen.</p><p>Tryck M och välj Kvicksund station för att se tåget stanna. Välj Stationstunneln för att köra ner under vägen. Följ svängen åt vänster mot stationen. Azitas placering är ungefärlig. Bron är i körläge. Tunneln är breddad för spelet.</p><p>Under Platser hittar du båda badplatserna, Tegelviken, Backastigen 4 och båtgården. Tryck V för fågelvy och dra med musen. Tryck V igen för att köra. Villans mått och kulörer är uppskattade från kartor, flygbilder och gatuvyer.</p><p>Öppna kartan med M och välj Företag för att starta vid en verksamhet. Fasaderna är förenklade tolkningar av gatubilder, flygbilder och lokala uppgifter. Golfhuset och bryggorna är uppskattade.</p><p>Sladda, kör fort eller passera trafiken med liten marginal. Kombinera inom 3,3 sekunder för upp till fem gånger poängen. En krock bryter kedjan. Poängrekord och garage sparas i din webbläsare.</p><p>C växlar mellan tre kameror. Dra med vänster musknapp för att se dig om. Esc öppnar menyn med garaget.</p><p>T slår av och på trafiken. G aktiverar fiktiva gupp på utvalda 30-vägar. De visas i orange på kartan.</p><p>Hastighetsgränser från Trafikverkets NVDB och OpenStreetMap. Streck betyder att uppgift saknas. Skyltarnas placering är anpassad för spelet. Använd inte spelet som trafikguide.</p><p>Vägar, järnväg, strandlinjer och delar av bebyggelsen kommer från <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMaps bidragsgivare</a>. <a href="karta.json" download>Bearbetad karta</a> under <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank">ODbL</a>. Kompletterande byggnadsdata från Microsoft Global ML Building Footprints, <a href="CDLA.txt" target="_blank">CDLA 2.0</a>.</p><p>Byggnaderna är förenklade och kan saknas eller vara feltolkade. Höjder baseras på Copernicus GLO-30 med förstärkta sluttningar. Slänten vid 56:an, brohöjder, räcken, gårdar och anslutningar är uppskattade för spelet. Gatuvyer från Google Maps och flygbilder från Esri World Imagery har använts som visuell referens. Inga fotografier ingår. Turkosa linjer visar kartlagda cykelstråk, inklusive gemensamma gång- och cykelbanor. Träd, fasader, brodetaljer och ICA-parkeringen är illustrativa.</p>WASD eller piltangenter för att köra. Håll mellanslag i kurvan, släpp och motstyr. C byter kamera. R tar dig till vägen. M öppnar kartan och Esc pausar.<small>Trädens placering är genererad. Skogsytor kompletterade och bearbetade från © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>.<br>Terrain produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.</small></div></div></section>
 <div id="blackout"></div><canvas id="static" hidden></canvas><div id="trip" hidden></div>
 <div id="talk" hidden><div class="tbox"><b id="talkWho"></b><p id="talkSay"></p><div id="talkList"></div><button id="talkX">Hejdå (E)</button></div></div><dialog id="junDeath" aria-labelledby="junTitle">
 <h2 id="junTitle">DU DOG</h2>Tre Kvicksundsraketer på en minut

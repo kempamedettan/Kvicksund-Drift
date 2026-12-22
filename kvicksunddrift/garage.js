@@ -22,7 +22,9 @@ export function garage(P,ui){
  const finishes=Object.assign({6:'#2055cd',7:'#d87632'},pref.finishes||{})
  // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i fartkameran. William 1.07: 270 km/h, achievementet Fartdåre
  // Filip 1.42: Tjuren V12 köps för pengarna i plånboken (PRIS: bil -> kronor). Köpet sparas i kvd.bilar och gäller för alltid.
- const PRIS={9:1000},kopta=new Set();try{for(const i of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))kopta.add(+i)}catch{}
+ // William 0.144: köpen ligger i kvd.kopta. De låg i kvd.bilar, där game.js sparar bilar man lämnat, så köpet skrevs över.
+ const PRIS={9:1000},kopta=new Set();for(const k of ['kvd.kopta','kvd.bilar'])try{for(const i of JSON.parse(localStorage.getItem(k)||'[]'))if(typeof i==='number'&&PRIS[i])kopta.add(i)}catch{}
+ if(kopta.size)try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]))}catch{}
  const kronor=()=>globalThis.KVCASH?.get()??(()=>{try{const v=localStorage.getItem('kvd.pengar');return v===null?500:Math.max(0,Math.floor(+v)||0)}catch{return 0}})()
  let fraga=-1,fragaT=0,fragaNar=0   // första trycket frågar, andra trycket köper (ett snabbt dubbelklick räknas inte)
  function kop(i){
@@ -30,7 +32,7 @@ export function garage(P,ui){
   if(fraga!==i){fraga=i;fragaNar=performance.now();clearTimeout(fragaT);fragaT=setTimeout(()=>{fraga=-1;locks()},5000);locks();return false}
   if(performance.now()-fragaNar<500)return false
   clearTimeout(fragaT);fraga=-1;KVCASH.add(-PRIS[i]);kopta.add(i)
-  try{localStorage.setItem('kvd.bilar',JSON.stringify([...kopta]));localStorage.setItem('kvd.pengar',String(KVCASH.get()))}catch{}
+  try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]));localStorage.setItem('kvd.pengar',String(KVCASH.get()))}catch{}
   locks();return true
  }
  const open=i=>PRIS[i]?kopta.has(i):i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')

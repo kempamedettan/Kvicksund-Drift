@@ -17,7 +17,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 ## Regler
 
 1. **Hämta alltid det senaste först.** Innan du börjar ändra: hämta hem det som ligger i `kvicksunddrift/` på GitHub just nu (`git pull`). Ändra aldrig i en gammal kopia.
-2. **Ett nytt versionsnummer för varje ändring.** Finalen började på 0.15. Nästa ändring blir 0.16, sen 0.17 och så vidare.
+2. **Ett nytt versionsnummer för varje ändring.** Finalen började på 0.15. Nästa ändring blir 0.16, sen 0.17 och så vidare. **Efter 0.143 kommer 0.144, 0.145 …** (det som hette 1.00–1.43 heter nu 0.100–0.143, för 1.0 har inte släppts än).
    - Versionen står på två ställen i `index.html`: i raden `Kvicksund / Sverige · 0.15` på startskärmen och i `Version 0.15 · Fri körning`. Ändra båda.
    - Börja commit-meddelandet med versionen, t.ex. `0.16: traktorn kan dra släp`.
 3. **Säg till innan du kodar.** Skriv i chatten "jag kodar nu" och "klar, 0.16 är uppe". Då kodar inte två samtidigt och ingen sparar över den andras ändring.
