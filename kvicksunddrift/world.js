@@ -4570,7 +4570,10 @@ const KVM=(()=>{
  }
  // William 0.181: rutan under pengarna: bara vilka som går med och lämnar
  let tystVem=0
- function vem(namn,ut){const el=document.getElementById('vem');if(!el||performance.now()<tystVem)return;const d=document.createElement('div'),i=document.createElement('i');i.textContent=ut?'lämnade':'gick med';if(ut)i.className='ut';d.append(namn+' ',i);el.append(d);while(el.children.length>5)el.firstChild.remove();setTimeout(()=>d.classList.add('bort'),14000);setTimeout(()=>d.remove(),15200)}
+ // William 0.182: achievements syns också där, för alla
+ function achRad(namn,id){const a=globalThis.KVACH?.namn(id);if(a)rad(namn+' tog achievement ',a,'ach')}
+ function rad(text,slut,klass){const el=document.getElementById('vem');if(!el)return;const d=document.createElement('div'),i=document.createElement('i');i.textContent=slut;i.className=klass;d.append(text,i);el.append(d);while(el.children.length>5)el.firstChild.remove();setTimeout(()=>d.classList.add('bort'),14000);setTimeout(()=>d.remove(),15200)}
+ function vem(namn,ut){if(performance.now()>=tystVem)rad(namn+' ',ut?'lämnade':'gick med',ut?'ut':'')}
  function remove(id){
   const o=others.get(id);if(!o)return
   vem(o.name,true)
@@ -5392,6 +5395,7 @@ const KVM=(()=>{
   if(d.k==='knuff'&&net?.host)globalThis.KVknuff?.(d.text)   // William 0.146: en gäst körde på en trafikbil
   if(d.k==='bump'&&net&&d.to===net.me)globalThis.KVbumped?.(d.text,d.name)   // William 0.89: någon körde på mig
   if(d.k==='steal'&&net?.host)globalThis.KVstolen?.(+d.text)   // William 0.88: en gäst tog en trafikbil
+  if(d.k==='ach')achRad(d.name,d.text)   // William 0.182
   if(d.k==='claim')globalThis.KVclaim?.(d.text,d.name,d.from)   // William 0.97: två tog samma bil samtidigt
   if(d.k==='reset')globalThis.KVresetWorld?.(d.name)   // William 0.97: röda knappen bakom Papa Jun
   if(d.k==='take'&&net&&d.to===net.me)globalThis.KVtaken?.(d.text,d.name)
@@ -5447,7 +5451,7 @@ const KVM=(()=>{
   return true
  }
  function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
- return {now:clock,buddyOf:()=>myBud,carOf:who=>{const o=others.get(who);return o?.r&&o.s&&!o.s.f?o.r:null},   // Kevin 1.11: passagerare
+ return {ach(id){achRad(myName||'Du',id);send('*','ach',id)},now:clock,buddyOf:()=>myBud,carOf:who=>{const o=others.get(who);return o?.r&&o.s&&!o.s.f?o.r:null},   // Kevin 1.11: passagerare
   get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,!!o.s?.f&&!o.s.bu])}return l},
   get goteRiders(){const l=[];for(const [id,o] of others)if(o.s?.gb&&o.s.f)l.push([id,o.s.gb[0],o.s.gb[1]]);return l},   // Filip 0.176
   get busRiders(){const l=[];for(const o of others.values())if(o.s?.bu)l.push(o.s.bu);return l},   // Kevin 0.156: upptagna säten på bussen
@@ -5816,8 +5820,8 @@ const KVP=(()=>{
   const bar=(v,max,c)=>`<div style="height:7px;border-radius:4px;background:#0000001a;margin-top:4px"><div style="height:100%;width:${Math.max(0,Math.min(100,v/max*100)).toFixed(0)}%;background:${c};border-radius:4px"></div></div>`
   const row=(ico,bg,n,val,extra='')=>`<div class="row" style="cursor:default"><div class="av" style="background:${bg}">${ico}</div><div style="flex:1"><div class="n">${n} <span style="float:right;font-weight:700">${val}</span></div>${extra}</div></div>`
   box.innerHTML=row('★','#6b5bd6','Level',S.lv)
-   +row('♥','#d93b30','Hälsa (HP)',S.hp+' / '+S.hpMax,bar(S.hp,S.hpMax,'#5be36b')+'<div class="l" style="white-space:normal;max-width:none">100 från början, +5 för varje level</div>')
-   +row('⚡','#1e88d6','Stamina',S.st+' / '+S.stMax,bar(S.st,S.stMax,'#4fc3ff')+`<div class="l" style="white-space:normal;max-width:none">Räcker till ${S.sprint} s sprint</div>`)
+   +row('♥','#d93b30','Hälsa (HP)',S.hp+' / '+S.hpMax,bar(S.hp,S.hpMax,'#5be36b')+'<div class="l" style="white-space:normal;max-width:none">100 från början, +1 för varje level</div>')
+   +row('⚡','#1e88d6','Stamina',S.st+' / '+S.stMax,bar(S.st,S.stMax,'#4fc3ff')+`<div class="l" style="white-space:normal;max-width:none">100 från början, +1 för varje level. Räcker till ${S.sprint} s sprint</div>`)
    +row('👊','#e07b20','Styrka',S.dmg+' skada per slag','<div class="l" style="white-space:normal;max-width:none">5 från början, blir högre när du tränar på gymmet</div>')
    +row('👟','#2a9d5c','Snabbhet',S.speed+' %')
    +row('🏋️','#444','Gym',S.reps+' reps','<div class="l" style="white-space:normal;max-width:none">Hela karaktären ser du på Azitas</div>')

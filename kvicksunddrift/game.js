@@ -11,6 +11,7 @@ import {FISKE,FISKSAKER} from './fiske.js'   // William 0.160: fisket och invent
 import {damm} from './damm.js'
 import {STRAND} from './strand.js'   // William 0.157: strandkanterna
 import {TAXI,AKERI} from './tjansteplatser.js'   // William 0.181
+import {storkarta} from './storkarta.js'   // William 0.182
 import {BAT} from './batar.js'   // William 0.180: båtarna man kan ta
 import {hamnPlatser} from './hamnen.js'
 import {NAMN,sort} from './trafikbilar.js'
@@ -126,43 +127,29 @@ const KM={x0,z0,W,H,ms,starts:KX.starts,labels:KX.labels,
  // zoom: (ux,uy) är mitten av det man ser, i hela kartans bildpunkter (960×1060), zoom 1 = hela kartan
  bigX:x=>480+(box+(x-bx0)*bs-BV.ux)*BV.zoom,bigZ:z=>530+(boz+(z-bz0)*bs-BV.uy)*BV.zoom,
  bigInv:(fx,fy)=>[((fx*960-480)/BV.zoom+BV.ux-box)/bs+bx0,((fy*1060-530)/BV.zoom+BV.uy-boz)/bs+bz0],
- bigDraw(c){if(!bigImg)bigImg=bigRender()
-  const z=BV.zoom,u0=BV.ux-480/z,v0=BV.uy-530/z
-  c.fillStyle='#0d1b26';c.fillRect(0,0,960,1060);c.imageSmoothingQuality='high'
-  c.drawImage(bigImg,u0*RES,v0*RES,960/z*RES,1060/z*RES,0,0,960,1060)
-  bigOverlay(c,z)},
+ // William 0.182: ritas som vektorer (storkarta.js), med så många bildpunkter som skärmen har
+ bigDraw(c){const h=c.canvas.getBoundingClientRect().height,S=Math.round(Math.max(1,Math.min(2,h*(globalThis.devicePixelRatio||1)/1060))*4)/4
+  if(c.canvas.width!==960*S){c.canvas.width=960*S;c.canvas.height=1060*S}
+  bigRita??=storkarta({D,KX,BV,solid,wood,nx,nz,x0,z0,inOld,land:oldLand,bs,box,boz,bx0,bz0,bx1,bz1,om:bigRedraw});bigRita(c,S);KM.rita=bigRita},
  mini(c,map,P){const k=ms/.5;c.drawImage(map,(P.x-x0)*ms-155*k,(P.z-z0)*ms-155*k,310*k,310*k,-263.5,-263.5,527,527)}}
-// Stora kartan (M): ritas en gång för sig, skarpare än minikartan. Bara området man får köra i visas, med en grön kant,
-// lugna färger, vägar med kantlinje (de stora vägarna orange), nordpil och skala. Namnen och prickarna ritas ovanpå av spelet.
-let bigImg=null
-const RES=2,BV={zoom:1,ux:480,uy:530}   // kartbilden ritas i dubbel upplösning så att den är skarp inzoomad
+let bigRita=null
+const BV={zoom:1,ux:480,uy:530},MAXZOOM=130   // William 0.182: längst in ser man ungefär ICA:s parkering
 KM.view=BV
 // håll vyn inom kartan
-function bvClamp(){BV.zoom=Math.max(1,Math.min(5,BV.zoom));const hw=480/BV.zoom,hh=530/BV.zoom
+function bvClamp(){BV.zoom=Math.max(1,Math.min(MAXZOOM,BV.zoom));const hw=480/BV.zoom,hh=530/BV.zoom
  BV.ux=Math.max(hw,Math.min(960-hw,BV.ux));BV.uy=Math.max(hh,Math.min(1060-hh,BV.uy))}
 // rita om kartan (KM.redraw sätts av spelet: samma ritning som när man väljer startplats), högst en gång per bildruta
 let redrawQueued=false
 function bigRedraw(){if(redrawQueued)return;redrawQueued=true;requestAnimationFrame(()=>{redrawQueued=false;KM.redraw?.()})}
-// nordpil och skala (skalan väljer en jämn längd efter zoomen)
-function bigOverlay(c,z){
- c.save();c.translate(905,62);c.fillStyle='#0d1b26cc';c.beginPath();c.arc(0,0,34,0,Math.PI*2);c.fill()
- c.beginPath();c.moveTo(0,-24);c.lineTo(11,10);c.lineTo(0,4);c.lineTo(-11,10);c.closePath();c.fillStyle='#d6ff36';c.fill()
- c.fillStyle='#fff';c.font='bold 18px Arial';c.textAlign='center';c.fillText('N',0,28);c.restore()
- const m=[2000,1000,500,200,100].find(v=>v*bs*z<=200)||100,L=m*bs*z
- c.save();c.translate(30,52);c.fillStyle='#0d1b26cc';c.fillRect(-12,-30,L+86,44)
- c.fillStyle='#fff';c.fillRect(0,-4,L,6);c.fillRect(0,-12,3,14);c.fillRect(L-3,-12,3,14)
- c.font='bold 18px Arial';c.textAlign='left';c.fillText(m>=1000?m/1000+' km':m+' m',L+10,3)
- if(z>1.01){c.fillStyle='#0d1b26cc';c.fillRect(-12,18,452,34);c.font='bold 20px Arial';c.fillStyle='#dfe8ec';c.fillText('Scrolla: zooma · dra: flytta · dubbelklick: hela',-2,42)}
- c.restore()}
 // scroll zoomar runt muspekaren, dra med musen flyttar kartan när den är inzoomad (ett drag väljer ingen startplats)
 {const cv=document.getElementById('big'),panel=document.getElementById('panel')
  const at=e=>{const b=cv.getBoundingClientRect();return [(e.clientX-b.left)/b.width*960,(e.clientY-b.top)/b.height*1060]}
  if(cv){
   cv.addEventListener('wheel',e=>{e.preventDefault()
    const [px,py]=at(e),wx=(px-480)/BV.zoom+BV.ux,wy=(py-530)/BV.zoom+BV.uy
-   // scrollsteget i bildpunkter oavsett mus/pekplatta (rader och sidor räknas om), varje hack ca 20 % zoom
+   // scrollsteget i bildpunkter oavsett mus/pekplatta (rader och sidor räknas om), varje hack ca 30 % zoom
    const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?600:1)||-e.deltaX
-   BV.zoom*=Math.exp(-Math.max(-300,Math.min(300,d))*.0018);bvClamp()
+   BV.zoom*=Math.exp(-Math.max(-300,Math.min(300,d))*.0026);bvClamp()
    BV.ux=wx-(px-480)/BV.zoom;BV.uy=wy-(py-530)/BV.zoom;bvClamp();bigRedraw()},{passive:false})
   let drag=null,moved=false
   cv.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag=at(e);moved=false})
@@ -176,67 +163,6 @@ function bigOverlay(c,z){
 {const st=document.createElement('style')
  st.textContent='@media(min-aspect-ratio:4/5) and (min-width:700px){#big{width:min(80vh,58vw);height:calc(min(80vh,58vw)*1.1042);border-radius:12px 0 0 12px}#panel aside{max-height:calc(min(80vh,58vw)*1.1042);box-sizing:border-box}}'
  document.head.appendChild(st)}
-function bigRender(){
- const cv=document.createElement('canvas');cv.width=960*RES;cv.height=1060*RES
- const c=cv.getContext('2d'),px=1/bs
- c.scale(RES,RES)
- c.save();c.translate(box,boz);c.scale(bs,bs);c.translate(-bx0,-bz0)
- const poly=(p)=>{c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()}
- const fill=(list,col)=>{c.fillStyle=col;c.beginPath();for(const p of list)if(p.length>2)poly(p);c.fill()}
- const line=(p,col,w)=>{c.strokeStyle=col;c.lineWidth=w*px;c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.stroke()}
- const drive=KX.drive
- c.save()
- // vatten och land
- const water=c.createLinearGradient(0,bz0,0,bz1);water.addColorStop(0,'#38587a');water.addColorStop(1,'#304f6c')   // William 0.99: GTA 5-färger
- c.fillStyle=water;c.fillRect(bx0,bz0,bx1-bx0,bz1-bz0)
- const LAND='#2f3438'
- c.fillStyle=LAND;for(let n=0;n<nx*nz;n++)if(solid[n]&&!inOld(n))c.fillRect(x0+n%nx*20-.3,z0+Math.floor(n/nx)*20-.3,20.6,20.6)
- fill(KX.coast,LAND);fill(oldLand,LAND)
- // strandlinje
- c.lineJoin=c.lineCap='round'
- c.strokeStyle='#4f6f8c';c.lineWidth=1.1*px;c.beginPath();for(const p of oldLand)if(p.length>2)poly(p);c.stroke()
- for(const l of KX.shore)line(l,'#4f6f8c',1.1)
- // skog, ängar, åkrar, golf, sand, parkeringar
- c.fillStyle='#2b4531';for(let n=0;n<nx*nz;n++)if(wood[n])c.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)
- fill(D.meadows||[],'#3a5537');fill(D.fields,'#44563a')
- for(const [p,k] of D.golf)fill([p],['#365b3a','#3f6b40','#4f8248','#38587a'][k])
- fill(D.sand,'#8f8565');fill(D.parks.filter(p=>!p.race||p.race==='batsam'||p.race==='grondal'),'#393e42')
- if(globalThis.KVRACE)for(const k of ['main','kart','skid','pad'])fill(KVRACE[k],'#3a3f43')
- // hus
- c.fillStyle='#7d8c90'
- for(const [x,z,w,d,a,type] of D.houses){c.save();c.translate(x,z);c.rotate(a);c.fillStyle=type===1||type>=10?'#5d646a':'#464c51';c.fillRect(-w/2,-d/2,w,d);c.restore()}
- // järnväg: mörk linje med vita streck
- for(const p of D.rail){line(p,'#15181a',3.2);c.setLineDash([5*px,5*px]);line(p,'#6c7277',1.6);c.setLineDash([])}
- // vägar: först alla kantlinjer, sedan fyllningen, de stora vägarna sist
- const R=D.roads.filter(r=>r[0].length>1)
- for(const [p,w,n,m,d] of R)if(!d)line(p,'#1d2023',m?6.2:4.2)
- for(const [p,w,n,m,d] of R)if(d)line(p,'#6f6a58',1.4)
- for(const [p,w,n,m,d] of R)if(!d&&!m)line(p,'#8b9096',2.6)
- for(const [p,w,n,m,d] of R)if(m)line(p,'#c3c7ca',4.2)
- // (cykelbanorna visas inte på kartan)
- c.restore()
- c.restore()
- // Rundade hörn: området man får köra i suddas ut och tröskas, då blir alla hörn runda (radie ca 150 m).
- // inner = själva kartan, outer = lite större (ger den gröna kanten och skenet runt om)
- {const W2=960*RES,H2=1060*RES
-  const mk=()=>{const e=document.createElement('canvas');e.width=W2;e.height=H2;return e}
-  c.setTransform(1,0,0,1,0,0)
-  const m=mk(),g=m.getContext('2d');g.scale(RES,RES);g.translate(box,boz);g.scale(bs,bs);g.translate(-bx0,-bz0);g.fillStyle='#fff'
-  g.beginPath();for(const p of drive){g.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)g.lineTo(p[i][0],p[i][1]);g.closePath()};g.fill()
-  const b=mk(),h=b.getContext('2d');h.filter='blur('+14*RES+'px)';h.drawImage(m,0,0)
-  const A=h.getImageData(0,0,W2,H2).data
-  const cut=(lo,hi,col)=>{const e=mk(),q=e.getContext('2d'),im=q.createImageData(W2,H2),d=im.data
-   for(let k=3;k<A.length;k+=4){const t=Math.max(0,Math.min(1,(A[k]-lo)/(hi-lo)));d[k-3]=col[0];d[k-2]=col[1];d[k-1]=col[2];d[k]=t*255}
-   q.putImageData(im,0,0);return e}
-  const inner=cut(118,138,[255,255,255]),outer=cut(84,104,[214,255,54])
-  c.globalCompositeOperation='destination-in';c.drawImage(inner,0,0)
-  // grön kant: den större formen bakom kartan
-  c.globalCompositeOperation='destination-over';c.globalAlpha=.75;c.drawImage(outer,0,0);c.globalAlpha=1
-  // sken och bakgrund
-  c.save();c.shadowColor='#d6ff3666';c.shadowBlur=18*RES;c.drawImage(outer,0,0);c.restore()
-  c.fillStyle='#0d1b26';c.fillRect(0,0,W2,H2)
-  c.globalCompositeOperation='source-over'}
- return cv}
 globalThis.KM=KM
 return KM
 
@@ -1011,7 +937,7 @@ let xp=0;try{xp=Math.max(0,Math.floor(+localStorage.getItem('kvd.xp')||0))}catch
 let lvlXp=-1
 function levelOf(x){let l=1;while(l<LV_MAX&&x>=lvNeed(l)){x-=lvNeed(l);l++}return {l,into:x,need:l<LV_MAX?lvNeed(l):0}}
 function giveXP(n){const before=levelOf(xp).l;xp+=n;try{localStorage.setItem('kvd.xp',String(xp))}catch{}
- const now=levelOf(xp).l;if(now>before)setTimeout(()=>{notify('Level '+now+'!');message=3},2200)}
+ const now=levelOf(xp).l;if(now>before)setTimeout(()=>{notify('Level '+now+'! Du har nu '+hpMax()+' HP och '+stMax()+' stamina');message=3},2200)}
 globalThis.KVSTATS={get lv(){return levelOf(xp).l},get xp(){return xp},get pg(){return junCash},get sc(){return score.s.bestDrift||0},levelOf,lvNeed}
 // Poängtavlan: håll in Tab. Alla som är online med namn, level, pengar och score (bästa enskilda drift).
 const boardEl=document.createElement('div');boardEl.id='board';boardEl.hidden=true;document.body.appendChild(boardEl)
@@ -1534,16 +1460,17 @@ function doorTick(dt){
  if(S.t<.32){F.a+=turn(c.a-PI/2-F.a,14);F.anim=1}else F.anim=1-clamp((S.t-.32)/.85,0,1)
  if(S.t>1.25){P.foot=null;P.doorSeq=null;P.doorOpen=0;returnToCar()}
 }
-// William 0.93: hälsa och stamina. Hälsan blir större när man går upp i level (100 + 5 per level), staminan används
+// William 0.182: level 1 har 100 HP och 100 stamina. Varje level ger 1 HP och 1 stamina: level 15 har 115 av varje. Staminan används
 // effektivare ju mer man har tränat på gymmet (gymTotal). Båda visas som halvmånar runt minikartan.
 const VIT={hp:100,st:100,hurtAt:-1e9,tired:false}
 // William 0.94: grundstats. 100 HP, 100 stamina (= ungefär 10 sekunders sprint), slag som skadar 5, grundfart 100 %.
-// Gymmet gör staminan effektivare och slagen hårdare. Att lägga poäng själv (skill tree) kommer senare.
+// Gymmet gör staminan effektivare och slagen hårdare.
 const BASE={hp:100,st:100,dmg:5,speed:100}
-const hpMax=()=>Math.round((BASE.hp+5*((globalThis.KVSTATS?.lv||1)-1))*(1+(typeof buffs==='function'?buffs().hp:0)/100))
+const lvBonus=()=>{const l=globalThis.KVSTATS?.lv||1;return l>1?l:0},stMax=()=>BASE.st+lvBonus()
+const hpMax=()=>Math.round((BASE.hp+lvBonus())*(1+(typeof buffs==='function'?buffs().hp:0)/100))
 const fitness=()=>1+Math.min(2,gymTotal/200)
 const strength=()=>Math.round((BASE.dmg+Math.min(5,Math.floor(gymTotal/150)))*(1+(typeof buffs==='function'?buffs().str:0)/100))
-globalThis.KVstats=()=>({lv:globalThis.KVSTATS?.lv||1,hp:Math.round(VIT.hp),hpMax:hpMax(),st:Math.round(VIT.st),stMax:BASE.st,sprint:(BASE.st/(10/fitness())).toFixed(1),dmg:strength(),speed:BASE.speed,reps:gymTotal,fit:fitness()})
+globalThis.KVstats=()=>({lv:globalThis.KVSTATS?.lv||1,hp:Math.round(VIT.hp),hpMax:hpMax(),st:Math.round(VIT.st),stMax:stMax(),sprint:(stMax()/(10/fitness())).toFixed(1),dmg:strength(),speed:BASE.speed,reps:gymTotal,fit:fitness()})
 function damage(n,why){
  if(n<=0||home)return
  if(globalThis.KVcandy?.())n*=.4   // William 1.05: candy trip: man tål mycket mer
@@ -1562,7 +1489,7 @@ function die(why){
 }
 function deadTick(){
  if(!deadUntil||performance.now()<deadUntil)return
- deadUntil=0;P.knock=0;P.emote=null;VIT.hp=hpMax();VIT.st=BASE.st;P.flat=0;P.swim=false
+ deadUntil=0;P.knock=0;P.emote=null;VIT.hp=hpMax();VIT.st=stMax();P.flat=0;P.swim=false
  respawnAt(icaSpawn(),'Du vaknade på ICA-parkeringen')
 }
 // William 1.00: startplatsen är en slumpad ruta på ICA:s parkering, nosen mot bron
@@ -1589,7 +1516,7 @@ function vitalsTick(dt,running){
  if(performance.now()-VIT.hurtAt>6000)VIT.hp=Math.min(max,VIT.hp+dt*2)
  if(running){VIT.st=Math.max(0,VIT.st-dt*10/fitness());if(VIT.st<=0)VIT.tired=true}
  else if(P.swim&&P.park){}
- else VIT.st=Math.min(100,VIT.st+dt*(P.park?10:16)*Math.sqrt(fitness()))
+ else VIT.st=Math.min(stMax(),VIT.st+dt*(P.park?10:16)*Math.sqrt(fitness()))
  if(VIT.tired&&VIT.st>25)VIT.tired=false
 }
 function walkTick(dt){
@@ -1663,7 +1590,7 @@ function walkTick(dt){
  P.simOff=Math.abs(P.simOff||0)>.01?P.simOff*Math.exp(-dt*5):0   // kameran glider mellan att gå och att simma
  if(P.swim){P.swimPh=(P.swimPh||0)+dt*(Math.hypot(P.walkV,P.sideV||0)>.2?4.2:1.6)
   // William 0.180: simma tar lite stamina och man drunknar inte. Med stamina simmar man fortare, och ligger man still kommer den tillbaka
-  if(Math.hypot(P.walkV,P.sideV||0)>.35){VIT.st=Math.max(0,VIT.st-dt*100/150/Math.sqrt(fitness()));if(VIT.st<=0)VIT.tired=true}else VIT.st=Math.min(100,VIT.st+dt*7)
+  if(Math.hypot(P.walkV,P.sideV||0)>.35){VIT.st=Math.max(0,VIT.st-dt*100/150/Math.sqrt(fitness()));if(VIT.st<=0)VIT.tired=true}else VIT.st=Math.min(stMax(),VIT.st+dt*7)
   P.swimNote=1}else P.swimNote=0
  P.vx=(P.x-x)/dt;P.vz=(P.z-z)/dt
  const dist=Math.hypot(P.x-x,P.z-z)
@@ -2277,7 +2204,7 @@ const DRUNK={n:0,t:0,limit:0,hic:3,hang:0},BOOZE_T=150
 function drink(kind){
  if(!DRUNK.n)DRUNK.limit=4+Math.floor(Math.random()*7)
  DRUNK.n++;DRUNK.t=BOOZE_T;DRUNK.hang=0
- VIT.st=BASE.st;VIT.tired=false;VIT.hp=Math.min(hpMax(),VIT.hp+15)
+ VIT.st=stMax();VIT.tired=false;VIT.hp=Math.min(hpMax(),VIT.hp+15)
  globalThis.KVmixed?.('drunk')
  if(DRUNK.n>=DRUNK.limit)return junFall()
  notify((kind==='ol'?'En kall öl':'Kvicksundsraketen')+' · skål! · du känner dig återhämtad');message=2.6
@@ -2596,7 +2523,7 @@ globalThis.KVtjanstUt=id=>{
  garUte=false;menu(false)
  P.loan={id,spec:P.spec,park:borta(),stolen:true};P.spec=civilSpec(id);P.warp=true;P.lost='hemma';ingenKopia();notify(P.spec[0]+' är framkörd');message=3;return true}
 KLUBB.init({P,home:()=>home,sound:()=>sound,playing:()=>playing,cursor:()=>cursorState(),talk,buyItem,die,
- notify:(t,s=2.6)=>{notify(t);message=s},pengar:n=>{junCash+=n;saveWallet()},hela:()=>{VIT.hp=hpMax();VIT.st=BASE.st;VIT.tired=false},
+ notify:(t,s=2.6)=>{notify(t);message=s},pengar:n=>{junCash+=n;saveWallet()},hela:()=>{VIT.hp=hpMax();VIT.st=stMax();VIT.tired=false},
  vakna:t=>respawnAt(['',...randomStreet()],t),
  stanna(){keys={};P.vx=P.vz=P.walkV=P.sideV=0;unlockMouse();cursorState();emoteMenu(false);globalThis.KVP?.close?.()}})
 function skjulLabel(){
@@ -3532,6 +3459,7 @@ function update(dt){
   P.splash=.001;P.yta=D.yta(x,z);P.entry=Y(x,z)+P.clearance;P.gas=P.slip=false;score.crash();notify('Plask!')
  }
 }
+KM.hus=[...outlines,...D.houses.filter(o=>o.open&&!o.gone)]   // William 0.182: husen på stora kartan
 let map=document.createElement('canvas');map.width=Math.ceil(KM.W*KM.ms);map.height=Math.ceil(KM.H*KM.ms)
 const ctx=map.getContext('2d')
 // William 0.99: kartan som GTA 5:s radar: mörkgrått land, grå vägar, dov blå sjö, mörkgröna skogar och mörka hus
@@ -3692,7 +3620,7 @@ const vitUI=(()=>{
  z.children[0].onclick=e=>{e.stopPropagation();set(1.3)};z.children[1].onclick=e=>{e.stopPropagation();set(1/1.3)}
  $('mini').after(v,z)
  const hpEl=v.querySelector('#vhp'),stEl=v.querySelector('#vst')
- return ()=>{const h=VIT.hp/hpMax()*100,s=VIT.st;v.hidden=z.hidden=$('mini').hidden||getComputedStyle($('mini')).display==='none'
+ return ()=>{const h=VIT.hp/hpMax()*100,s=VIT.st/stMax()*100;v.hidden=z.hidden=$('mini').hidden||getComputedStyle($('mini')).display==='none'
   hpEl.setAttribute('stroke-dasharray',h.toFixed(1)+' 100');hpEl.setAttribute('stroke',h<30?'#ff5a4a':h<60?'#ffc23d':'#5be36b')
   stEl.setAttribute('stroke-dasharray',s.toFixed(1)+' 100');stEl.setAttribute('stroke',VIT.tired?'#8aa4b3':'#4fc3ff')}
 })()
@@ -3772,6 +3700,15 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  pin(c,X(P.x),Z(P.z),P.a)
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
 KM.redraw=()=>pick(selected)
+// William 0.182: legenden uppe till vänster på kartan: vad symbolerna betyder
+const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['garage','Garage'],['taxi','Taxistation'],['lastbil','Åkeri'],['kamera','Fartkamera']]
+function legenden(){
+ if($('legend'))return
+ const l=document.createElement('div');l.id='legend';l.innerHTML='<b>Legend</b>'
+ for(const [i,t] of LEGEND){const r=document.createElement('div'),v=document.createElement('canvas');v.width=v.height=44;const c=v.getContext('2d')
+  if(i==='pin'){c.translate(20,22);c.scale(.8,.8);pin(c,0,0,-PI/2)}else if(i==='bil'||i==='kamera')mapSymbol(c,22,22,i==='bil',16);else poi(c,22,22,i,36)
+  r.append(v,t);l.append(r)}
+ $('panel').append(l)}
 let tabs=document.createElement('div');tabs.id='groups';$('go').before(tabs)
 ;['Alla',...groups].forEach((name,j)=>{
  let b=document.createElement('button');b.textContent=name;tabs.appendChild(b)
@@ -3794,7 +3731,7 @@ $('traffic').onclick=()=>{traffic=!traffic;settings()}
 $('humps').onclick=()=>{humps=!humps;settings()}
 $('banbilar').onclick=()=>{KVNPC.on=!KVNPC.on;try{localStorage.setItem('kvd.banbilar',KVNPC.on?'1':'0')}catch{}settings()}
 settings()
-function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent=JOBB.aktiv?'Inte under ett jobb':home?'Kör här':'Kör här · '+MOVE_COST+' kr';$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;if(!src)pick(selected)}
+function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent=JOBB.aktiv?'Inte under ett jobb':home?'Kör här':'Kör här · '+MOVE_COST+' kr';$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;legenden();$('legend').hidden=src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 function bridgeToggle(){
@@ -4148,12 +4085,13 @@ globalThis.KVach=id=>{
  const a=ACH.find(a=>a.id===id);if(!a||achHas(id))return
  achDone.push(id);try{localStorage.setItem('kvd.ach',JSON.stringify(achDone))}catch{}
  notify('🏆 Achievement: '+a.n+' · låste upp '+(a.gives.startsWith('ICA')?a.gives:a.gives.charAt(0).toLowerCase()+a.gives.slice(1)));message=4.5
+ globalThis.KVM?.ach?.(id)   // William 0.182: alla ser det i rutan uppe till vänster
  globalThis.KVGARAGE?.refresh();globalThis.KVKIT?.rita();globalThis.KVP?.note?.('ACHIEVEMENTS · nu','🏆 '+a.n+' · '+a.gives)
 }
 globalThis.KVachHas=achHas
 // William 0.160: enklare lista. Det man har kvar står överst, ett tryck visar hur man gör och vad man får.
 let achOppen=''
-globalThis.KVACH={draw(list){
+globalThis.KVACH={namn:id=>ACH.find(a=>a.id===id)?.n,draw(list){
  const rad=a=>{const ok=achHas(a.id);return '<div class="mrow ach'+(ok?' ok':'')+(achOppen===a.id?' on':'')+'" data-id="'+a.id+'"><div class="mico" style="background:'+(ok?'#ffe27a':'#e4e4ea')+'">'+(ok?a.i:'🔒')+'</div><div class="minfo"><div class="n">'+a.n+'</div><div class="s">'+(ok?'✓ Klar':'Tryck för att se hur')+'</div></div><div class="pil">›</div><div class="mer"><b>Så här gör du</b>'+a.how+'<b>'+(ok?'Du fick':'Du får')+'</b>'+a.gives+'</div></div>'}
  const kvar=ACH.filter(a=>!achHas(a.id)),klara=ACH.filter(a=>achHas(a.id))
  list.innerHTML='<div class="mtop"><b>'+klara.length+' av '+ACH.length+'</b> klarade<div class="achbar"><i style="width:'+klara.length/ACH.length*100+'%"></i></div></div>'+(kvar.length?'<div class="achdel">Kvar att klara</div>'+kvar.map(rad).join(''):'')+(klara.length?'<div class="achdel">Klara</div>'+klara.map(rad).join(''):'')

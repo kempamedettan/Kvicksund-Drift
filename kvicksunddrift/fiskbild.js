@@ -105,6 +105,7 @@ function mala(art){
   c.fillStyle=glas?'#8f9a86':'#0b0b0c';c.beginPath();c.arc(x,Y,r*.52,0,7);c.fill();c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.arc(x-r*.28,Y-r*.34,r*.2,0,7);c.fill()}
  return cv}
 const klara={}
+export const harBild=art=>!!ART[art]   // William 0.182: till kontrollen i fiskregler.js
 export const fiskduk=art=>klara[art]??=mala(art)
 // en mörkgrå skugga av fisken, till fiskar man inte har fångat (Fiskopedia)
 export function fiskskugga(art){const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.drawImage(fiskduk(art),0,0);c.globalCompositeOperation='source-in';c.fillStyle='#3a4047';c.fillRect(0,0,W,H);return cv.toDataURL()}

@@ -1,6 +1,6 @@
 // Götes fiskebåt (Filip 0.176). Båten ligger vid den långa bryggan på Gösholmens sydöstra sida. Kliver någon ombord åker Göte efter en liten
 // stund: 1 minut ut (han kör som han vill), 3 minuter fiske och 1 minut hem. Fyra får plats, och man går fritt på däcket.
-// Turen kostar PRIS kronor. Ute på sjön nappar dyrare fiskar, och laxen finns bara där (fiske.js frågar KVGOTE.fiskar).
+// Turen kostar PRIS kronor. Här gäller samma fiskeregler som i andra båtar: öppet vatten (William 0.182, se FISKEREGLER.md).
 //
 // Allt räknas ut från en enda siffra: t0 = när båten lämnar bryggan (den gemensamma klockan, KVM.now). Värden bestämmer t0 och skickar den i
 // worldState (gt i world.js), så att båten är på samma ställe hos alla. Den som är ombord skickar var på däcket hen står (gb).
@@ -140,7 +140,7 @@ function prata(){
  A.val('Göte',VISDOM[vis++%VISDOM.length],[
   ...(spo?[]:[{t:'Låna ett spö',h:'🎣',go:()=>{A.stang();V.lanat=true;A.tagSpo();sag('Här, ta mitt gamla. Det har tur i sig.')}}]),
   {t:'Hur fiskar jag?',h:'❓',go:()=>A.val('Göte','"Håll in vänster musknapp och släpp, så flyger draget. Vänta på napp. Håll sedan in knappen så går det gröna fältet upp, släpp så går det ner. Håll fisken i fältet tills mätaren är full. Fisken säljer du till Lindström."',[{t:'Tillbaka',h:'',go:prata}])},
-  {t:'Vad nappar här?',h:'🐟',go:()=>A.val('Göte','"Här ute går laxen, den får du aldrig från land. Mer gös och gädda också, och större bitar. Mörten kan Lindström behålla."',[{t:'Tillbaka',h:'',go:prata}])},
+  {t:'Vad nappar här?',h:'🐟',go:()=>A.val('Göte','"Det här är öppet vatten. Asp, öring, gös och lake, och har du tur en lax. Samma fisk som om du tar en egen båt, men här slipper du köra."',[{t:'Tillbaka',h:'',go:prata}])},
   {t:'När åker vi hem?',h:'⏱',go:()=>{const t=T_();A.val('Göte',t<UT+FISKA?'"Om '+tid(UT+FISKA-t)+' ungefär. Ingen stress."':'"Vi är ju på väg! Håll i dig."',[{t:'Tillbaka',h:'',go:prata}])}}])
 }
 
@@ -312,6 +312,6 @@ export const GOTE=globalThis.KVGOTE={
  tvatta:v=>Array.isArray(v)&&v.length===4&&v.every(q=>Number.isFinite(+q))?[klam(+v[0],-3.3,.4),klam(+v[1],-1.1,1.1),klam(+v[2],-4,4),v[3]?1:0]:0,
  pack:()=>round(t0),unpack(d){gammal=d===undefined;if(!gammal){const v=+d;t0=Number.isFinite(v)&&v>0&&v<1e14?v:0}},
  // står båten stilla på fiskeplatsen eller vid bryggan, eller kör den?
- get kor(){const t=T_();return !!P?.gote&&ute(t)&&!(t>UT-.2&&t<UT+FISKA)},get fiskar(){const t=T_();return !!P?.gote&&t>UT-1&&t<UT+FISKA+2},get lanat(){return !!V?.lanat},
+ get kor(){const t=T_();return !!P?.gote&&ute(t)&&!(t>UT-.2&&t<UT+FISKA)},get lanat(){return !!V?.lanat},
  inne(x,z){if(!G)return false;const L=LAGE,dx=x-L.x,dz=z-L.z,f=dx*cos(L.a)+dz*sin(L.a),r=dz*cos(L.a)-dx*sin(L.a);return f>-3.9&&f<4.3&&abs(r)<1.5},
  BRYGGA,_:{lage,satt:t=>{t0=A.nu()-t*1000},get t(){return T_()},get ut(){return ut},get hem(){return hem},get G(){return G},get V(){return V},lok}}

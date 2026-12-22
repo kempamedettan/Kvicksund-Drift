@@ -88,8 +88,8 @@ export function karaktar(P,spel){
   fris:()=>'',kropp:()=>'',
   stats(){
    const s=spel.stats()
-   return row('Hälsa',s.hp+' / '+s.hpMax,bar(s.hp,s.hpMax,'#5be36b')+small('+5 för varje level'))+
-    row('Stamina',s.st+' / '+s.stMax,bar(s.st,s.stMax,'#4fc3ff')+small('Räcker till '+String(s.sprint).replace('.',',')+' s sprint. Gymmet gör att den räcker längre'))+
+   return row('Hälsa',s.hp+' / '+s.hpMax,bar(s.hp,s.hpMax,'#5be36b')+small('+1 för varje level'))+
+    row('Stamina',s.st+' / '+s.stMax,bar(s.st,s.stMax,'#4fc3ff')+small('+1 för varje level. Räcker till '+String(s.sprint).replace('.',',')+' s sprint. Gymmet gör att den räcker längre'))+
     row('Styrka',s.dmg+' skada per slag',small('Slå hårdare genom att träna på Gym 1337'))+
     row('Springfart',s.fart+' %',s.hopp?small('+20 % från Parkbänkshoppet'):'')+
     row('Gym',tal(s.reps)+' reps')+row('Bästa drift',tal(s.drift)+' P')+row('Pengar',tal(s.pengar)+' kr')

@@ -51,7 +51,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `mekaniker.js` – Micke som kör fram den personliga bilen (från 0.154). `P.lost`: false = bilen är ute, `hemma` = den står i garaget, true = snodd. Garaget byggs av `garaget` i `platser.js` och öppnas av `iGaraget` i `game.js`.
 - `icagarage.js` – garaget i ICAs baksida: rummet, rullportarna, Micke och bilkameran där inne (William 0.163)
 - `fiskbild.js` – målar bilderna på fiskarna i inventoryt (William 0.162)
-- `fiske.js` – fisket: spön, beten, arter, fiskbaren, levels, inventoryt (I) och Lindströms meny. Alla siffror står överst (William 0.160)
+- `fiske.js` – fisket: spön, beten, arter, fiskbaren, levels, inventoryt (I) och Lindströms meny. Alla siffror står överst (William 0.160) **Läs `FISKEREGLER.md` innan du lägger till en fisk.** `fiskregler.js` kontrollerar alla fiskar när spelet startar (0.182)
+- `storkarta.js` – stora kartan (M), ritad som vektorer så att den är skarp hur långt man än zoomar (0.182). Symboler och legend: `POIS` och `LEGEND` i `game.js`
 - `hamnen.js` – Lindströms garage, småbåtshamnen, kranen, fiskegänget, folket på bryggorna och besöksbåten (William 0.160)
 - `strand.js` – strandkanterna runt hela kartan: sanden som ritas och botten man går på, vadar i och simmar från (William 0.157)
 - `taxi.js` – taxijobbets körningar i `TAXISC` (bara handskrivna uppdrag, målet är 30). Formatet står överst i filen. Själva jobbet sköts i `jobb.js`.

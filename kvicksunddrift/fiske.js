@@ -5,7 +5,8 @@
 // i fältet tills mätaren är full. Fisken hamnar i inventoryt (I) och säljs till Lindström.
 //
 // Alla siffror för fisket (priser, vikter, chanser, level) står här uppe. OBS: ekonomin i hela spelet är tillfällig och ska göras om.
-import {fiskbild} from './fiskbild.js'
+import {fiskbild,harBild} from './fiskbild.js'
+import {granska} from './fiskregler.js'   // William 0.182: läs FISKEREGLER.md innan du lägger till en fisk
 import {ritaPedia,nivaText,stallning,PEDIACSS} from './fiskopedia.js'   // William 0.180
 import {spelbild} from './fiskspel.js'
 import * as T from './three.js'
@@ -30,19 +31,20 @@ export const ARTER={
  nors:{n:'Nors',kr:26,kg:[.02,.15],v:4.8,t:[.4,.85],amp:.38,vanlig:18,var:['oppet'],om:'Liten rovfisk som luktar gurka. På riktigt.'},
  asp:{n:'Asp',kr:44,kg:[1,8],v:5.6,t:[.6,1.5],amp:.8,vanlig:11,var:['oppet'],om:'Mälarens snabbaste. Sliter hårt i linan.'},
  oring:{n:'Öring',kr:48,kg:[.6,9],v:4.8,t:[.5,1.3],amp:.7,vanlig:9,var:['oppet'],om:'Prickig och envis. Hoppar när den blir trött.'},
- lax:{n:'Lax',kr:80,kg:[2,13],v:4.4,t:[.7,1.6],amp:.6,vanlig:20,var:['gote'],om:'Stark, blank och dyr. Den säljer man inte billigt.'}}   // Filip 0.176: nappar bara från Götes båt
-const UTE={gos:1.5,gadda:1.5,mort:.4}   // Filip 0.176: så mycket oftare eller mer sällan de nappar ute på sjön
+ lax:{n:'Lax',kr:60,kg:[2,13],v:5,t:[.6,1.5],amp:.75,vanlig:7,var:['oppet'],om:'Stark, blank och dyr. Den säljer man inte billigt.'}}   // Filip 0.176. William 0.182: öppet vatten, från vilken båt som helst
 export const VAR={
  allt:{n:'Alla vatten',kort:'Alla vatten',om:'i alla vatten'},
  nord:{n:'Norra stranden och Nyckelön',kort:'Norra stranden och Nyckelön',om:'från stranden på Nyckelön och norra sidan'},
  syd:{n:'Södra stranden',kort:'Stranden i södra Kvicksund',om:'från stranden i södra Kvicksund'},
  avan:{n:'Åvändan',kort:'Åvändan',om:'i Åvändan, vattnet norr om Kvicksund'},
- oppet:{n:'Öppet vatten',kort:'Ute på Mälaren, med båt',om:'på öppet vatten i Mälaren, från en båt'},
- gote:{n:'Götes fiskebåt',kort:'Ute med Göte',om:'bara ute på Götes fiskebåt'}}
+ oppet:{n:'Öppet vatten',kort:'Ute på Mälaren, med båt',om:'på öppet vatten i Mälaren, från en båt'}}
 export const LEG={
  gammel:{n:'Gammelgäddan',kr:500,kg:[24,29],v:5,t:[.6,1.4],amp:.7,led:'De polska fiskarna har försökt få upp den här i åratal.'},
  gammelgos:{n:'Gammelgösen',kr:500,kg:[13,18],v:4.4,t:[.55,1.3],amp:.72,led:'Den simmar fram och tillbaka under fötterna på dem som ska ut till en ö.'},
  baver:{n:'Bävern',kr:500,kg:[18,31],v:5.2,t:[.55,1.4],amp:.75,led:'Många, många golfare pratar om den här fisken.'}}
+// var de legendariska finns: [fisk, är jag där?]. V är vattnet som flötet ligger i
+const LEGPLATS=[['baver',V=>V==='damm'],['gammelgos',()=>paGos()],['gammel',()=>hypot(flote.x-ZON.x,flote.z-ZON.z)<ZON.r]]
+granska({ARTER,LEG,VAR,LEGPLATS,bild:harBild})   // en fisk som bryter mot reglerna tas bort här
 export const NIVA=['Nybörjarspö','Brett flöte och Luktdeg','Sportspö. Och Lindström börjar prata om sådant han inte berättar för alla','Gulddrag och Lugn jigg','Mälarproffset, det bästa spöet']
 export const SPON=[null,
  {id:'spo1',n:'Nybörjarspö',k:'Spö',kr:150,lv:1,rackvidd:12,falt:0,tur:0,c:0xb0773f},
@@ -88,19 +90,18 @@ function valjSpo(i){if(P.sits)return A.notify('Res dig upp med F för att fiska 
  const pa=spo===i;stopp();spo=pa?0:i;A.rita();if(spo)A.notify('Ställ dig vid vatten · håll in vänster musknapp och släpp för att kasta')}
 function valjBete(i){F.bete=F.bete===i?0:i;spara();A.rita();A.notify(F.bete?BETEN[i].n+' sitter på spöet · '+BETEN[i].om.toLowerCase():'Du tog av '+BETEN[i].n.toLowerCase())}
 function stopp(){lage='vila';flote=null;kamp=null;ned=false;kraft=0}
-const tur=()=>min(1,(SPON[spo].tur*.4)+(bete().tur||0)*.62+(F.lv-1)/4*.26+(regn()?.12:0)+(globalThis.KVGOTE?.fiskar?.3:0)+(max1?.05:0))
+const tur=()=>min(1,(SPON[spo].tur*.4)+(bete().tur||0)*.62+(F.lv-1)/4*.26+(regn()?.12:0)+(max1?.05:0))
 // vilket vatten ligger flötet i? Från en båt är det öppet vatten, utom i Åvändan
 const iAvan=(x,z)=>z>-4300&&(x>-2070&&x<1060&&z<-2950||x>-1700&&x<1060&&z<-2760||x>80&&x<1060&&z<-2030)
 const vattnet=(x,z)=>A.damm(x,z)?'damm':iAvan(x,z)?'avan':A.bat()?'oppet':z>-480?'syd':'nord'
 const GOS=[[-759.27,-779.06],[-848.83,-695.34]]   // Gösholmsbron
 const paGos=()=>{if(A.bat())return false;const [[a,b],[c,e]]=GOS,u=c-a,v=e-b,l=hypot(u,v),t=((P.x-a)*u+(P.z-b)*v)/l;return t>0&&t<l&&Math.abs((P.x-a)*v-(P.z-b)*u)/l<2.2}
-const legend=V=>F.lv<3?null:V==='damm'?'baver':paGos()?'gammelgos':hypot(flote.x-ZON.x,flote.z-ZON.z)<ZON.r?'gammel':null
+const legend=V=>F.lv<3?null:LEGPLATS.find(([a,har])=>LEG[a]&&har(V))?.[0]||null
 function dra(){   // vilken fisk och hur fin? null = ingenting
  const L=tur(),v=VACKER[0].map((a,i)=>a+(VACKER[1][i]-a)*L);let r=random(),q=0;while(q<3&&r>v[q])r-=v[q++]
  const V=vattnet(flote.x,flote.z),l=legend(V);if(l&&random()<LEGCHANS)return {a:l,q:3}
  if(V==='damm')return null
- const ute=globalThis.KVGOTE?.fiskar
- const vikt=Object.entries(ARTER).filter(([a,o])=>o.var[0]==='allt'||o.var.includes(V)||ute&&(o.var[0]==='gote'||a==='gadda')).map(([a,o])=>[a,o.vanlig*(o.vanlig<14?1+L*1.2:1)*(ute?UTE[a]||1:1)]);let s=random()*vikt.reduce((n,o)=>n+o[1],0)
+ const vikt=Object.entries(ARTER).filter(([a,o])=>o.var[0]==='allt'||o.var.includes(V)).map(([a,o])=>[a,o.vanlig*(o.vanlig<14?1+L*1.2:1)]);let s=random()*vikt.reduce((n,o)=>n+o[1],0)
  for(const [a,w] of vikt)if((s-=w)<0)return {a,q}
  return {a:'mort',q}}
 function ljud(f0,f1,t,typ='sine',v=.12){const S=A.ljud();if(!S?.ac||!S.out)return;const n=S.ac.currentTime,o=S.ac.createOscillator(),g=S.ac.createGain();o.type=typ;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f1,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(S.out);o.start(n);o.stop(n+t+.02)}
