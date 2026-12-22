@@ -328,6 +328,7 @@ Görs först när vi släpper **1.0**, inte innan.
 | 0.170 | William | Vägen från Väsbyvägen över järnvägen till Södra Kvicksundsvägen i ett jämnt plan på gräsbank, rundare korsning, gatan vid taxistationen efter gatuvyn |
 | 0.171 | Gilliniels | Burnout med W + S. Bakhjul, däckrök och motorljud syns och hörs även online. |
 | 0.172 | Gilliniels | Rullande burnout. Styr sladden med A och D och tryck kort på S med gasen nere. |
+| 0.173 | Oskar | Tältet från Isaks hus till Stensjöpärlan (`jobb.js`). Nio taxiuppdrag i `taxi.js`; de av Claude är märkta `auto:true` och delas ut efter de handskrivna. Växeln kraschar inte längre vid nästa uppdrag |
 
 ## Omgångar
 

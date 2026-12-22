@@ -29,6 +29,8 @@ const LASTBIL=[['grillen','Kvicksundsgrillen',-261,-1034],['ekeby','Stora Ekeby'
  ['golf','golfbanan',1601,638],['watz','Per Watz gård',1505,1712],['kyrkan','Tumbo kyrka',1114,2602],['mobler','Tumbo Möbler',1173,3401],['anstalten','Hällbyanstalten',1724,4106],
  ['grondal','timmerupplaget i Gröndal',2905,4201],['broby','Broby',-3845,4298],['ramsjo','Ramsjö gård',150,-1922],['ytterbron','Ytterbron',-250,-1324],['okq8','OKQ8',-212,-1362],['sedenborgs','Sedenborgs',-791,-1564]],NARA=40
 const ICA_DORR=[58.3,-144.1]
+// Oskar 0.173: tältet hämtas utanför Isaks hus och lämnas på Stensjöpärlan.
+const TALT={fran:{name:'Isaks hus',x:-1193,z:-1375},till:'Stensjöpärlan'}
 // Paketen och taxin använder startplatserna (starts i game.js) och grabbarnas hus (FRIENDS i platser.js): [namn i spelet, namn i jobbet].
 const PAKET=[['Grillen · Pizzerian','Kvicksunds pizzeria'],['Anderssons hus'],['Tims hus'],['Williams hus'],['Willes hus'],['Olles lägenhet'],['Kevins hus'],['Markus hus'],['Båt-Sam verkstad'],['Gym 1337']]
 // Leveranser i Tumbo och Gröndal: [namn, x, z] där man lämnar paketet, vid vägen eller infarten (Tumbo kyrka tas från starts)
@@ -38,7 +40,7 @@ const TUMBO=[['Tumbo Möbler',1173,3401],['Släpcenter',1196,3284.3],['Tumbo Hus
 let A=null,P=null,U=null,vag=null,figur=null
 // vag: "Visa vägen" i appen, bara en GPS-linje till platsen där jobbet börjar
 const gps={rutt:null,t:0,kvar:0,hela:0,mal:null}
-const stat={kr:0,lastbil:0,paket:0,taxi:0,polis:0,watz:0}
+const stat={kr:0,lastbil:0,paket:0,talt:0,taxi:0,polis:0,watz:0}
 const avst=(x,z)=>Math.hypot(P.x-x,P.z-z)
 const mal=()=>U?U.mal:vag
 const plats=([n,visa])=>{const s=A.starts().find(q=>q[0]===n);return s&&{name:visa||n,x:s[1],z:s[2]}}
@@ -124,6 +126,7 @@ function paketMeny(){
 // fram förlorar man uppdraget. Uppdragen ligger i taxi.js. Är listan tom är tjänsten under konstruktion och man får bara provköra.
 // U.steg: 'hamta' (kör till kunden), 'kor' (kunden är med). U.sc: uppdraget, U.folk: alla som åker, U.bil: taxin
 const figurer=[]
+let vurpan=null   // Oskar 0.173: den omkullvälta mopeden
 const taxibil=()=>U?.typ==='taxi'&&iMin()
 const dit=m=>{if(!Array.isArray(m)&&!m.namn)return {...m};const p=plats([Array.isArray(m)?m[0]:m.namn]);return {...p,name:Array.isArray(m)?(m[1]||p.name):m.name}}
 const NAMN={'Grillen · Pizzerian':'Kvicksundsgrillen','Tegelviken':'Tegelvikens skola','Kvicksund Golf':'golfbanan'}
@@ -140,7 +143,8 @@ function starta(s,bil){
  vag=null;U={typ:'taxi',steg:'hamta',kr:s.kr??lon('taxi',m),bil,sc:s,folk:s.folk,tid:0,max:Math.round((m/20.5+22)*(s.tid||1)),prat:0,pratT:9,kund:{id:s.id,namn,x,z,till:till(s.till)}}
  nyttMal({name:namn+' · '+f.name,x,z})
 }
-function nastaTaxi(bil){const s=TAXISC.find(q=>q.id===slumpa('taxi',TAXISC.map(q=>q.id)));starta(s,bil);A.notify('Växeln: '+s.titel+' · hämta vid '+till(s.fran).name+' · '+U.kr+' kr',5)}
+// Oskar 0.173: handskrivna uppdrag (utan auto) delas ut tills alla är klara, sedan de som Claude har skrivit
+function nastaTaxi(bil){const egna=TAXISC.filter(q=>!q.auto&&!TJ.klart.taxi.includes(q.id)),id=slumpa('taxi',(egna.length?egna:TAXISC).map(q=>q.id)),s=TAXISC.find(q=>q.id===id);starta(s,bil);A.notify('Växeln: '+s.titel+' · hämta vid '+till(s.fran).name+' · '+U.kr+' kr',5)}
 function startaTaxi(bil){
  stallUt(bil,TAXI.ute)
  if(TAXISC.length)return nastaTaxi(bil)
@@ -166,6 +170,8 @@ function label(){
  if(!A||A.home()||P.doorSeq||P.talk)return ''
  {const l=POLIS.label()||WATZ.label();if(l)return l}   // Andersson 1.41
  if(vidDisken()&&!U)return 'Jobba som paketbud'
+ if(!U&&(iBil()||P.park)&&still()&&avst(TALT.fran.x,TALT.fran.z)<(P.park?5:10))return 'Hämta tältet'
+ if(U?.typ==='talt'&&(iBil()||P.park)&&still()&&avst(U.mal.x,U.mal.z)<14)return 'Lämna tältet'
  if(!U&&(iBil()||P.park)&&still()){
   if(avst(...TAXI.start)<(P.park?4:9))return 'Starta taxiuppdrag'
   if(avst(...AKERI.start)<(P.park?4.5:9))return 'Starta lastbilsuppdrag'}
@@ -181,6 +187,8 @@ function use(l){
  if(!l||l!==label())return false
  if(POLIS.use(l)||WATZ.use(l))return true
  if(l==='Jobba som paketbud')paketMeny()
+ else if(l==='Hämta tältet'){const m=plats([TALT.till]);vag=null;U={typ:'talt',kr:lon('paket',vagLangd(TALT.fran.x,TALT.fran.z,m.x,m.z))};nyttMal(m);A.notify('Du har tältet · kör det till '+m.name+' · '+U.kr+' kr',4)}
+ else if(l==='Lämna tältet'){const {kr,mal:{name}}=U;sluta();klart('talt',kr,jobbXP('paket',kr),'Tältet är lämnat · '+name+'.')}
  else if(l==='Starta taxiuppdrag')valjBil('taxi',TAXI.namn,startaTaxi)
  else if(l==='Starta lastbilsuppdrag')valjBil('last',AKERI.namn,startaLastbil)
  else if(l==='Lämna lastbilen'){const {kr,id,bil,dit}=U;sluta();lamnad=null;A.bort(bil);klart('lastbil',kr,jobbXP('lastbil',kr),dit.name+' är levererat och lastbilen är lämnad.');framsteg('last',id)}
@@ -197,6 +205,7 @@ function rubrik(){
  if(U.typ==='polis')return U.mal?['Kör till '+U.mal.name,(avst(U.mal.x,U.mal.z)<28?'Framme! Stanna och lämna (E)':meter(gps.kvar)+' kvar · följ GPS:en')+' · '+POLIS.fangar+' i bilen']:['Carlsburgs högra hand',EKONOMI.polis.min+' kr i minuten · tjänat '+POLIS.tjanat+' kr']
  if(U.typ==='watz'&&WATZ.andel!==null)return ['Klipper elskåpet','Stå stilla · '+Math.round(WATZ.andel*100)+' %']
  const n=U.mal.name,d=avst(U.mal.x,U.mal.z),k=meter(gps.kvar)+' kvar · följ GPS:en'
+ if(U.typ==='talt')return ['Lämna tältet på '+n,(d<14?'Framme! Stanna och lämna (E)':k)+' · '+U.kr+' kr']
  if(U.typ==='lastbil'){
   if(!iMin())return ['Olles åkeri · '+U.dit.name,'Sätt dig i '+TJ.spec[U.bil][0]+' (F)']
   if(U.steg==='koppla')return ['Backa till ett släp och koppla på (E)','Sedan till '+U.dit.name+' · '+U.kr+' kr']
@@ -238,16 +247,24 @@ function varlden(){
  globalThis.KVTAXI=k&&U.steg==='kor'&&taxibil()?k:null
  globalThis.KVPASS=k&&U.steg==='kor'?{bil:U.bil,n:U.folk.length,fro:Math.max(0,TAXISC.indexOf(U.sc))*5}:null   // passagerarna i bilen (world.js)
  if(!figur)return
+ {const m=k&&U.sc.moped?globalThis.KVRIDEMODELS?.moped:null
+  if(m&&!vurpan){vurpan=m.clone();figur.g.parent.add(vurpan)}
+  if(vurpan){vurpan.visible=!!m;if(m){const u=k.x+1.9,v=k.z-.6;vurpan.position.set(u,A.hojd(u,v)+.3,v);vurpan.rotation.set(0,.8,1.45,'YXZ')}}}
  const syns=!!k&&U.steg==='hamta'&&!A.home()&&avst(k.x,k.z)<260
  figurer.forEach((f,i)=>{const p=syns?U.folk[i]:null;f.g.visible=!!p;if(!p)return
-  const [dx,dz]=[[0,0],[.85,.2],[-.8,.35],[.1,.95]][i],x=k.x+dx,z=k.z+dz;f.dress(p[1]);f.g.scale.setScalar(p[2]||1);f.g.position.set(x,A.hojd(x,z),z);f.g.rotation.y=Math.atan2(P.x-x,P.z-z)})
+  const [dx,dz]=[[0,0],[.85,.2],[-.8,.35],[.1,.95]][i],x=k.x+dx,z=k.z+dz;f.dress(p[1]);f.g.scale.setScalar(p[2]||1);const titta=Math.atan2(P.x-x,P.z-z)
+  if(!U.sc.vinglar){f.g.position.set(x,A.hojd(x,z),z);f.g.rotation.set(0,titta,0,'XYZ');return}
+  const t=performance.now()/1000,vx=x+Math.sin(t*.9)*.7+Math.sin(t*2.3)*.2,vz=z+Math.cos(t*.7)*.6   // Oskar 0.173: vinglar runt och svajar
+  f.g.position.set(vx,A.hojd(vx,vz),vz);f.g.rotation.set(Math.sin(t*1.7)*.13,titta+Math.sin(t*.8)*1.1,Math.sin(t*2.1)*.24,'YXZ')})
 }
 
 // ---------------------------------------------------------------- appen i telefonen
 const JOBBEN=[
  {id:'paket',i:'📦',farg:'#c98a3a',n:'Paketbud',text:'Hämta paket vid disken inne på ICA och lämna dem i Kvicksund och Tumbo.',start:{name:'ICA Nära Bron',x:ICA_DORR[0],z:ICA_DORR[1]},
   lon:()=>spann([...PAKET.map(plats),...TUMBO.map(tumbo)].filter(Boolean).map(m=>lon('paket',Math.hypot(m.x-ICA_DORR[0],m.z-ICA_DORR[1])*1.3)))},
- {id:'taxi',i:'🚕',farg:'#ffd21f',n:'Taxichaufför',text:'Åk till taxistationen och välj taxi. Fast pris, men du måste hinna fram i tid. Uppdragen är under konstruktion.',start:{name:TAXI.namn,x:TAXI.x,z:TAXI.z},
+ {id:'talt',i:'⛺',farg:'#3f7d4e',n:'Tältleverans',text:'Hämta tältet utanför Isaks hus och lämna det på Stensjöpärlan.',start:{...TALT.fran},
+  lon:()=>{const m=plats([TALT.till]);return lon('paket',vagLangd(TALT.fran.x,TALT.fran.z,m.x,m.z))+' kr'}},
+ {id:'taxi',i:'🚕',farg:'#ffd21f',n:'Taxichaufför',text:'Åk till taxistationen och välj taxi. Fast pris, men du måste hinna fram i tid.',start:{name:TAXI.namn,x:TAXI.x,z:TAXI.z},
   lon:()=>'nivå '+TJ.niva('taxi')+' av 3'},
  {id:'lastbil',i:'🚚',farg:'#5b8def',n:'Lastbilschaufför',text:'Åk till Olles åkeri, hämta ett släp, lämna det där du blir tillsagd och kom tillbaka med lastbilen.',start:{name:AKERI.namn,x:AKERI.x,z:AKERI.z},
   lon:()=>'nivå '+TJ.niva('last')+' av 3 · '+Math.min(LASTBIL.length,TJ.klart.last.length)+' av '+LASTBIL.length+' · '+spann(lastbilPris())},
