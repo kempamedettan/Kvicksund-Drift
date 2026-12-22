@@ -74,7 +74,8 @@ D.closures=KX.closures
  globalThis.KVRACE=R}
 // Båt-Sams båtupplag söder om verkstaden: grusplan med stängsel runt båtarna och fler båtar på bockar (19-batsam.js ritar).
 // Läget efter OpenStreetMap (verkstaden och Småbåtsvägen) och satellitbilder. Infarten från Småbåtsvägen vid verkstaden är öppen.
-{const fence=[[-213.4,-1320.5],[-221.5,-1290.5],[-229.8,-1270],[-232.7,-1252.5],[-233.2,-1237],[-233,-1228],[-172,-1228],[-152,-1266],[-118,-1272],[-104,-1281],[-116,-1292],[-138,-1305]]
+// Gilliniels 0.168: Nätet följer insidan av Småbåtsvägen. Grinden står öppen längs butiken.
+{const fence=[[-204.2,-1325.3],[-207.7,-1321.5],[-221.5,-1290.5],[-229.8,-1270],[-232.7,-1252.5],[-233.2,-1237],[-233,-1228],[-172,-1228],[-152,-1266],[-118,-1272],[-104,-1281],[-116,-1292],[-138,-1305]]
  const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=[]
  for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)if(Math.abs(x+133)>8)boats.push([x,z0+(x-x0)*.0693,1.64])
  // Infarten till båtrampen (släpet står vid x -133) är öppen: varken stängsel eller båtar i vägen
@@ -82,9 +83,10 @@ D.closures=KX.closures
  for(const p of D.parks)if(p[0][0]===-207&&p[0][1]===-1327)p.race='batsam'
  yard.race='batsam';D.parks.push(yard)
  for(const [x,z,a] of boats)D.fixtures.push([x,z,7,2.64,a])
- for(let i=1;i<fence.length;i++){const [x1,z1]=fence[i-1],[x2,z2]=fence[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
+ const gates=[[[-197.9,-1328.35],[-193.2,-1323.2]]]
+ for(const path of [fence,...gates])for(let i=1;i<path.length;i++){const [x1,z1]=path[i-1],[x2,z2]=path[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
   for(let k=0;k<n;k++){const f=(k+.5)/n,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f;if(!ramp(x,z))D.fixtures.push([x,z,L/n+.2,.3,Math.atan2(z2-z1,x2-x1)])}}
- globalThis.KVBS={fence,yard,boats,ramp}}
+ globalThis.KVBS={fence,yard,boats,ramp,gates}}
 // Kvicksund Padel vid vattnet (world.js ritar): staketet runt banan går inte att köra igenom, med en ingång på landsidan
 {const x=155.8,z=-216.9,a=.03,c=Math.cos(a),s=Math.sin(a),at=(f,r)=>[x+c*f-s*r,z+s*f+c*r]
  D.fixtures.push([...at(0,5),20.4,.3,a],[...at(-5.75,-5),8.9,.3,a],[...at(5.75,-5),8.9,.3,a],[...at(-10,0),.3,10.4,a],[...at(10,0),.3,10.4,a])}
