@@ -6,6 +6,7 @@ import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
+import {HEMLIG} from './grondal.js'   // Kevin 1.37: den hemliga husbilen i Gröndal
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
 import {sodrahus,byggHus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TUMBOHUS,TUMBOBORT} from './tumbohus.js'   // Isak 1.35: husen mellan Kvicksund och Gröndal
@@ -168,7 +169,7 @@ function bigRender(){
  c.fillStyle='#2b4531';for(let n=0;n<nx*nz;n++)if(wood[n])c.fillRect(x0+n%nx*20,z0+Math.floor(n/nx)*20,20,20)
  fill(D.meadows||[],'#3a5537');fill(D.fields,'#44563a')
  for(const [p,k] of D.golf)fill([p],['#365b3a','#3f6b40','#4f8248','#38587a'][k])
- fill(D.sand,'#8f8565');fill(D.parks.filter(p=>!p.race||p.race==='batsam'),'#393e42')
+ fill(D.sand,'#8f8565');fill(D.parks.filter(p=>!p.race||p.race==='batsam'||p.race==='grondal'),'#393e42')
  if(globalThis.KVRACE)for(const k of ['main','kart','skid','pad'])fill(KVRACE[k],'#3a3f43')
  // hus
  c.fillStyle='#7d8c90'
@@ -1040,7 +1041,7 @@ function rideBoxes(){
  for(const r of globalThis.KVM?.rides||[])if(Math.abs(r.x-P.x)<40&&Math.abs(r.z-P.z)<40)l.push(r)
  for(const b of KVBUS.list())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push({x:b.x,z:b.z,a:b.a,L:6.1,W:1.28,h:3.2,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z)})   // William 0.86: länsbussen
  for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
-  l.push({x:e.x,z:e.z,a:e.a,L:t?2.13:2.13*e.spec[8]+.05,W:t?.92:.95*e.spec[10],h:t?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e})}
+  l.push({x:e.x,z:e.z,a:e.a,L:t&&e.traffic!==HUSBIL?2.13:2.13*e.spec[8]+.05,W:t&&e.traffic!==HUSBIL?.92:.95*e.spec[10],h:t&&e.traffic!==HUSBIL?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e})}
  return l
 }
 // till fots: alla fordon man kan gå in i eller stå på, med nivån de står på (null = samma som min)
@@ -1542,7 +1543,13 @@ let carSeq=1
 const newUid=()=>[...crypto.getRandomValues(new Uint8Array(5))].map(b=>(b%36).toString(36)).join('')
 try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&Number.isFinite(e.x)&&Number.isFinite(e.z)&&Array.isArray(e.spec)){e.id=carSeq++;e.uid||=newUid();KVCARS.push(e)}}catch{}
 // William 0.83: personbilarna i trafiken (samma som när man tar en bil från en förare)
-function civilSpec(id){const wagon=id%3===0,tall=id%4===2
+// Kevin 1.37: den hemliga husbilen i Gröndal. Den är en trafikbil med ett eget nummer (HUSBIL), så att den går att köra, lämna
+// och se online som andra tagna bilar. Den står på sin plats så länge ingen i spelet har den.
+const HUSBIL=globalThis.KVHUSBILID=4999,husbilSpec=()=>['Husbil','Hemligt fordon',6.2,118,.94,.6,.8,1.35,1.6,2.05,1.2]
+const husbilen={id:'husbil',uid:'husbil',traffic:HUSBIL,x:HEMLIG[0],z:HEMLIG[1],a:HEMLIG[2],roadId:-1,level:0,under:false,far:0,spec:husbilSpec()}
+const husbilHemma=globalThis.KVhusbil=()=>P.loan?.id===HUSBIL||KVCARS.some(e=>e.traffic===HUSBIL)||globalThis.KVM?.harLan?.(HUSBIL)||(globalThis.KVM?.leftRemote||[]).some(e=>e.traffic===HUSBIL)?[]:[husbilen]
+function civilSpec(id){if(id===HUSBIL)return husbilSpec()
+ const wagon=id%3===0,tall=id%4===2
  return [wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
 // William 0.83: de andra spelarnas lämnade bilar (från KVM.leftRemote) som bilar man kan kliva in i
 // William 1.00: knuffade parkerade bilar glider en bit och stannar. Mina egna flyttas direkt (KVCARS). Kompisarnas
@@ -1550,6 +1557,7 @@ function civilSpec(id){const wagon=id%3===0,tall=id%4===2
 const leftPush=new Map()
 function shoveLeft(e,vx,vz,arm){
  let t=e
+ if(e===husbilen)return   // Kevin 1.37: tung och står med handbromsen i
  if(e.who){const k=e.who+e.uid;t=leftPush.get(k);if(!t){t={x:e.x,z:e.z,a:e.a,who:e.who,uid:e.uid,vx:0,vz:0,va:0};leftPush.set(k,t)}}
  const lim=e.m===8?.4:1
  t.vx=(t.vx||0)+vx*lim;t.vz=(t.vz||0)+vz*lim;t.va=(t.va||0)+arm*Math.hypot(vx,vz)*.06*lim;t.moving=true;t.sent=0
@@ -1567,7 +1575,7 @@ function leftTick(dt){
 }
 globalThis.KVnudged=text=>{try{const [uid,x,z,a]=JSON.parse(text),e=KVCARS.find(e=>e.uid===uid);if(!e||![x,z,a].every(Number.isFinite))return
  if(Math.hypot(e.x-x,e.z-z)>12)return;e.x=x;e.z=z;e.a=a;saveCars()}catch{}}
-function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUids.has(e.who+e.uid)).map(e=>{const t=leftPush.get(e.who+e.uid);return t?{...e,x:t.x,z:t.z,a:t.a}:e}).map(e=>({...e,spec:e.traffic>=0?civilSpec(e.traffic):vehicles[e.m]||vehicles[0],traffic:e.traffic>=0?e.traffic:null}))}
+function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUids.has(e.who+e.uid)).map(e=>{const t=leftPush.get(e.who+e.uid);return t?{...e,x:t.x,z:t.z,a:t.a}:e}).map(e=>({...e,spec:e.traffic>=0?civilSpec(e.traffic):vehicles[e.m]||vehicles[0],traffic:e.traffic>=0?e.traffic:null})).concat(husbilHemma())}
 const takenUids=globalThis.KVtakenUids=new Set();globalThis.KVVEH=vehicles
 // någon annan klev in i en av mina lämnade bilar: den är inte min längre
 globalThis.KVtaken=(uid,name)=>{const i=KVCARS.findIndex(e=>e.uid===uid);if(i<0)return
@@ -1732,15 +1740,16 @@ globalThis.KVkicked=(k,name)=>{
 function nearbyLeft(){
  if(!P.park||P.loan?.ride||P.small||P.under)return null
  let best=null,d0=3.6
- for(const e of KVCARS.concat(remoteLeft())){const d=Math.hypot(P.x-e.x,P.z-e.z);if(d<d0&&Math.abs((e.level||0)-P.level)<1.1){best=e;d0=d}}
+ for(const e of KVCARS.concat(remoteLeft())){const d=Math.hypot(P.x-e.x,P.z-e.z)-(e.traffic===HUSBIL?1.3:0);if(d<d0&&Math.abs((e.level||0)-P.level)<1.1){best=e;d0=d}}
  return best
 }
 function enterLeft(e){
- if(!e||upptagen('u'+(e.who||globalThis.KVM?.x.me)+e.uid))return
+ if(!e||upptagen(e===husbilen?'uhusbil':'u'+(e.who||globalThis.KVM?.x.me)+e.uid))return
  if(e.traffic==null)P.lost=false
  const own=P.loan?P.loan.spec:P.spec   // min egen bils egenskaper (för garaget)
  leaveCar()
  if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);claim('u'+e.who+e.uid);notify('Du tog '+(e.name||'någons')+' bil')}   // William 0.83: någon annans bil
+ else if(e===husbilen){claim('uhusbil');notify('Du hittade den hemliga husbilen!');message=4}
  else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars();claim('u'+globalThis.KVM?.x.me+e.uid)}
  if(e.traffic!=null){P.loan={id:e.traffic,spec:own,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true};P.spec=e.spec}
  else{P.loan=null;P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}
@@ -3872,7 +3881,7 @@ function loop(t){
  }
  if(home||!$('overlay').hidden)globalThis.KVM?.hostIdle(dt)
  // stora kartan ritas om två gånger i sekunden när andra spelare är med, så att deras prickar rör sig
- if(!$('overlay').hidden&&globalThis.KVM?.dots?.length&&t-mapT>500){mapT=t;bigRedraw()}
+ if(!$('overlay').hidden&&globalThis.KVM?.dots?.length&&t-mapT>500){mapT=t;KM.redraw?.()}
  if($('overlay').hidden){
  if(!home){clock+=dt
  for(let rem=dt;rem>0;rem-=.009)update(Math.min(.009,rem))

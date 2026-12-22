@@ -9,6 +9,7 @@
 import {heightAt} from './terrain.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
+import {grondal} from './grondal.js'   // Kevin 1.37: motorområdet i Gröndal
 import {tumbo} from './tumbo.js'   // Isak 1.35: kyrkan, möbelaffären, husvagnarna och anstalten
 import {GAS_WALK,GAS_BRIDGE,GAS_PATHS,GAS_ISLET,KSK_PITCHES,PIERS} from './platser-data.js'
 
@@ -2396,7 +2397,7 @@ function zon(x,z,R,bygg){
  const L=[BOX,BALL,CYL,CONE,GLASS,SIGNS,POLY,GLOW],n=L.map(l=>l.length)
  bygg();ZONER.push({x,z,R,L:L.map((l,i)=>l.splice(n[i])),m:[]})
 }
-function tumboPlatser(D){tumbo(D,{site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,SLIDES,labels,GLANTOR})}
+function tumboPlatser(D){const K={site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,SLIDES,labels,GLANTOR};tumbo(D,K);grondal(D,K)}   // Kevin 1.37: grondal
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
  // husen som fanns här förut ersätts av de nya

@@ -924,12 +924,13 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const R=globalThis.KVRACE;if(!R)return
  const G=(x,z)=>H(x,z),white=0xf3f3ee
  // Ytor
- for(const p of R.pad)area(p,.026,0x74777a)
- for(const p of R.main)area(p,.03,0x4a4d51)
- for(const p of R.kart)area(p,.03,0x56595d)
+ // Kevin 1.37: färgerna efter flygbilden: brungrå asfalt, gråbrun speedwaybana, torrt gräs i mitten och en ljusare liten oval
+ for(const p of R.pad)area(p,.026,0x878280)
+ for(const p of R.main)area(p,.03,0x5d5757)
+ for(const p of R.kart)area(p,.03,0x6a6462)
  for(const p of R.skid)area(p,.032,0x37393c)
- for(const p of R.speed)area(p,.028,0x7fb24e)
- for(const p of R.dirt)area(p,.034,0xa87a4c)
+ for(const p of R.speed)area(p,.022,0x8b9654)
+ for(const p of R.dirt)area(p,.044,p.reduce((s,q)=>s+q[0],0)/p.length>3292?0xb5a690:0x857669)
  // Vita kantlinjer
  for(const l of R.edges)link(l,(x,z,a,L)=>strip(x,z,a,L,.24,0,.045,white))
  // Kerbs: rand i gult/vitt (blått/vitt vid depåhärvan)
@@ -966,7 +967,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    for(const s of [1,-1]){const [u,v]=point(x,z,a,0,s*(W/2+.1));label('ESKILSTUNA TRACK & RESORT',u,y+3.6,v,-a+(s>0?0:Math.PI),18,1.7,'#1b1d20','#f2f2ea')}}
   else if(k==='talt'){ // depåtälten i rad: blå och vita tak på stolpar
    const n=8,w=L/n
-   for(let i=0;i<n;i++){const f=-L/2+w*(i+.5),c=i%2?white:0x5b4fc4
+   for(let i=0;i<n;i++){const f=-L/2+w*(i+.5),c=i%2?0xa9a0cc:0x9a90c2
     for(const s of [-1,1])for(const t of [-1,1])b(f+s*(w/2-.15),t*(W/2-.2),1.4,.1,2.8,.1,0xd8d8d8)
     b(f,-W/4,3.15,w-.1,.12,W/2+.3,c,-.28);b(f,W/4,3.15,w-.1,.12,W/2+.3,c,.28);b(f,W/2-.3,2.6,w-.1,.4,.05,c)}}
   else if(k==='torn'){ // tävlingsledningen: svart hus med fönsterband och balkong
@@ -2979,7 +2980,26 @@ scene.add(marks,smoke);marks.frustumCulled=smoke.frustumCulled=false;smoke.count
 // Cars share parts and materials. Only visible traffic occupies a render slot.
 const commuters=[]
 const paint=[0x235285,0xf2eee6,0x373f4a,0x7993a1,0x80362c,0xdbc69e,0x394b44,0xbbbdbf]
+// Kevin 1.37: den hemliga husbilen i Gröndal (nummer KVHUSBILID, se game.js). Nosen pekar mot −z som på bilarna nedanför.
+function husbilRig(){
+ const m=new T.Group(),lamps=[],V=0xf2f0e8,O=0xd9702b,B=0x7a3f22,GL=0x1b3544
+ const c=(x,y,z,w,h,d,col,lit=false,rx=0)=>{const p=new T.Mesh(cube,lit?new T.MeshBasicMaterial({color:col}):new T.MeshLambertMaterial({color:col}));p.position.set(x,y,z);p.scale.set(w,h,d);p.rotation.x=rx;p.castShadow=true;m.add(p);return p}
+ c(0,.5,.1,2.0,.3,6.5,0x23262d);c(0,1.72,.75,2.26,2.25,5.1,V);c(0,2.88,.75,2.1,.1,4.9,0xdcdad2)   // bodelen
+ c(0,2.42,-2.2,2.24,.86,1.5,V);c(0,2.5,-2.96,1.7,.42,.04,GL)   // alkoven över hytten
+ c(0,1.02,-2.55,2.0,.9,1.7,V);c(0,1.62,-2.5,1.86,.8,1.3,GL,false,.3);c(0,.78,-3.42,2.02,.42,.1,0x2a2f36);c(0,1.18,-3.41,1.1,.28,.04,0x2a2f36)
+ for(const [y,h,k] of [[1.18,.2,O],[1.0,.1,B],[1.36,.08,0xf0b53a]]){c(0,y,.75,2.28,h,5.1,k);c(0,y-.02,-2.55,2.02,h,1.68,k)}   // ränderna från 70-talet
+ for(const s of [-1,1]){
+  c(s*1.135,1.95,-.6,.03,.6,1.2,GL);c(s*1.135,1.95,2.2,.03,.55,1.0,GL);c(s*1.0,1.55,-2.5,.03,.55,.9,GL);c(s*1.16,1.7,-3.0,.1,.34,.16,0x2a2f36)
+  c(s*.74,1.0,-3.42,.36,.24,.05,0xfff7ce,true);lamps.push(c(s*.95,1.05,3.31,.18,.42,.05,0xb51d11,true))
+  for(const f of [-2.35,1.9]){const t=new T.Mesh(new T.CylinderGeometry(.37,.37,.26,12),new T.MeshLambertMaterial({color:0x15161e}));t.rotation.z=Math.PI/2;t.position.set(s*.95,.37,f);m.add(t);c(s*1.085,.37,f,.02,.3,.3,0xc9ced3)}}
+ c(1.14,1.5,.95,.03,1.75,.62,0xe0ddd2);c(1.17,2.75,.9,.12,.14,3.2,O);c(0,1.95,3.31,1.3,.55,.03,GL)   // dörr, markis och bakruta
+ c(-.72,1.7,3.34,.05,2.0,.05,0x9aa1a5);c(-.36,1.7,3.34,.05,2.0,.05,0x9aa1a5);for(let y=.9;y<2.7;y+=.32)c(-.54,y,3.34,.36,.05,.05,0x9aa1a5)   // stegen
+ c(.4,3.0,1.6,.7,.16,.7,0x8fa9b5);c(-.3,2.98,-.3,.9,.08,1.4,0x1d2b45)   // taklucka och solcell
+ c(0,.02,.1,2.1,.01,6.4,0x292a30)
+ scene.add(m);return {m,lamps,hinge:new T.Group(),lining:new T.Mesh(cube,mat)}
+}
 function commuter(id,borrow=false){
+ if(id===globalThis.KVHUSBILID)return husbilRig()
  let m=new T.Group(),body=paint[id%paint.length],estate=id%3===0,tall=id%4===2,top=tall?1.46:1.26
  function chunk(x,y,z,w,h,d,c,lit=false){
   let mat=lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c})
@@ -5000,6 +5020,7 @@ const KVM=(()=>{
   // William 0.83: de andra spelarnas lämnade bilar
   get leftRemote(){const l=[],mina=new Set((globalThis.KVCARS||[]).map(e=>e.uid));   // Kevin 1.24: samma bil ritas aldrig två gånger
    for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k] of o.s?.lc||[])if(!mina.has(uid)&&mina.add(uid))l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k});return l},
+  harLan:id=>[...others.values()].some(o=>o.s?.ln===id),   // Kevin 1.37: kör någon annan den här tagna bilen?
   get rides(){const l=[],e=new T.Euler();for(const [who,o] of others){const s=o.s;if(!o.r||!s||s.cr||!(o.r.g.visible||o.lm?.visible))continue
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
@@ -5932,7 +5953,7 @@ globalThis.PL?.frame(P,dt)
 KVD.frame(P,menu||P.park||P.dock||P.craft||P.golf||P.shop||P.loan?0:far,dt,menu,t)
 if(P.park||P.dock||P.craft||P.golf||P.loan)KVD.parts.driver.g.visible=false
 towTrailer(P,menu,dt)
-KVM.left(globalThis.KVCARS||[],P);KVM.frame(P,dt,menu)
+KVM.left((globalThis.KVCARS||[]).concat(globalThis.KVhusbil?.()||[]),P);KVM.frame(P,dt,menu)
 if(P.model===1&&!menu&&!parked&&!P.loan&&!P.craft&&!P.dock&&!P.airTime&&Math.hypot(vx,vz)<1)idleSmoke(car,performance.now()/1000)   // Kevin 1.17
 idleFrame(performance.now()/1000)
 if(pilenTail)pilenTail.material.color.set(stop?0xff5a44:0xb0101e)
@@ -6027,13 +6048,14 @@ else if(menu){
  {const fwd=vx*Math.cos(a)+vz*Math.sin(a);if(fwd< -1.6)backGoal=Math.PI;else if(fwd>.8)backGoal=0;backTurn+=(backGoal-backTurn)*(1-Math.exp(-dt*2.6))}
  cameraYaw+=Math.atan2(Math.sin(dir-cameraYaw),Math.cos(dir-cameraYaw))*(1-Math.exp(-dt*8))
  cameraSpeed+=(sp-cameraSpeed)*(1-Math.exp(-dt*5))
- let rush=Math.min(1.17,cameraSpeed/32),dist=P.rig?.hook?(far?15.6:13.6):P.model===8?(far?28:22):far?11.2:6.52-rush*.64
+ const hb=P.loan?.id===globalThis.KVHUSBILID   // Kevin 1.37: husbilen är hög, kameran längre bak
+ let rush=Math.min(1.17,cameraSpeed/32),dist=hb?(far?17:12.5):P.rig?.hook?(far?15.6:13.6):P.model===8?(far?28:22):far?11.2:6.52-rush*.64
  cam.fov=(far?60:57)+rush*20
  let wobble=P.shake*.115+rush*rush*.014
  let sway=wobble*Math.sin(64*t)
  
  let angle=cameraYaw+P.orbit+backTurn+(P.rig?.hook?.34:0)
- cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),P.model===8?(far?12:8.6):(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
+ cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),hb?(far?9:5.4):P.model===8?(far?12:8.6):(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
  // Kevin 0.64: uppe på vägen över passagen mäts kamerans höjd från vägen, aldrig från tunnelgolvet (annars dök kameran ner och upp)
  // William 0.96: över tunneln mäts kamerans höjd från tunneltaket (fast mark), så att kameran inte dyker ner när man kör över
  const CH=(u,v)=>{const g=H(u,v);if(P.ship)return Math.max(g,KVS.DECK);const top=h+air>2.5?globalThis.KVPIR?.top(u,v):null;return top!=null?Math.max(g,top):g}

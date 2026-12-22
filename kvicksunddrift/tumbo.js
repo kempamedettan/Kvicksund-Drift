@@ -11,7 +11,7 @@ const {cos,sin,atan2,hypot,max,min,abs,PI,floor,ceil,round}=Math
 const VIT=0xf4f4f0,SVART=0x22262a,STAL=0x8d959a,GLAS=0x3b5563,GUMMI=0x1c1e20,ASFALT=0x5f6366
 // Väg (id) som inte får stå i vägen för det som ställs ut: avståndet till närmaste vägkant (minus = på vägen)
 let VAGAR=null
-function vagAvstand(D,x,z,hoppa=new Set()){
+export function vagAvstand(D,x,z,hoppa=new Set()){
  VAGAR??=[...D.roads,...D.cycles.map(c=>[c[0],2.6])]   // cykelvägarna räknas också
  let b=1e9
  for(const [i,[p,w]] of VAGAR.entries()){if(hoppa.has(i))continue
@@ -35,7 +35,7 @@ function delar(poly,a){
 
 // ---------------------------------------------------------------- fordon som står uppställda. f är framåt (dragstången / hytten)
 const DEKOR=[0x9aa1a5,0x2f5e8c,0xb33a34,0x4c6b52,0xc79a3f,0x6b6f73]
-function husvagn(D,K,x,z,a,i,y=heightAt(D,x,z),krock=true){
+export function husvagn(D,K,x,z,a,i,y=heightAt(D,x,z),krock=true){
  const {b,cyl}=K.site(x,z,a,y,D),L=5.2+i%3*.55,c=DEKOR[i%6]
  b(0,0,1.55,L,1.95,2.3,VIT);b(-.15,0,2.57,L-.5,.12,2.15,0xe6e7e4);b(L/2-.02,0,1.2,.16,1.2,2.2,VIT)
  b(0,0,1.02,L+.02,.16,2.32,c);b(0,0,.62,L-.3,.12,2.1,0x3a3d40)
@@ -46,7 +46,7 @@ function husvagn(D,K,x,z,a,i,y=heightAt(D,x,z),krock=true){
  for(const s of [-1,1])b(-L/2-.02,s*.95,.85,.05,.3,.16,0xb3262a)
  if(krock)D.fixtures.push([x,z,L,2.3,a,2.6])
 }
-function husbil(D,K,x,z,a,i,y=heightAt(D,x,z),krock=true){
+export function husbil(D,K,x,z,a,i,y=heightAt(D,x,z),krock=true){
  const {b,cyl}=K.site(x,z,a,y,D),L=6.6+i%3*.35,c=DEKOR[(i*5+1)%6],plat=i%4===3
  const F=plat?[0xdfe2e2,0x5d6468,0xb9423a,0x365a7a][floor(i/4)%4]:VIT
  if(plat){   // plåtis: skåpbil
@@ -71,7 +71,7 @@ function bil(D,K,x,z,a,i){
 }
 // ---------------------------------------------------------------- saker som används på flera platser
 // Stängsel längs en linje: stolpar, trådar och krock. hal: [[x,z,radie]] där det är öppet
-function stangsel(D,K,S,linje,H,c=STAL,hal=[],steg=3,tradar=4){
+export function stangsel(D,K,S,linje,H,c=STAL,hal=[],steg=3,tradar=4){
  for(let i=1;i<linje.length;i++){
   const [x,z]=linje[i-1],[X,Z]=linje[i],l=hypot(X-x,Z-z),n=max(1,round(l/steg)),a=atan2(Z-z,X-x)
   for(let j=0;j<n;j++){
