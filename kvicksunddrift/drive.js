@@ -22,7 +22,7 @@ export function controls(P,keys,dt,grade,drag,grass){
   spring(P,'lean',0,6,.64,dt);spring(P,'dive',0,6,.64,dt)
   return [a+P.yaw*dt,vx,vz]
  }
- // Gilliniels 0.170: Bromsa till stillastående med W + S och låt bakhjulen spinna.
+ // Gilliniels 0.171: Bromsa till stillastående med W + S och låt bakhjulen spinna.
  const both=gas&&brake&&!P.small&&!P.park&&!P.craft&&(P.loan||P.model!==5&&P.model!==8)
  if(both&&speed<1){
   P.burnout=true;P.yaw=P.slide=P.grip=0;P.slip=false

@@ -190,7 +190,7 @@ function drape(p,y,k,stage=0,pir=false){
  if(!pir&&p.every(([x,z])=>x>=-40.001&&x<=100.001&&z>=-290.001&&z<=-149.999)){pir=true;stage=0}
  // Gilliniels 0.168: Samma täta rutnät för asfalt, gräs och markeringar i nedfarten.
  const port=p.some(([x,z])=>x>=-310&&x<=-190&&z>=-1360&&z<=-1290)
- let step=port?1:pir?1.25:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
+ let step=port?1:pir?1.25:D.pabank&&p.some(([x,z])=>D.pabank(x,z))?2.5:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
  for(let axis=stage;axis<3;axis++){
   let min=Infinity,max=-Infinity
   for(let q of p){let t=axis===0?q[0]:axis===1?q[1]+4290:q[0]-q[1]-4290
@@ -232,6 +232,7 @@ for(let j=0;j<G.nz;j++)for(let i=0;i<G.nx;i++){
   }
   continue
  }
+ if(D.pabank&&[[0,0],[20,0],[0,20],[20,20],[10,10]].some(([a,b])=>D.pabank(x+a,z+b))){for(let X=x;X<x+20;X+=2.5)for(let Z=z;Z<z+20;Z+=2.5){face([X,Z],[X+2.5,Z+2.5],[X+2.5,Z],0,k);face([X,Z],[X,Z+2.5],[X+2.5,Z+2.5],0,k)}continue}   // William 0.170: banken
  const pir=x>=-40&&x<100&&z>=-290&&z<-150,st=pir?1.25:5;if(!pir&&(canalGrade(x+10,z+10)||x>=-160&&x< -100&&z>=-1270&&z< -1230)){
  drape([a,d,c,b],0,k)
  }else if(pir||x>=-300&&x< -60&&z>=-910&&z< -510){
@@ -3019,7 +3020,7 @@ part(0,.72,2.34,.04,.14,.012,0x0c5de9).position.x=-.25
 let plate=label('KVD  056',.016,.724,2.355,0,.46,.115,'#ffffff','#111525');car.add(plate)
 const lowWing=part(0,1.15,2.17,1.94,.065,.24,black);part(-.6,.273,2.24,.23,.12,.19,silver)
 part(-.6,.269,2.34,.189,.09,.03,black)
-// Gilliniels 0.170: Bara bakhjulen spinner, även på lånade bilar och för andra spelare.
+// Gilliniels 0.171: Bara bakhjulen spinner, även på lånade bilar och för andra spelare.
 const hjulFart=(w,burnout,v)=>burnout&&w.position.z>0?16:v
 let wheels=[],brakes=[],rearPillars=[]
 for(let s of [-1,1]){
@@ -4347,7 +4348,7 @@ const KVM=(()=>{
   rd,x:r3(cp.x),y:r3(cp.y),z:r3(cp.z),qx:r3(q.x),qy:r3(q.y),qz:r3(q.z),qw:r3(q.w),
    sx:r3(car.scale.x),sy:r3(car.scale.y),sz:r3(car.scale.z),m:P.model|0,c:P.tint,r:P.reg,k:KVKIT.code(),
    px:r3(P.x),pz:r3(P.z),a:r3(P.a),vx:r3(P.vx||0),vz:r3(P.vz||0),st:r3(P.steer||0),d:r3(P.doorOpen||0),
-   // Gilliniels 0.170: Skicka hjulspinn separat så att bilen kan stå still i nätverket.
+   // Gilliniels 0.171: Skicka hjulspinn separat så att bilen kan stå still i nätverket.
    burnout:P.burnout&&!walk&&!P.foot&&!home?1:0,
    g:!P.foot&&!walk&&!ride&&!P.craft&&!go&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot&&!walk?1:0,   // Kevin 0.75: ingen gas när man har klivit ur
    tp:Math.round(P.spec?.[3]||175),

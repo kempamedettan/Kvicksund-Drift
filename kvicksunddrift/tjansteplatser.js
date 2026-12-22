@@ -117,3 +117,33 @@ export function taxistation(D,K){
  })
  K.labels.push(['Taxistationen',TAXI.x,TAXI.z])
 }
+
+// William 0.170: gatan fram till taxistationen, efter gatuvyn: asfaltplan och brunt plankstaket vid första huset, granar bakom,
+// höga häckar med smala infarter, elskåp, lövskog och sedan en öppen äng mot järnvägen, stenar i slänten. s = meter in på gatan, r = höger
+export function gata(D,K){
+ const p=D.roads[295][0],L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]))
+ const at=(s,r)=>{let i=1;while(i<p.length-1&&s>L[i])i++;const [a,b]=p[i-1],[c,d]=p[i],l=L[i]-L[i-1],u=(c-a)/l,v=(d-b)/l,f=s-L[i-1];return [a+u*f-v*r,b+v*f+u*r,Math.atan2(v,u)]}
+ const band=(s0,s1,r0,r1)=>{const q=[];for(let s=s0;s<=s1;s+=4)q.push(at(s,r0).slice(0,2));for(let s=s1;s>=s0;s-=4)q.push(at(s,r1).slice(0,2));return q}
+ K.GLANTOR.push(band(6,118,-5.5,6.5),band(84,118,-22,-4),band(22,48,2.5,16),band(48,72,6,11),[[588,626],[604,630],[596,652],[580,646]])
+ {const plan=band(20,49,1,17);D.fences=D.fences.filter(([[x,z],[X,Z]])=>!K.pip((x+X)/2,(z+Z)/2,plan))}   // de påhittade häckarna på asfaltplanen
+ const GRON=[0x3f6b34,0x47753a,0x386030],BRUN=0x3b2a20,ELSK=0x3d5a48
+ K.zon(620,632,420,()=>{
+  const S=K.site(620,632,0,0,D),h=(x,z)=>heightAt(D,x,z),B=(s,r,y,w,q,d,c,vrid=0)=>{const [x,z,a]=at(s,r);K.site(x,z,a+vrid,h(x,z),D).b(0,0,y,w,q,d,c)}
+  // asfaltplanen vid första huset, lagd som rutor efter backen
+  {const q=[];for(let s=25;s<47;s+=2)for(let r=2.6;r<13;r+=2){const P=(a,b)=>{const [x,z]=at(a,b);return [x,h(x,z)+.055,z]},[a,b,c,d]=[P(s,r),P(s,r+2),P(s+2,r+2),P(s+2,r)];q.push(...a,...b,...c,...a,...c,...d)}K.POLY.push([0x5d5f64,q])}
+  // brunt plankstaket med tre brädor
+  for(let s=49;s<74;s+=2.5){B(s,5.4,.6,.14,1.2,.14,BRUN);if(s<71.5)for(const y of [.35,.7,1.05]){const [x,z,a]=at(s+1.25,5.4);K.site(x,z,a,h(x,z),D).b(0,0,y,2.55,.16,.05,BRUN)}}
+  for(let s=50;s<73;s+=5){const [x,z,a]=at(s,5.4);D.fixtures.push([x,z,5,.3,a,1.2])}
+  // höga tujahäckar mot gatan med plats för infarterna
+  for(const [s0,s1] of [[75.5,80.5],[85,96.5]])for(let s=s0;s<s1;s+=1.1){const [x,z,a]=at(s+.5,5.3),k=Math.sin(s*7.3)*.12,T=K.site(x,z,a,h(x,z),D);T.b(0,0,.95+k/2,1.2,1.9+k,1.25+k,GRON[Math.floor(s*3)%3]);T.s(0,0,1.85+k,1.3,.5,1.2,GRON[Math.floor(s*5)%3]);if(s+1.1>=s1||Math.floor(s-s0)%4===0)D.fixtures.push([x,z,4.4,1.2,a,2.1])}
+  // elskåp, soptunnor och brevlådor vid infarterna
+  for(const [s,r] of [[47.6,5.2],[82.2,5.6]]){B(s,r,.6,.8,1.2,.42,ELSK);B(s,r,1.22,.86,.06,.48,0x2f4638)}
+  for(const s of [82.0,97.6]){B(s+.9,4.7,.52,.55,1.0,.6,0x2f5c3f);B(s+.9,4.7,1.05,.6,.07,.66,0x274d35);B(s+1.8,4.6,.5,.08,1,.08,0x5b4630);B(s+1.8,4.6,1.12,.42,.32,.3,0xe9e9e4)}
+  // gatlampor på höger sida, grusig kant mot skogen
+  for(const s of [20,51,83]){const [x,z,a]=at(s,4.6),T=K.site(x,z,a,h(x,z),D);T.cyl(0,0,3,.07,6,0x8b9398);T.b(0,-.6,6,.16,.1,1.3,0x6b7378);T.glow(0,-1,5.94,.14,.05,.6,0xfff3cf);T.light(0,-1.4,5.6,0xffe8bd,1.4);D.fixtures.push([x,z,.3,.3,a])}
+  // stenarna i slänten strax före taxistationen
+  for(let i=0;i<22;i++){const [x,z,a]=at(99.5+i*.62,5.2+Math.sin(i*2.7)*.9),k=.35+.28*Math.abs(Math.sin(i*4.1)),T=K.site(x,z,a+i,h(x,z),D);T.s(0,0,k*.3,k*1.7,k,k*1.3,i%3?0x8b857c:0x9d968a)}
+  // ängen mot järnvägen: höga tuvor och blommor
+  for(let i=0;i<70;i++){const [x,z]=at(85+(i*7.7)%33,-5-(i*3.1)%15),T=K.site(x,z,i,h(x,z),D);T.b(0,0,.16,.05,.34,.3,i%3?0x7c9a48:0x93aa55);if(i%4===0)T.s(0,0,.38,.1,.1,.1,i%8?0xf2f0e6:0xe8c84a)}
+ })
+}

@@ -11,7 +11,7 @@ import {stall} from './parkerade.js'   // William 0.149
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
 import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget i ICAs baksida
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
-import {akeri,taxistation} from './tjansteplatser.js'   // William 0.169
+import {akeri,taxistation,gata} from './tjansteplatser.js'   // William 0.169
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
@@ -2492,7 +2492,7 @@ export function prepare(D,{wet}){
  D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
- {const K={site,zon,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K)}   // William 0.160
+ {const K={site,zon,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K)}   // William 0.160
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
@@ -2507,7 +2507,7 @@ export function prepare(D,{wet}){
  ]
  // Isaks tomt: gräsmattan mellan staketet mot vägen och berget
  const isak=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
- D.noTree=(x,z)=>GLANTOR.some(p=>pip(x,z,p))||pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
+ D.noTree=(x,z)=>D.bankfri?.(x,z)||GLANTOR.some(p=>pip(x,z,p))||pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
  D.trees=D.trees.filter(([x,z])=>!D.noTree(x,z))
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
  D.pads=(x,z,ground)=>{if(globalThis.KVS?.on(x,z))return KVS.DECK;   // Kevin 0.64: däcket på Coral Ivory

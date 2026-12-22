@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `bro.js` – vägen från Väsbyvägen över järnvägen till Södra Kvicksundsvägen: höjderna längs vägen, gräsbanken, räckena och hörnen i korsningen. `terrain.js` läser `D.bank` (marken) och `D.bro` (vägen). `D.mark(x,z)` är marken utan banken (William 0.170)
 - `tjanstebilar.js` – de tre taxibilarna (4991–4993) och de tre dragbilarna (4994–4996, den sista är Berglunds från `berglund.js`): modeller, egenskaper, motorljud och `KVTJANST` (levels och vad som är upplåst, sparas i `kvd.tj`) (William 0.169)
 - `tjansteplatser.js` – taxistationen och Olles åkeri: husen, skyltarna, startplatserna, släpens platser (William 0.169)
 - `dekor.js` – dekalerna till Pilen RS (från 0.152): ny dekal är en rad sist i `DEKOR` och en funktion i `RITA`
