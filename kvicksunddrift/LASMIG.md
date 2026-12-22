@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `taxihandelse.js` – händelserna i taxiuppdragen, synkade med `th` i `myState`. Ett uppdrag i `taxi.js` får sin händelse med `moped`, `vinglar`, `spyr` eller `springer`.
 - `batar.js` – båtarna man kan ta: däck, platser, körning, modeller och nätet (KVBAT)
 - `damm.js` – golfbanans dammar: vattenyta och botten
 - `fiskopedia.js` – appen Fiskopedia
@@ -53,7 +54,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `fiske.js` – fisket: spön, beten, arter, fiskbaren, levels, inventoryt (I) och Lindströms meny. Alla siffror står överst (William 0.160)
 - `hamnen.js` – Lindströms garage, småbåtshamnen, kranen, fiskegänget, folket på bryggorna och besöksbåten (William 0.160)
 - `strand.js` – strandkanterna runt hela kartan: sanden som ritas och botten man går på, vadar i och simmar från (William 0.157)
-- `taxi.js` – taxijobbets körningar i `TAXISC` (tom från 0.169 tills Williams nya uppdrag finns). Formatet står överst i filen. Själva jobbet sköts i `jobb.js`.
+- `taxi.js` – taxijobbets körningar i `TAXISC` (bara handskrivna uppdrag, målet är 30). Formatet står överst i filen. Själva jobbet sköts i `jobb.js`.
 - `sittare.js` – folk som sitter och äter (från 0.150): platserna läggs in med `satt(...)`, gubbarna byggs när man kommer nära.
 - `bjbord.js` – blackjackbordet i casinot (från 0.158): bordet, dealern, korten, kameran och din kassa. Byggs i `casinoBuild` i `platser.js`
 - `gote.js` – Götes fiskebåt vid Gösholmen (från 0.176): båten, Göte, rutten, avgiften och tiderna. Siffrorna står överst

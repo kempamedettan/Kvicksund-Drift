@@ -9,6 +9,7 @@ import {WATZ} from './perwatz.js'
 import './tjanstebilar.js'
 import {TAXISC} from './taxi.js'   // William 0.169: taxiuppdragen (tom tills de trettio nya är skrivna)
 import {AKERI,TAXI} from './tjansteplatser.js'
+import {HANDELSE} from './taxihandelse.js'   // William 0.181
 
 // ---------------------------------------------------------------- ekonomin
 // Lönen för alla jobb räknas på samma ställe: bas + kr per km väg, avrundat till hela femmor (minst min).
@@ -37,7 +38,7 @@ const PAKET=[['Grillen · Pizzerian','Kvicksunds pizzeria'],['Anderssons hus'],[
 const TUMBO=[['Tumbo Möbler',1173,3401],['Släpcenter',1196,3284.3],['Tumbo Husvagnar',2768,4596],['Tumbo kyrka'],['OL:s hus',1151,2889],['Watts gård',1505,1712],
  ['Anstalten Hällby',1724,4106],['Gröndal Ring',2989,4205],['Timmerupplaget',2905,4201],['Ställplatserna i Gröndal',2830,4470],['Speedwaybanan',3183,3826]]
 // ---------------------------------------------------------------- läget
-let A=null,P=null,U=null,vag=null,figur=null
+let A=null,P=null,U=null,vag=null
 // vag: "Visa vägen" i appen, bara en GPS-linje till platsen där jobbet börjar
 const gps={rutt:null,t:0,kvar:0,hela:0,mal:null}
 const stat={kr:0,lastbil:0,paket:0,talt:0,taxi:0,polis:0,watz:0}
@@ -54,7 +55,7 @@ function klart(typ,kr,xp,text){
  if(stat.lastbil>=10)globalThis.KVach?.('icalast')   // Kevin 1.40: tio leveranser med lastbilen låser upp ICA-lacken
  A.pengar(kr);A.xp(xp);A.notify(text+' +'+kr+' kr · +'+xp+' XP',4)
 }
-function sluta(text){const pol=U?.typ==='polis',bil=U?.typ==='lastbil'||U?.typ==='taxi'?U.bil:null;U=null;if(pol)POLIS.av();if(bil!=null){lamnad=bil;if(slap()?.id>=0&&slap().olle)slap().home()}nyttMal(null);for(const f of figurer)f.g.visible=false;if(text)A.notify(text,3)}
+function sluta(text){const pol=U?.typ==='polis',bil=U?.typ==='lastbil'||U?.typ==='taxi'?U.bil:null;U=null;if(pol)POLIS.av();if(bil!=null){lamnad=bil;if(slap()?.id>=0&&slap().olle)slap().home()}nyttMal(null);if(text)A.notify(text,3)}
 
 // J eller knappen i rutan till höger: avbryt jobbet. Man trycker två gånger, så att det inte händer av misstag.
 let saker=0
@@ -85,7 +86,9 @@ function valjBil(typ,titel,go){
 }
 // ett uppdrag man inte har gjort, eller vilket som helst (men inte det senaste) när alla är klara
 let forraId=null
-function slumpa(typ,l){const nya=l.filter(id=>!TJ.klart[typ].includes(id)),v=(nya.length?nya:l).filter((id,i,a)=>a.length<2||id!==forraId);return forraId=v[Math.random()*v.length|0]}
+// William 0.181: lastbilsuppdragen körs i samma ordning för alla: det första man inte har kört, och när alla är klara börjar det om
+function slumpa(typ,l){if(typ==='last'){const k=TJ.klart.last,n=l.find(id=>!k.includes(id));if(n)return n;let v=0;try{v=+localStorage.getItem('kvd.varv')||0}catch{}return l[v%l.length]}
+ const nya=l.filter(id=>!TJ.klart[typ].includes(id)),v=(nya.length?nya:l).filter((id,i,a)=>a.length<2||id!==forraId);return forraId=v[Math.random()*v.length|0]}
 function framsteg(typ,id){
  const fore=TJ.niva(typ),forsta=!TJ.klart[typ].length;if(!TJ.lagg(typ,id))return
  const nu=TJ.niva(typ),bil=TJ.spec[TJ[typ][nu-1]][0]
@@ -125,8 +128,6 @@ function paketMeny(){
 // William 0.169: man startar på taxistationen och väljer taxi. Priset är fast. Det enda som gäller är tiden: hinner man inte
 // fram förlorar man uppdraget. Uppdragen ligger i taxi.js. Är listan tom är tjänsten under konstruktion och man får bara provköra.
 // U.steg: 'hamta' (kör till kunden), 'kor' (kunden är med). U.sc: uppdraget, U.folk: alla som åker, U.bil: taxin
-const figurer=[]
-let vurpan=null   // Oskar 0.173: den omkullvälta mopeden
 const taxibil=()=>U?.typ==='taxi'&&iMin()
 const dit=m=>{if(!Array.isArray(m)&&!m.namn)return {...m};const p=plats([Array.isArray(m)?m[0]:m.namn]);return {...p,name:Array.isArray(m)?(m[1]||p.name):m.name}}
 const NAMN={'Grillen · Pizzerian':'Kvicksundsgrillen','Tegelviken':'Tegelvikens skola','Kvicksund Golf':'golfbanan'}
@@ -140,11 +141,10 @@ function stallKund(x,z,exakt){   // var kunden står: bredvid vägen, på en pun
 const langd=(s,f=till(s.fran))=>{const t=till(s.till);return vagLangd(f.x,f.z,t.x,t.z)}
 function starta(s,bil){
  const f=till(s.fran),[x,z]=stallKund(f.x,f.z,s.exakt),namn=s.namn||s.folk[0][0],m=langd(s,{x,z})
- vag=null;U={typ:'taxi',steg:'hamta',kr:s.kr??lon('taxi',m),bil,sc:s,folk:s.folk,tid:0,max:Math.round((m/20.5+22)*(s.tid||1)),prat:0,pratT:9,kund:{id:s.id,namn,x,z,till:till(s.till)}}
+ vag=null;U={typ:'taxi',steg:'hamta',nr:TAXISC.findIndex(q=>q.id===s.id),kr:s.kr??lon('taxi',m),bil,sc:s,folk:s.folk,tid:0,max:Math.round((m/20.5+22)*(s.tid||1)),prat:0,pratT:9,kund:{id:s.id,namn,x,z,till:till(s.till)}}
  nyttMal({name:namn+' · '+f.name,x,z})
 }
-// Oskar 0.173: handskrivna uppdrag (utan auto) delas ut tills alla är klara, sedan de som Claude har skrivit
-function nastaTaxi(bil){const egna=TAXISC.filter(q=>!q.auto&&!TJ.klart.taxi.includes(q.id)),id=slumpa('taxi',(egna.length?egna:TAXISC).map(q=>q.id)),s=TAXISC.find(q=>q.id===id);starta(s,bil);A.notify('Växeln: '+s.titel+' · hämta vid '+till(s.fran).name+' · '+U.kr+' kr',5)}
+function nastaTaxi(bil){const id=slumpa('taxi',TAXISC.map(q=>q.id)),s=TAXISC.find(q=>q.id===id);starta(s,bil);A.notify('Växeln: '+s.titel+' · hämta vid '+till(s.fran).name+' · '+U.kr+' kr',5)}
 function startaTaxi(bil){
  stallUt(bil,TAXI.ute)
  if(TAXISC.length)return nastaTaxi(bil)
@@ -152,16 +152,22 @@ function startaTaxi(bil){
 }
 // det folk säger på vägen är en pratbubbla över bilen
 const mun=new T.Object3D(),pratare={g:mun,prat:2.5}
-function sag(t){if(!t)return;mun.position.set(P.x,Math.max(A.hojd(P.x,P.z),P.alt??-99),P.z);globalThis.KVspeak?.(pratare,t,3800)}
+function sag(t){if(!t)return;mun.position.set(P.x,Math.max(A.hojd(P.x,P.z),P.alt??-99),P.z);globalThis.KVspeak?.(pratare,t,3800);globalThis.KVM?.x?.send('*','taxisag',t)}
+// William 0.181: de andra hör också vad folket i taxin säger
+let lyss=false
+const munnar=new Map()
+function lyssna(){if(lyss||!globalThis.KVM?.x?.on)return;lyss=true;KVM.x.on(d=>{if(d.k!=='taxisag')return;const o=(KVM.spelare||[]).find(q=>q.id===d.from);if(!o||avst(o.x,o.z)>120)return
+  let m=munnar.get(d.from);if(!m)munnar.set(d.from,m={g:new T.Object3D(),prat:2.5});m.g.position.set(o.x,o.y,o.z);m.till=performance.now()+3800;globalThis.KVspeak?.(m,d.text.slice(0,90),3800)})}
+function munnarna(){lyssna();if(!munnar.size)return;const n=performance.now(),l=KVM.spelare||[];for(const [id,m] of munnar){const o=l.find(q=>q.id===id);if(!o||n>m.till)munnar.delete(id);else m.g.position.set(o.x,o.y,o.z)}}
 let provtur=null,varSatt=false
 function taxiTick(dt){
  // provturen: taxin får vara ute tills man kliver ur den en bit bort från stationen
  if(provtur!=null){const i=P.loan?.id===provtur&&!P.park;if(i)varSatt=true;else if(varSatt&&!P.doorSeq){lamnad=provtur;provtur=null;varSatt=false}}
  if(U?.typ!=='taxi'||U.steg!=='kor')return
  mun.position.set(P.x,Math.max(A.hojd(P.x,P.z),P.alt??-99),P.z)
- U.tid+=dt   // klockan går även om man kliver ur
+ if(!HANDELSE.tick(U,P,dt,taxibil(),still(),sag))U.tid+=dt   // klockan går även om man kliver ur, men inte medan någon spyr (William 0.181)
  if(U.tid>U.max){const {bil,sc}=U;sag('Nu är det för sent. Släpp av oss här.');A.notify('Tiden gick ut · uppdraget är förlorat',4);if(sc.prov)sluta();else nastaTaxi(bil);return}
- U.pratT-=dt;if(U.pratT<=0&&U.prat<(U.sc.pa||[]).length&&avst(U.mal.x,U.mal.z)>40&&taxibil()){U.pratT=11+Math.random()*7;sag(U.sc.pa[U.prat++])}
+ U.pratT-=dt;if(U.pratT<=0&&!HANDELSE.rubrik(U)&&U.prat<(U.sc.pa||[]).length&&avst(U.mal.x,U.mal.z)>40&&taxibil()){U.pratT=11+Math.random()*7;sag(U.sc.pa[U.prat++])}
 }
 const klocka=t=>{t=Math.max(0,Math.ceil(t));return (t/60|0)+':'+String(t%60).padStart(2,'0')}
 
@@ -179,7 +185,7 @@ function label(){
  if(U?.typ==='paket'&&P.park&&avst(U.mal.x,U.mal.z)<14)return 'Lämna paketet'
  if(U?.typ==='taxi'&&taxibil()&&still()){
   if(U.steg==='hamta'&&avst(U.mal.x,U.mal.z)<13)return 'Släpp in '+U.kund.namn
-  if(U.steg==='kor'&&avst(U.mal.x,U.mal.z)<24)return 'Släpp av '+U.kund.namn
+  if(U.steg==='kor'&&!HANDELSE.ute(U)&&avst(U.mal.x,U.mal.z)<24)return 'Släpp av '+U.kund.namn
  }
  return ''
 }
@@ -191,8 +197,8 @@ function use(l){
  else if(l==='Lämna tältet'){const {kr,mal:{name}}=U;sluta();klart('talt',kr,jobbXP('paket',kr),'Tältet är lämnat · '+name+'.')}
  else if(l==='Starta taxiuppdrag')valjBil('taxi',TAXI.namn,startaTaxi)
  else if(l==='Starta lastbilsuppdrag')valjBil('last',AKERI.namn,startaLastbil)
- else if(l==='Lämna lastbilen'){const {kr,id,bil,dit}=U;sluta();lamnad=null;A.bort(bil);klart('lastbil',kr,jobbXP('lastbil',kr),dit.name+' är levererat och lastbilen är lämnad.');framsteg('last',id)}
- else if(l.startsWith('Släpp in ')){const s=U.sc;U.steg='kor';U.tid=0;nyttMal(U.kund.till);sag(s.hej);A.notify((U.folk.length>1?U.folk.length+' personer':U.kund.namn)+' hoppade in · kör till '+U.mal.name+' på '+klocka(U.max),4)}
+ else if(l==='Lämna lastbilen'){const {kr,id,bil,dit}=U;sluta();lamnad=null;A.bort(bil);klart('lastbil',kr,jobbXP('lastbil',kr),dit.name+' är levererat och lastbilen är lämnad.');if(TJ.klart.last.length>=LASTBIL.length)try{localStorage.setItem('kvd.varv',(+localStorage.getItem('kvd.varv')||0)+1)}catch{};framsteg('last',id)}
+ else if(l.startsWith('Släpp in ')){const s=U.sc;U.steg='kor';U.tid=0;nyttMal(U.kund.till);HANDELSE.borja(U,U.kund.x,U.kund.z);sag(s.hej);A.notify((U.folk.length>1?U.folk.length+' personer':U.kund.namn)+' hoppade in · kör till '+U.mal.name+' på '+klocka(U.max),4)}
  else if(l==='Lämna paketet'){const {kr,mal:{name}}=U;sluta();klart('paket',kr,jobbXP('paket',kr),'Paketet är lämnat · '+name+'.')}
  else if(l.startsWith('Släpp av ')){const {kr,sc,bil,tid,max}=U;sag(sc.tack);if(sc.prov)sluta();else framsteg('taxi',sc.id)
   klart('taxi',kr,jobbXP('taxi',kr),sc.titel+' klar med '+klocka(max-tid)+' till godo.');if(!sc.prov)nastaTaxi(bil)}
@@ -215,13 +221,14 @@ function rubrik(){
  if(U.typ==='paket')return ['Lämna paketet: '+n,(d<14?'Framme! '+(P.park?'Lämna paketet (E)':'Kliv ur och lämna paketet'):k)+' · '+U.kr+' kr']
  const tid=U.steg==='kor'?'⏱ '+klocka(U.max-U.tid)+' · ':''
  if(!taxibil())return ['Taxi · '+U.sc.titel,tid+'Sätt dig i '+TJ.spec[U.bil][0]+' (F)']
+ {const h=U.steg==='kor'&&HANDELSE.rubrik(U);if(h)return h}
  if(U.steg==='hamta')return [U.sc.titel+' · hämta '+U.kund.namn,d<13?'Framme! Stanna (E)':k]
  return ['Kör '+U.kund.namn+' till '+n,tid+(d<24?'Framme! Stanna (E)':meter(gps.kvar)+' kvar')+' · '+U.kr+' kr']
 }
 function ui(el,dt,hide){
  if(!A)return false
  const m=mal();globalThis.KVJOBMARK=m&&!(U?.steg==='hamta'&&avst(m.x,m.z)<25)&&!(U?.typ==='watz'&&avst(m.x,m.z)<14)?{x:m.x,z:m.z}:null   // Kevin 1.11: ljuspelaren vid målet (ritas i world.js)
- varlden();taxiTick(dt);lamnadTick()
+ varlden(dt);taxiTick(dt);lamnadTick()
  if(U?.typ==='lastbil'&&U.steg==='koppla'&&iMin()&&slap()?.hooked)kopplat()
  if(m){
   gps.t-=dt
@@ -241,21 +248,30 @@ function ui(el,dt,hide){
 }
 // William 0.162: vilka som åker (kläder och storlek), så att world.js kan sätta riktiga gubbar i bilen hos alla
 globalThis.KVPASSOU=fro=>TAXISC[fro/5|0]?.folk
-function varlden(){
- if(!figur&&globalThis.KVrider){for(let i=0;i<4;i++)figurer.push(globalThis.KVrider());figur=figurer[0];for(const f of figurer)f.g.visible=false}
- const taxi=U?.typ==='taxi',k=taxi?U.kund:null
- globalThis.KVTAXI=k&&U.steg==='kor'&&taxibil()?k:null
- globalThis.KVPASS=k&&U.steg==='kor'?{bil:U.bil,n:U.folk.length,fro:Math.max(0,TAXISC.indexOf(U.sc))*5}:null   // passagerarna i bilen (world.js)
- if(!figur)return
- {const m=k&&U.sc.moped?globalThis.KVRIDEMODELS?.moped:null
-  if(m&&!vurpan){vurpan=m.clone();figur.g.parent.add(vurpan)}
-  if(vurpan){vurpan.visible=!!m;if(m){const u=k.x+1.9,v=k.z-.6;vurpan.position.set(u,A.hojd(u,v)+.3,v);vurpan.rotation.set(0,.8,1.45,'YXZ')}}}
- const syns=!!k&&U.steg==='hamta'&&!A.home()&&avst(k.x,k.z)<260
- figurer.forEach((f,i)=>{const p=syns?U.folk[i]:null;f.g.visible=!!p;if(!p)return
-  const [dx,dz]=[[0,0],[.85,.2],[-.8,.35],[.1,.95]][i],x=k.x+dx,z=k.z+dz;f.dress(p[1]);f.g.scale.setScalar(p[2]||1);const titta=Math.atan2(P.x-x,P.z-z)
-  if(!U.sc.vinglar){f.g.position.set(x,A.hojd(x,z),z);f.g.rotation.set(0,titta,0,'XYZ');return}
-  const t=performance.now()/1000,vx=x+Math.sin(t*.9)*.7+Math.sin(t*2.3)*.2,vz=z+Math.cos(t*.7)*.6   // Oskar 0.173: vinglar runt och svajar
-  f.g.position.set(vx,A.hojd(vx,vz),vz);f.g.rotation.set(Math.sin(t*1.7)*.13,titta+Math.sin(t*.8)*1.1,Math.sin(t*2.1)*.24,'YXZ')})
+// William 0.181: whiteboarden på Olles åkeri
+let tavla=null
+function tavlan(){
+ if(!AKERI.tavla||!globalThis.KVscene)return
+ const nara=avst(AKERI.x,AKERI.z)<220;if(!nara){if(tavla)tavla.m.visible=false;return}
+ if(!tavla){const c=document.createElement('canvas');c.width=1024;c.height=448;const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
+  const m=new T.Mesh(new T.PlaneGeometry(6.1,2.67),new T.MeshLambertMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.25}));const [x,z,y,a]=AKERI.tavla;m.position.set(x,y,z);m.rotation.y=a;globalThis.KVscene.add(m);tavla={m,c,t,s:''}}
+ tavla.m.visible=true
+ const n=TJ.klart.last.length,N=LASTBIL.length,nu=U?.typ==='lastbil'?U.id:slumpa('last',LASTBIL.map(l=>l[0])),s=n+nu+(U?.typ==='lastbil'?U.steg:'');if(s===tavla.s)return;tavla.s=s
+ const g=tavla.c.getContext('2d'),i=LASTBIL.findIndex(l=>l[0]===nu),skriv=(t,x,y,f,c='#1d2a3a',al='left')=>{g.font=f;g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y)}
+ g.fillStyle='#fbfcfb';g.fillRect(0,0,1024,448);g.fillStyle='#e9eef0';for(let k=0;k<5;k++)g.fillRect(40+k*190,30+k*37%90,130,5)
+ const F='"Segoe Print","Comic Sans MS",cursive'
+ skriv('KÖRSCHEMA',40,72,'700 46px '+F,'#235db0');g.strokeStyle='#235db0';g.lineWidth=5;g.beginPath();g.moveTo(40,90);g.quadraticCurveTo(200,82,345,92);g.stroke()
+ skriv('Level '+TJ.niva('last')+' av 3',984,72,'700 46px '+F,'#c8372d','right')
+ skriv(n>=N?'Alla '+N+' klara!':'Uppdrag '+(i+1)+' av '+N,40,168,'700 58px '+F);skriv((U?.typ==='lastbil'?'Pågår: ':'Nästa: ')+LASTBIL[i][1],40,232,'600 40px '+F,'#2f6b4a')
+ for(let k=0;k<N;k++){const x=62+(k%15)*64,y=318,k1=TJ.klart.last.includes(LASTBIL[k][0]);g.strokeStyle=k===i&&n<N?'#c8372d':'#1d2a3a';g.lineWidth=k===i&&n<N?7:4;g.strokeRect(x-22,y-22,44,44);if(k1){g.strokeStyle='#2f9e55';g.lineWidth=8;g.beginPath();g.moveTo(x-15,y);g.lineTo(x-3,y+13);g.lineTo(x+20,y-20);g.stroke()}skriv(String(k+1),x,y+56,'600 24px '+F,'#5a6672','center')}
+ skriv('Parkera snyggt. /Olle',984,428,'500 28px '+F,'#5a6672','right');tavla.t.needsUpdate=true}
+const lage=()=>U?.typ==='taxi'?HANDELSE.lage(U,U.nr,taxibil()):0
+function varlden(dt){
+ tavlan();munnarna()
+ const k=U?.typ==='taxi'?U.kund:null,med=k&&U.steg==='kor'&&!HANDELSE.ute(U)
+ globalThis.KVTAXI=med&&taxibil()?k:null
+ globalThis.KVPASS=med?{bil:U.bil,n:U.folk.length,fro:Math.max(0,U.nr)*5,spy:U.h?.fas==='bil'?1:0}:null   // passagerarna i bilen (world.js)
+ HANDELSE.rita(lage(),P,dt,A.home())
 }
 
 // ---------------------------------------------------------------- appen i telefonen
@@ -282,10 +298,10 @@ function draw(list){
  const s=list.querySelector('[data-sluta]');if(s)s.onclick=()=>{if(U?.typ==='polis'&&!POLIS.kanSluta())return;sluta('Jobbet avslutat');draw(list)}
  for(const b of list.querySelectorAll('[data-vag]'))b.onclick=()=>{nyttMal({...JOBBEN.find(j=>j.id===b.dataset.vag).start});A.notify('GPS: '+vag.name,3);globalThis.KVP?.close?.()}
 }
-globalThis.KVJOBB={draw,prov(s,bil=TJ.taxi[0]){stallUt(bil,TAXI.ute);starta({...s,prov:true},bil);return U},get U(){return U},lastbil:startaLastbil,mal:()=>LASTBIL.map(l=>[...l,lon('lastbil',vagLangd(AKERI.x,AKERI.z,l[2],l[3]))])}   // prov, lastbil och mal: för test
+globalThis.KVJOBB={draw,lage,prov(s,bil=TJ.taxi[0]){stallUt(bil,TAXI.ute);starta({...s,prov:true},bil);return U},get U(){return U},lastbil:startaLastbil,mal:()=>LASTBIL.map(l=>[...l,lon('lastbil',vagLangd(AKERI.x,AKERI.z,l[2],l[3]))])}   // prov, lastbil och mal: för test
 
 export const JOBB={
- init(a){A=a;P=a.P;try{const s=JSON.parse(localStorage.getItem('kvd.jobb')||'{}');for(const k in stat)stat[k]=Math.max(0,Math.floor(+s[k]||0))}catch{}},
+ init(a){A=a;P=a.P;HANDELSE.init(a);try{const s=JSON.parse(localStorage.getItem('kvd.jobb')||'{}');for(const k in stat)stat[k]=Math.max(0,Math.floor(+s[k]||0))}catch{}},
  gps(m){if(U)return false;nyttMal(m);return true},   // William 0.154
  label,use,ui,kopplat,kopplaLoss,avbryt,
  watz:{ledig:()=>!U,uppdrag:()=>U?.typ==='watz'?U:null,lon:(x0,z0,x,z)=>lon('watz',vagLangd(x0,z0,x,z)),starta({i,kr,mal}){vag=null;U={typ:'watz',steg:'klipp',i,kr};nyttMal(mal)},

@@ -10,6 +10,7 @@ import {GOTE} from './gote.js'   // Filip 0.176: Götes fiskebåt vid Gösholmen
 import {FISKE,FISKSAKER} from './fiske.js'   // William 0.160: fisket och inventoryt
 import {damm} from './damm.js'
 import {STRAND} from './strand.js'   // William 0.157: strandkanterna
+import {TAXI,AKERI} from './tjansteplatser.js'   // William 0.181
 import {BAT} from './batar.js'   // William 0.180: båtarna man kan ta
 import {hamnPlatser} from './hamnen.js'
 import {NAMN,sort} from './trafikbilar.js'
@@ -1020,10 +1021,11 @@ const boardEl=document.createElement('div');boardEl.id='board';boardEl.hidden=tr
 #board td.n,#board th.n{text-align:right}#board tr.me td{color:#eaff9a}#board .ad{margin-left:8px;padding:2px 7px;border-radius:9px;background:#ffd34a;color:#1b1600;font:700 11px Arial;white-space:nowrap}#board small{display:block;margin-top:8px;color:#9fb4c0}`;document.head.appendChild(st)}
 let boardOn=false
 function boardDraw(){
- const me=levelOf(xp),rows=(globalThis.KVM?.board||[{me:true,po:POLIS.pa,n:'Du',lv:me.l,pg:junCash,sc:score.s.bestDrift||0}]).slice().sort((a,b)=>b.lv-a.lv||b.sc-a.sc)
+ const me=levelOf(xp),rows=(globalThis.KVM?.board||[{me:true,po:POLIS.pa,n:'Du',tj:globalThis.KVTJANST?.stallning?.(),lv:me.l,pg:junCash,sc:score.s.bestDrift||0}]).slice().sort((a,b)=>b.lv-a.lv||b.sc-a.sc)
+ const tj=v=>[15,30,5].map((m,i)=>{const n=Math.min(m,v?.[i]??(i===2?1:0));return `<td class="n${n>=m?' guld':''}">${n}/${m}</td>`}).join('')   // William 0.181: lastbil, taxi och fiske, guld när man är klar
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
- boardEl.innerHTML='<h3>KVICKSUND · ONLINE</h3><table><tr><th>Namn</th><th class="n">Level</th><th class="n">Pengar</th><th class="n">Score</th></tr>'+
-  rows.map(r=>`<tr${r.me?' class="me"':''}><td>${esc(r.n)}${r.me?' (du)':''}${r.ad?'<span class="ad">👑 Admin</span>':''}${r.po?'<span class="ad po">👮 Carlsburgs högra hand</span>':''}</td><td class="n">${r.lv}</td><td class="n">${r.pg} kr</td><td class="n">${r.sc}</td></tr>`).join('')+'</table>'+
+ boardEl.innerHTML='<h3>KVICKSUND · ONLINE</h3><table><tr><th>Namn</th><th class="n">Level</th><th class="n">Pengar</th><th class="n">Score</th><th class="n">Lastbil</th><th class="n">Taxi</th><th class="n">Fiske</th></tr>'+
+  rows.map(r=>`<tr${r.me?' class="me"':''}><td>${esc(r.n)}${r.me?' (du)':''}${r.ad?'<span class="ad">👑 Admin</span>':''}${r.po?'<span class="ad po">👮 Carlsburgs högra hand</span>':''}</td><td class="n">${r.lv}</td><td class="n">${r.pg} kr</td><td class="n">${r.sc}</td>${tj(r.tj)}</tr>`).join('')+'</table>'+
   `<small>Level ${me.l}${me.need?' · '+me.into+' / '+me.need+' XP till nästa':' · max'} · XP får du av uppdrag · score = din bästa drift</small>`
 }
 function board(on){boardOn=on;boardEl.hidden=!on;if(on)boardDraw()}
@@ -2871,7 +2873,7 @@ function trailerBlocked(x,z,a,id){
  }
  return false
 }
-function tow(){
+function tow(tvinga){
  let r=P.rig
  if(!r.hook||P.park||P.craft)return true
  let x=P.x-2.25*cos(P.a),z=P.z-2.25*sin(P.a)
@@ -2882,7 +2884,7 @@ function tow(){
  let steps=Math.max(1,Math.ceil((Math.hypot(x-r.x,z-r.z)+3*Math.abs(delta))/.42))
  for(let i=1;i<=steps;i++){
   let t=i/steps
-  if(trailerBlocked(r.x+t*(x-r.x),r.z+t*(z-r.z),r.a+t*delta,P.roadId))return false
+  if(!tvinga&&trailerBlocked(r.x+t*(x-r.x),r.z+t*(z-r.z),r.a+t*delta,P.roadId))return false
  }
  Object.assign(r,{x,z,a,id:P.roadId})
  return true
@@ -3048,7 +3050,6 @@ function sail(dt){
  }
  if(contact(x,z,P.a)){
   if(contact(P.x,P.z,P.a))P.a=oldHeading
-  if(Math.abs(speed)>2)notify(contactNote+' · Backa')
   speed=0;P.vx=P.vz=0
  }else{
   P.x=x;P.z=z
@@ -3082,7 +3083,10 @@ function warp(x,z,a){
   P.level=0;P.roadId=-1;road=null;far=0;keys={}
  }
 }
-function notify(t){message=1.6;$('note').textContent=t}
+// William 0.181: den gröna texten mitt på skärmen är borta. Småprat visas inte alls. Det man måste veta (uppdrag, pengar, hur något
+// styrs) står i en liten ruta nere vid hotbaren. Vilka som går med och lämnar står i rutan under pengarna (vem i world.js).
+const TYST=/splat|plask!|bommen|gick sönder|^(fågelvy|du tog |till fots|körläge|tillbaka|klev |hoppade ur|du flög av|du dog|föraren  |du stupar|hostar|\*hick|bakisen|du är bakis|"vad fuck|fyllan|svampen har|ruset har|candy trippen|energikick|ahh|mums|släpet tog i|bilen (är rejält|fick)|översikt|följkamera|förstaperson|förarplats|kameran följer|kartans kant|yeah|yippie|nice|haha|du slängde ut|en kall öl|kvicksundsraketen · skål|du satte dig|emote|du käkade|någon körde|musen styr|klicka i spelet|ny frisyr|ombord)/i
+function notify(t){message=1.6;$('note').textContent=TYST.test(t)?'':t}
 // Kevin: spelet fortsätter köras när man tabbar ut (bara pausknappen/Esc pausar), även när fliken är dold.
 // Rör man inte tangentbordet eller musen på 15 sekunder byter kameran till filmiska vinklar runt bilen
 // (eller gubben), och knapparna tonas bort. Första knapptryck eller musrörelse tar tillbaka vanliga kameran.
@@ -3489,15 +3493,12 @@ function update(dt){
    x=oldX;z=oldZ;vx*=-.25;vz*=-.25
   }}
  Object.assign(P,{x,z,a,vx,vz})
- if(!tow()){
-  if(speed>1.8){notify('Släpet tog i');score.crash()}
-  Object.assign(P,{x:oldX,z:oldZ,a:oldA,vx:0,vz:0,yaw:0})
- }
+ // William 0.181: tar släpet i något bromsar det, men man sitter aldrig fast. Gasar man drar man loss det sakta.
+ const segt=()=>{const v=Math.hypot(P.vx,P.vz),k=v>2.4?Math.max(2.4,v*Math.exp(-dt*9))/v:1;if(v>7)score.crash()
+  Object.assign(P,{x:oldX+(P.x-oldX)*Math.min(1,k),z:oldZ+(P.z-oldZ)*Math.min(1,k),vx:P.vx*k,vz:P.vz*k});x=P.x;z=P.z}
+ if(!tow()){segt();tow(true)}
  // William 0.73: lastbilens kopplade släp kan inte köra igenom hus och fasta saker
- if(slapBlocked(x,z,a)>slapBlocked(oldX,oldZ,oldA)){   // aldrig djupare in (står det redan i något kan man köra därifrån)
-  if(speed>1.8){notify('Släpet tog i');score.crash()}
-  Object.assign(P,{x:oldX,z:oldZ,a:oldA,vx:0,vz:0,yaw:0})
- }
+ if(slapBlocked(x,z,a)>slapBlocked(oldX,oldZ,oldA))segt()
  P.rig.level=deck(D,P.rig.id,P.rig.x,P.rig.z)
  // Kevin 0.64: Coral Ivory. Kommer bilen flygande in över lastdäcket är man ombord, annars slår den i skrovet.
  if(globalThis.KVS?.on(P.x,P.z)){
@@ -3559,6 +3560,7 @@ const POIS=[['basket',60,-146,'ICA'],['beer',65.6,-210,'Piren'],['school',929,19
  ['shirt',100.9,-56.9,'Navet'],['scissors',101.3,-67.2,'Azitas Salong'],['tennis',145,-200.6,'Kvicksund Padel'],
  ['church',1073,2675,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
 POIS.push(['fishrod',KVLIND.x,KVLIND.z,'Lindströms fiske'],['boat',-78,-196,'Småbåtshamnen'],['boat',...GOTE.BRYGGA,'Götes fiskebåt'])   // William 0.160
+POIS.push(['taxi',TAXI.x,TAXI.z,'Taxistationen'],['lastbil',AKERI.x,AKERI.z,'Olles åkeri'])   // William 0.181
 if(globalThis.KVGAR)POIS.push(['garage',KVGAR.x,KVGAR.z,'Garaget'])
 {const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}
 // Varje symbol ritas i en ruta -1..1. Först en tjock svart kant, sedan vitt ovanpå, som GTA:s ikoner.
@@ -3574,6 +3576,8 @@ const GLYPH={
  golf(c){c.lineWidth=.16;c.beginPath();c.moveTo(-.4,.8);c.lineTo(-.4,-.85);c.stroke();c.beginPath();c.moveTo(-.4,-.85);c.lineTo(.7,-.5);c.lineTo(-.4,-.15);c.closePath();c.fill()
   c.beginPath();c.ellipse(-.1,.8,.55,.14,0,0,2*PI);c.fill()},
  garage(c){c.beginPath();c.moveTo(-.9,-.15);c.lineTo(0,-.8);c.lineTo(.9,-.15);c.lineTo(.9,.75);c.lineTo(.58,.75);c.lineTo(.58,.05);c.lineTo(-.58,.05);c.lineTo(-.58,.75);c.lineTo(-.9,.75);c.closePath();c.fill();for(const y of [.2,.45,.68])c.fillRect(-.46,y-.05,.92,.13)},
+ taxi(c){c.fillRect(-.85,-.1,1.7,.5);c.beginPath();c.moveTo(-.55,-.1);c.lineTo(-.35,-.5);c.lineTo(.35,-.5);c.lineTo(.55,-.1);c.closePath();c.fill();c.fillRect(-.22,-.78,.44,.2);for(const x of [-.48,.48]){c.beginPath();c.arc(x,.45,.2,0,2*PI);c.fill()}},
+ lastbil(c){c.fillRect(-.95,-.55,1.2,.85);c.beginPath();c.moveTo(.33,-.3);c.lineTo(.68,-.3);c.lineTo(.95,.02);c.lineTo(.95,.3);c.lineTo(.33,.3);c.closePath();c.fill();for(const x of [-.6,-.12,.62]){c.beginPath();c.arc(x,.42,.19,0,2*PI);c.fill()}},
  fishrod(c){c.lineWidth=.15;c.beginPath();c.moveTo(-.85,.85);c.lineTo(.45,-.85);c.stroke();c.lineWidth=.08;c.beginPath();c.moveTo(.45,-.85);c.quadraticCurveTo(.85,-.2,.6,.35);c.stroke();c.beginPath();c.arc(-.42,.42,.2,0,2*PI);c.fill()
   c.lineWidth=.12;c.beginPath();c.arc(.45,.38,.17,0,PI);c.stroke()},
  gym(c){c.fillRect(-.55,-.1,1.1,.2);for(const k of [-1,1]){c.fillRect(k*.55-.12,-.45,.24,.9);c.fillRect(k*.82-.1,-.3,.2,.6)}},
@@ -4617,7 +4621,7 @@ function loop(t){
  const cashTxt=junCash+' kr'+(cashFlash?'   +10':'')
  if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
  $('hint').style.opacity=clock<8?1:0
- message-=dt;if(message<0)$('note').textContent=P.airTime>.13?'LUFT  '+P.airTime.toFixed(1).replace('.',',')+' s':P.burnout?'BURNOUT':P.slip?'SLADD  '+Math.round(Math.abs(Math.atan2(-P.vx*sin(P.a)+P.vz*cos(P.a),Math.abs(P.vx*cos(P.a)+P.vz*sin(P.a))))*180/PI)+'°':''
+ message-=dt;if(message<0&&$('note').textContent)$('note').textContent=''
  if(P.warp||t-miniT>32){miniT=t;KLUBB.karta(mini)}}   // Kevin 1.40: minikartan ritas 30 gånger i sekunden, det räcker
  if(!home||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}

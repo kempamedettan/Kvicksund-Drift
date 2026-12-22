@@ -23,14 +23,16 @@ const ljud={   // motorljuden (KVmotor i game.js)
  4996:{cyl:8,idle:580,red:2500,half:.6,sub:.85,lope:.3,drive:1.9,tone:165,toneRpm:.1,ex:.13,clat:.12,vol:.15,pops:false}}
 // nivåerna: vilka uppdrag man har klarat. Taxi: 10 uppdrag per nivå, lastbil: 5. En bil går att ta ut i garaget när man är på dess
 // nivå och har klarat minst ett uppdrag i tjänsten.
-const klart={taxi:[],last:[]};try{const s=JSON.parse(localStorage.getItem('kvd.tj')||'{}');for(const k in klart)if(Array.isArray(s[k]))klart[k]=s[k].filter(v=>typeof v==='string').slice(0,60)}catch{}
+// William 0.181: v = 2 nollställde allas taxi- och lastbilslevel
+const klart={taxi:[],last:[]};try{const s=JSON.parse(localStorage.getItem('kvd.tj')||'{}');for(const k in klart)if(s.v===2&&Array.isArray(s[k]))klart[k]=s[k].filter(v=>typeof v==='string').slice(0,60)}catch{}
 const STEG={taxi:10,last:5},lista={taxi:TAXINR,last:LASTNR}
 const niva=k=>min(3,1+(klart[k].length/STEG[k]|0)),typ=id=>id>=4994?'last':'taxi'
 globalThis.KVTJANST={taxi:TAXINR,last:LASTNR,spec:TJANST,ljud,STEG,klart,niva,typ,ar:id=>id>=4991&&id<=4996,lastbil:id=>id>=4994&&id<=4996,
+ stallning:()=>[min(15,klart.last.length),min(30,klart.taxi.length),globalThis.KVFISKE?.F.lv||1],   // William 0.181: till Tab-listan
  nivaFor:id=>lista[typ(id)].indexOf(id)+1,
  oppen:id=>{const k=typ(id);return klart[k].length>0&&niva(k)>=lista[k].indexOf(id)+1},   // får man ta ut den i garaget?
  krav:id=>{const k=typ(id),n=lista[k].indexOf(id),q=max(1,n*STEG[k]);return 'Klara '+q+(k==='taxi'?' taxiuppdrag':' lastbilsuppdrag')+' ('+min(q,klart[k].length)+' av '+q+')'},
- lagg(k,id){if(klart[k].includes(id))return false;klart[k].push(id);try{localStorage.setItem('kvd.tj',JSON.stringify(klart))}catch{};return true},
+ lagg(k,id){if(klart[k].includes(id))return false;klart[k].push(id);try{localStorage.setItem('kvd.tj',JSON.stringify({...klart,v:2}))}catch{};return true},
  // kör jag något som kan dra släpet? (tjänstens dragbilar eller lastbilen i garaget)
  drar(){const P=globalThis.KVPLAYER;return !!P&&(P.loan?!P.loan.ride&&P.loan.id>=4994&&P.loan.id<=4996:P.model===8&&!P.small)}}
 
