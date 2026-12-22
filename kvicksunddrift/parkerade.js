@@ -9,15 +9,16 @@ const {hypot,atan2,cos,sin,PI,abs}=Math
 // parkeringar utan målade rutor: en punkt i ytan och hur många bilar
 const YTOR=[[1606,645,6],[-192,-657,4],[-124,-1268,3],[-1465,-2161,3]]
 const inne=(x,z,p)=>{let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
+// alla målade rutor: [x,z,a]
+export function rutor(D){const S=(D.paint||[]).filter(q=>q[3]>4.3&&q[3]<5.3&&q[4]<=.13),l=[]
+ for(let i=0;i<S.length;i++)for(let j=i+1;j<Math.min(S.length,i+3);j++){const [x,z,a]=S[i],[u,v,b]=S[j],d=hypot(u-x,v-z)
+  if(abs(sin(a-b))<=.03&&d>=2.4&&d<=2.9&&abs((u-x)*cos(a)+(v-z)*sin(a))<=1)l.push([(x+u)/2,(z+v)/2,a])}
+ return l}
 export function parkerade(D,upptaget=[]){
  const l=[],lagg=(x,z,a)=>{if(!l.some(q=>hypot(q[0]-x,q[1]-z)<2.2)&&!upptaget.some(([u,v])=>hypot(u-x,v-z)<4.5))l.push([x,z,a])}
  for(const q of STALL)lagg(...q)
- // målade rutor: två parallella streck med en bilbredd emellan
- const S=(D.paint||[]).filter(q=>q[3]>4.3&&q[3]<5.3&&q[4]<=.13);let n=0
- for(let i=0;i<S.length;i++)for(let j=i+1;j<Math.min(S.length,i+3);j++){
-  const [x,z,a]=S[i],[u,v,b]=S[j],d=hypot(u-x,v-z)
-  if(abs(sin(a-b))>.03||d<2.4||d>2.9||abs((u-x)*cos(a)+(v-z)*sin(a))>1)continue
-  n++;if((n*7+3)%11<6)lagg((x+u)/2,(z+v)/2,a+((n*5)%7<2?PI:0))}
+ // målade rutor: drygt hälften har en bil
+ rutor(D).forEach(([x,z,a],i)=>{const n=i+1;if((n*7+3)%11<6)lagg(x,z,a+((n*5)%7<2?PI:0))})
  // rutorna som ritas med bays() i world.js [x,z,a,antal], och några bilar längs västra kanten på grillens parkering
  const X=-268.99,Z=-1061.89,A=-.124,G=(f,r)=>[X+cos(A)*f-sin(A)*r,Z+sin(A)*f+cos(A)*r]
  for(const [x,z,a,m] of [[...G(12,18),PI/2+A,5],[891,187,-.491,10],[-793,-1586,-.742,7],[498,215,.725,7]])for(let j=0;j<m;j++){

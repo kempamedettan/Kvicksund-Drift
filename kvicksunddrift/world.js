@@ -4634,7 +4634,7 @@ const KVM=(()=>{
    ca:globalThis.KVCASINO?.pack()||0}   // Kevin 0.61: casinots roulette och lyckohjul (resultaten värden slumpat)
  }
  // bil utanför rutten (parkering, U-sväng): [x,z,a,gubbe|0]
- function cleanB(b){if(!Array.isArray(b))return 0;const w=Array.isArray(b[3])?[num(+b[3][0],-1e5,1e5),num(+b[3][1],-1e5,1e5),num(+b[3][2],-10,10),b[3][3]?1:0]:0;return [num(+b[0],-1e5,1e5),num(+b[1],-1e5,1e5),num(+b[2],-10,10),w]}
+ function cleanB(b){if(!Array.isArray(b))return 0;const w=Array.isArray(b[3])?[num(+b[3][0],-1e5,1e5),num(+b[3][1],-1e5,1e5),num(+b[3][2],-10,10),num(+b[3][3],0,2)|0]:0;return [num(+b[0],-1e5,1e5),num(+b[1],-1e5,1e5),num(+b[2],-10,10),w]}
  function gotWorld(d){
   if(!d||typeof d!=='object'||net?.host)return
   const w={ts:num(+d.ts,0,1e14),day:num(+d.day,0,1e9),on:!!d.on,

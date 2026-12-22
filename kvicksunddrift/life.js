@@ -794,18 +794,22 @@ export function life(T,scene,D,cube,ball,heightAt){
   [[-33,-471],[-38,-458],[-38,-447],[-38,-424]],
   [[44,-389],[46,-398],[47,-414],[47,-424]],
   [[-40,-386],[-36,-376],[-30,-369],[-18,-363]],
-  [[102,-64],[102,-58],[103,-50],[103,-42]]
+  [[102,-64],[102,-58],[103,-50],[103,-42]],
+  // William 0.151: fler människor ute
+  [[81.3,-168],[86.5,-155],[92,-142],[97,-129]],
+  [[63.3,-215.7],[67.4,-206.5],[73,-205],[82,-201]],
+  [[-262,-1042],[-258,-1030],[-262,-1022]]
  ])
  for(let [i,path]of paths.entries()){
   let line=route(path)
-  for(let j=0;j<(line.length>23?3:2);j++){   // William 0.91: mer liv i stan (fler som går)
+  for(let j=0;j<(line.length>40?5:line.length>23?4:2);j++){   // William 0.91: mer liv i stan (fler som går)
    let personOnPath=person(walkers.length),index=personOnPath.index
    walkers.push({...personOnPath,line,lane:j%2?-.27:.27,t:(.14+.37*j+.07*(i%4))*line.length%line.length,speed:1.04+.095*(index%5),wave:0})
   }
  }
  // William 0.98: fler som går, framför allt på gång- och cykelbanorna (inte på broarna eller i tunnlarna, där höjden är en annan)
  D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<60)return
-  const n=Math.min(4,1+Math.floor(line.length/180))
+  const n=Math.min(7,2+Math.floor(line.length/110))
   for(let j=0;j<n;j++){let p=person(walkers.length+40);walkers.push({...p,line,lane:j%2?-.9:.9,t:((j+.5)/n+.13*(i%5))*line.length%line.length,speed:1.0+.1*(p.index%5),wave:0})}})
  // William 0.148: cyklarna (modellen i trafikbilar.js). Gubben sitter på sadeln, händerna på styret och fötterna följer pedalerna.
  function nyCykel(f,typ){const g=cykel(f,typ);g.userData.f=f;g.userData.typ=typ;scene.add(g);return g}

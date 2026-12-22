@@ -4,7 +4,7 @@ import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,
 import './ragdoll.js'
 import {TAK} from './tak.js'
 import {NAMN,sort} from './trafikbilar.js'
-import {parkerade} from './parkerade.js'   // William 0.149
+import {parkerade,rutor} from './parkerade.js'   // William 0.149
 import {garage,points,vehicles} from './garage.js'
 import {v12} from './v12.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
@@ -401,11 +401,15 @@ const KVTR=(()=>{
  // OKQ8: två platser under pumptaket (bilen står öst–väst, nosen mot väster)
  const OKQ={name:'okq8',gate:[-205,-1357],
   spot:i=>({x:-227.3,z:i?-1374.3:-1368.6,a:Math.PI}),n:2,used:new Set()}
- const LOTS=[ICA,OKQ]
+ // William 0.151: Papa Jun. Bilen svänger in från Tumbovägen, föraren går upp på terrassen, beställer i tikibaren och sätter sig
+ const JUN={name:'jun',gate:[86,-150],first:true,S:[],spot:i=>JUN.S[i],n:0,used:new Set(),
+  seats:[-9.65,-1.7,1.92],taken:new Set(),P:(f,r)=>{const q=globalThis.KVJUN,c=Math.cos(q.a),s=Math.sin(q.a);return [q.x+c*f-s*r,q.z+s*f+c*r]}}
+ const LOTS=[ICA,OKQ,JUN]
  // ---- rutterna: start, slut, vad som går att svänga in på vid slutet, och var rutterna passerar parkeringarna
  function pose(r,t){const d={t:Math.max(.01,Math.min(r.length-.01,t)),ratio:1};r.place(d);return d}
  function init(cars){
   cars0=cars;R=[]
+  JUN.S=rutor(D).filter(([x,z])=>x>80&&x<104&&z>-172&&z<-126).filter(([x,z])=>!PARK.some(e=>hyp(e.hem[0]-x,e.hem[1]-z)<1.6)).map(([x,z,a])=>({x,z,a:Math.cos(a)>0?a:a+Math.PI}));JUN.n=JUN.S.length
   for(let i=0;i<ICA.n;i++){const s=ICA.spot(i);if(PARK.some(e=>hyp(e.hem[0]-s.x,e.hem[1]-s.z)<1.6))ICA.used.add(i)}   // William 0.149: rutor med parkerade bilar
   for(const o of cars)if(!R[o.index])R[o.index]={place:o.place,length:o.length,i:o.index}
   for(const r of R){if(!r)continue
@@ -423,14 +427,14 @@ const KVTR=(()=>{
    // parkeringarna: var rutten går förbi (närmaste punkten inom 26 m)
    r.lots=[]
    for(const L of LOTS){let best=null
-    for(const [t,x,z,a] of r.samples){const d=hyp(x-L.gate[0],z-L.gate[1]);if(d<26&&(!best||d<best.d))best={L,t,d}}
+    for(const [t,x,z,a] of r.samples){const d=hyp(x-L.gate[0],z-L.gate[1]);if(d<26&&(!best||!L.first&&d<best.d))best={L,t,d}}
     // William 0.98: 56:an går förbi ICA:s västra infart. Bilar därifrån svänger också in (lite mer sällan, det är många).
     if(!best&&L===ICA)for(const [t,x,z] of r.samples){const d=hyp(x-ICA.west[0],z-ICA.west[1]);if(d<16&&(!best||d<best.d))best={L,t,d,big:true}}
     if(best)r.lots.push(best)}
   }
   // utfarter från parkeringarna: punkter på rutter som går förbi
   for(const L of LOTS){L.exits=[]
-   for(const r of R)if(r)for(const p of r.lots)if(p.L===L&&p.t<r.length-40)L.exits.push({q:r,t:p.t+6})
+   for(const r of R)if(r)for(const p of r.lots)if(p.L===L&&L!==JUN&&p.t<r.length-40)L.exits.push({q:r,t:p.t+6})
    if(L===ICA)for(const r of R)if(r&&r.samples){let best=null;for(const [t,x,z] of r.samples){const d=hyp(x-ICA.west[0],z-ICA.west[1]);if(d<22&&(!best||d<best.d))best={q:r,t:t+4,d}}if(best&&best.t<r.length-40)L.exits.push(best)}}
  }
  // ---- kurvor: mjuka banor genom punkter, med given riktning i början och slutet
@@ -505,10 +509,15 @@ const KVTR=(()=>{
  }
  // ---- ärenden: ICA (föraren handlar) och OKQ8 (föraren tankar)
  function errand(o,L){
-  const free=[...Array(L.n).keys()].filter(i=>!L.used.has(i));if(!free.length)return false
+  let free=[...Array(L.n).keys()].filter(i=>!L.used.has(i))
+  if(L===JUN)free=globalThis.KVJUN?free.filter(i=>{const s=L.spot(i),d=(s.x-o.x)*Math.cos(o.a)+(s.z-o.z)*Math.sin(o.a);return d>9&&d<48}):[]
+  if(!free.length)return false
   const i=free[Math.floor(rnd()*free.length)],s=L.spot(i);L.used.add(i)
   let legs
-  if(L===ICA){
+  if(L===JUN){
+   const k=6.8,w=[s.x-Math.cos(s.a)*k-Math.cos(o.a)*5.5,s.z-Math.sin(s.a)*k-Math.sin(o.a)*5.5]
+   legs=[leg([[o.x,o.z],w,[s.x,s.z]],o.a,s.a,false,4.5)]
+  }else if(L===ICA){
    const fromWest=hyp(o.x-ICA.west[0],o.z-ICA.west[1])<hyp(o.x-ICA.east[0][0],o.z-ICA.east[0][1])
    const aw=ICA.aisle,before=[s.ax-aw[0]*6,s.az-aw[1]*6]
    const via=fromWest?ICA.in:ICA.east
@@ -531,6 +540,13 @@ const KVTR=(()=>{
   const go=l=>l.map(p=>({to:D2(...p)}))
    W.plan=h?[{to:ICA.door},{to:D2(5.9,-19.6)},{to:D2(3.2,-17.4)},...go([[3.2,-14.8],[3.2,-13.1],[-.5,-13.1],...shelf]),{stand:6+rnd()*12,face:rnd()*6.28},...go([...shelf.slice(0,-1).reverse(),nav,[5.2,-9.7],[5.3,-7.9]]),{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(5.3,-7.9),D2(7.55,-7.9)))},...go([[5.3,-10.4],[6.3,-11.3],[6.3,-13.1],[3.2,-13.1]]),{to:D2(3.2,-17.4)},{to:ICA.door},{to:W.car}]
     :[{to:ICA.door},{inside:12+rnd()*22},{to:W.car}]}
+  else if(L===JUN){
+   // bakom bilen, norrut längs raden, runt häcken, uppför trappan, till baren och till en ledig stol
+   const J=(f,r)=>({to:JUN.P(f,r)}),b=[s.x-Math.cos(s.a)*3.3,s.z-Math.sin(s.a)*3.3],hit=[{to:b},{to:[81.4,-168.9]},{to:[88.9,-174.2]},{to:[93.9,-176.3]},J(-12.52,-3.9),J(-12.52,-7.6),J(-11.6,-8.6),J(-10.2,-9.6)]
+   const fri=JUN.seats.map((f,i)=>i).filter(i=>!JUN.taken.has(i)),pl=fri.length?fri[Math.floor(rnd()*fri.length)]:-1,ja=globalThis.KVJUN.a;W.seat=pl;if(pl>=0)JUN.taken.add(pl)
+   const f=JUN.seats[pl],bort=hit.slice().reverse()
+   W.plan=[...hit,J(5.2,-9.6),J(5.3,-11.9),{stand:5+rnd()*4,face:ja},{glas:1},...(pl>=0?[J(5.2,-9.6),J(f,-9.6),J(f,-11.5),{sit:45+rnd()*70,at:JUN.P(f,-12.37),face:ja},{glas:0},J(f,-11.5),J(f,-9.6)]:[{stand:12+rnd()*15,face:ja+2.4},{glas:0},J(5.2,-9.6)]),...bort,{to:W.car}]
+  }
   else{const pump=[o.x+lx*1.25+Math.cos(o.a)*-.9,o.z+lz*1.25+Math.sin(o.a)*-.9];W.plan=[{to:pump},{stand:10+rnd()*10,face:o.a+Math.PI/2},{to:W.car}]}
   o.busy={park:{L,i},k:0}
  }
@@ -542,12 +558,20 @@ const KVTR=(()=>{
    if(d<.15){W.plan.shift();W.walk=0;return false}
    const v=Math.min(1.45,d/dt);W.x+=dx/d*v*dt;W.z+=dz/d*v*dt;W.a=Math.atan2(dz,dx);W.walk=1;W.hidden=false
   }else if(st.inside!=null){W.hidden=true;W.walk=0;if((st.inside-=dt)<=0)W.plan.shift()}
+  else if(st.glas!=null){W.glas=st.glas;W.plan.shift()}
+  else if(st.sit!=null){W.walk=2;[W.x,W.z]=st.at;W.a=st.face;if((st.sit-=dt)<=0){W.walk=0;W.plan.shift()}}
   else if(st.stand!=null){W.walk=0;W.a=st.face;if((st.stand-=dt)<=0)W.plan.shift()}
   return false
  }
  function leave(o){
-  const {L,i}=o.busy.park;L.used.delete(i);o.walker=null
+  const {L,i}=o.busy.park;L.used.delete(i);if(L===JUN)JUN.taken.delete(o.walker?.seat);o.walker=null
   o.look=Math.floor(rnd()*997)   // ny bil nästa gång den syns
+  if(L===JUN){   // backar ut på vägen och kör vidare åt något håll
+   const s=L.spot(i),l=[];for(const r of R)if(r&&r.lots.some(p=>p.L===JUN)){let b=null;for(const [t,x,z,a] of r.samples){const d=hyp(x-s.x,z-s.z);if(!b||d<b.d)b={q:r,t,d,a}}if(b.d<14&&b.t+16<r.length-3)l.push(b)}
+   if(!l.length){o.busy={wait:0};return}
+   const e=l[Math.floor(rnd()*l.length)],p=pose(e.q,e.t+16),m=pose(e.q,Math.max(1,e.t-2))
+   start(o,[leg([[o.x,o.z],[m.x,m.z]],o.a+Math.PI,m.a+Math.PI,true,2.2),leg([[m.x,m.z],[p.x,p.z]],m.a,p.a,false,4.5)],()=>rejoin(o,e.q,e.t+16));return
+  }
   const exits=L.exits.length?L.exits:[];if(!exits.length){o.busy={wait:0};return}
   const e=exits[Math.floor(rnd()*exits.length)],p=pose(e.q,e.t)
   let legs
@@ -576,7 +600,7 @@ const KVTR=(()=>{
      const key=p.L.name+o.index+Math.round(p.t)
      if(o.rolled===key)continue
      o.rolled=key
-     if(rnd()<(p.big?.1:p.L===ICA?.22:.3)&&errand(o,p.L))return true
+     if(rnd()<(p.big?.1:p.L===ICA?.3:p.L===JUN?.45:.3)&&errand(o,p.L))return true
     }
    }
    return false
@@ -601,17 +625,23 @@ const KVTR=(()=>{
    const W=o.walker;if(!W||W.hidden||hyp(W.x-P.x,W.z-P.z)>300)continue
    let w=pool[n];if(!w){w=PK.person(scene);w.g.scale.setScalar(.92);w.ph=0;pool.push(w)}
    n++;w.g.visible=true
-   w.g.position.set(W.x,(globalThis.KVTRH?.(W.x,W.z)??0),W.z);w.g.rotation.y=-W.a+Math.PI/2
-   const st=W.walk?1:0;w.ph+=dt*st*7
+   {const h=(o.look??P.cars.indexOf(o))*7+13;if(w.kl!==h&&globalThis.KVdressable){w.kl=h;if(!w.dress)KVdressable(w)   // William 0.151: olika kläder på olika förare
+    const c=(l,k)=>l[Math.floor(h/k)%l.length];w.dress([c(['#3a5f8a','#a8423a','#d9b34a','#4c7a5a','#e5e2da','#6b4a78','#2b2f36','#d47a3c'],1),c(['#29354a','#594e42','#1f2329','#7a7362'],3),c(['#e8edeb','#2a2320','#8a2c2c'],5),h%3?null:c(['#22262c','#a8423a','#3a5f8a'],7)])}}
+   W.y=globalThis.KVfoot?.(W.x,W.z,W.y??(globalThis.KVTRH?.(W.x,W.z)??0)+1.2)??0;const sit=W.walk===2;w.g.position.set(W.x,W.y+(sit?.545-.874*.92:0),W.z);w.g.rotation.y=-W.a+Math.PI/2
+   const st=W.walk===1?1:0;w.ph+=dt*st*7
    for(const [hip,knee,kk] of w.legs){hip.rotation.x=st*(kk*.45*Math.sin(w.ph)-.05);knee.rotation.x=st*(.15+.65*Math.max(0,kk*Math.cos(w.ph)))}
    for(const [arm,fore,kk] of w.arms){arm.rotation.set(-kk*st*.55*Math.sin(w.ph),0,-kk*.05);fore.rotation.x=-.25-st*.5}
+   if(sit)for(const [hip,knee,kk] of w.legs){hip.rotation.x=-1.5;knee.rotation.x=1.48}
+   if(!w.glas){w.glas=new T.Mesh(new T.CylinderGeometry(.045,.035,.15,8),new T.MeshLambertMaterial({color:0xff7a2a}));w.arms[1][1].add(w.glas);w.glas.position.set(0,-.35,.06)}
+   w.glas.visible=sit||!!W.glas
+   if(w.glas.visible){const c=(now/1000+n*2)%6,q=sit?Math.max(0,Math.sin(Math.min(1,c/2)*Math.PI)):0,[arm,fore]=w.arms[1];arm.rotation.set(-.6-.5*q,0,0);fore.rotation.x=-.9-.95*q;w.glas.rotation.x=1.5+1.1*q}
   }
   for(let i=n;i<pool.length;i++)pool[i].g.visible=false
  }
  // nätet: värden skickar bilens läge när den inte följer en rutt, och gubben
  function pack(o){
   const r=v=>Math.round(v*100)/100
-  return o.busy||o.lot?[r(o.x),r(o.z),r(o.a),o.walker&&!o.walker.hidden?[r(o.walker.x),r(o.walker.z),r(o.walker.a),o.walker.walk?1:0]:0]:0
+  return o.busy||o.lot?[r(o.x),r(o.z),r(o.a),o.walker&&!o.walker.hidden?[r(o.walker.x),r(o.walker.z),r(o.walker.a),o.walker.walk|0]:0]:0
  }
  function unpack(o,b,dt){
   if(!b){if(o.lot){o.lot=false;o.walker=null}return false}
@@ -627,7 +657,7 @@ const KVTR=(()=>{
  function setRoute(o,i){if(!R||!R[i]||o.index===i)return;const q=R[i];o.index=i;o.place=q.place;o.length=q.length}
  // William 0.146: en påkörd bil kör tillbaka till sin väg, en bit längre fram. Står den för långt bort väntar den tills ingen ser.
  function back(o){
-  if(!R)init(cars0||P.cars);const r=R[o.index];o.walker=null;if(o.busy?.park)o.busy.park.L.used.delete(o.busy.park.i);o.busy=null
+  if(!R)init(cars0||P.cars);const r=R[o.index];o.walkerSeat=o.walker?.seat;o.walker=null;if(o.busy?.park){o.busy.park.L.used.delete(o.busy.park.i);JUN.taken.delete(o.walkerSeat)}o.busy=null
   if(!r){o.busy={wait:0};return}
   let best=null;for(const [t,x,z] of r.samples){const d=hyp(x-o.x,z-o.z);if(!best||d<best.d)best={t,d}}
   if(best.d>22||best.t>r.length-45){o.lot=true;o.busy={wait:0};return}
