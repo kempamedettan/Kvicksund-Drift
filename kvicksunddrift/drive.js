@@ -133,8 +133,15 @@ export const KINDS={car:{L:2.13,W:.92,h:1.45},truck:{L:3.05,W:1.25,h:3.15,ratio:
 export const TRAIL={L:4.8,W:1.27,h:3.55,hitch:2.65}
 // William 0.91: på de stora vägarna (56:an och E20) personbilar, pickuper, lätta och stora lastbilar. På småvägarna
 // personbilar (sedan, SUV, kombi), och ibland en moppe, fyrhjuling eller golfbil. Inga bussar i trafiken: länsbussen är en egen sak (KVBUS).
-const kindOf=(n,big)=>{if(big){const k=n%10;return k===5||k===6?'pickup':k===7?'van':k===8||k===9?'truck':'car'}
- return n%45===22?'golf':n%15===4?'moped':n%15===11?'quad':'car'}
+// William 0.147: varje rutt har en klass. 'stor' = 56:an och E20, 'lv' = Tumbovägen, väg 939 och väg 940 (lastbilar får köra där),
+// 'mellan' = Nyckelövägen, Stensjövägen och Södra Kvicksundsvägen, 'liten' = småvägarna. Fyrhjulingar och golfbilar kör bara på småvägarna.
+export const KLASS=['stor','stor','mellan','mellan','liten','liten','liten','liten','mellan','lv','mellan','mellan']
+export const farKora=(kind,klass)=>kind==='truck'||kind==='bus'?klass==='stor'||klass==='lv':kind==='quad'||kind==='golf'?klass==='liten':kind==='moped'?klass!=='stor':true
+const kindOf=(n,klass)=>{
+ if(klass==='stor'){const k=n%10;return k===5||k===6?'pickup':k===7?'van':k===8||k===9?'truck':'car'}
+ if(klass==='lv')return ['car','truck','car','pickup','car','van','truck','car'][n%8]
+ if(klass==='liten')return ['car','quad','golf','car','moped','pickup','car'][n%7]
+ return ['car','car','pickup','car','moped','car','van','car'][n%8]}
 export function trailer(o){
  const c=Math.cos(o.a),s=Math.sin(o.a),hx=o.x-c*TRAIL.hitch,hz=o.z-s*TRAIL.hitch
  let T=o.tr
@@ -152,7 +159,7 @@ export function units(o){
 globalThis.KVUNITS=units
 // Length-parametrised traffic. Speeds are taken from the matched road segments.
 export function fleet(D){
- let cars=[]
+ let cars=[],antal={}
  for(let [index,path] of D.routes.entries()){
   let length=0,way=[]
   for(let i=1;i<path.length;i++){
@@ -176,12 +183,11 @@ export function fleet(D){
    o.target=Math.min(q.limit,look.limit,76/(1+bend*3.2))*o.ratio/3.6
    if(o.vmax)o.target=Math.min(o.target,o.vmax)
   }
-  let n=Math.max(1,Math.round(length/(index<2?570:610)))
+  let n=Math.max(1,Math.round(length/(index<2?570:index<12?610:KLASS[index]==='lv'?900:700)))
   let origin=0
   if(index<2)origin=way.reduce((a,b)=>Math.hypot(a.x,a.z+220)<Math.hypot(b.x,b.z+220)?a:b).s
   for(let i=0;i<n;i++){
-   // William 0.86: lastbilar och bussar kör bara på de stora vägarna (56:an och E20, rutt 0 och 1); på småvägarna blir de bilar
-   const kind=kindOf(cars.length,index<2)
+   const klass=KLASS[index]||(KLASS[index]='liten'),kind=index===16&&!i?'truck':kindOf(antal[klass]=(antal[klass]??-1)+1,klass)   // 16 = Tumbovägen: där syns alltid en lastbil
    const K=KINDS[kind]
    let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
     kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+2*TRAIL.L-K.L:0),vmax:K.vmax}

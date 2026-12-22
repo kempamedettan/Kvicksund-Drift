@@ -1,6 +1,6 @@
 import * as BAND from './band.js'
 import {golfControls} from './golf.js'
-import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa} from './drive.js'
+import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa,KLASS,farKora} from './drive.js'
 import './ragdoll.js'
 import {TAK} from './tak.js'
 import {garage,points,vehicles} from './garage.js'
@@ -479,12 +479,12 @@ const KVTR=(()=>{
   const r=R[o.index];if(!r)return false
   // ICA vid bron: rutt 9 slutar vid parkeringen – ofta svänger bilen in
   if((!o.kind||o.kind==='car')&&r.lots.some(p=>p.L===ICA&&p.t>r.length-60)&&rnd()<.7&&errand(o,ICA))return true
-  const opts=r.join.filter(j=>j.q.length-j.t>60)
+  const opts=r.join.filter(j=>j.q.length-j.t>60&&farKora(o.kind,KLASS[j.q.i]))   // William 0.147
   if(opts.length&&(!r.uturn||rnd()<.75)){
    const j=opts[Math.floor(rnd()*opts.length)],p=pose(j.q,j.t+10)
    start(o,[leg([[o.x,o.z],[p.x,p.z]],o.a,p.a)],()=>rejoin(o,j.q,j.t+10));return true
   }
-  if(r.uturn){   // U-sväng: en båge över till körfältet åt andra hållet
+  if(r.uturn&&o.kind!=='truck'){   // U-sväng: en båge över till körfältet åt andra hållet
    const q=r.uturn.q,p=pose(q,r.uturn.t),f=[Math.cos(o.a),Math.sin(o.a)],mx=(o.x+p.x)/2+f[0]*5,mz=(o.z+p.z)/2+f[1]*5
    start(o,[leg([[o.x,o.z],[mx,mz],[p.x,p.z]],o.a,p.a,false,3.2)],()=>rejoin(o,q,r.uturn.t));return true
   }
@@ -493,7 +493,7 @@ const KVTR=(()=>{
  }
  function teleport(o,ME){
   for(let n=0;n<40;n++){
-   const r=R[Math.floor(rnd()*R.length)];if(!r||r.length<400)continue
+   const r=R[Math.floor(rnd()*R.length)];if(!r||r.length<400||!farKora(o.kind,KLASS[r.i]))continue
    const t=40+rnd()*(r.length-120),p=pose(r,t)
    if(seen(ME,p.x,p.z,320))continue
    o.look=Math.floor(rnd()*997);rejoin(o,r,t);o.place(o);return true
@@ -665,6 +665,18 @@ function KVlanes(D){
  }
  return moved
 }
+// William 0.147: nya rutter åt båda hållen. Väg 939, väg 940 och hela Tumbovägen (lastbilar får köra där) och småvägar.
+{const V=(namn,klass,...ids)=>{let pts=[]
+  for(const id of ids){const r=D.roads[id];if(!r||r[2]!==namn)return   // kartan har ändrats: hoppa över
+   let p=r[0].map((q,i)=>[q[0],q[1],r[6]?.[Math.min(i,r[6].length-1)]||(klass==='liten'?30:namn==='Tumbovägen'?50:70)])
+   const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+   if(!pts.length&&ids.length>1){const n=D.roads[ids[1]][0],e=q=>Math.min(d(q,n[0]),d(q,n.at(-1)));if(e(p[0])<e(p.at(-1)))p.reverse()}
+   else if(pts.length&&d(p[0],pts.at(-1))>d(p.at(-1),pts.at(-1)))p.reverse()
+   pts.push(...p.filter((q,i)=>i||!pts.length||d(q,pts.at(-1))>.5))}
+  for(const p of [pts,pts.slice().reverse()]){KLASS[D.routes.length]=klass;D.routes.push(p.map(q=>[q[0],q[1],q[2],1.52]))}}
+ V('Väg 939','lv',719,649,793,825,791);V('Väg 940','lv',797,792,529,537,538);V('Tumbovägen','lv',176,134)
+ V('Strandvägen','liten',19);V('Lyckåsvägen','liten',43);V('Paradisvägen','liten',71);V('Saltholmsvägen','liten',77)
+ V('Sikvägen','liten',152);V('Slättvägen','liten',195,196);V('Klockarvägen','liten',186,798);V('Ringvägen','liten',29)}
 KVlanes(D)
 const score=points(),cars=fleet(D)
 garage(P,$)
