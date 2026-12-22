@@ -107,9 +107,6 @@ export function bil(id,borrow=false){
  nat(G.b,LACK,m);const ruta=nat(G.g,RUTA,m,false);ruta.renderOrder=2;nat(G.l,LYS,m,false)
  const lamps=[nat(G.q,lampa(),m,false)],r=.335+H*.45,ek=[5,6,8,5][id%4],W=[-1.34,1.34].flatMap(z=>[-1,1].map(s=>hjul(m,s*.835,r,z,r,.215,ek,id%3?0xb4babf:0x6c7278)))
  const forare=nat(figurGeo(vr,id,0),MATT,m,false),out={m,lamps,hjul:W,forare,sort:vr,hinge:null,lining:null}
- if(borrow){const h=out.hinge=new T.Group(),o=F[vr];m.add(h);nat(spara('d'+vr+c,()=>{const b=new Bygg(),B=LACKER[c];b.box(0,(.34+o.by)/2+H/2,.58,.07,o.by-.34-H,1.1,B);b.box(-.0,o.by-.1,.95,.1,.03,.15,DARK)
-   b.stav([0,o.by,.08],[0,o.h-.05,.5],.04,.05,B);b.stav([0,o.h-.05,.5],[0,o.h-.05,1.1],.04,.05,B);b.stav([0,o.h-.05,1.1],[0,o.by,1.12],.04,.05,DARK);return b.geo()}),LACK,h)
-  const li=out.lining=nat(spara('dl'+vr,()=>{const b=new Bygg();b.box(0,(.34+o.by)/2+H/2,-.44,.017,o.by-.36-H,1.1,0x15191f);return b.geo()}),MATT,m,false);li.visible=false}
  if(globalThis.KVTAXIIDN?.includes(id)){   // William 0.153: taxiskylten på taket och rutiga dekaler
   taxiMat??=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.getContext('2d');x.fillStyle='#ffd21f';x.fillRect(0,0,128,48);x.fillStyle='#14181c';x.font='900 36px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('TAXI',64,26);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const s=new T.MeshBasicMaterial({map:t}),g=new T.MeshLambertMaterial({color:0xffd21f});return [g,g,g,g,s,s]})()
   const tak=new T.Mesh(new T.BoxGeometry(.62,.2,.2),taxiMat);tak.position.set(0,F[vr].h+.13,.35);m.add(tak)

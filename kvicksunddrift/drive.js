@@ -132,7 +132,7 @@ export const KINDS={car:{L:2.13,W:.92,h:1.45},truck:{L:3.05,W:1.25,h:3.15,ratio:
  pickup:{L:2.35,W:.95,h:1.62},van:{L:2.85,W:1.1,h:2.65,ratio:.86,vmax:90/3.6},golf:{L:1.3,W:.62,h:1.8,ratio:.9,vmax:24/3.6}}
 // Kevin 0.161: måtten på släpet från Blender: L = halva längden, hitch = kopplingen bakom dragbilens mitt, mid = släpets mitt bakom kopplingen, ax = punkten som dras
 export const TRAIL={L:5.76,W:1.28,h:3.75,hitch:1.93,mid:4.58,ax:6.5}
-export const BERG=globalThis.KVBERGID=4998   // Kevin 0.161: numret på en lastbil från Berglunds som någon har tagit
+export const BERG=globalThis.KVBERGID=4997   // Kevin 0.161: numret på en lastbil från Berglunds som någon har tagit (William 0.162: 4998 är polisbilen)
 // William 0.91: på de stora vägarna (56:an och E20) personbilar, pickuper, lätta och stora lastbilar. På småvägarna
 // personbilar (sedan, SUV, kombi), och ibland en moppe, fyrhjuling eller golfbil. Inga bussar i trafiken: länsbussen är en egen sak (KVBUS).
 // William 0.147: varje rutt har en klass. 'stor' = 56:an och E20, 'lv' = Tumbovägen, väg 939 och väg 940 (lastbilar får köra där),
@@ -216,13 +216,40 @@ export function knuffTick(o,dt,cars){
   const x=o.x+k.vx*dt,z=o.z+k.vz*dt
   if(globalThis.KVbilBlocked?.(x,z)&&!globalThis.KVbilBlocked(o.x,o.z)){k.vx*=-.25;k.vz*=-.25;k.w*=.6}else{o.x=x;o.z=z}
   o.a+=k.w*dt
-  for(const b of cars)if(b!==o&&!(b.hideUntil>performance.now())){const dx=b.x-o.x,dz=b.z-o.z,l=Math.hypot(dx,dz);if(l>2.5||l<.01)continue   // krockar vidare med nästa bil
-   const n=(k.vx-(b.knuff?.vx??b.speed*Math.cos(b.a)))*dx/l+(k.vz-(b.knuff?.vz??b.speed*Math.sin(b.a)))*dz/l
-   if(n>1.5){const m=VIKT[o.kind]||1400,M=VIKT[b.kind]||1400,j=1.15*n/(1/m+1/M);k.vx-=dx/l*j/m;k.vz-=dz/l*j/m;knuffa(b,dx/l*j/M,dz/l*j/M,(Math.random()-.5)*n*.12)}}
+  // William 0.161: hela karossen räknas, mot trafiken, parkerade bilar och bilar som någon har lämnat
+  const U=units(o)[0],A={x:o.x,z:o.z,a:o.a,vx:k.vx,vz:k.vz,w:k.w,m:VIKT[o.kind]||1400,L:U.L,W:U.W}
+  for(const b of cars){
+   if(b===o||b.hideUntil>performance.now()||Math.abs(b.x-o.x)>16||Math.abs(b.z-o.z)>16)continue
+   for(const u of units(b)){
+    const K=b.knuff,fart=b.speed||0,r=krocka(A,{x:u.x,z:u.z,a:u.a,vx:K?K.vx:fart*Math.cos(u.a),vz:K?K.vz:fart*Math.sin(u.a),w:K?K.w:0,m:(VIKT[b.kind]||1400)*(u.tr?1.6:1),L:u.L,W:u.W})
+    if(!r)continue
+    if(r.d&&!u.tr&&(K||Math.hypot(r.d[0],r.d[1])>.4))knuffa(b,...r.d)
+   }
+  }
+  for(const q of globalThis.KVstillbilar?.(o.x,o.z)||[]){const r=krocka(A,q);if(r?.d)q.knuff?.(...r.d)}
+  o.x=A.x;o.z=A.z;k.vx=A.vx;k.vz=A.vz;k.w=Math.max(-5,Math.min(5,A.w))
  }
  o.speed=Math.hypot(k.vx,k.vz);o.braking=true
  k.still=o.speed<.35&&Math.abs(k.w)<.15?k.still+dt:0
  return k.still>2.2
+}
+// William 0.161: krock mellan två bilar. Varje bil är tre cirklar längs karossen. A flyttas ut ur B och får sin nya fart direkt,
+// och svaret är stöten på B: d=[vx,vz,w] (null om de bara nuddar varandra).
+export function krocka(A,B){
+ const ca=Math.cos(A.a),sa=Math.sin(A.a),cb=Math.cos(B.a),sb=Math.sin(B.a),la=Math.max(0,A.L-A.W),lb=Math.max(0,B.L-B.W),R=A.W+B.W
+ if(Math.hypot(A.x-B.x,A.z-B.z)>la+lb+R)return null
+ let t=null
+ for(const i of [-la,0,la]){const x=A.x+ca*i,z=A.z+sa*i,dx=x-B.x,dz=z-B.z,g=Math.max(-lb,Math.min(lb,dx*cb+dz*sb)),nx=dx-cb*g,nz=dz-sb*g,l=Math.hypot(nx,nz)
+  if(l<R&&(!t||R-l>t.in))t=l>1e-4?{in:R-l,nx:nx/l,nz:nz/l,g}:{in:R,nx:-sb,nz:cb,g}}
+ if(!t)return null
+ const {nx,nz,g}=t
+ A.x+=nx*t.in;A.z+=nz*t.in
+ const px=B.x+cb*g+nx*B.W,pz=B.z+sb*g+nz*B.W,r1x=px-A.x,r1z=pz-A.z,r2x=px-B.x,r2z=pz-B.z
+ const vn=(A.vx-A.w*r1z-B.vx+B.w*r2z)*nx+(A.vz+A.w*r1x-B.vz-B.w*r2x)*nz
+ if(vn>-.15)return {d:null}
+ const I1=A.m*2.1,I2=B.m*Math.max(1.3,B.L*B.L*.33),t1=r1x*nz-r1z*nx,t2=r2x*nz-r2z*nx,j=-1.18*vn/(1/A.m+1/B.m+t1*t1/I1+t2*t2/I2)
+ A.vx+=nx*j/A.m;A.vz+=nz*j/A.m;A.w+=j*t1/I1
+ return {d:[-nx*j/B.m,-nz*j/B.m,-j*t2/I2]}
 }
 export function knuffa(o,vx,vz,w){
  if(!o.knuff){const s=o.speed||0;o.knuff={vx:s*Math.cos(o.a),vz:s*Math.sin(o.a),w:0,t:0,still:0};o.lot=true;o.dodge=0;o.dodgeTo=null}
@@ -248,7 +275,7 @@ export function advanceTraffic(cars,ME,dt,bumps){
    const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
    if(Math.abs(z*c-x*s)<2.1&&f>0&&f<45)wanted=Math.min(wanted,Math.max(0,(f-o.front-6.5)*.74))
   }
-  for(const q of globalThis.KVCARS||[]){   // William 0.82: bilar som står kvar där man lämnade dem
+  for(const q of (globalThis.KVCARS||[]).concat(globalThis.KVstillbilar?.flyttade()||[])){   // William 0.82: bilar som står kvar där man lämnade dem
    const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
    if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-o.front-2.9-extraBak(q))*.74))
   }

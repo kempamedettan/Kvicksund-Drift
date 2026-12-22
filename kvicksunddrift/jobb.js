@@ -304,6 +304,8 @@ function byggSkylt(scen){   // taxistolpen bakom ICA
  const tavla=new T.Mesh(new T.BoxGeometry(1.2,.6,.1),[mork,mork,mork,mork,gul,gul]);tavla.position.y=2.6;g.add(stolpe,tavla)
  g.position.set(TAXISTOLPE[0],A.hojd(...TAXISTOLPE),TAXISTOLPE[1]);g.rotation.y=.9;scen.add(g);return g
 }
+// William 0.162: vilka som åker (kläder och storlek), så att world.js kan sätta riktiga gubbar i bilen hos alla
+globalThis.KVPASSOU=fro=>TAXISC[fro/5|0]?.folk
 function varlden(){
  if(!figur&&globalThis.KVrider){for(let i=0;i<4;i++)figurer.push(globalThis.KVrider());figur=figurer[0];for(const f of figurer)f.g.visible=false;skylt=byggSkylt(figur.g.parent)}
  olleTick()

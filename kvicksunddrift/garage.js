@@ -84,7 +84,7 @@ export function garage(P,ui){
  ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8);P.reg=e.target.value.trim()||'KVD 056';change()}
  // Kevin 1.22: två steg (bilmodell, sedan färg/tillval/skylt) och en ruta där man snurrar på bilen. P.gar läses av kameran i world.js.
  P.gar={yaw:.6,tilt:.2,zoom:1,auto:true,goal:null}
- const steg=n=>{ui('garS1').hidden=n!==1;ui('garS2').hidden=ui('skylt').hidden=n!==2;ui('takeCart').hidden=ui('garNext').hidden=n!==1;ui('garBack').hidden=n!==2;ui('done').classList.toggle('garGo',n===2)
+ const steg=n=>{ui('garS1').hidden=n!==1;ui('garS2').hidden=ui('skylt').hidden=n!==2;ui('garNext').hidden=n!==1;ui('garBack').hidden=n!==2;ui('done').classList.toggle('garGo',n===2)
   for(const b of ui('garSteg').children)b.setAttribute('aria-pressed',+b.dataset.s===n)}
  ui('garSteg').onclick=e=>{const b=e.target.closest('button');if(b)steg(+b.dataset.s)}
  ui('garNext').onclick=()=>steg(2);ui('garBack').onclick=()=>steg(1)

@@ -5,6 +5,7 @@
 // i fältet tills mätaren är full. Fisken hamnar i inventoryt (I) och säljs till Lindström.
 //
 // Alla siffror för fisket (priser, vikter, chanser, level) står här uppe. OBS: ekonomin i hela spelet är tillfällig och ska göras om.
+import {fiskbild} from './fiskbild.js'
 import * as T from './three.js'
 const {cos,sin,hypot,PI,max,min,random}=Math
 export const KVAL=[{n:'Brons',c:'#c98a52',m:1},{n:'Silver',c:'#c9d6df',m:1.2},{n:'Guld',c:'#ffcf3a',m:1.45},{n:'Platina',c:'#8ff0ff',m:1.8}]
@@ -31,14 +32,7 @@ const ZON={x:-79,z:-227,r:20}   // Småbåtshamnens yttersta udde
 const HALL=5                      // så många sekunder ska fisken vara i fältet
 
 // ---------------------------------------------------------------- bilderna
-const FISK={
- mort:'<path d="M4 15Q14 6 32 13L42 7 40 15 42 23 32 17Q14 24 4 15Z" fill="#b9c9d2"/><path d="M6 14Q16 9 31 13.500L31 15 6 15Z" fill="#7d95a5"/><path d="M18 9l7 1-2-5zM19 20l5-1-1 5z" fill="#e0523c"/><circle cx="9" cy="14" r="1.700" fill="#e8472e"/>',
- abborre:'<path d="M3 16Q12 5 32 13L42 8 39.500 15.500 42 23 32 18Q13 27 3 16Z" fill="#7c9a3c"/><path d="M12 9l2-7 3 5 3-6 3 6 3-4 2 7z" fill="#4d6428"/><path d="M12 9.500l2 11M17.500 8.500l2 13M23 9.500l1.500 10.500M28 11.500l1 7" stroke="#2f431c" stroke-width="2"/><path d="M14 21l6 0-2 6zM25 19.500l5-.5-1 5z" fill="#ea4f2f"/><circle cx="8" cy="14.500" r="1.700" fill="#111"/>',
- braxen:'<path d="M4 15Q14-2 32 13L43 6 40 15 43 25 32 17Q14 32 4 15Z" fill="#a98645"/><path d="M6 14Q15 1 31 13L6 15.500Z" fill="#7a5c2a"/><path d="M17 6l9 2-4-6zM19 24l8-4 0 8z" fill="#5b4420"/><circle cx="9" cy="13.500" r="1.800" fill="#111"/>',
- gos:'<path d="M2 16Q12 8 34 14L44 9 41 15.500 44 22 34 17.500Q12 23 2 16Z" fill="#8b9a86"/><path d="M13 10.500l2-7 9 3 0 4.500zM26 11.500l1-5 6 3 0 4z" fill="#56635a"/><path d="M11 11.500v7M16 11v8.500M21 11v8.500M26 12v7M31 13v5" stroke="#5d6b5c" stroke-width="1.500"/><circle cx="8" cy="14.500" r="2" fill="#f3efc0"/><circle cx="8" cy="14.500" r="1" fill="#111"/>',
- gadda:'<path d="M1 16L10 13Q22 8 36 14L46 8 43 15 46 23 36 17.500Q22 23 10 18Z" fill="#4f7a3a"/><path d="M29 11l5-6 3 8zM29 19.500l4 5 3-6z" fill="#8a5a2c"/><g fill="#d5dc8c"><circle cx="15" cy="14" r="1"/><circle cx="19" cy="16.500" r="1"/><circle cx="22" cy="13" r="1"/><circle cx="26" cy="16" r="1"/><circle cx="30" cy="14.500" r="1"/></g><path d="M1 16l9 .5" stroke="#223" stroke-width="1"/><circle cx="10.500" cy="14.500" r="1.400" fill="#ffd23c"/>',
- gammel:'<path d="M0 16L10 11Q23 4 37 13L47 4 44 15 47 26 37 18Q23 27 10 20Z" fill="#2c4a35"/><path d="M12 11Q24 5 36 13L30 14Q22 9 12 13Z" fill="#6f8a3a"/><path d="M28 8.500l7-8 3 12zM28 22l6 7 3-9z" fill="#6b3b22"/><g fill="#b9c46a"><circle cx="16" cy="15" r="1.200"/><circle cx="21" cy="18" r="1.200"/><circle cx="25" cy="14" r="1.200"/><circle cx="30" cy="17" r="1.200"/></g><path d="M0 16l10 1.500M3 17l1 2 1-1.700 1 2 1-1.700" stroke="#e8e6d0" stroke-width=".8" fill="none"/><circle cx="11" cy="13.500" r="2" fill="#ffc61a"/><circle cx="11" cy="13.500" r=".9" fill="#000"/>'}
-const svg=(a,q)=>'<svg class="fsk" viewBox="0 0 48 30">'+FISK[a]+(q==null?'':'<path d="M39 17.500l2 4 4.500.6-3.300 3.100.8 4.500-4-2.200-4 2.200.8-4.500-3.300-3.100 4.500-.6z" fill="'+KVAL[q].c+'" stroke="#0b1d27" stroke-width="1"/>')+'</svg>'
+const svg=(a,q)=>fiskbild(a,q==null?null:KVAL[q].c)   // William 0.161: målade fiskar
 const spoBild=c=>'<svg class="fsk" viewBox="0 0 48 30"><path d="M4 28L42 3" stroke="#'+c.toString(16).padStart(6,'0')+'" stroke-width="2.600" stroke-linecap="round"/><path d="M4 28l9-6" stroke="#e8c48a" stroke-width="4" stroke-linecap="round"/><circle cx="16" cy="23" r="3.500" fill="#aab4bb"/><path d="M42 3q3 9-1 17" stroke="#fff" stroke-width=".8" fill="none"/><circle cx="41" cy="22" r="2.500" fill="#e8372c"/></svg>'
 const pris=(a,q)=>a==='gammel'?GAMMEL.kr:Math.round(ARTER[a].kr*KVAL[q].m)
 const arFisk=id=>id?.startsWith('fisk_'),dela=id=>{const [,a,q]=id.split('_');return [a,+q]}
