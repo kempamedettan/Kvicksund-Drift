@@ -186,7 +186,7 @@ function canalGrade(x,z){
 function drape(p,y,k,stage=0,pir=false){
  if(p.length<3)return
  if(!pir&&p.every(([x,z])=>x>=-40.001&&x<=100.001&&z>=-290.001&&z<=-149.999)){pir=true;stage=0}
- // Gilliniels 0.166: Samma täta rutnät för asfalt, gräs och markeringar i nedfarten.
+ // Gilliniels 0.167: Samma täta rutnät för asfalt, gräs och markeringar i nedfarten.
  const port=p.some(([x,z])=>x>=-310&&x<=-190&&z>=-1360&&z<=-1290)
  let step=port?1:pir?1.25:k===0x7bb04c?10:p.some(([x,z])=>canalGrade(x,z)||x>-148&&x< -102&&z> -1288&&z< -1230)?2:(lifted.has(layer)||p.some(([x,z])=>x>=-310&&x<=-50&&z>=-920&&z<=-500))?5:20
  for(let axis=stage;axis<3;axis++){
@@ -1134,7 +1134,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const tex=new T.CanvasTexture(c);tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  const h=2,cell=.16,pos=[],uv=[],post=0x8f989c
  let s=0
- // Gilliniels 0.166: Grindens stående spjälor och nätet följer samma linjer som kollisionerna.
+ // Gilliniels 0.167: Grindens stående spjälor och nätet följer samma linjer som kollisionerna.
  for(const path of [S.fence,...S.gates])link(path,(x,z,a,L)=>{
   if(path!==S.fence){
    const [u,v]=point(x,z,a,L/2,0),y=H(u,v)

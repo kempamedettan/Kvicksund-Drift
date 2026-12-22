@@ -1802,7 +1802,7 @@ function batPort(D){
    const wing=(u,v)=>[u*k,v*j]
    for(const u of [0,.28])quad([[5.15,2.5+u,-.45],[12,5.45+u,-.45],[12,5.45+u,.36],[5.15,2.5+u,3.86]].map(([f,r,h])=>[...wing(f,r),h]),wall)
    quad([[5.15*k,2.5*j,3.86],[5.15*k,2.8*j,3.86],[12*k,5.75*j,.36],[12*k,5.45*j,.36]],0xe0ded2)
-   // Gilliniels 0.166: Buskar längs skärningen, utanför cykelbanan.
+   // Gilliniels 0.167: Buskar längs skärningen, utanför cykelbanan.
    for(let n=0;n<12;n++){
     const f=k*(9+n*1.82),r=j*(7.6+1.3*sin(n*3.4))
     s(f,r,ground(f,r)+.33,1.75,1.32,1.6,n%2?0x55713b:0x68803a)
@@ -1825,10 +1825,10 @@ function batPort(D){
  D.parks.push(lot);area(lot,.047,0x737576)
  const gate=[[-199,-1353],[-184,-1355],[-177,-1346],[-191,-1337],[-200,-1335],[-203,-1341]]
  D.parks.push(gate);area(gate,.044,0x777878)
- // Gilliniels 0.166: Asfalten binder ihop parkeringen, grinden och Småbåtsvägen.
+ // Gilliniels 0.167: Asfalten binder ihop parkeringen, grinden och Småbåtsvägen.
  const infart=[[-204.7,-1337.5],[-197.3,-1328.8],[-196,-1326],[-203,-1324],[-206.8,-1323],[-208,-1325]]
  D.parks.push(infart);area(infart,.049,0x737576)
- // Gilliniels 0.166: Skjulet och de tre blågula vimplarna innanför nätet.
+ // Gilliniels 0.167: Skjulet och de tre blågula vimplarna innanför nätet.
  const bod=site(-206,-1318,1.99,heightAt(D,-206,-1318),D)
  bod.b(0,0,1.29,5.1,2.62,3.35,0x909897)
  bod.b(0,0,2.66,5.55,.16,3.74,0x545e60,.07)

@@ -74,7 +74,7 @@ D.closures=KX.closures
  globalThis.KVRACE=R}
 // Båt-Sams båtupplag söder om verkstaden: grusplan med stängsel runt båtarna och fler båtar på bockar (19-batsam.js ritar).
 // Läget efter OpenStreetMap (verkstaden och Småbåtsvägen) och satellitbilder. Infarten från Småbåtsvägen vid verkstaden är öppen.
-// Gilliniels 0.166: Nätet följer insidan av Småbåtsvägen. Grinden står öppen längs butiken.
+// Gilliniels 0.167: Nätet följer insidan av Småbåtsvägen. Grinden står öppen längs butiken.
 {const fence=[[-204.2,-1325.3],[-207.7,-1321.5],[-221.5,-1290.5],[-229.8,-1270],[-232.7,-1252.5],[-233.2,-1237],[-233,-1228],[-172,-1228],[-152,-1266],[-118,-1272],[-104,-1281],[-116,-1292],[-138,-1305]]
  const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=[]
  for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)if(Math.abs(x+133)>8)boats.push([x,z0+(x-x0)*.0693,1.64])
