@@ -38,7 +38,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
 - `bro.js` – vägen från Väsbyvägen över järnvägen till Södra Kvicksundsvägen: höjderna längs vägen, gräsbanken, räckena och hörnen i korsningen. `terrain.js` läser `D.bank` (marken) och `D.bro` (vägen). `D.mark(x,z)` är marken utan banken (William 0.170)
-- `tjanstebilar.js` – de tre taxibilarna (4991–4993) och de tre dragbilarna (4994–4996, den sista är Berglunds från `berglund.js`): modeller, egenskaper, motorljud och `KVTJANST` (levels och vad som är upplåst, sparas i `kvd.tj`) (William 0.169)
+- `tjanstebilar.js` – de tre taxibilarna (4991–4993) och de tre dragbilarna (4994–4996, från `olles.js`): modeller, egenskaper, motorljud och `KVTJANST` (levels och vad som är upplåst, sparas i `kvd.tj`) (William 0.169)
 - `tjansteplatser.js` – taxistationen och Olles åkeri: husen, skyltarna, startplatserna, släpens platser (William 0.169)
 - `dekor.js` – dekalerna till Pilen RS (från 0.152): ny dekal är en rad sist i `DEKOR` och en funktion i `RITA`
 - `mekaniker.js` – Micke som kör fram den personliga bilen (från 0.154). `P.lost`: false = bilen är ute, `hemma` = den står i garaget, true = snodd. Garaget byggs av `garaget` i `platser.js` och öppnas av `iGaraget` i `game.js`.
@@ -57,6 +57,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `tak.js` – hustakens form (från 0.146). Läser av klossarna som ritar husen, så nya hus får rätt tak av sig själva. `KVTAK.at(x,z)` ger takets höjd.
 - `ragdoll.js` – ragdollen (från 0.145): kroppen blir femton punkter med egen fysik. Startas med `startRag` i `game.js` (spelaren), `throwBody` i `life.js` (NPC:er) och `s.ra` i `world.js` (online)
 - `buss.js` – länsbussen (linje 61) från Blender. Ändras i Kevins `build_buss.py`, inte för hand
+- `olles.js` – Olles åkeris tre dragbilar med inredning, ratt och hjul från Blender (från 0.174). Ändras i Kevins `build_olles.py`, inte för hand. Används av `tjanstebilar.js`
 - `berglund.js` – Berglunds lastbil och trailer från Blender. Ändras i Kevins `build_berglund.py`, inte för hand
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `tjuren.js` + `bygg-tjuren.py` – bilen Tjuren V12 (från 1.42). Ändra formen i skriptet och kör `python bygg-tjuren.py tjuren.js`, inte i `tjuren.js`

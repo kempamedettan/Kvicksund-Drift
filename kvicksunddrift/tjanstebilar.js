@@ -1,8 +1,9 @@
 // William 0.169: tjänstebilarna. Tre taxibilar (rostig sedan, svart Londontaxi, silvrig lyxbil) och två dragbilar (rostig, vanlig).
-// Den tredje dragbilen är Kevins Berglundsbil (bergRig i world.js) utan släp.
+// Kevin 0.174: alla tre dragbilarna kommer från Blender (olles.js) och har hel inredning för förstapersonsvyn.
 // Nosen pekar mot −z, höger är +x, marken är y = 0. En kaross är ett antal tvärsnitt (halva profilen) som binds ihop mjukt.
 import * as T from './three.js'
 import {Bygg} from './trafikbilar.js'
+import {OLLES} from './olles.js'   // Kevin 0.174
 const {PI,sin,cos,min,max,abs,sqrt,hypot}=Math
 // numren på bilarna (samma tanke som Kevins 4997 för Berglunds): de lånas, lämnas och syns online som trafikbilar
 export const TAXINR=[4991,4992,4993],LASTNR=[4994,4995,4996]
@@ -244,74 +245,47 @@ function silverTaxi(){
  return {m,lamps,hjul:W,sort:'sedan',satH:-.135,forplats:[-.38,.42],saten:[[-.38,.42],[.38,.42],[-.38,1.14],[.38,1.14],[0,1.14]]}}
 
 // ---------------------------------------------------------------- dragbilarna
-// hytten byggs av våningar: varje våning är en rundad rektangel. fonster(del,x,y,z) säger var det är glas
-function hytt(b,g,V,fonster,farg,r=.17){
- const P=([y,zf,zb,w,rr=r])=>{const l=[];const kant=(x0,z0,x1,z1,n)=>{for(let i=0;i<n;i++)l.push([x0+(x1-x0)*i/n,y,z0+(z1-z0)*i/n])},horn=(cx,cz,a,q=rr)=>{for(let i=0;i<4;i++){const t=a+i/4*PI/2;l.push([cx+q*cos(t),y,cz+q*sin(t)])}}
-  const rb=.05;kant(-w+rr,zf,w-rr,zf,8);horn(w-rr,zf+rr,-PI/2);kant(w,zf+rr,w,zb-rb,12);horn(w-rb,zb-rb,0,rb);kant(w-rb,zb,-w+rb,zb,6);horn(-w+rb,zb-rb,PI/2,rb);kant(-w,zb-rb,-w,zf+rr,12);horn(-w+rr,zf+rr,PI);l.push(l[0]);return l}
- const R=V.map(P),del=j=>j<=8?'F':j<=12?'C':j<=24?'S':j<=28?'B':j<=34?'B':j<=38?'B':j<=50?'S':'C'
- for(let i=1;i<R.length;i++)for(let j=1;j<R[i].length;j++){const a=R[i-1][j-1],c=R[i-1][j],d=R[i][j],e=R[i][j-1],x=(a[0]+c[0]+d[0]+e[0])/4,y=(a[1]+d[1])/2,z=(a[2]+c[2]+d[2]+e[2])/4,G=fonster(del(j),x,y,z);if(G)g.quad(a,c,d,e,0);else b.quad(a,c,d,e,farg(x,y,z))}
- const t=R.at(-1),m=[0,t[0][1]+.03,(V.at(-1)[1]+V.at(-1)[2])/2];for(let j=1;j<t.length;j++)b.tri(m,t[j-1],t[j],farg(m[0],m[1],m[2]))}
-function ram(d,k,q,l,rost){   // ramen, tankarna, vändskivan och skärmarna bak. Samma mått som Kevins dragbil, så att släpet passar
- const F=rost?0x4a3326:0x22252b,G=rost?0x5e4330:0x565c64
- for(const s of [-1,1]){d.box(s*.42,.78,.1,.09,.26,5.9,F);d.box(s*.42,.9,.1,.16,.03,5.9,F)
-  for(const z of [1.4,2.45]){let p=null;for(let i=0;i<=10;i++){const a=.12*PI+i/10*.76*PI,t=[.52+.63*sin(a),z+.63*cos(a)];if(p)d.quad([s*.82,...p],[s*.82,...t],[s*1.27,...t],[s*1.27,...p],PLAST);p=t}}
-  d.box(s*1.05,.62,3.02,.42,.42,.02,0x15161a);q.box(s*.86,.84,3.08,.42,.13,.04,0xffffff);l.box(s*1.13,.84,3.08,.1,.13,.05,0xff9a30);d.box(s*.88,.84,3.05,.56,.17,.04,0x15161a)}
- for(const z of [-2.7,-.9,.3,1.9,2.95])d.box(0,.78,z,.8,.16,.12,F);for(const z of [1.4,2.45]){d.stav([-.9,.52,z],[.9,.52,z],.16,.16,F);d.box(0,.52,z,.4,.36,.36,F)}
- d.stav([-.95,.5,-2],[.95,.5,-2],.12,.12,F);d.box(0,.62,.2,.12,.12,3.6,0x16181c)
- // tankarna: rund kromtank på ena sidan, batterilåda på den andra
- for(const [s,z0,z1] of [[-1,-.95,.55],[1,-.95,.1]]){const n=18,K=rost?0x7d6a58:0xc6ccd2;for(let i=0;i<n;i++){const a=i/n*2*PI,c=(i+1)/n*2*PI,P=(t,z)=>[s*.93+.3*cos(t)*1.02,.68+.29*sin(t),z];k.quad(P(a,z0),P(c,z0),P(c,z1),P(a,z1),K);for(const z of [z0,z1])k.tri([s*.93,.68,z],P(a,z),P(c,z),K)}for(const z of [z0+.25,z1-.25])for(let i=0;i<n;i++){const a=i/n*2*PI,c=(i+1)/n*2*PI;d.stav([s*.93+.31*cos(a),.68+.3*sin(a),z],[s*.93+.31*cos(c),.68+.3*sin(c),z],.012,.05,0x2a2d33)}}
- d.box(1.0,.68,.42,.44,.46,.5,G);k.stav([-1.0,.98,-.7],[-1.0,1.02,-.7],.12,.12,0x8d9499)
- for(let i=0;i<9;i++)d.box(0,1.0,-.42+i*.12,.9,.03,.05,G);d.box(0,.98,.05,.9,.02,1.1,0x2c3036)
- // vändskivan
- d.box(0,1.02,1.93,.86,.12,.7,0x2f3238);k.box(0,1.09,1.86,.8,.03,.56,0x6c6e70);d.box(0,1.1,2.2,.12,.04,.3,0x17181b);for(const s of [-1,1])d.box(s*.24,1.07,2.3,.26,.05,.34,0x4b4e53,-.3)
- // slangarna till släpet
- for(const [x,c] of [[-.18,0xb52a22],[-.04,0x2d63b8],[.1,0xd9b22a]]){let p=null;for(let i=0;i<=16;i++){const t=i/16,a=[x+.05*sin(t*40),1.72-.52*sin(t*PI*.9)+.02*cos(t*40),-.6+.95*t];if(p)d.stav(p,a,.025,.025,c);p=a}}}
+// Kevin 0.174: de tre dragbilarna är gjorda i Blender (olles.js). Lack, matt, krom, glas, lyse och bakljus blir var sitt nät,
+// och ratten, hjulen och mätarnas visare är egna delar som rör sig.
+const NATDEL={lack:'b',lack2:'b',rand:'b',dorr:'b',blek:'b',chrome:'k',glass:'g',head:'h',glod:'h',amber:'l',lamp:'l',skylt:'l',eu:'l',skarm:'l',tick:'l',larm:'l',gron:'l',tail:'q'}
+const avkoda=(t,A)=>new A(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer)
+// samma mjuka normaler som mjuk() ovan, men hörnen är redan numrerade så att det går fort även med många ytor
+function blenderDel(namn,farg,grad=38){
+ const o={},lim=cos(grad*PI/180);
+ for(const [k,[P,I]] of Object.entries(OLLES[namn])){
+  const v=avkoda(P,Int16Array),ix=avkoda(I,Uint16Array),F=ix.length/3,N=new Float32Array(F*3),L=Array.from({length:v.length/3},()=>[]),u=o[NATDEL[k]||'d']??={p:[],c:[],n:[]};C.set(farg?.[k]??OLLES.colors[k])
+  for(let f=0;f<F;f++){const [a,b,c]=[ix[f*3]*3,ix[f*3+1]*3,ix[f*3+2]*3],ax=v[b]-v[a],ay=v[b+1]-v[a+1],az=v[b+2]-v[a+2],bx=v[c]-v[a],by=v[c+1]-v[a+1],bz=v[c+2]-v[a+2]
+   N[f*3]=ay*bz-az*by;N[f*3+1]=az*bx-ax*bz;N[f*3+2]=ax*by-ay*bx;for(const i of [a,b,c])L[i/3].push(f)}
+  for(let f=0;f<F;f++){const a=N[f*3],b=N[f*3+1],c=N[f*3+2],l=hypot(a,b,c)||1
+   for(let j=0;j<3;j++){const i=ix[f*3+j];let x=0,y=0,z=0;for(const g of L[i]){const p=N[g*3],q=N[g*3+1],r=N[g*3+2],m=hypot(p,q,r)||1;if((p*a+q*b+r*c)/(m*l)>lim){x+=p;y+=q;z+=r}}
+    const m=hypot(x,y,z)||1;u.p.push(v[i*3]*.001,v[i*3+1]*.001,v[i*3+2]*.001);u.n.push(x/m,y/m,z/m);u.c.push(C.r,C.g,C.b)}}}
+ for(const n in o){const g=new T.BufferGeometry();for(const [t,k] of [['position','p'],['normal','n'],['color','c']])g.setAttribute(t,new T.Float32BufferAttribute(o[n][k],3));g.computeBoundingSphere();o[n]=g}
+ return o}
+const LYS2=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+const DRAG={4994:['rost',ROSTLACK,'_stal'],4995:['akeri',LACK,'_stal'],4996:['berg',LACK,'_alu']},HUD=new T.MeshLambertMaterial({color:0xe3aa7c}),VISARE=new T.MeshBasicMaterial({color:0xff6a2c})
 function dragbil(nr){
- const m=new T.Group(),rost=nr===4994,LK=rost?0x9a6a35:0x1f5b8f,VIT=rost?0xb8ad97:0xe9ebe8
- const topp=rost?2.86:3.3,zb=rost?-.92:-.72
- const farg=(x,y,z)=>{
-  if(!rost)return y<1.02?0x24272d:y>1.42&&y<1.5?0xf0c020:y>1.34&&y<1.42?VIT:LK
-  let c=y>1.3&&y<1.55?VIT:LK;if(x>1.1&&z<-1.3&&y>1.0&&y<1.75)c=0x6f7f63
-  const n=brus(x*3+4,y*4,z*4),v=n+max(0,1-(y-.6)/.6)*.4+(y>2.75?.22:0);return v>.97?ROST[(slump(x,y,z)*3)|0]:v>.86?blanda(c,ROST[0],.55):blanda(c,0x5c4a34,n*.3)}
- const lamps=klar('l'+nr,m,({b,d,k,g,l,q})=>{
-  ram(d,k,q,l,rost)
-  const y0=1.76,y1=rost?2.56:2.62,Y=[.62,.72,.86,1.0,1.1,1.2,1.3,1.42,1.55,1.66,y0,(y0+y1)/2,y1,y1+.1,(y1+topp)/2,topp-.16,topp-.05,topp]
-  const zf=y=>rost?-3.02+max(0,y-1.7)*.16:-3.06+max(0,y-1.62)*.2+max(0,y-2.75)*.45,V=Y.map(y=>{const t=max(0,y-(topp-.16))/.16;return [y,zf(y)+t*.16,zb-t*.08,1.24-t*.13,rost?.13:.22]})
-  hytt(b,g,V,(e,x,y,z)=>y>y0&&y<y1&&(e==='F'&&abs(x)<1.1||(e==='C'&&!rost&&z<-2)||e==='S'&&z<-1.55&&z>-2.78),farg,rost?.13:.22)
-  // hjulhuset i hytten: mörk båge och skärmkant
-  for(const s of [-1,1]){let p=null;for(let i=0;i<=14;i++){const a=i/14*PI,t=[.52+.66*sin(a),-2+.66*cos(a)];if(p){d.tri([s*1.248,.5,-2],[s*1.248,...p],[s*1.248,...t],0x0c0d10);d.stav([s*1.255,...p],[s*1.255,...t],.05,.05,rost?0x3c342c:PLAST)}p=t}}
-  // vindrutestolpar, dörrar, handtag och steg
-  for(const s of [-1,1]){const X=s*1.246;for(const z of [-2.8,-1.5])d.box(X,(1.2+y1)/2,z,.008,y1-1.2+.1,.014,0x111316);d.box(X,y1+.06,-2.15,.008,.014,1.3,0x111316);d.box(X,1.2,-2.15,.008,.014,1.3,0x111316);d.box(X,1.6,-1.68,.035,.05,.16,0x1a1c20)
-   for(const [y,z] of [[.62,-2.86],[.92,-2.82]])d.box(s*1.13,y,z,.26,.04,.3,0x5d636b);k.stav([s*1.27,1.3,-1.42],[s*1.27,2.3,-1.42],.03,.03,rost?0x7d6a58:CHR)
-   // speglarna
-   d.stav([s*1.2,2.5,-2.86],[s*1.5,2.48,-2.92],.03,.03,0x17181b);d.stav([s*1.2,1.86,-2.86],[s*1.5,1.88,-2.92],.03,.03,0x17181b);rundbox(rost?d:b,s*1.51,2.24,-2.92,.2,.44,.1,rost?0x26241f:LK,.04);k.box(s*1.51,2.24,-2.866,.16,.38,.006,0x9fb2bd);rundbox(rost?d:b,s*1.51,1.87,-2.92,.2,.2,.1,rost?0x26241f:LK,.04);k.box(s*1.51,1.87,-2.866,.16,.15,.006,0x9fb2bd)
-   d.stav([s*.12,1.77,zf(1.77)-.03],[s*.12+.62,1.86,zf(1.86)-.03],.02,.02,0x0c0d10)}
-  // fronten
-  if(rost){d.box(0,1.25,-3.03,1.7,.62,.03,0x16130f);for(let i=0;i<7;i++)d.box(0,1.0+i*.085,-3.055,1.66,.03,.03,i===2?ROST[0]:0x4a443b);d.box(0,.74,-3.07,2.4,.3,.14,0x3a342c);k.stav([-1.15,.76,-3.15],[1.15,.7,-3.15],.03,.06,0x7f786c);d.box(-.7,.72,-3.15,.5,.2,.012,ROST[2])
-   for(const s of [-1,1]){skiva(d,s*.98,1.16,-3.0,.17,.08,0x1a1815);ring(k,s*.98,1.16,-3.08,.155,.028,0x8d867a);skiva(l,s*.98,1.16,-3.05,.14,.05,s>0?0x9a937c:0xfff0c8);l.box(s*1.16,.94,-3.0,.1,.1,.06,0xff9a30)}
-   d.box(0,2.72,-2.92,2.1,.03,.32,0x2a251f,.12)}
-  else{d.box(0,1.2,-3.075,1.56,.5,.03,0x0c0d10);for(let i=0;i<6;i++)k.box(0,1.0+i*.085,-3.1,1.52,.018,.03,0xaab1b8);k.box(0,1.47,-3.09,1.6,.03,.04,CHR);rundbox(d,0,.62,-3.08,2.44,.36,.2,0x2a2e34,.06);d.box(0,.6,-3.19,1.2,.14,.01,0x0c0d10)
-   for(const s of [-1,1]){rundbox(d,s*.95,.98,-3.07,.44,.24,.08,0x121418,.04);skiva(l,s*.85,.98,-3.1,.085,.03,0xf6fbff);skiva(l,s*1.04,.98,-3.09,.07,.03,0xf6fbff);l.stav([s*.74,1.085,-3.115],[s*1.14,1.085,-3.1],.016,.02,0xffffff);l.box(s*1.18,.98,-3.0,.05,.16,.1,0xff9a30);skiva(l,s*.8,.62,-3.18,.06,.03,0xfff2cf)}
-   d.box(0,2.78,-2.98,2.2,.02,.34,0x14202b,.3)
-   // vindavvisaren på taket och sidokjolarna
-   b.loft([[-2.0,topp-.02,.96],[-1.5,topp+.3,1.02],[-.8,topp+.5,1.06]].map(([z,y,w])=>[[-w,topp-.06,z],[-w,y-.05,z],[-w+.1,y,z],[w-.1,y,z],[w,y-.05,z],[w,topp-.06,z]]),LK)
-   for(const s of [-1,1])b.quad([s*1.24,.62,zb],[s*1.24,3.1,zb],[s*1.2,3.05,-.28],[s*1.22,.62,-.28],LK)}
-  // tak: signalhorn, positionsljus, saftblandare
-  for(const x of [-.8,-.4,0,.4,.8])l.box(x,topp-(rost?.03:.1),zf(topp-.1)+(rost?.14:.2),.12,.05,.06,rost&&x===.4?0x4a3a20:0xffb347)
-  for(const x of rost?[-.5]:[-.45,-.3]){k.stav([x,topp+.1,-2.5],[x,topp+.1,-1.95],.05,.05,CHR);k.stav([x,topp+.1,-2.6],[x,topp+.1,-2.48],.12,.12,CHR)}
-  if(rost){d.stav([1.0,.7,-.74],[1.0,3.15,-.74],.13,.13,0x5e4634);d.stav([1.0,3.1,-.74],[1.0,3.3,-.66],.11,.11,0x2c211a);for(let i=0;i<7;i++)d.box(1.0,1.7+i*.12,-.66,.18,.05,.02,0x8b8478)}
-  nrskylt(l,rost?-3.17:-3.2,.62,-1)
-  // insidan
-  d.box(0,1.12,(zb-2.9)/2,2.3,.05,2.0,0x23252a);d.box(0,1.62,-2.72,2.28,.3,.36,rost?0x4a3a2a:0x2a2d34);d.box(-.6,1.8,-2.62,.6,.12,.28,rost?0x382c20:0x1d2025);l.box(-.6,1.84,-2.47,.4,.05,.01,0x2f6f8a);ratt(d,-.6,1.86,-2.12,.23,.95)
-  for(const x of [-.6,.6]){const c=rost?0x5b4630:0x3b4452;stol(d,x,1.42,-1.42,.56,c,rost?0x6d5439:0x4a5566);d.box(x,1.24,-1.42,.4,.22,.4,0x1a1c20)}
-  if(!rost){d.box(0,1.62,-.94,2.2,.16,.36,0x3b4452);for(let i=0;i<9;i++)d.box(-1.05+i*.05,2.35,-1.0+.02*(i%2),.045,1.1,.02,0x27405c)}
-  d.box(0,y1+.16,-1.9,2.3,.03,1.9,rost?0x6b5a45:0xa7a9ab);if(rost){d.stav([0,2.55,-2.72],[0,2.36,-2.72],.004,.004,0xdddddd);d.box(0,2.29,-2.72,.08,.13,.012,0x3f9a42)}
- },rost?ROSTLACK:LACK)
- const logga=(key,f,k)=>duk(key,512,256,(c,w,h)=>{c.lineJoin='round';c.fillStyle=f;c.strokeStyle=k;c.lineWidth=12;c.font='italic 900 104px "Arial Black",Arial';c.strokeText('OLLES',w/2,h*.36,w-40);c.fillText('OLLES',w/2,h*.36,w-40);c.font='900 62px Arial';c.lineWidth=8;c.strokeText('ÅKERI',w/2,h*.74);c.fillText('ÅKERI',w/2,h*.74)
-  if(rost){c.globalCompositeOperation='destination-out';for(let i=0;i<110;i++){c.beginPath();c.arc(slump(i,1,3)*w,slump(i,2,3)*h,2+slump(i,3,3)*11,0,7);c.fill()}}}).lam
- const L=logga('lg'+nr,rost?'#e8dfca':'#f0c020',rost?'#4a2e18':'#12314e');for(const s of [-1,1])lapp(m,L,.98,.49,s*1.256,1.34,-2.12+.02,s*PI/2)
- const pan=duk('lp'+nr,512,64,(c,w,h)=>{c.fillStyle=rost?'#d8ceb8':'#f4f4f1';c.font='900 46px Arial';c.fillText('OLLES ÅKERI',w/2,h/2+2)}).lam,p=lapp(m,pan,1.5,.19,0,rost?1.635:1.6,rost?-3.03:-3.075,PI);p.position.z-=.004
- const W=satthjul(m,[[-1.06,-2],[1.06,-2],[-1.06,1.4],[1.06,1.4],[-1.06,2.45],[1.06,2.45]],'tung',.52,.34,{falg:rost?0x7c7060:0xc3c9ce,rost:rost?1:0})
- return {m,lamps,hjul:W,sort:'truck',satH:.95,forplats:[-.6,-1.45],saten:[[-.6,-1.45],[.6,-1.45]]}}
-// bygg en bil efter dess nummer. 4996 (Berglunds) byggs i world.js
-export function tjanstebil(id){return id===4991?rostTaxi():id===4992?londonTaxi():id===4993?silverTaxi():id===4994||id===4995?dragbil(id):null}
+ const m=new T.Group(),[typ,lack,falg]=DRAG[nr],rost=nr===4994,farg=OLLES.farg[typ],G=spara('ol'+typ,()=>blenderDel(typ,farg)),MT={b:lack,d:MATT,k:KROM,l:LYS2}
+ for(const k in MT)if(G[k])nat(G[k],MT[k],m,k==='b'||k==='d')
+ const glas=RUTA.clone();nat(G.g,glas,m,false).renderOrder=2;const lamps=[nat(G.q,lampa(),m,false)]
+ // lamporna: strålkastarna är släckta på dagen och tänds i mörker, bakljusen lyser i mörker och blir starka när man bromsar
+ const lykta=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});nat(G.h,lykta,m,false)
+ const ljus=(on,stop)=>{lykta.color.setScalar(.6+.4*on);lamps[0].material.color.set(stop?0xff5a3c:on>.05?0xc9241a:0x8a1c14)}
+ ljus(0,false)
+ // ratten: lutad som i en lastbil, med händer som bara syns i förstapersonsvyn
+ const stam=new T.Group(),snurr=new T.Group(),R=spara('olr'+typ,()=>blenderDel('ratt_'+typ,farg));stam.position.set(-.6,1.86,-2.1);stam.rotation.x=-.95;stam.add(snurr);m.add(stam)
+ for(const k in R)nat(R[k],MT[k]||MATT,snurr,false)
+ const hander=[-1,1].map(s=>{const h=nat(spara('olh',()=>new T.BoxGeometry(.06,.095,.06)),HUD,snurr,false);h.position.set(s*.222,.03,.02);h.visible=false;return h})
+ // visarna: varvtal till vänster och fart till höger
+ const nal=OLLES.nal[typ].map(([x,y,z,r])=>{const u=new T.Group(),p=new T.Group();u.position.set(x,y,z);u.rotation.x=-.2527;u.add(p);m.add(u);const v=nat(spara('olv',()=>new T.BoxGeometry(.07,.95,.03).translate(0,.36,0)),VISARE,p,false);v.scale.setScalar(r);return p})
+ const W=[[-2,1.07,'fram'],[1.4,1.04,'bak'],[2.45,1.04,'bak']].flatMap(([z,x,d])=>[-1,1].map(s=>{const D=spara('olw'+d+falg+typ+s,()=>{const o=blenderDel(d+falg,farg);if(s<0)for(const k in o)o[k].rotateY(PI);return o}),g=new T.Group();for(const k in D)nat(D[k],MT[k]||MATT,g,k==='d');g.position.set(s*x,.52,z);g.userData.r=.52;m.add(g);return g}))
+ if(nr!==4996){   // Berglunds text ritas i world.js, där dess bilder finns
+  const L=duk('lg'+nr,512,256,(c,w,h)=>{c.lineJoin='round';c.fillStyle=rost?'#e8dfca':'#f0c020';c.strokeStyle=rost?'#4a2e18':'#12314e';c.lineWidth=12;c.font='italic 900 104px "Arial Black",Arial';c.strokeText('OLLES',w/2,h*.36,w-40);c.fillText('OLLES',w/2,h*.36,w-40);c.font='900 62px Arial';c.lineWidth=8;c.strokeText('ÅKERI',w/2,h*.74);c.fillText('ÅKERI',w/2,h*.74)
+   if(rost){c.globalCompositeOperation='destination-out';for(let i=0;i<110;i++){c.beginPath();c.arc(slump(i,1,3)*w,slump(i,2,3)*h,2+slump(i,3,3)*11,0,7);c.fill()}}}).lam
+  for(const s of [-1,1])if(rost)lapp(m,L,.98,.49,s*1.262,1.42,-2.14,s*PI/2);else lapp(m,L,.72,.46,s*1.262,1.85,-1.1,s*PI/2)
+  const pan=duk('lp'+nr,512,64,(c,w,h)=>{c.fillStyle=rost?'#d8ceb8':'#f4f4f1';c.font='900 46px Arial';c.fillText('OLLES ÅKERI',w/2,h/2+2)}).lam;if(rost)lapp(m,pan,1.3,.16,0,1.685,-3.045,PI);else lapp(m,pan,1.5,.19,0,2.9,-2.86,PI).rotation.x=.42}
+ // inne: förstapersonsvyn (oga = var ögat sitter). Vrider ratten och visarna, tunnar ut glaset och döljer föraren
+ const inne=(P,fp)=>{snurr.rotation.z=-(P?.steer||0)*2.4;const kmh=P?hypot(P.vx||0,P.vz||0)*3.6*(globalThis.KVSPEED??1):0;nal[0].rotation.z=2.3-min(1,(P?P.rpm||600:0)/((P?.rpmMax||2500)*1.15))*4.6;nal[1].rotation.z=2.3-min(1,kmh/120)*4.6
+  glas.opacity=fp?.1:.42;for(const h of hander)h.visible=fp}
+ return {m,lamps,hjul:W,sort:'truck',satH:.95,forplats:[-.6,-1.45],saten:[[-.6,-1.45],[.6,-1.45]],oga:[-.6,2.27,-1.52],inne,ljus,stral:[.85,rost?1.1:.95,-3.3]}}
+// bygg en bil efter dess nummer
+export function tjanstebil(id){return id===4991?rostTaxi():id===4992?londonTaxi():id===4993?silverTaxi():DRAG[id]?dragbil(id):null}
