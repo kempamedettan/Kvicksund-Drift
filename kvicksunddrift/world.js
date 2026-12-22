@@ -5045,7 +5045,8 @@ const KVM=(()=>{
   // prickarna på kartorna: var de andra är, vad de heter och åt vilket håll de kör
   // William 0.79: de andra spelarnas bilar som lådor (hitbox), även när de står parkerade
   // William 0.83: de andra spelarnas lämnade bilar
-  get leftRemote(){const l=[];for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k] of o.s?.lc||[])l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k});return l},
+  get leftRemote(){const l=[],mina=new Set((globalThis.KVCARS||[]).map(e=>e.uid));   // Kevin 1.24: samma bil ritas aldrig två gånger
+   for(const [who,o] of others)for(const [uid,x,z,a,m,c,r,traffic,level,k] of o.s?.lc||[])if(!mina.has(uid)&&mina.add(uid))l.push({who,name:o.name,uid,x,z,a,m,c,r,traffic,level,k});return l},
   get rides(){const l=[],e=new T.Euler();for(const [who,o] of others){const s=o.s;if(!o.r||!s||s.cr||!(o.r.g.visible||o.lm?.visible))continue
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const big=s.m===8
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:big?3.3:2.2,W:big?1.25:.95,h:big?3.15:1.45,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,

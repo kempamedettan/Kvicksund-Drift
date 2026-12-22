@@ -1448,7 +1448,12 @@ function takeRide(v){
  Object.assign(v,{ts:Math.round(globalThis.KVM?.now?.()??Date.now()),mine:true,remote:null,owner:null})
  const spot={x:v.x,z:v.z,a:v.a,roadId:-1,level:0,under:false,far:0}
  if(P.loan?.ride){const o=P.loan.ride,s=P.park;Object.assign(o,{x:s.x,z:s.z,a:s.a});P.loan.ride=v;P.spec=P.loan.spec;P.small=0}
- else P.loan={id:-1,spec:P.spec,park:P.park,ride:v}
+ else{
+  // Kevin 1.24: kom man i en tagen trafikbil ställs den ut. Förut byttes den mot en kopia av den egna bilen.
+  const own=P.loan?.stolen?P.loan.spec:null
+  if(own){leaveCar();P.loan=null;P.spec=own;P.park=borta()}
+  P.loan={id:-1,spec:P.spec,park:P.park,ride:v}
+ }
  ride(v.kind);P.park=spot;returnToCar()
  notify(P.spec[0]+' · Kliv av med F')
 }
@@ -1506,8 +1511,9 @@ function changeCar(o){
  P.departed={trail,at:P.day,side,a,x,z,level}
  // William 0.79: bilen du tar blir din, och R tar dig inte tillbaka till den gamla. Föraren blir stående utan bil.
  // William 0.82: den gamla bilen står kvar där du lämnade den, som en egen sak i världen (KVCARS)
+ if(upptagen('t'+id))return
  const spec=P.loan?.spec||P.spec
- leaveCar();P.lost=false
+ leaveCar()   // Kevin 1.24: är min egen bil snodd är den det även när jag kör en trafikbil (P.lost ligger kvar)
  P.loan={id,spec,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true}
  const wagon=id%3===0,tall=id%4===2
  P.spec=[wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]
@@ -1556,7 +1562,7 @@ function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUi
 const takenUids=globalThis.KVtakenUids=new Set();globalThis.KVVEH=vehicles
 // någon annan klev in i en av mina lämnade bilar: den är inte min längre
 globalThis.KVtaken=(uid,name)=>{const i=KVCARS.findIndex(e=>e.uid===uid);if(i<0)return
- const e=KVCARS[i];KVCARS.splice(i,1);saveCars();notify((name||'Någon')+' tog din '+(e.traffic!=null?'bil':e.spec[0]))}
+ const e=KVCARS[i];KVCARS.splice(i,1);saveCars();if(P.loan&&minBil(e))P.lost=true;notify((name||'Någon')+' tog din '+(e.traffic!=null?'bil':e.spec[0]))}
 function saveCars(){try{localStorage.setItem('kvd.bilar',JSON.stringify(KVCARS.map(({id,...e})=>e)))}catch{}}
 // bilen jag har nu (den jag klev ur, P.park) som en sak i världen
 function carHere(){
@@ -1564,6 +1570,11 @@ function carHere(){
  if(P.loan)return {...pose,id:carSeq++,uid:newUid(),traffic:P.loan.id,spec:P.spec}
  return {...pose,id:carSeq++,uid:newUid(),m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
 }
+// Kevin 1.24: en bil som inte finns någonstans (snodd), och städning av dubbletter: får jag tillbaka min egen bil utan
+// att gå till den (garaget, ny start, omladdning) ska den inte också stå kvar där jag lämnade den.
+const borta=()=>({x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0,gone:true})
+const minBil=e=>e.traffic==null&&(e.m|0)===(P.model|0)&&e.r===P.reg
+function ingenKopia(){let n=0;for(let i=KVCARS.length-1;i>=0;i--)if(minBil(KVCARS[i])){KVCARS.splice(i,1);n++}if(n)saveCars()}
 function leaveCar(){   // ställ ut bilen jag klev ur i världen
  if(!P.park||P.park.gone||P.loan?.ride||P.small)return
  KVCARS.push(carHere());while(KVCARS.length>CARS_MAX)KVCARS.shift();saveCars()
@@ -1578,9 +1589,12 @@ function stolenSlot(o){
 const stolenAt=new Map()
 // William 0.97: tar två spelare samma bil samtidigt får bara den som hann först behålla den (förut fick båda en kopia).
 // Den som tar en bil säger till alla vilken bil och när. Kommer ett tidigare anspråk på samma bil åker man ut.
-const claims=new Map()
-function claim(key){const t=Math.round(globalThis.KVM?.now?.()??Date.now());claims.set(key,t);globalThis.KVM?.x.send('*','claim',JSON.stringify([key,t]))}
+const claims=new Map(),andras=new Map()   // Kevin 1.24: andras = bilar som någon annan nyss har tagit
+function upptagen(key){if(performance.now()-(andras.get(key)??-1e9)>3000)return false;notify('Någon hann före och tog bilen');message=2;return true}
+function claim(key){claims.clear();const t=Math.round(globalThis.KVM?.now?.()??Date.now());claims.set(key,t);globalThis.KVM?.x.send('*','claim',JSON.stringify([key,t]))}
 globalThis.KVclaim=(text,name,from)=>{let k,t;try{[k,t]=JSON.parse(text)}catch{return}
+ if(typeof k!=='string'||!Number.isFinite(t))return
+ andras.set(k,performance.now());if(andras.size>200)andras.delete(andras.keys().next().value)
  const mine=claims.get(k);if(mine==null||Math.abs(t-mine)>8000)return
  if(t<mine||t===mine&&String(from)<String(globalThis.KVM?.x.me)){claims.delete(k);globalThis.KVkicked('kick',name);notify((name||'Någon')+' hann före och tog bilen');message=2.5}}
 // William 0.97: röda knappen bakom Papa Jun. Tar bort alla lämnade bilar och ställer tillbaka trafiken och folket.
@@ -1661,8 +1675,9 @@ function nearbyRemote(){
  return best
 }
 function takeRemote(R){
+ if(upptagen('r'+R.who))return
  P.lost=false
- leaveCar()
+ leaveCar();claim('r'+R.who)
  globalThis.KVM?.x.send(R.who,R.empty?'grab':'kick','')
  P.loan=null;P.model=R.m;P.tint=R.c||P.tint;P.reg=R.r||P.reg;P.spec=vehicles[R.m]||vehicles[0]
  P.park={x:R.x,z:R.z,a:R.a,roadId:P.roadId??-1,level:P.level||0,under:false,far:0}
@@ -1691,14 +1706,18 @@ function getOut(){
 // någon annan tog bilen jag sitter i (kick), tog min tomma bil (grab) eller satte sig bredvid mig (pass)
 globalThis.KVkicked=(k,name)=>{
  if(k==='pass'){if(!P.park)notify((name||'Någon')+' satte sig bredvid dig');return}
- if(P.small||P.craft||home||P.loan?.ride)return
- if(k==='kick'&&!P.park){
-  P.doorSeq=null
+ // Kevin 1.24: bilen är alltid borta när någon har tagit den. Förut struntade spelet i det om man just klev i eller ur,
+ // var i menyn eller åkte moped, och då hade båda bilen.
+ if(P.garage)$('done').click()
+ if(P.loan?.ride){if(P.loan.park?.gone)return;P.loan.park=borta();P.lost=true;notify((name||'Någon')+' tog din bil');message=3;return}
+ if(P.small||P.craft||P.park?.gone)return
+ P.doorSeq=null;P.foot=null;P.doorOpen=0
+ if(!P.park){
   if(Math.hypot(P.vx,P.vz)>.85&&!P.airTime)bail()
   else{wb=walkBoxes();walkUp=0;const q=walkSurface(P.x+1.4*sin(P.a),P.z-1.4*cos(P.a),true)||walkSurface(P.x,P.z,true)||{x:P.x,z:P.z};stepOut(q,far)}
- }else if(k==='kick'||!P.park)return
+ }
  if(P.loan){P.spec=P.loan.spec;P.loan=null}
- P.park={x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0,gone:true};P.lost=true
+ P.park=borta();P.lost=true
  notify((name||'Någon')+(k==='kick'?' slängde ut dig och tog bilen':' tog din bil')+' · hämta en ny i Garage för '+CAR_COST+' kr');message=4
 }
 function nearbyLeft(){
@@ -1708,12 +1727,12 @@ function nearbyLeft(){
  return best
 }
 function enterLeft(e){
- if(!e)return
- P.lost=false
+ if(!e||upptagen('u'+(e.who||globalThis.KVM?.x.me)+e.uid))return
+ if(e.traffic==null)P.lost=false
  const own=P.loan?P.loan.spec:P.spec   // min egen bils egenskaper (för garaget)
  leaveCar()
  if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);claim('u'+e.who+e.uid);notify('Du tog '+(e.name||'någons')+' bil')}   // William 0.83: någon annans bil
- else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars()}
+ else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars();claim('u'+globalThis.KVM?.x.me+e.uid)}
  if(e.traffic!=null){P.loan={id:e.traffic,spec:own,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true};P.spec=e.spec}
  else{P.loan=null;P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}
  P.park={x:e.x,z:e.z,a:e.a,roadId:e.roadId,level:e.level||0,under:!!e.under,far:e.far||0}
@@ -2448,7 +2467,7 @@ function sail(dt){
 }
 
 function warp(x,z,a){
- if(!P.loan?.stolen)originalCar();leaveRide();P.departed=null
+ if(P.loan&&!P.loan.stolen){originalCar();if(!P.lost)ingenKopia()}leaveRide();P.departed=null
  if(P.dock)far=P.dock.far
  P.ship=null;P.craft=null;P.dock=null;P.waterStart=null;P.precise=false;P.chart=true;P.rig=rig();P.launch=P.winch=0
  if(P.park)far=P.park.far
@@ -2462,6 +2481,7 @@ function warp(x,z,a){
  road=nearest(x,z,segments,a)
  P.roadId=road&&road.dist<=road.s.w/2+1.6?road.s.id:-1;P.level=deck(D,P.roadId,x,z);P.splash=P.bird=0;P.look=P.orbit=0;P.dragging=false
  score.clear();for(let o of cars)o.pass=null
+ if(P.lost&&!P.loan)P.park=borta()   // Kevin 1.24: är bilen snodd får man inte tillbaka den av att dö eller börja om
  save={x,z,a};message=0;$('note').textContent=''
  if(starts.slice(lakeside,lakeEnd).some(q=>q[1]===x&&q[2]===z)){
   // The actual car remains by the marina even for a start out on the lake.
@@ -3578,7 +3598,7 @@ const carBox=document.createElement('div');carBox.id='carBox';carBox.hidden=true
  document.head.appendChild(st);document.body.appendChild(carBox)}
 function newCar(){
  if(!P.lost||junCash<CAR_COST)return false
- junCash-=CAR_COST;saveWallet();P.lost=false
+ junCash-=CAR_COST;saveWallet();P.lost=false;originalCar();ingenKopia()
  const r=P.under||P.craft||P.ship||P.swim?null:nearest(P.x,P.z,segments.filter(s=>!s.cycle&&!s.bridge))
  P.passenger=null;P.bus=null;repair()
  if(r&&r.dist<200){const k=Math.min(1.8,r.s.w*.25);warp(r.x-sin(r.a)*k,r.z+cos(r.a)*k,r.a)}else warp(...icaSpawn().slice(1))   // högra körfältet
@@ -3592,7 +3612,8 @@ function askCar(){
  carBox.querySelector('.no').onclick=()=>{carBox.hidden=true}
  const m=carBox.querySelector('.main');if(m)m.onclick=()=>{carBox.hidden=true;if(newCar())openGarage()}
 }
-$('garageBtn').onclick=()=>{if(P.lost||P.park)return askCar();originalCar();leaveRide();openGarage()}   // William 0.84
+$('garageBtn').onclick=()=>{if(P.lost||P.park)return askCar();if(P.loan?.stolen){leaveRide();originalCar();ingenKopia()}else{originalCar();leaveRide()}openGarage()}
+$('done').addEventListener('click',()=>{if(!P.loan)ingenKopia()})   // Kevin 1.24   // William 0.84
 // Kevin: kugghjulet i startmenyn visar/döljer de mindre valen (trafik, spelgupp, skador, ljus, slumphändelser)
 $('gear').onclick=()=>{const o=$('options');o.hidden=!o.hidden;$('gear').setAttribute('aria-expanded',!o.hidden)}
 $('takeCart').onclick=()=>{
@@ -3704,7 +3725,7 @@ window.onblur=()=>{if(P.golf)return golfUI.blur();if(P.shop)return;keys={};P.dra
 for(let b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true;b.classList.add('active')}
  b.onlostpointercapture=()=>{keys[b.dataset.key]=false;b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}
-starts[0]=icaSpawn();warp(...starts[0].slice(1))
+starts[0]=icaSpawn();warp(...starts[0].slice(1));ingenKopia()
 function topDown(P,menu){
  const cv=$('view');cv.width=innerWidth;cv.height=innerHeight;let c=cv.getContext('2d')
  if(P.golf){
