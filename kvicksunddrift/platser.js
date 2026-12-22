@@ -1586,146 +1586,185 @@ function ica(D){
  house.open=true
  const [x,z,w,d,a]=house,hw=w/2,hd=d/2,y0=heightAt(D,x,z),FL=.32,CH=3.4,r0=-hd,mid=r0/2,depth=hd
  // Isak 1.29: hela insidan är spegelvänd (f blir -f), för på riktigt sitter entrén på västra halvan av fasaden.
- // Måtten här nere är som förr. Utifrån ligger dörren alltså på f -5.3 till -1.1.
+ // Isak 1.31: ny planlösning som i den riktiga butiken. Bilderna kommer från butikens Instagram (december 2026) och Google Maps,
+ // och Isak har berättat var allt står. Man står i dörren och tittar in: f minus är vänster, f plus är höger, r = 0 är längst in.
+ //   slussen f 1.1..5.3 (in till vänster, ut till höger) · lösgodis på slussens baksida · frukt, ost och bröd till vänster
+ //   frysar på vänstra kortsidan · kylar längs hela väggen längst in · läsken i mitten · kassor, kaffehörna och paket till höger
  const Q=site(x,z,a,y0,D),S={...Q,P:(f,r)=>Q.P(-f,r)}
  const b=(f,r,h,w,l,d,c,rx=0,rz=0,yaw=0)=>Q.b(-f,r,h,w,l,d,c,rx,-rz,-yaw),glass=(f,...q)=>Q.glass(-f,...q),solid=(f,r,w,d,yaw=0)=>Q.solid(-f,r,w,d,-yaw)
+ const ball=(f,...q)=>Q.s(-f,...q),cyl=(f,r,h,rad,l,c,rx=0,rz=0)=>Q.cyl(-f,r,h,rad,l,c,rx,-rz)
  const pad=(f,r,w,d,h,h1=h,yaw=0)=>Q.pad(-f,r,w,d,h,h1,PI-yaw),room=(f,...q)=>Q.room(-f,...q),light=(f,...q)=>Q.light(-f,...q),glow=(f,...q)=>Q.glow(-f,...q)
  const sign=(t,f,r,h,w,l,face,...q)=>Q.sign(t,-f,r,h,w,l,(4-face)%4,...q),quad=(q,c)=>Q.quad(q.map(([f,r,h])=>[-f,r,h]).reverse(),c)
  icaSite={x,z,a,y0,hw,hd}
- const WALL=0xf4f1ea,FLOOR=0xd9d6cf,GRID=0xc3c0b8,SHELF=0xe9e7e2,RED=0xe3000f,DARK=0x2e3236,BODY=0x3a3f44
+ const WALL=0xf4f1ea,FLOOR=0xd9d1c3,SHELF=0xc9ccce,RED=0xe3000f,DARK=0x2e3236,BODY=0x3a3f44,WOOD=0xb98a55
  const PROD=[0xe3000f,0xffc20e,0x2f7d32,0x1f5fa8,0xf28c28,0x7a3e9d,0xf4f4f0,0x8b5a2b]
  const twoSigns=(t,f,r,h,W,L,bg,fg)=>{sign(t,f,r-.012,h,W,L,2,bg,fg);sign(t,f,r+.012,h,W,L,0,bg,fg)}
+ const KLIPP=['#ffd200','#e3000f'],ROD=['#e3000f','#ffffff']
  // ---- väggar som man krockar med: lagret, gavlarna och fasaden med öppning för entrén
  solid(0,hd/2,w,hd)
  for(const s of [-1,1])solid(s*(hw-.15),mid,.3,depth)
  solid((-hw+1.1)/2,r0+.15,1.1+hw,.34);solid((5.3+hw)/2,r0+.15,hw-5.3,.34)
- // ---- golv med klinkerfogar, innertak med lysrörspaneler
+ // ---- golvet: ljus terrazzo med små prickar
  b(0,mid,FL-.03,w-.6,.06,depth-.3,FLOOR)
- for(let f=-hw+1.5;f<hw-.4;f+=1.2)b(f,mid,FL+.002,.02,.004,depth-.3,GRID)
- for(let r=r0+1.5;r<-.3;r+=1.2)b(0,r,FL+.002,w-.6,.004,.02,GRID)
+ for(let i=0;i<1300;i++){const u=(i*.61803)%1,v=(i*.75488)%1,s=.022+(i%4)*.009
+  b(-hw+.5+u*(w-1),r0+.4+v*(depth-.8),FL+.001,s,.003,s*.8,[0xa1978a,0xb7a48c,0xf1ebe0,0x857d73][i%4],0,0,i)}
  pad(0,mid,w-.6,depth-.3,FL);room(0,mid,w-.7,depth-.6)
- // Isak 0.59 (bilder från butikens Instagram): vitt tak med synliga grå ventilationsrör och långa rader med lysrör
+ // ---- vitt tak, silvriga ventilationsrör, mörka skenor och rader med lysrör
  glow(0,mid,CH,w-.6,.06,depth-.3,0xdedcd6)
- for(const f of [-12,-8,-1,7,12])glow(f,mid,CH-.05,.16,.05,depth-1.6,0xffffff)
- for(const f of [-4.5,4]){for(const rz of [0,PI/4])b(f,mid,CH-.42,.4,.4,depth-1,0xb4b9be,0,rz)
-  for(let r=r0+2;r<-.5;r+=3)b(f,r,CH-.13,.04,.22,.04,0x8f9499)}
+ for(const r of [-1.9,-4.4,-6.9,-9.8,-12.9])for(let f=-14;f<15;f+=4){glow(f,r,CH-.22,2.6,.05,.1,0xffffff);b(f,r,CH-.17,2.7,.05,.16,0xe9e9e6)}
+ for(const r of [-3.1,-8.3])b(0,r,CH-.08,w-.8,.08,.07,0x54585c)
+ for(const [r,rad] of [[-1.25,.24],[-10.35,.2]]){cyl(0,r,CH-.34,rad,w-1.4,0xb4b9be,0,PI/2)
+  for(let f=-15;f<15.5;f+=1.5)cyl(f,r,CH-.34,rad+.012,.05,0x90969b,0,PI/2)}
+ cyl(-4.2,-6.2,CH-.34,.18,9.9,0xb4b9be,PI/2)
  for(const f of [-9,0,9])light(f,-7,CH-.3,0xf4f7ff,1.15)
- // ---- väggarnas insida (ljus), fönstren i fasaden syns inifrån
+ // ---- väggarnas insida och det röda bandet högst upp
  const IH=(FL+CH)/2,IL=CH-FL
- b(0,-.03,IH,w-.62,IL,.04,WALL)
- for(const s of [-1,1])b(s*(hw-.32),mid,IH,.04,IL,depth-.3,WALL)
+ b(0,-.03,IH,w-.62,IL,.04,WALL);b(0,-.06,FL+2.62,w-.64,.42,.03,RED)
+ for(const s of [-1,1]){b(s*(hw-.32),mid,IH,.04,IL,depth-.3,WALL);b(s*(hw-.35),-5,FL+2.62,.03,.42,9.6,RED)}
  b((-hw+.3+1.1)/2,r0+.32,IH,1.1+hw-.3,IL,.04,WALL);b((5.3+hw-.3)/2,r0+.32,IH,hw-.3-5.3,IL,.04,WALL)
  b(3.2,r0+.32,(2.9+CH)/2,4.2,CH-2.9,.04,WALL)
- for(const f of [-4,-8,-11])b(f,r0+.35,1.6,2.6,1.7,.02,0x9fc3d6)
+ for(const f of [-4,-8,-11])b(f,r0+.35,1.75,2.6,1.4,.02,0x9fc3d6)
  // ---- entrén: ramp upp till golvet och skjutdörrar av glas som öppnas av sig själva
  pad(3.2,r0-.4,1.2,4.2,.02,FL,PI/2)
  quad([[1.1,r0-1,.03],[5.3,r0-1,.03],[5.3,r0+.2,FL+.005],[1.1,r0+.2,FL+.005]],0x9a9892)
  {const [u,v]=S.P(3.2,r0+.14);SLIDES.push({x:u,z:v,y:y0+FL,a,w:4.2,h:2.56,open:0})}
  sign('Ollkens Åkeri · Paketombud',-1.6,r0-.07,2.35,2.9,.42,2,'#1d3f6e','#ffffff')
- // ---- frukt och grönt till höger innanför entrén: lutande lådor på ett bord
- b(-1.5,-12.3,FL+.38,3.8,.76,2.2,0x8a6a48);solid(-1.5,-12.3,3.8,2.2)
- {const FR=[0x6aa84f,0xf2a33a,0xf6d046,0xd8342c,0x93c47d,0x8e5a33]
-  for(let i=0;i<6;i++){const f=-3.05+(i%3)*1.55,r=i<3?-12.85:-11.75;b(f,r,FL+.82,1.4,.12,.95,0xb08a5c,.16);for(let j=0;j<10;j++)b(f-.56+(j%5)*.28,r-.25+Math.floor(j/5)*.45,FL+.9+(j<5?-.04:.04),.24,.2,.26,FR[i])}}
- twoSigns('Frukt & grönt',-1.5,-12.3,2.75,2.4,.42,'#2f7d32','#ffffff')
- // ---- hyllor (gondoler) med varor på båda sidor och röda gavlar
- const gondola=(f,ra,rb)=>{const L=rb-ra,rc=(ra+rb)/2,n=Math.floor(L/.9)
-  b(f,rc,FL+.06,.95,.12,L,DARK);b(f,rc,FL+.92,.1,1.75,L,SHELF);b(f,rc,FL+1.81,1.0,.05,L+.04,SHELF)
-  for(const k of [-1,1])for(let i=0;i<4;i++){const h=FL+.22+i*.42
-   b(f+k*.25,rc,h,.42,.03,L,SHELF)
-   // tre förpackningar per fack, olika höga
-   for(let j=0;j<n;j++)for(let m=0;m<3;m++){const hh=.18+((m+i+j)%3)*.05
-    b(f+k*.25,ra+.45+j*(L-.9)/(n-1||1)+(m-1)*.26,h+.015+hh/2,.32,hh,.22,PROD[(i*3+j+(k>0?2:0)+Math.round(f)+(m===1?4:0))&7])}}
-  for(const s of [ra,rb])b(f,s,FL+.92,1.0,1.75,.05,RED)
-  solid(f,rc,1.0,L+.1)}
- for(const f of [-13,-9.5,-6])gondola(f,-9.5,-2.8)
- twoSigns('Skafferi',-7.75,-6.2,2.8,2.2,.42,'#e3000f','#ffffff')
- // Isak 0.59: dryckesgången, en högre hylla full med läskflaskor (som på bilderna), sex flaskor av samma sort i rad
- {const f=-2.5,ra=-9.5,rb=-2.8,L=rb-ra,rc=(ra+rb)/2,H=2.2,BOT=[0xd8121f,0x2f7d32,0xf6d046,0x111111,0xf28c28,0x9fd0e8,0xd8121f,0x7a3e9d]
-  b(f,rc,FL+.06,.95,.12,L,DARK);b(f,rc,FL+H/2,.1,H,L,SHELF);b(f,rc,FL+H,1.0,.05,L+.04,SHELF)
-  for(const s of [ra,rb])b(f,s,FL+H/2,1.0,H,.05,RED)
-  for(const k of [-1,1])for(let i=0;i<5;i++){const h=FL+.2+i*.42
-   b(f+k*.25,rc,h,.42,.03,L,SHELF)
-   for(let j=0;j<48;j++){const c=BOT[(Math.floor(j/6)+i*3+(k>0?5:0))&7],big=i<2
-    b(f+k*.25,ra+.17+j*.1365,h+.015+(big?.17:.13),.3,big?.34:.26,.1,c);b(f+k*.4,ra+.17+j*.1365,h+.015+(big?.35:.27),.03,.03,.04,0xf4f4f0)}}
-  solid(f,rc,1.0,L+.1)
-  twoSigns('Läsk & vatten',f,-6.2,2.85,2.0,.42,'#d8121f','#ffffff')}
- // vita pelare som går ner i hyllorna
- for(const f of [-13,-6])b(f,-6.2,(FL+1.84+CH)/2,.36,CH-FL-1.84,.36,0xf4f4f2)
- // skylt på hyllgaveln mot entrén
- sign('Lågt pris varje dag',-6,-9.55,FL+1.25,.9,.5,2,'#ffffff','#e3000f')
- sign('Veckans bästa klipp!',-9.5,-9.55,FL+1.25,.9,.5,2,'#ffd200','#e3000f')
- // ---- kylar längs bakväggen (sett från entrén): mejeri till höger, drycker till vänster, personaldörren i mitten
- const cooler=(f0,f1,cols)=>{const L=f1-f0,fc=(f0+f1)/2
-  // öppen låda: bakvägg, tak, sockel och gavlar, hyllplan och varor bakom glaset
-  b(fc,-.14,FL+1.05,L,2.1,.1,BODY);b(fc,-.5,FL+2.05,L,.1,.8,BODY);b(fc,-.5,FL+.07,L,.14,.8,BODY)
+ // ---- slussen: mörk matta, vit bakvägg, glas på sidorna. Dörren till vänster går in i butiken, dörren till höger går ut.
+ const SB=-11.9,G0=-14.1,G1=-12.2
+ b(3.2,(r0+SB)/2,FL+.006,4.1,.012,2.75,0x4a4d50)
+ b(3.2,SB,IH,4.32,IL,.12,WALL);solid(3.2,SB,4.4,.16)
+ for(const [f,inn] of [[1.1,1],[5.3,0]]){
+  for(const [p,q] of [[r0+.3,G0],[G1,SB]]){const m=(p+q)/2,l=q-p;glass(f,m,FL+1.15,.04,2.2,l);b(f,m,FL+.12,.08,.24,l,0xb0222c);solid(f,m,.14,l)}
+  for(const r of [G0,G1])b(f,r,FL+1.15,.1,2.3,.07,0xb0222c)
+  b(f,(r0+.3+SB)/2,(FL+2.3+CH)/2,.1,CH-FL-2.3,SB-r0-.3,WALL)
+  const [u,v]=S.P(f,(G0+G1)/2);SLIDES.push({x:u,z:v,y:y0+FL,a:a+PI/2,w:G1-G0,h:2.3,open:0})
+  const e=inn?1:3,o=inn?.07:-.07
+  sign(inn?'Välkommen in':'Utgång',f+o,(G0+G1)/2,FL+2.62,1.7,.34,e,...(inn?ROD:['#1f7a3a','#ffffff']))
+  sign(inn?'Ingen utgång':'Utgång',f-o,(G0+G1)/2,FL+2.62,1.7,.34,(e+2)%4,...(inn?['#ffffff','#e3000f']:['#1f7a3a','#ffffff']))}
+ glow(3.2,SB-.09,IH,4.1,IL,.01,0xe9e5dc);sign('Veckans bästa klipp!',2.2,SB-.11,FL+1.45,1.5,.6,2,...KLIPP);sign('Lågt pris varje dag',4.2,SB-.11,FL+1.45,1.5,.6,2,...ROD)
+ sign('★ Kvalitetscertifierad butik',3.2,SB-.11,FL+2.35,2.3,.42,2,'#0f2a2a','#d8b65a')
+ // röda kundkorgar innanför dörren till vänster
+ for(let i=0;i<6;i++){b(.55,-11.55,FL+.12+i*.09,.5,.07,.36,0xd8121f);b(.55,-11.55,FL+.16+i*.09,.4,.02,.27,0x8e0d14)}
+ solid(.55,-11.55,.55,.4)
+ // ---- lösgodis på slussens baksida, precis bredvid kassan
+ b(3.1,SB+.33,FL+.95,3.9,1.9,.5,0xf2f2f0);solid(3.1,SB+.33,3.9,.55)
+ for(let i=0;i<4;i++)for(let j=0;j<7;j++){const f=1.44+j*.55,h=FL+.4+i*.42;b(f,SB+.6,h,.49,.34,.05,PROD[(i*5+j*3)&7]);b(f,SB+.64,h+.13,.49,.05,.03,0xffffff)}
+ sign('Lösgodis',3.1,SB+.62,FL+2.15,1.8,.42,0,'#e64a8b','#ffffff')
+ // ---- blommor, och frukt och grönt till vänster: backar längs fasaden och ett bord mitt på golvet
+ for(let i=0;i<4;i++){const f=-1.2-i*.6;cyl(f,-14,FL+.2,.17,.4,0x3b4044);for(let j=0;j<5;j++)ball(f+(j-2)*.09,-14+(j%2-.5)*.14,FL+.55+(j%3)*.07,.13,.12,.13,[0xe64a8b,0xf6d046,0xf4f4f0,0xd8121f][(i+j)%4]);ball(f,-14,FL+.44,.34,.16,.3,0x3f7d3a)}
+ solid(-2.1,-14,2.4,.5);sign('Blommor',-2.1,r0+.38,FL+1.5,1.4,.32,0,'#3f7d3a','#ffffff')
+ const FR=[0x6aa84f,0xf2a33a,0xf6d046,0xd8342c,0x93c47d,0x8e5a33,0xd98a4a,0x7a2f4a]
+ const crate=(f,r,k,s)=>{b(f,r,FL+.8,1.4,.14,.95,0x4a7a45,s*.2);for(let j=0;j<18;j++){const u=(j%6-2.5)*.21,v=(Math.floor(j/6)-1)*.27;ball(f+u,r+v,FL+.93-s*v*.2,.2,.18,.2,FR[k&7])}}
+ b(-8.3,-13.95,FL+.36,8.8,.72,1.05,WOOD);solid(-8.3,-13.95,8.8,1.05);for(let i=0;i<6;i++)crate(-11.95+i*1.46,-13.9,i,-1)
+ b(-7.6,-11.35,FL+.36,4.5,.72,1.05,WOOD);solid(-7.6,-11.35,4.5,1.05);for(let i=0;i<3;i++)crate(-9.06+i*1.46,-11.35,i+5,-1)
+ sign('Frukt & grönt',-8.3,r0+.38,FL+2.6,3,.46,0,'#2f7d32','#ffffff');twoSigns('Frukt & grönt',-7.6,-11.35,2.85,2.2,.4,'#2f7d32','#ffffff')
+ // ---- runda ostbordet med rödrutig duk, och kylen med ost bredvid (bild från december 2026)
+ {const f=-2.4,r=-11.2
+  cyl(f,r,FL+.42,.1,.8,0x9aa0a6);cyl(f,r,FL+.84,.62,.05,0xf6efe9)
+  for(let i=0;i<16;i++){const v=i*PI/8;b(f+Math.cos(v)*.6,r+Math.sin(v)*.6,FL+.72,.03,.24,.22,i%2?0xe9a7a7:0xf8f4f0,0,0,v)}
+  for(let i=0;i<3;i++)b(f-.3+i*.12,r+.12,FL+.94,.3,.12,.24,[0xf2c94c,0xe8b33a,0xf6d978][i],0,0,i*.6)
+  b(f+.2,r-.15,FL+.89,.5,.04,.34,0xa8322a);b(f+.22,r+.22,FL+.89,.36,.05,.24,0xd9583c)
+  for(const k of [0,1]){cyl(f-.02+k*.1,r-.02,FL+1.0,.035,.24,0x1d1512);cyl(f-.02+k*.1,r-.02,FL+1.15,.015,.08,0xd8b65a)}
+  for(const [v,p] of [[0,'119:-'],[PI,'199:-']]){const s=v?-1:1;sign('KLIPP! '+p,f,r+s*.66,FL+.62,.8,.34,v?2:0,...KLIPP)}
+  solid(f,r,1.25,1.25)
+  b(f-1.15,r,FL+.32,.8,.64,.8,0x24428a);glass(f-1.15,r,FL+.86,.78,.44,.78);b(f-1.15,r,FL+1.1,.84,.06,.84,0x15171a);for(let i=0;i<6;i++)b(f-1.4+(i%3)*.25,r-.16+(i>2?.32:0),FL+.72,.2,.14,.24,i%2?0xf2c94c:0xf6d978)
+  solid(f-1.15,r,.85,.85)
+  twoSigns('Veckans bästa klipp!',f-.5,r,2.85,1.9,.5,...KLIPP)}
+ // ---- hyllorna: tre rader som går åt samma håll som kylarna, med en gång tvärs över. Varje sida har sin sort.
+ const JUL=[0x2a120e,0x2a120e,0x3a1a12,0x2a120e,0x111111],LASK=[0xf6d046,0xd8121f,0x111111,0xf28c28,0x9fd0e8,0x2f7d32,0xf6d046,0xe64a8b]
+ const MAT=[0xc4252b,0xe8b93a,0x3f7d3a,0x2f5f9a,0xd98336,0xefe9dc,0x7a4a2a,0xd9d3c4,0x5f3d78,0x9fbfd0,0xb8c48a],ETI=[0xf6f2e8,0xf2d36a,0xf6f2e8,0xb0222c]
+ const side=(f0,f1,r,k,H,kind)=>{const L=f1-f0,fc=(f0+f1)/2,n=5,dh=(H-.18)/n
+  for(let i=0;i<n;i++){const h=FL+.16+i*dh
+   b(fc,r+k*.26,h,L,.03,.44,SHELF);b(fc,r+k*.485,h+.005,L,.05,.02,0xffffff)
+   if(kind==='lask'||kind==='must'){const m=Math.floor(L/.145),B=kind==='must'?JUL:LASK
+    for(let j=0;j<m;j++){const big=i<1||i===n-1,g=big?.33:.25,u=f0+.08+j*.145,c=B[(Math.floor(j/6)+i*3)%B.length]
+     b(u,r+k*.36,h+.015+g*.4,.105,g*.8,.2,c);b(u,r+k*.36,h+.015+g*.9,.045,g*.2,.05,kind==='must'?0xd8121f:0xf4f4f0)
+     if(j%2)b(u,r+k*.463,h+.015+g*.4,.1,g*.3,.006,kind==='must'?0xf4f1ea:0xffffff)}}
+   else if(kind==='brod'){const m=Math.floor(L/.34);for(let j=0;j<m;j++)b(f0+.2+j*.34,r+k*.32,h+.1,.29,.15,.26,[0xc98d4c,0xb4733a,0xdba868,0x7d4d28][(i*3+Math.floor(j/3))%4])}
+   else{const m=Math.floor(L/.29),big=kind==='chips';for(let j=0;j<m;j++){const g=big?.29:.17+((Math.floor(j/3)+i)%3)*.05;const q=Math.floor(j/2)+i*3+(k>0?2:0)+Math.round(-r),u=f0+.16+j*.29;b(u,r+k*.33,h+.015+g/2,.2+(q%3)*.02,g,.24,MAT[q%MAT.length]);b(u,r+k*.452,h+.015+g*.55,.14,g*.36,.006,ETI[(q>>1)%4])}}}}
+ const rad=(f0,f1,r,H,fram,bak,skylt,...farg)=>{const L=f1-f0,fc=(f0+f1)/2
+  b(fc,r,FL+.07,L,.14,.98,DARK);b(fc,r,FL+H/2,L,H,.06,0xe3e4e3);side(f0,f1,r,-1,H,fram);side(f0,f1,r,1,H,bak)
+  for(const s of [f0,f1])b(s,r,FL+H/2,.05,H,1,0xd9dbdb)
+  solid(fc,r,L+.1,1.02);twoSigns(skylt,fc,r,2.86,2.3,.42,...farg)}
+ rad(-12.2,-5,-8.1,1.9,'brod','mat','Bröd & kakor','#8b5a2b','#ffffff')
+ rad(-3.4,3,-8.1,1.9,'chips','mat','Chips & snacks',...ROD)
+ rad(-12.2,-5,-5.6,1.9,'mat','mat','Skafferi',...ROD)
+ rad(-3.4,3,-5.6,1.9,'mat','mat','Kaffe & frukost','#5a3a22','#ffffff')
+ rad(-12.2,-5,-3.1,1.9,'mat','mat','Konserver',...ROD)
+ rad(-3.4,3,-3.1,2.15,'lask','must','Läsk & julmust','#d8121f','#ffffff')
+ rad(8.6,14.2,-3.5,1.9,'mat','mat','Hushåll','#1f5fa8','#ffffff')
+ // hyllgavlar: röda ställ med dubbla flaskor julmust, och skyltar
+ for(const f of [-3.78,3.38]){b(f,-3.1,FL+.55,.6,1.1,.8,0xd8121f);for(let i=0;i<3;i++)for(let j=0;j<5;j++)for(let q=0;q<2;q++)b(f-.14+q*.28,-3.4+j*.15,FL+.3+i*.42+.16,.1,.3,.1,0x2a120e);solid(f,-3.1,.62,.82)}
+ sign('Lågt pris varje dag',-5+.04,-5.6,FL+1.3,.9,.5,1,'#ffffff','#e3000f');sign('Veckans bästa klipp!',-5+.04,-8.1,FL+1.3,.9,.5,1,...KLIPP)
+ sign('Stammis pris',3.04,-8.1,FL+1.3,.9,.5,1,'#f7c6d9','#e3000f');sign('Lågt pris varje dag',3.04,-5.6,FL+1.3,.9,.5,1,'#ffffff','#e3000f')
+ // vita pelare
+ for(const f of [-10.8,2.05])for(const r of [-3.1,-8.1])b(f,r,(FL+CH)/2,.38,CH-FL,.38,0xf4f4f2)
+ // ---- kylarna längst in: en lång rad med glasdörrar och ljus inuti
+ const cooler=(f0,f1,cols,burk)=>{const L=f1-f0,fc=(f0+f1)/2
+  b(fc,-.14,FL+1.05,L,2.1,.1,BODY);b(fc,-.5,FL+2.12,L,.24,.86,BODY);b(fc,-.5,FL+.07,L,.14,.86,BODY)
   for(const e of [f0,f1])b(e,-.5,FL+1.05,.06,2.1,.8,BODY)
-  b(fc,-.93,FL+2.18,L,.2,.06,0xffffff);b(fc,-.8,FL+1.97,L,.03,.05,0xfafcff);glass(fc,-.93,FL+1.08,L,1.9,.02)
+  glow(fc,-.82,FL+1.98,L-.2,.025,.04,0xffffff);glow(fc,-.2,FL+1.05,L-.1,1.8,.01,0xdfe6ea);glass(fc,-.93,FL+1.08,L,1.9,.02)
   for(let i=0;i<5;i++){b(fc,-.5,FL+.16+i*.38,L-.1,.02,.7,0xc9ced2)
-   // fyra flaskor eller paket per fack
-   for(let j=0;j<Math.floor(L);j++)for(let m=0;m<4;m++)b(f0+.5+j+(m-1.5)*.21,-.55,FL+.3+i*.38,.17,.26,.4,cols[(i+j+(m>>1))%cols.length])}
-  // Isak 0.59: glasdörrar med ljusa ramar och handtag, och ljus inuti (som kylarna på bilderna)
-  for(let f=f0+.75;f<f1-.3;f+=.75){b(f,-.95,FL+1.08,.04,1.9,.04,0xdfe3e6);b(f-.08,-.98,FL+1.1,.025,.6,.03,0x9aa0a6)}
-  glow(fc,-.82,FL+1.98,L-.2,.025,.04,0xffffff)
+   const st=burk?.15:.23,n=Math.floor((L-.2)/st)
+   for(let j=0;j<n;j++){const c=cols[(Math.floor(j/4)+i*2)%cols.length],g=burk?.2:.27,u=f0+.18+j*st
+    b(u,-.6,FL+.17+i*.38+g/2,burk?.09:.17,g,burk?.09:.3,c);if(burk)b(u,-.552,FL+.17+i*.38+g*.55,.05,.09,.006,0xc4fc37)}}
+  for(let f=f0+.8;f<f1-.3;f+=.8){b(f,-.95,FL+1.08,.045,1.9,.04,0x1c1e20);b(f-.08,-.98,FL+1.1,.025,.7,.03,0x9aa0a6)}
   solid(fc,-.5,L,.86)}
- cooler(-15.6,-1.4,[0xf4f4f0,0x2a6fb5,0xf6d046,0xf4f4f0,0x8ab6d6])
- cooler(1.4,15.6,[0xd8121f,0xd8121f,0x2f7d32,0xf28c28,0x1f5fa8,0x111111])
- b(0,-.06,FL+1.05,1.2,2.1,.05,0x8b8f93);b(.45,-.1,FL+1.0,.12,.04,.04,0xc9ccd0)
- twoSigns('Personal',0,-.12,FL+2.3,.9,.22,'#2e3236','#ffffff')
- twoSigns('Mejeri',-8.5,-1.6,2.8,1.8,.42,'#1f5fa8','#ffffff');twoSigns('Drycker',8.5,-1.6,2.8,1.8,.42,'#d8121f','#ffffff')
- // ---- frysboxar med fryspizza under glaslocket
- b(7.5,-5.2,FL+.42,6,.84,1.05,0xf2f2f0);glass(7.5,-5.2,FL+.86,5.9,.02,.95);solid(7.5,-5.2,6,1.05)
- for(let j=0;j<14;j++)b(4.8+j*.415,-5.2+(j%2?.22:-.22),FL+.74,.38,.05,.38,[0xd8121f,0xf6d046,0x2f7d32,0x1f5fa8][j%4])
- twoSigns('Frys',7.5,-5.2,2.8,1.4,.42,'#5fa8d8','#ffffff')
- // ---- bröd längs vänstra väggen (sett från entrén): lutande hyllor med kanelbullar och limpor
- b(hw-.75,-6.75,FL+.85,.8,1.7,5.5,0x9a6b43);solid(hw-.75,-6.75,.85,5.5)
- for(let i=0;i<3;i++){b(hw-.95,-6.75,FL+.45+i*.48,.45,.04,5.3,0xc8a27a,0,-.25);for(let j=0;j<9;j++)b(hw-1.0,-9.2+j*.6,FL+.53+i*.48,.3,.14,.42,i===1?0xb4733a:0xc98d4c)}
- twoSigns('Bröd',hw-1.6,-6.75,2.8,1.4,.42,'#8b5a2b','#ffffff')
- // ---- lösgodis längs högra väggen (sett från entrén): fack i alla färger
- b(-hw+.7,-9.75,FL+.95,.75,1.9,5.5,0xf2f2f0);solid(-hw+.7,-9.75,.8,5.5)
- for(let i=0;i<4;i++)for(let j=0;j<8;j++)b(-hw+1.08,-12.2+j*.7,FL+.4+i*.42,.04,.34,.6,PROD[(i*5+j*3)&7])
- twoSigns('Lösgodis',-hw+1.6,-9.75,2.8,1.8,.42,'#e64a8b','#ffffff')
- // ---- kassan: disk med band, kassaapparat och kortterminal. ICA-Jocke står bakom disken (mot fasaden).
- b(8,-11.8,FL+.45,3.4,.9,.75,0xf2f2f0);b(8,-11.8,FL+.92,3.5,.04,.8,0x2a2c2f);b(7.3,-11.65,FL+.95,1.9,.02,.5,0x111111)
- b(9.2,-12.0,FL+1.12,.45,.32,.35,DARK);b(9.2,-11.85,FL+1.3,.4,.2,.03,0x7fd3ff);b(8.7,-11.55,FL+1.0,.1,.12,.16,0x222222)
- solid(8,-11.8,3.4,.8)
- b(6.05,-11.2,FL+.6,.4,1.2,.5,0xd8121f);for(let i=0;i<4;i++)b(6.05,-10.94,FL+.25+i*.28,.36,.18,.02,PROD[(i+3)&7]);solid(6.05,-11.2,.4,.5)
- b(8,r0+.6,FL+1.1,3.6,2.2,.5,0x40464c);for(let i=0;i<5;i++)b(8,r0+.84,FL+.3+i*.4,3.4,.22,.02,PROD[(i*3+1)&7])
- twoSigns('Kassa',8,-11.8,2.8,1.4,.42,'#e3000f','#ffffff')
- // Isak 0.59: personalen på bilderna har svarta kläder med ett litet rött ICA-märke
- {const f=8,r=-12.9,SKIN=0xe0ac84,STAFF=0x1b1d20
-  for(const k of [-1,1]){b(f+k*.11,r,FL+.45,.18,.9,.2,0x2b3440);b(f+k*.3,r,FL+1.18,.14,.58,.15,STAFF);b(f+k*.3,r+.02,FL+.84,.12,.14,.13,SKIN)}
-  b(f,r,FL+1.2,.46,.62,.28,STAFF);b(f,r,FL+1.58,.12,.1,.12,SKIN);b(f-.12,r+.142,FL+1.38,.1,.06,.01,RED)
-  b(f,r,FL+1.79,.3,.34,.3,SKIN);b(f,r-.02,FL+1.98,.32,.1,.33,0x5a3a22);b(f,r-.14,FL+1.85,.32,.22,.06,0x5a3a22)
-  for(const k of [-1,1])b(f+k*.07,r+.151,FL+1.81,.035,.035,.01,0x15171c)
-  b(f+.12,r+.142,FL+1.36,.15,.06,.01,0xffffff)
-  twoSigns('ICA-Jocke',f,r,FL+2.32,1.2,.3,'#ffffff','#e3000f')}
+ cooler(-15.9,-9.5,[0xf4f4f0,0x2a6fb5,0xf4f4f0,0x8ab6d6,0x2f7d32]);cooler(-9.5,-3.1,[0xa8322a,0xe9b7a7,0xf4f4f0,0xd9583c,0xf6d046]);cooler(-3.1,3.3,[0xf6d046,0xf4f4f0,0xe64a8b,0xf2a33a,0x2f7d32])
+ cooler(3.3,8.1,[0xd8121f,0xd8121f,0x2f7d32,0xf28c28,0x1f5fa8,0x111111]);cooler(8.1,13.7,[0x111111,0x1f5fa8,0xf4f4f0,0xd8121f,0x111111,0x7a3e9d,0xf28c28],true)
+ sign('Mejeri',-12.7,-.95,FL+2.13,1.6,.24,2,'#1f5fa8','#ffffff');sign('Chark & kött',-6.3,-.95,FL+2.13,1.9,.24,2,...ROD);sign('Ost & färdigmat',.1,-.95,FL+2.13,2.1,.24,2,'#2f7d32','#ffffff')
+ sign('Kall dricka',5.7,-.95,FL+2.13,1.7,.24,2,...ROD);sign('Energidryck 15:-',10.9,-.95,FL+2.13,2.3,.24,2,'#111111','#c4fc37')
+ b(15,-.06,FL+1.05,1.2,2.1,.05,0x8b8f93);b(14.55,-.1,FL+1.0,.12,.04,.04,0xc9ccd0);sign('Personal',15,-.1,FL+2.27,.9,.22,2,'#2e3236','#ffffff')
+ // ---- frysarna på vänstra kortsidan: låga boxar med glaslock, cola på hyllan bakom och en röd glassbox närmast frukten
+ {const f=-15.15,L=8
+  b(f,-6,FL+.42,1.15,.84,L,0xf2f2f0);b(f+.585,-6,FL+.62,.02,.1,L,0x9aa0a6);solid(f,-6,1.2,L)
+  for(let i=0;i<4;i++){const r=-9+i*2;glass(f,r,FL+.9,1.05,.03,1.9);for(const e of [-1,1])b(f,r+e*.98,FL+.9,1.12,.05,.04,0x5d6367)
+   for(let j=0;j<12;j++)b(f-.36+(j%3)*.36,r-.72+Math.floor(j/3)*.48,FL+.76,.33,.05,.44,[0xd8121f,0xf6d046,0x2f7d32,0x1f5fa8,0xf4f4f0][(j+i*2)%5])}
+  b(-15.86,-6,FL+1.2,.34,.04,L,SHELF);for(let j=0;j<44;j++){b(-15.86,-9.85+j*.179,FL+1.35,.11,.26,.11,0x2a0f0c);b(-15.86,-9.85+j*.179,FL+1.32,.115,.09,.115,0xd8121f);b(-15.86,-9.85+j*.179,FL+1.51,.045,.07,.045,0xd8121f)}
+  sign('Frysvaror',-hw+.4,-6,FL+2.1,2.2,.44,1,'#5fa8d8','#ffffff')
+  b(f,-10.75,FL+.4,1.1,.8,1.2,0xd8121f);b(f,-10.75,FL+.85,1.14,.1,1.24,0xb9bfc3);glass(f,-10.75,FL+.92,1,.03,1.1);solid(f,-10.75,1.15,1.25)
+  for(let j=0;j<6;j++)b(f+.56,-11.15+j*.16,FL+.5,.012,.26,.1,PROD[(j*3+1)&7]);sign('Glass',f+.57,-10.75,FL+.2,.7,.2,1,'#d8121f','#ffffff')}
+ // ---- kassorna till höger: två band. ICA-Jocke står i den vänstra, den andra är stängd.
+ for(const [f,k] of [[6.5,1],[10.7,-1]]){
+  b(f,-7.6,FL+.44,.8,.88,3.4,0xe6e7e6);b(f,-7.6,FL+.9,.86,.04,3.46,0x2a2c2f);b(f-k*.08,-6.95,FL+.925,.5,.02,1.9,0x111111);b(f-k*.41,-7.6,FL+.5,.02,.16,3.4,RED)
+  b(f+k*.12,-8.25,FL+1.16,.35,.32,.42,DARK);b(f+k*.3,-8.25,FL+1.18,.02,.24,.34,0x7fd3ff);b(f-k*.22,-8.35,FL+1.02,.14,.16,.1,0x222222);b(f-k*.1,-7.85,FL+.93,.3,.012,.3,0x7fd3ff)
+  cyl(f+k*.3,-6,FL+1.45,.025,1.1,0x9aa0a6);solid(f,-7.6,.86,3.46)}
+ twoSigns('Kassa 1',6.8,-6,FL+2.12,.8,.34,...ROD);twoSigns('Kassa 2 · Stängd',10.4,-6,FL+2.12,1.3,.34,'#5b6166','#ffffff')
+ // disken bakom kassorna: tobaksskåp mot butiken och tidningar mot utgången
+ b(8.6,-6.05,FL+1,2.4,2,.4,0x40464c);b(8.6,-5.84,FL+1,2.3,1.9,.02,0xe3e4e3);solid(8.6,-6.05,3.4,.42)
+ for(let i=0;i<4;i++)for(let j=0;j<8;j++)b(7.6+j*.285,-5.76,FL+.3+i*.46,.2,.28,.14,PROD[(i*3+j)&7])
+ b(8.6,-9.35,FL+.6,2.2,1.2,.36,DARK);solid(8.6,-9.35,2.3,.4);for(let i=0;i<3;i++)for(let j=0;j<6;j++)b(7.72+j*.35,-9.56,FL+.3+i*.36,.29,.32,.02,[0xf4f1ea,0xf6d046,0xf4f1ea,0xe64a8b,0x8ab6d6][(i*2+j)%5],.15)
+ sign('Tidningar',8.6,-9.56,FL+1.36,1.1,.22,2,'#2e3236','#ffffff')
+ // röda stället med nougat och chips där man köar (Olle tar sin dubbelnougat här)
+ b(4.3,-6.9,FL+.75,.5,1.5,.62,0xd8121f);b(4.3,-6.9,FL+1.53,.54,.08,.66,0x1d2f7a);for(let i=0;i<4;i++)for(let j=0;j<3;j++)b(4.56,-7.1+j*.2,FL+.26+i*.36,.05,.24,.17,PROD[(i*2+j+1)&7]);solid(4.3,-6.9,.52,.64)
+ // Isak 0.59: personalen på bilderna har svarta kläder med ett litet rött ICA-märke. Jocke tittar mot kunden (mot f minus).
+ {const f=7.55,r=-7.9,SKIN=0xe0ac84,STAFF=0x1b1d20
+  for(const k of [-1,1]){b(f,r+k*.11,FL+.45,.2,.9,.18,0x2b3440);b(f,r+k*.3,FL+1.18,.15,.58,.14,STAFF);b(f-.02,r+k*.3,FL+.84,.13,.14,.12,SKIN)}
+  b(f,r,FL+1.2,.28,.62,.46,STAFF);b(f,r,FL+1.58,.12,.1,.12,SKIN);b(f-.142,r+.12,FL+1.38,.01,.06,.1,RED);b(f-.142,r-.12,FL+1.36,.01,.06,.15,0xffffff)
+  b(f,r,FL+1.79,.3,.34,.3,SKIN);b(f+.02,r,FL+1.98,.33,.1,.32,0x5a3a22);b(f+.14,r,FL+1.85,.06,.22,.32,0x5a3a22)
+  for(const k of [-1,1])b(f-.151,r+k*.07,FL+1.81,.01,.035,.035,0x15171c)
+  for(const s of [-1,1])sign('ICA-Jocke',f+s*.012,r,FL+2.32,1.2,.3,s>0?1:3,'#ffffff','#e3000f')}
+ // ---- vid utgången: kaffehörnan "coffee dreams" och det röda Svenska Spel-stället
+ {const f=7.5,r=r0+.62
+  b(f,r,FL+.45,1.7,.9,.6,WOOD);b(f,r,FL+.92,1.76,.04,.66,0xe9e2d6);b(f,r+.305,FL+.45,.015,.84,.01,0x6d4a28);b(f,r0+.38,FL+1.65,1.7,1.45,.04,0xd9782e)
+  for(const e of [-1,1])b(f+e*.87,r-.05,FL+1.65,.05,1.45,.45,WOOD);b(f,r+.02,FL+2.42,1.84,.3,.6,WOOD)
+  sign('coffee dreams',f,r+.33,FL+2.42,1.7,.26,0,'#2a1c14','#ffffff')
+  b(f+.2,r0+.42,FL+1.95,1,.56,.05,0x111111)
+  b(f-.35,r,FL+1.27,.62,.66,.46,0x1c1d20);b(f-.5,r+.235,FL+1.36,.24,.34,.01,0xb9a08a);b(f-.2,r+.235,FL+1.42,.2,.16,.01,0x7fd3ff);b(f-.35,r+.2,FL+.97,.4,.03,.2,0x3a3d41)
+  for(let i=0;i<3;i++)cyl(f+.25+i*.15,r,FL+1.1+(i%2)*.05,.05,.32+(i%2)*.1,0xe8d9bd)
+  solid(f,r,1.8,.66)
+  b(6.02,r0+.55,FL+.85,.42,1.7,.4,0xc4161c);for(let i=0;i<4;i++)b(6.02,r0+.76,FL+.35+i*.38,.34,.3,.015,i%2?0xf4f1ea:0xf6d046)
+  sign('Spel & lotter',6.02,r0+.77,FL+1.62,.42,.14,0,...ROD);solid(6.02,r0+.55,.44,.42)}
+ // burvagnar med paket som ska packas upp
+ for(const f of [9.2,10.25]){for(const e of [-.42,.42])for(const q of [-.3,.3])b(f+e,r0+.75+q,FL+.85,.03,1.6,.03,0x9aa0a6);b(f,r0+.75,FL+.14,.88,.04,.64,0x9aa0a6)
+  for(let i=0;i<4;i++){b(f+(i%2-.5)*.06,r0+.75,FL+.32+i*.33,.62+(i%2)*.14,.31,.5,i%3?0xa47648:0xc49a6c);b(f,r0+1.005,FL+.34+i*.33,.16,.1,.01,0xf4f4f0)};solid(f,r0+.75,.92,.68)}
  // ---- paketdisken (Ollkens Åkeri) och hyllan med paket bakom
- b(12.8,-11.8,FL+.5,3.6,1.0,.75,0x2d4f7c);b(12.8,-11.8,FL+1.02,3.7,.04,.82,0xe9e7e2);solid(12.8,-11.8,3.6,.8)
- b(12.9,r0+.62,FL+1.05,3.6,2.1,.5,0x8a8f94)
- for(let i=0;i<4;i++){b(12.9,r0+.62,FL+.1+i*.55,3.6,.04,.5,0xb9bdc0);for(let j=0;j<6;j++)b(11.4+j*.6,r0+.62,FL+.3+i*.55,.42+(j%3)*.08,.3+(j%2)*.08,.36,j%3?0xa47648:0xc49a6c)}
- twoSigns('Ollkens Åkeri · Paket',12.8,-11.8,2.75,2.6,.42,'#1d3f6e','#ffffff')
- // ---- Isak 0.59: kaffehörnet "coffee dreams" (från bilderna): vita skåp, svart kaffeautomat, skärm på väggen, kartonger
- {const f=-hw+.68,rc=-4.7
-  b(f,rc,FL+.45,.6,.9,3,0xf6f6f4);b(f,rc,FL+.92,.66,.04,3.06,0xd9d4cc);solid(f,rc,.66,3.06)
-  for(let i=0;i<4;i++)b(f+.305,rc-1.125+i*.75,FL+.45,.01,.8,.72,0xeceae6)
-  for(const r of [rc-.6,rc+.35]){b(f-.08,r,FL+1.27,.46,.66,.5,0x1c1d20);b(f+.16,r,FL+1.36,.02,.34,.36,0x9aa0a6);b(f+.175,r,FL+1.47,.01,.1,.2,0x7fd3ff);b(f+.1,r,FL+.99,.2,.02,.2,0x3a3d41)}
-  for(let i=0;i<5;i++)b(f+.05,rc+1.1,FL+.97+i*.06,.09,.06,.09,0xffffff)
-  b(-hw+.36,rc,FL+2.05,.04,.62,1.05,0x111111);b(-hw+.39,rc,FL+2.05,.01,.54,.97,0x3b2a20)
-  sign('coffee dreams',-hw+.36,rc,FL+2.6,1.4,.26,1,'#1c1d20','#ffffff')
-  for(const [r,h,s] of [[rc-2,.25,.6],[rc-2,.7,.5],[rc-2.6,.25,.55]])b(-hw+.7,r,FL+h,s,.45,s,0xa47648)}
- // ---- runt kampanjbord med rödrutig duk, ost, korv och flaskor, och gula skyltar "Veckans bästa klipp!"
- {const f=11.3,r=-8.2
-  for(const yaw of [0,PI/4])b(f,r,FL+.4,1.25,.8,1.25,0xc4161c,0,0,yaw)
-  for(const yaw of [0,PI/4])b(f,r,FL+.82,1.3,.04,1.3,0xf4f1ea,0,0,yaw)
-  for(let i=0;i<6;i++){const v=i*PI/3,u=Math.cos(v)*.42,w=Math.sin(v)*.42
-   b(f+u,r+w,FL+.9,.2,.12,.2,i%2?0xf2c94c:0xe8b33a)
-   b(f+u*.5,r+w*.5,FL+.88,.24,.08,.08,0x7a2a22,0,0,v)}
-  for(let i=0;i<3;i++)b(f-.12+i*.12,r,FL+1.0,.07,.3,.07,0x2a1c14)
-  b(f,r,FL+1.15,.04,.6,.04,0x9aa0a6)
-  twoSigns('Veckans bästa klipp!',f,r,FL+1.55,1.3,.36,'#ffd200','#e3000f')
-  solid(f,r,1.35,1.35)}
- // skylt vid entrén, som profilbilden på butikens Instagram
- sign('★ Kvalitetscertifierad butik',-.4,r0+.36,FL+2.2,1.5,.4,0,'#0f2a2a','#d8b65a')
+ b(12.9,-11.8,FL+.5,3.6,1.0,.75,0x2d4f7c);b(12.9,-11.8,FL+1.02,3.7,.04,.82,0xe9e7e2);solid(12.9,-11.8,3.6,.8)
+ b(13,r0+.62,FL+1.05,3.6,2.1,.5,0x8a8f94)
+ for(let i=0;i<4;i++){b(13,r0+.62,FL+.1+i*.55,3.6,.04,.5,0xb9bdc0);for(let j=0;j<6;j++)b(11.5+j*.6,r0+.68,FL+.3+i*.55,.42+(j%3)*.08,.3+(j%2)*.08,.46,j%3?0xa47648:0xc49a6c)}
+ twoSigns('Ollkens Åkeri · Paket',12.9,-11.8,2.75,2.6,.42,'#1d3f6e','#ffffff')
+ // den runda övervakningsspegeln i taket framför kassorna
+ ball(4.4,-9.6,CH-.12,.9,.5,.9,0xc3ccd2)
 }
 
 // Gilliniels 0.77: Parkeringarna delar kontur med körunderlaget och kartan.
@@ -2427,17 +2466,18 @@ export function prepare(D,{wet}){
    const f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a)
    return f>4.56&&f<5.96&&abs(r+12.1)<1.56
   },
-  // Isak 0.54: var i ICA Nära Bron man står (null utanför butiken). zone: cola, pizza, bulle, godis, kassa, paket eller ''.
+  // Isak 0.54: var i ICA Nära Bron man står (null utanför butiken). zone: cola, energi, pizza, bulle, godis, kassa, paket eller ''. Måtten följer ica(D).
   ica(P){
    if(!icaSite||!P.park||P.doorSeq)return null
    const {x,z,a,hw,hd}=icaSite,dx=P.x-x,dz=P.z-z,f=-dx*cos(a)-dz*sin(a),r=dz*cos(a)-dx*sin(a)
    if(abs(f)>hw-.3||r<-hd+.3||r>0)return null
    let zone=''
-   if(r>-2.4&&f>1.6&&f<15.6)zone='cola'
-   else if(abs(f-7.5)<3.6&&abs(r+5.2)<1.5)zone='pizza'
-   else if(f>13.4&&r>-10&&r<-3.5)zone='bulle'
-   else if(f<-13.4&&r>-13&&r<-6.5)zone='godis'
-   else if(f>6.2&&f<9.8&&r>-11.4&&r<-9.6)zone='kassa'
+   if(r>-2.8&&f>8.1&&f<13.9)zone='energi'
+   else if(r>-4.8&&f>-3.8&&f<=8.1)zone='cola'
+   else if(f<-12.6&&r>-10.2&&r<-1.6)zone='pizza'
+   else if(f>-12.4&&f<-4.6&&r>-10.4&&r<-8.5)zone='bulle'
+   else if(f>.9&&f<5.3&&r>-11.7&&r<-9.8)zone='godis'
+   else if(f>4.4&&f<6.2&&r>=-9.8&&r<-5.6)zone='kassa'
    else if(f>10.8&&f<14.8&&r>-11.4&&r<-9.6)zone='paket'
    return {zone,f,r}
   },

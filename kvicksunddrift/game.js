@@ -509,8 +509,10 @@ const KVTR=(()=>{
   o.walker=W
   // William 0.98: föraren går verkligen in i butiken: till en hylla, sedan till kassan, och ut igen
   if(L===ICA){const h=ICA.house||(ICA.house=D.houses.find(o=>o[5]===1)),D2=(f,r)=>[h[0]-Math.cos(h[4])*f-Math.sin(h[4])*r,h[1]-Math.sin(h[4])*f+Math.cos(h[4])*r]   // Isak 1.29: spegelvänd butik
-   const shelf=[[1.6,-13.6],[-1.5,-12],[0,-9.6],[2.6,-8.2],[-3,-9]][Math.floor(rnd()*5)]
-   W.plan=h?[{to:ICA.door},{to:D2(5.9,-19.6)},{to:D2(3.2,-17.4)},{to:D2(3.2,-14.8)},{to:D2(...shelf)},{stand:6+rnd()*12,face:rnd()*6.28},{to:D2(4.6,-10.4)},{to:D2(6.6,-10.6)},{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(6.6,-10.6),D2(8,-12.9)))},{to:D2(3.2,-12.8)},{to:D2(3.2,-17.4)},{to:ICA.door},{to:W.car}]
+   // Isak 1.31: in genom slussens vänstra dörr, till en hylla och tillbaka, sedan kassan och ut genom den högra dörren
+  const nav=[-.4,-9.7],ut=[3.7,-9.7],shelf=[[[-.6,-12.7],[-6,-12.65]],[nav,[-7,-9.5]],[nav,[2.4,-10.4]],[nav,ut,[3.5,-7],[3.6,-4.35],[1,-4.35]],[nav,[-4.2,-9.6],[-4.2,-6.8],[-7,-6.85]]][Math.floor(rnd()*5)]
+  const go=l=>l.map(p=>({to:D2(...p)}))
+   W.plan=h?[{to:ICA.door},{to:D2(5.9,-19.6)},{to:D2(3.2,-17.4)},...go([[3.2,-14.8],[3.2,-13.1],[-.5,-13.1],...shelf]),{stand:6+rnd()*12,face:rnd()*6.28},...go([...shelf.slice(0,-1).reverse(),nav,[5.2,-9.7],[5.3,-7.9]]),{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(5.3,-7.9),D2(7.55,-7.9)))},...go([[5.3,-10.4],[6.3,-11.3],[6.3,-13.1],[3.2,-13.1]]),{to:D2(3.2,-17.4)},{to:ICA.door},{to:W.car}]
     :[{to:ICA.door},{inside:12+rnd()*22},{to:W.car}]}
   else{const pump=[o.x+lx*1.25+Math.cos(o.a)*-.9,o.z+lz*1.25+Math.sin(o.a)*-.9];W.plan=[{to:pump},{stand:10+rnd()*10,face:o.a+Math.PI/2},{to:W.car}]}
   o.busy={park:{L,i},k:0}
@@ -1358,11 +1360,13 @@ function walkTick(dt){
  if((drive||side)&&P.camA){const k=P.camA*(1-Math.exp(-dt*7));P.a+=k;P.camA-=k}
  // Isak 0.54: sockerkick (dricka från ICA): springer 25 % fortare en stund
  if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
+ if(P.energi>0)P.energi=Math.max(0,P.energi-dt)   // Isak 1.31: energidryck, 50 % fortare (colans 25 % läggs inte ovanpå)
+ const kick=P.energi>0?1.5:1,socker=P.kick>0&&kick===1?1.25:1
  const sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&!VIT.tired&&!down,running=sprint&&(drive>0||side!==0)   // William 0.93: springa tar stamina
  vitalsTick(dt,running)
  const boost=1+buffs().spd/100   // William 1.04: full eller candy trip
  const run=achHas('jump')?1.2:1   // William 1.07: parkbänkshoppet
- const swim=!!P.swim,target=swim?(drive<0?-.6:drive*1.25):drive<0?-1.63:drive*boost*(sprint?5.3*run*(P.kick>0?1.25:1):2.06)   // William 1.03: simma långsamt
+ const swim=!!P.swim,target=swim?(drive<0?-.6:drive*1.25):drive<0?-1.63:drive*boost*kick*(sprint?5.3*run*socker:2.06)   // William 1.03: simma långsamt
  // William 0.79: fordonen är lådor man kan hoppa upp på. Står man på ett tak åker man med fordonet.
  wb=walkBoxes()
  let roof=roofAt(P.x,P.z)
@@ -1376,7 +1380,7 @@ function walkTick(dt){
  if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){P.jumpY=floor;P.jumpV=0}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
- const sideT=side*(swim?.8:(sprint?4.2*(P.kick>0?1.25:1):1.9)*(1+KLUBB.fart()/100))*(drive?.75:1)
+ const sideT=side*(swim?.8:(sprint?4.2*socker:1.9)*kick*(1+KLUBB.fart()/100))*(drive?.75:1)
  P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
  if(DRUNK.n&&!swim){const t=performance.now()/1000,k=Math.min(1,DRUNK.n/6);P.sideV+=Math.sin(t*1.7)*Math.sin(t*.6)*1.4*k*dt*8*Math.min(1,Math.abs(P.walkV)+.3);P.a+=Math.sin(t*.9)*.5*k*dt}   // William 1.04: full: vinglar
  walkUp=P.jumpY||0
@@ -1834,6 +1838,7 @@ addEventListener('keydown',e=>{
 // Exempel på en ny sak:  cigg:{n:'Cigarett',i:'🚬',v:'Rök',use:()=>notify('Hostar …')},
 const SAKER={
  cola:{n:'Coca-Cola',k:'Cola',i:'🥤',v:'Drick'},
+ energi:{n:'Energidryck',k:'Energi',i:'⚡',v:'Drick',use:()=>{P.energi=45;notify('Energikick! Du går och springer 50 % fortare i 45 sekunder');message=2.6}},   // Isak 1.31: från kylen på ICA
  pizza:{n:'Fryspizza',i:'🍕',v:'Ät'},
  bulle:{n:'Kanelbulle',k:'Bulle',i:'🥐',v:'Ät'},
  godis:{n:'Lösgodis',i:'🍬',v:'Ät'},
@@ -1901,11 +1906,11 @@ drawHotbar()
 // Isak 0.58: paket kommer bara när man har beställt något i telefonens shop (MERCH längre ner). Ollkens Åkeri levererar
 // efter 1–2 minuter, telefonen plingar, och man hämtar paketet vid paketdisken. Då tar man på sig plagget direkt.
 // ICAV: pris och hur varan heter i knappen. Namn och ikon finns i SAKER.
-const ICAV={cola:[15,'en Coca-Cola'],pizza:[45,'en fryspizza'],bulle:[12,'en kanelbulle'],godis:[25,'lösgodis']}
+const ICAV={cola:[15,'en Coca-Cola'],energi:[15,'en energidryck'],pizza:[45,'en fryspizza'],bulle:[12,'en kanelbulle'],godis:[25,'lösgodis']}
 // t: egen speltid i sekunder (P.day följer värdens klocka online och kan hoppa). orders: beställt men inte framme,
 // parcels: framme på ICA och väntar på att hämtas. Varje paket: {id (i MERCH), color (i fabrics), due, code}
 const ica={korg:[],orders:[],parcels:[],t:0,last:0,was:false}
-P.kick=0
+P.kick=P.energi=0
 const korgSum=()=>ica.korg.reduce((s,k)=>s+ICAV[k][0],0)
 function icaLabel(){
  const q=PL.ica(P);if(!q)return ''
@@ -1938,6 +1943,7 @@ function icaTick(){
  }
 }
 function icaInfo(){
+ if(P.energi>0&&P.park)return 'Energikick · '+Math.ceil(P.energi)+' s'
  if(P.kick>0&&P.park)return 'Sockerkick · '+Math.ceil(P.kick)+' s'
  const q=PL.ica(P);if(!q)return ''
  const names=ica.korg.map(k=>SAKER[k].n).join(', ')
