@@ -229,6 +229,7 @@ export function knuffa(o,vx,vz,w){
 const extraBak=q=>(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
 export function advanceTraffic(cars,ME,dt,bumps){
  if(globalThis.KVM?.follow(cars,dt))return
+ globalThis.KVTR?.natt(dt,ME,cars)   // Kevin 0.159: ICA stänger på natten
  const buses=globalThis.KVBUS?.list()||[]
  for(let o of cars){
   if(o.knuff){if(knuffTick(o,dt,cars)){o.knuff=null;globalThis.KVTR?.back(o)}continue}   // William 0.146: påkörd

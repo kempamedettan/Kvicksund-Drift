@@ -1,6 +1,7 @@
 import {golfView} from './golf.js'
 import {DEKOR,dekorMat} from './dekor.js'
 import {PILEN,SUND56,GNISTAN,LASTBIL,SIDVIND,VIKEN,SUNDWR,BARGARE} from './kevin-bilar.js'
+import {BUSS} from './buss.js'   // Kevin 0.159: länsbussen
 import {TJUREN} from './tjuren.js'
 import * as NPCBIL from './trafikbilar.js'   // William 0.148
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
@@ -3072,38 +3073,30 @@ const borrowed=new Map()
 const lineBuses=[]
 // William 0.92: länsbussen i detalj: genomskinliga fönster, säten, förare och passagerare, skylt med linje 61.
 // Fram är -z, höger är +x (samma som trafikfordonen). Sätena och vilka som är upptagna kommer från KVBUS i game.js.
+// Kevin 0.159: karossen och inredningen kommer från Blender (buss.js). Dörrarna öppnas vid hållplatserna och hjulen snurrar.
+const busDel=(()=>{const mats={},hex=k=>parseInt(BUSS.colors[k].slice(1),16)
+ for(const k in BUSS.colors)mats[k]=k==='glass'?new T.MeshPhongMaterial({color:hex(k),transparent:true,opacity:.26,depthWrite:false,shininess:90,specular:0x8899aa}):
+  ['head','amber','reverse','lamp'].includes(k)?new T.MeshBasicMaterial({color:hex(k)}):
+  new T.MeshPhongMaterial({color:hex(k),flatShading:true,shininess:k==='paint'||k==='dark'?45:k==='chrome'||k==='silver'?80:10,specular:k==='paint'||k==='dark'?0x2c3a2c:k==='chrome'||k==='silver'?0x8899aa:0x222222})
+ const geo=arr=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(arr,3));g.computeVertexNormals();return g}
+ const delar={};for(const d of ['static','dorrf','dorrb'])delar[d]=Object.entries(BUSS[d]).map(([k,arr])=>[k,geo(arr)])
+ const hjul=BUSS.wheels.map(w=>[w,[[w.r,w.w,mats.rubber,20],[w.r*.62,w.w+.02,mats.silver,14],[w.r*.22,w.w+.07,mats.chrome,8]].map(([r,b,m,n])=>[new T.CylinderGeometry(r,r,b,n),m])])
+ const text=(w,rita)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#111';c.fillRect(0,0,w,96);c.fillStyle='#ffb020';c.textBaseline='middle';rita(c);const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:tx})}
+ return {mats,delar,hjul,fram:text(416,c=>{c.font='bold 70px Arial';c.fillText('61',16,51);c.font='bold 56px Arial';c.fillText('TUMBO',140,52)}),bak:text(160,c=>{c.textAlign='center';c.font='bold 78px Arial';c.fillText('61',80,52)})}})()
 function busRig(id){
- const m=new T.Group(),lamps=[],GREEN=0x2f8f46,DARK=0x23262d
- const mats=new Map(),mat=(c,lit)=>{const k=c+(lit?'l':'');if(!mats.has(k))mats.set(k,lit?new T.MeshBasicMaterial({color:c}):new T.MeshLambertMaterial({color:c}));return mats.get(k)}
- busRig.glass??=new T.MeshLambertMaterial({color:0xa9d0e2,transparent:true,opacity:.26,depthWrite:false})
- const box=(x,y,z,w,h,d,c,lit=false)=>{const p=new T.Mesh(cube,c==='glass'?busRig.glass:mat(c,lit));p.position.set(x,y,z);p.scale.set(w,h,d);p.castShadow=c!=='glass';m.add(p);return p}
- const wheel=(x,y,z,r,w)=>{const t=new T.Mesh(new T.CylinderGeometry(r,r,w,14),mat(0x15161e));t.rotation.z=Math.PI/2;t.position.set(x,y,z);m.add(t)}
- box(0,.42,0,2.45,.3,12.0,DARK);box(0,.62,0,2.42,.08,12.1,0x4a4f55)
- for(const s of [-1,1]){
-  box(s*1.26,.98,0,.06,.66,12.2,GREEN);box(s*1.26,1.86,0,.04,1.1,12.2,'glass');box(s*1.26,2.78,0,.06,.74,12.2,GREEN)
-  box(s*1.27,1.32,0,.07,.06,12.2,0xeef2ea)
-  for(let z=-5.4;z<=5.5;z+=1.55)box(s*1.275,1.86,z,.07,1.1,.12,0x1c2a24)
-  lamps.push(box(s*1.05,.95,6.1,.3,.22,.05,0xb51d11,true));box(s*.95,.8,-6.12,.4,.2,.04,0xfff7ce,true)
-  for(const f of [-3.9,3.4])wheel(s*1.08,.5,f,.5,.34)}
- box(0,3.18,0,2.56,.12,12.2,0x3aa055);box(0,3.08,0,2.3,.04,11.6,0xf1f1ea);box(0,3.06,0,.5,.03,10,0xfffbe8,true)
- box(0,.98,-6.1,2.56,.7,.06,GREEN);box(0,1.95,-6.1,2.44,1.34,.04,'glass');box(0,2.78,-6.1,2.56,.3,.06,DARK)
- box(0,1.0,6.1,2.56,.8,.06,GREEN);box(0,1.95,6.1,2.3,1.1,.04,'glass');box(0,2.8,6.1,2.56,.7,.06,GREEN)
- // skylten: 61 TUMBO
- busRig.sign??=(()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c=cv.getContext('2d');c.fillStyle='#111';c.fillRect(0,0,512,96)
-  c.fillStyle='#ffb020';c.font='bold 64px Arial';c.textBaseline='middle';c.fillText('61',18,50);c.font='bold 52px Arial';c.fillText('TUMBO',150,52)
-  const tx=new T.CanvasTexture(cv);tx.colorSpace=T.SRGBColorSpace;return new T.MeshBasicMaterial({map:tx})})()
- {const p=new T.Mesh(new T.PlaneGeometry(1.9,.34),busRig.sign);p.position.set(0,2.8,-6.14);p.rotation.y=Math.PI;m.add(p)}
- // framdörren till höger: glas med gröna kanter
- box(1.275,1.45,-5.0,.05,1.7,1.1,'glass');box(1.285,1.45,-5.0,.06,1.7,.06,0x1c2a24)
- // säten, passagerare och föraren
- const B=globalThis.KVBUS,cols=[0xcc4a2a,0x346897,0xeaab32,0xd7e3ed,0x376859,0x733868,0x11858e],skins=[0xc6845a,0xe6b184,0x86543a,0xe2a276]
- const personAt=(x,z,i)=>{box(x,1.27,z+.02,.42,.55,.26,cols[i%7]);box(x,1.68,z,.22,.24,.22,skins[i%4]);box(x,1.79,z+.02,.24,.08,.24,[0x563421,0x211d1c,0xcc9334][i%3]);box(x,.93,z-.22,.36,.14,.42,0x29354a);box(x,.72,z-.42,.32,.36,.12,0x29354a)}
- for(const [i,[f,r]] of (B?.SEATS||[]).entries()){
-  box(r,.86,-f,.62,.12,.46,0x2c4f8f);box(r,1.18,-f+.24,.62,.56,.08,0x2c4f8f)
-  if(B.busy(id,i))personAt(r,-f,i+id)}
- box(-.72,.86,-5.2,.6,.12,.5,0x222222);personAt(-.72,-5.2,id+3);box(-.72,1.5,-5.75,.4,.04,.4,0x111111)
- for(const f of [-3.5,-.5,2.5])for(const s of [-1,1])box(s*.32,1.9,-f,.05,2.4,.05,0xf2c230)
- m.userData.ingenSno=true;scene.add(m);return {m,lamps}
+ const m=new T.Group(),{mats,delar,hjul}=busDel,tail=new T.MeshBasicMaterial({color:0xb51d11}),dorr=[]
+ for(const d in delar){const g=d==='static'?m:new T.Group();if(g!==m){m.add(g);dorr.push(g)}
+  for(const [k,geo] of delar[d]){const o=new T.Mesh(geo,k==='tail'?tail:mats[k]);o.castShadow=k==='paint'||k==='dark';o.receiveShadow=k!=='glass';if(k==='glass')o.renderOrder=3;g.add(o)}}
+ const snurr=[];for(const [w,l] of hjul){const g=new T.Group();for(const [geo,mt] of l){const o=new T.Mesh(geo,mt);o.rotation.z=Math.PI/2;g.add(o)}
+  for(let i=0;i<8;i++){const b=new T.Mesh(cube,mats.chrome);b.scale.set(w.w+.045,.04,.04);b.position.set(0,Math.cos(i*Math.PI/4)*w.r*.42,Math.sin(i*Math.PI/4)*w.r*.42);g.add(b)}
+  g.position.set(w.x,w.y,w.z);m.add(g);snurr.push(g)}
+ {const p=new T.Mesh(new T.PlaneGeometry(1.3,.3),busDel.fram);p.position.set(0,2.69,-6.03);p.rotation.set(.167,Math.PI,0,'YXZ');m.add(p)
+  const q=new T.Mesh(new T.PlaneGeometry(.5,.3),busDel.bak);q.position.set(0,2.69,6.135);m.add(q)}
+ // Kevin 0.159: passagerarna och föraren är samma folk som går på stan (KVbussfolk i life.js). Numret avgör utseendet, så alla ser samma
+ const B=globalThis.KVBUS,l=[[-.72,.9,-5.08,Math.abs(id*7+3)%36,true]]
+ for(const [i,[f,r]] of (B?.SEATS||[]).entries())if(B.busy(id,i))l.push([r,.93,-f-.02,Math.abs(id*5+i*7+1)%36])
+ const folk=globalThis.KVbussfolk(l)
+ m.add(folk);m.userData.ingenSno=true;scene.add(m);return {m,tail,dorr,snurr,folk,opp:0}
 }
 let trafikT=performance.now(),dtTrafik=0
 function displayTraffic(P){
@@ -3135,9 +3128,12 @@ function displayTraffic(P){
   let delta=(f,r)=>H(...point(o.x,o.z,o.a,f,r))
   s.m.position.set(o.x,H(o.x,o.z)+.10,o.z)
   s.m.rotation.set(Math.atan2(delta(1.34,0)-delta(-1.34,0),2.68),-o.a-Math.PI/2,0,'YXZ')
-  for(let b of s.lamps)b.material.color.set(o.v<3?0xff6343:0xbc2018)
+  s.tail.color.set(o.v<3?0xff6343:0xbc2018)
+  for(const h of s.snurr)h.rotation.x-=o.v*dtTrafik/.5
+  // Kevin 0.159: dörrarna står öppna när bussen väntar vid en hållplats. Bladen glider ut och åt var sitt håll
+  s.opp+=Math.max(-dtTrafik/.9,Math.min(dtTrafik/.9,(o.at&&o.v<.3?1:0)-s.opp));{const ut=Math.min(1,s.opp*3),sid=Math.max(0,s.opp*1.4-.4);s.dorr[0].position.set(.09*ut,0,-.5*sid);s.dorr[1].position.set(.09*ut,0,.5*sid)}
  }
- for(let i=lineBuses.length-1;i>=0;i--)if(!lineBuses[i].used){scene.remove(lineBuses[i].m);lineBuses.splice(i,1)}
+ for(let i=lineBuses.length-1;i>=0;i--)if(!lineBuses[i].used){scene.remove(lineBuses[i].m);lineBuses[i].tail.dispose();lineBuses[i].folk.geometry.dispose();lineBuses.splice(i,1)}
  layer=-1;globalThis.KVTRH??=(x,z)=>H(x,z);globalThis.KVTR?.draw(P,scene)
 }
 // Pilen RS: sportbil modellerad i Blender (blender/PilenRS.blend). Raden nedan skrivs av blender/build_pilen.py –
@@ -4777,10 +4773,10 @@ const KVM=(()=>{
    dr:globalThis.PL?.packDoors?.()||'',   // Kevin 0.64: dörrarnas läge
    va:globalThis.KVVADER?.pack()||0,   // Kevin 1.15: vädret, samma för alla i rummet
    bj:globalThis.KVBJ?.pack()||0,   // Filip 0.158: blackjackbordet (korten, insatserna och vems tur)
-   ca:globalThis.KVCASINO?.pack()||0}   // Kevin 0.61: casinots roulette och lyckohjul (resultaten värden slumpat)
+   ca:globalThis.KVCASINO?.pack()||0,ib:globalThis.KVTR?.borta()||[]}   // Kevin 0.159: ib = bilarna som åkt hem från ICA. Kevin 0.61: casinots roulette och lyckohjul (resultaten värden slumpat)
  }
  // bil utanför rutten (parkering, U-sväng): [x,z,a,gubbe|0]
- function cleanB(b){if(!Array.isArray(b))return 0;const w=Array.isArray(b[3])?[num(+b[3][0],-1e5,1e5),num(+b[3][1],-1e5,1e5),num(+b[3][2],-10,10),num(+b[3][3],0,2)|0]:0;return [num(+b[0],-1e5,1e5),num(+b[1],-1e5,1e5),num(+b[2],-10,10),w]}
+ function cleanB(b){if(!Array.isArray(b))return 0;const w=Array.isArray(b[3])?[num(+b[3][0],-1e5,1e5),num(+b[3][1],-1e5,1e5),num(+b[3][2],-10,10),num(+b[3][3],0,2)|0,b[3][4]?1:0]:0;return [num(+b[0],-1e5,1e5),num(+b[1],-1e5,1e5),num(+b[2],-10,10),w]}
  function gotWorld(d){
   if(!d||typeof d!=='object'||net?.host)return
   const w={ts:num(+d.ts,0,1e14),day:num(+d.day,0,1e9),on:!!d.on,
@@ -4791,7 +4787,7 @@ const KVM=(()=>{
   if(world&&w.ts<world.ts)return
   world=w;world.at=performance.now()
  globalThis.KVVADER?.unpack(d.va)   // Kevin 1.15
- globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVBJ?.unpack(d.bj);globalThis.KVCASINO?.unpack(d.ca)   // Kevin 0.61: samma hjul för alla
+ globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVBJ?.unpack(d.bj);globalThis.KVCASINO?.unpack(d.ca);if(Array.isArray(d.ib))globalThis.KVTR?.bortaIn(d.ib.slice(0,40).map(v=>num(+v,0,1e4)|0))   // Kevin 0.61: samma hjul för alla
   if(d.set&&typeof d.set==='object'){lockSettings(true);applySet({tr:d.set.tr?1:0,hu:d.set.hu?1:0,dm:d.set.dm?1:0,li:String(d.set.li||''),ev:d.set.ev==null?null:d.set.ev?1:0},setSeen);setSeen=true}
  }
  const wAge=()=>world?num((clock()-world.ts)/1000,0,1):0
@@ -5468,7 +5464,6 @@ const KVP=(()=>{
    <div class="app" data-go="ach"><div class="ico" style="background:linear-gradient(#ffd34a,#e08a00)">🏆</div>Achievements</div>
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="ft"><div class="ico" style="background:linear-gradient(#5df07a,#1fb141)">📹</div>FaceTime</div>
-   <div class="app" data-go="sl"><div class="ico" style="background:linear-gradient(#4fb35a,#2a6c3a);font:900 15px Arial;color:#fff">SL</div>SL</div>
    </div><div class="grid">
    <div class="app" data-go="vader"><div class="ico" style="background:linear-gradient(#5ab8ff,#2a6cd6)">⛅</div>Väder</div>
    <div class="app" data-go="set"><div class="ico" style="background:linear-gradient(#a3a7af,#5f636b)">⚙️</div>Inställningar</div>
@@ -5497,7 +5492,6 @@ const KVP=(()=>{
   <div class="msgs mekmsgs"></div>
   <div class="broacts"><button class="mk">Ring · kör fram min bil</button><button class="mg">Visa vägen till garaget</button></div></div>
  <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
- <div class="page light" data-p="sl"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">SL · Sörmlands Länstrafik</span></div><div class="list sllist"></div></div>
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
  <div class="page light" data-p="set"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Inställningar</span></div><div class="list setlist"></div><input class="fil" type="file" accept="image/*" hidden></div>
  <div class="page light" data-p="jobb"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Jobb</span></div><div class="list jobblist"></div></div>
@@ -5563,7 +5557,7 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set','jobb','mek'].includes(p)
+  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','stats','ach','vader','set','jobb','mek'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
   if(p==='set')drawSet()
@@ -5579,7 +5573,6 @@ const KVP=(()=>{
   if(p==='contacts')contacts()
   if(p==='bro')broDraw()
   if(p==='mek')mekDraw()
-  if(p==='sl')slDraw()
   if(p==='stats')statsDraw()
  }
  // William 0.94: stats-appen. Visar grundvärdena; att uppgradera dem kommer senare.
@@ -5594,17 +5587,7 @@ const KVP=(()=>{
    +row('👟','#2a9d5c','Snabbhet',S.speed+' %')
    +row('🏋️','#444','Gym',S.reps+' reps','<div class="l" style="white-space:normal;max-width:none">Hela karaktären ser du på Azitas</div>')
  }
- // William 0.86: SL-appen. Linje 61 Gröndal – Kvicksund ICA – Tegelviken – Tumbo, var 5:e minut. Tiderna kommer från KVBUS i game.js.
- let slT=0
- function slDraw(){
-  const B=globalThis.KVBUS,box=q('.sllist');if(!B||!box)return
-  const fmt=s=>s<45?'Nu':Math.ceil(s/60)+' min',hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')
-  const on=B.list(),near=globalThis.KVPLAYER
-  let h=`<div class="row" style="cursor:default"><div class="av" style="background:#2a6c3a">61</div><div><div class="n">Linje 61 · Gröndal – Tumbo</div><div class="l">Går var 5:e minut · ${on.length} buss${on.length===1?'':'ar'} ute nu</div></div></div>`
-  B.stops.forEach((s,i)=>{const n=B.next(i,3),here=on.find(o=>o.at===s.name)
-   h+=`<div class="row" style="cursor:default"><div class="av" style="background:#e7efe8;color:#2a6c3a">🚏</div><div style="flex:1"><div class="n">${esc(s.name)}</div><div class="l" style="white-space:normal;max-width:none">${here?'<b style="color:#2a6c3a">Bussen står här nu</b>':n.map(t=>fmt(t.in)+' ('+hm(t.at)+')').join(' · ')}</div></div></div>`})
-  box.innerHTML=h
- }
+ let statT=0
  q('.peek').onclick=()=>setOpen(!isOpen)
  q('.hb').onclick=()=>{if(page==='home')setOpen(false);else go('home')}
  for(const b of qa('[data-go]'))b.addEventListener('click',()=>go(b.dataset.go))
@@ -5932,7 +5915,7 @@ const KVP=(()=>{
  let shoot=false
  function camLoop(){}
  function frame(v){
-  if(isOpen&&(page==='sl'||page==='stats')&&performance.now()-slT>1000){slT=performance.now();if(page==='sl')slDraw();else statsDraw()}
+  if(isOpen&&page==='stats'&&performance.now()-statT>1000){statT=performance.now();statsDraw()}
   if(!isOpen||!v||!v.width)return
   if(page==='cam'){
    const r=vf.width/vf.height,sw=Math.min(v.width,v.height*r),sh=sw/r

@@ -1335,6 +1335,26 @@ export function life(T,scene,D,cube,ball,heightAt){
   r.seat=(body,kind)=>seat(r,body,kind);r.phone=on=>phone(r,on);r.emote=(id,t)=>emote(r,id,t);r.punch=(side,t)=>punch(r,side,t);r.hurt=(t,side)=>hurt(r,t,side)
   return r}
  colorsFor(rider)
+ // Kevin 0.159: folket på bussen. Samma gubbar som går på stan (azitasSlump), sittande och ihopslagna till ett enda nät.
+ // l = [[x, sitsens höjd, z, nummer, förare]…] i bussens mått, fram är -z. Varje gubbe byggs en gång och sparas.
+ const sittna=new Map()
+ function sittande(nr,kor){
+  const k=nr+(kor?'f':'');if(sittna.has(k))return sittna.get(k)
+  const r=azitasSlump(person(nr,false,true),nr),P=[],N=[],C=[],nm=new T.Matrix3(),v=new T.Vector3();scene.remove(r.g)
+  r.g.position.set(0,0,0);r.g.rotation.set(0,Math.PI,0)
+  for(const [hip,knee,s] of r.legs){hip.rotation.set(-1.62,0,s*.06);knee.rotation.x=kor?1.35:1.6}
+  for(const [arm,s,e] of r.arms){arm.rotation.set(kor?-.95:-.42,0,-s*(kor?.05:.1));e.rotation.x=kor?-.55:-.85}
+  r.g.updateMatrixWorld(true)
+  r.g.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.color)return
+   const g=m.geometry,p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color;nm.getNormalMatrix(m.matrixWorld)
+   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);P.push(v.x,v.y-.79*r.g.scale.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);C.push(c.getX(i),c.getY(i),c.getZ(i))}
+   g.dispose()})
+  const d={P,N,C};sittna.set(k,d);return d}
+ globalThis.KVbussfolk=l=>{
+  const d=l.map(([x,y,z,nr,kor])=>[x,y,z,sittande(nr,kor)]),n=d.reduce((a,b)=>a+b[3].P.length,0),P=new Float32Array(n),N=new Float32Array(n),C=new Float32Array(n);let o=0
+  for(const [x,y,z,s] of d){for(let i=0;i<s.P.length;i+=3){P[o+i]=s.P[i]+x;P[o+i+1]=s.P[i+1]+y;P[o+i+2]=s.P[i+2]+z}N.set(s.N,o);C.set(s.C,o);o+=s.P.length}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3))
+  return new T.Mesh(g,folkMat)}
  globalThis.KVRIDEMODELS={cart,moped,kart,cykel:(f,typ)=>nyCykel(f??0x2a63b8,typ||0)}
  const driver=person(4);driver.who='Föraren'
  let lastTime=0

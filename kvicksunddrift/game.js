@@ -396,8 +396,8 @@ const KVTR=(()=>{
  const hyp=Math.hypot,ang=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
  // ---- platser. ICA: parkeringsrutor i en rad (rutans mitt, nosen mot norr), gången söder om dem, entrén vid den röda fasaden
  const ICA={name:'ica',gate:[60,-174],door:[58.3,-144.1],
-  spot:i=>{const cx=38.5+2.563*i,cz=-153.6-.849*i;return {x:cx,z:cz,a:-1.89,ax:cx+.314*4,az:cz+.949*4}},
-  n:14,aisle:[-.949,.315],west:[30.5,-164.5],east:[[75.5,-179],[77,-168]],
+  spot:i=>{if(i>=14)return ICA.extra[i-14];const cx=38.5+2.563*i,cz=-153.6-.849*i;return {x:cx,z:cz,a:-1.89,ax:cx+.314*4,az:cz+.949*4}},
+  n:14,extra:[],start:[0,1,3,5,6,7],fast:new Set(),aisle:[-.949,.315],west:[30.5,-164.5],east:[[75.5,-179],[77,-168]],
   // Isak 1.29: på riktigt finns ingen infart från väster: man kör avfarten förbi hållplatsen och svänger in vid Tumbovägen
   in:[[34.2,-167.1],[52.7,-174.8],[63,-179.9],[72.5,-177.5],[77,-168]],out:[[77.5,-170],[71.5,-182.8],[61,-183.4],[50.9,-179.1],[32.4,-171.3]],used:new Set()}
  // OKQ8: två platser under pumptaket (bilen står öst–väst, nosen mot väster)
@@ -412,7 +412,9 @@ const KVTR=(()=>{
  function init(cars){
   cars0=cars;R=[]
   JUN.S=rutor(D).filter(([x,z])=>x>80&&x<104&&z>-172&&z<-126).filter(([x,z])=>!PARK.some(e=>hyp(e.hem[0]-x,e.hem[1]-z)<1.6)).map(([x,z,a])=>({x,z,a:Math.cos(a)>0?a:a+Math.PI}));JUN.n=JUN.S.length
-  for(let i=0;i<ICA.n;i++){const s=ICA.spot(i);if(PARK.some(e=>hyp(e.hem[0]-s.x,e.hem[1]-s.z)<1.6))ICA.used.add(i)}   // William 0.149: rutor med parkerade bilar
+  for(const e of ICAP)ICA.fast.add(e.ruta)   // William 0.149: rutor med parkerade bilar
+  for(const i of ICA.start)ICA.fast.add(i)   // Kevin 0.159: rutorna där man börjar spelet står alltid tomma
+  for(const i of ICA.fast)ICA.used.add(i)
   for(const o of cars)if(!R[o.index])R[o.index]={place:o.place,length:o.length,i:o.index}
   for(const r of R){if(!r)continue
    r.samples=[];for(let t=1;t<r.length-1;t+=3){const p=pose(r,t);r.samples.push([t,p.x,p.z,p.a])}
@@ -510,11 +512,12 @@ const KVTR=(()=>{
   return false
  }
  // ---- ärenden: ICA (föraren handlar) och OKQ8 (föraren tankar)
- function errand(o,L){
+ function errand(o,L,ruta){
+  if(L===ICA&&ruta==null&&stangt())return false   // Kevin 0.159: ICA har stängt på natten
   let free=[...Array(L.n).keys()].filter(i=>!L.used.has(i))
   if(L===JUN)free=globalThis.KVJUN?free.filter(i=>{const s=L.spot(i),d=(s.x-o.x)*Math.cos(o.a)+(s.z-o.z)*Math.sin(o.a);return d>9&&d<48}):[]
-  if(!free.length)return false
-  const i=free[Math.floor(rnd()*free.length)],s=L.spot(i);L.used.add(i)
+  if(ruta==null&&!free.length)return false
+  const i=ruta??free[Math.floor(rnd()*free.length)],s=L.spot(i);L.used.add(i)
   let legs
   if(L===JUN){
    const k=6.8,w=[s.x-Math.cos(s.a)*k-Math.cos(o.a)*5.5,s.z-Math.sin(s.a)*k-Math.sin(o.a)*5.5]
@@ -530,7 +533,7 @@ const KVTR=(()=>{
   start(o,legs,()=>park(o,L,i))
   return true
  }
- function park(o,L,i){
+ function park(o,L,i,ut){
   const s=L.spot(i),lx=Math.sin(o.a),lz=-Math.cos(o.a)   // förarsidan (vänster)
   o.speed=0;o.braking=false
   const W={x:o.x+lx*1.25,z:o.z+lz*1.25,a:o.a,walk:0,car:[o.x+lx*1.25,o.z+lz*1.25]}
@@ -550,7 +553,45 @@ const KVTR=(()=>{
    W.plan=[...hit,J(5.2,-9.6),J(5.3,-11.9),{stand:5+rnd()*4,face:ja},{glas:1},...(pl>=0?[J(5.2,-9.6),J(f,-9.6),J(f,-11.5),{sit:45+rnd()*70,at:JUN.P(f,-12.37),face:ja},{glas:0},J(f,-11.5),J(f,-9.6)]:[{stand:12+rnd()*15,face:ja+2.4},{glas:0},J(5.2,-9.6)]),...bort,{to:W.car}]
   }
   else{const pump=[o.x+lx*1.25+Math.cos(o.a)*-.9,o.z+lz*1.25+Math.sin(o.a)*-.9];W.plan=[{to:pump},{stand:10+rnd()*10,face:o.a+Math.PI/2},{to:W.car}]}
+  // Kevin 0.159: bilar som hör hemma på ICA. På morgonen går föraren bara in, på kvällen kommer föraren ut och kör hem
+  if(o.hem){const k=W.plan.findIndex(s=>s.stand!=null||s.inside!=null);W.plan=W.plan.slice(0,k+1)}
+  else if(ut){const k=W.plan.findIndex(s=>s.stand!=null),f=W.plan[k-1]?.to;if(f){W.x=f[0];W.z=f[1];W.plan=W.plan.slice(k)}}
   o.busy={park:{L,i},k:0}
+ }
+ // Kevin 0.159: på natten har ICA stängt. De parkerade bilarna (ICAP) kör hem en i taget och kommer tillbaka på morgonen, och en
+ // del av trafiken åker hem och sover. Bara värden bestämmer. hemma = numren på bilarna som är borta, skickas med världsläget (ib).
+ const ute=globalThis.KVICABORTA=new Set();let natT=0,sagt=false
+ const ledig=(o,ME,r)=>(!o.kind||o.kind==='car')&&!o.busy&&!o.lot&&!o.knuff&&!o.hem&&!(o.polis>performance.now())&&!seen(ME,o.x,o.z,r)
+ function stangt(){const K=globalThis.KVT;if(!K)return false
+  if(K.mode==='real'){const d=new Date(K.at??Date.now()),h=d.getHours()+d.getMinutes()/60;return h<7.5||h>=20}   // öppettiderna på skylten
+  return K.night>.5}
+ function natt(dt,ME,cars){
+  if(!R)init(cars)
+  const stang=stangt();natT-=dt
+  if(!sagt){sagt=true;if(stang)for(const e of ICAP)ute.add(e.traffic);parkT=-1}
+  for(const o of cars)if(o.hem&&((o.hem.t+=dt)>180||o.look!==o.hem.e.traffic||stang&&!o.busy))o.hem=null
+  if(natT>0)return
+  natT=2.5+rnd()*3
+  // trafiken: två av fem bilar är hemma på natten
+  let n=0
+  for(let i=0;i<cars.length&&n<4;i++){const o=cars[i];if(i%5>1||o.index===16)continue
+   if(stang){if(!o.busy&&!o.lot&&!o.knuff&&!o.hem&&!seen(ME,o.x,o.z,350)){o.busy={sover:true};o.lot=true;o.speed=0;o.x=o.z=9e4;n++}}
+   else if(o.busy?.sover&&teleport(o,ME))n++}
+  if(stang){   // en bil åker hem
+   const e=ICAP.find(e=>!ute.has(e.traffic));if(!e)return
+   if(!parkHemma.finns(e)){ute.add(e.traffic);parkT=-1;return}   // någon har tagit den
+   const o=cars.find(o=>ledig(o,ME,350));if(!o)return
+   ute.add(e.traffic);parkT=-1
+   o.look=e.traffic;o.x=e.x;o.z=e.z;o.a=e.a;o.lot=true;o.dodge=0;o.dodgeTo=null
+   if(hyp(e.x-e.hem[0],e.z-e.hem[1])>.8){[e.x,e.z,e.a]=e.hem;o.x=e.x;o.z=e.z;o.a=e.a}
+   park(o,ICA,e.ruta,true)
+  }else{   // en bil kommer tillbaka
+   const e=ICAP.find(e=>ute.has(e.traffic)&&!cars.some(o=>o.hem?.e===e));if(!e)return
+   const o=cars.find(o=>ledig(o,ME,350));if(!o)return
+   const l=[];for(const r of R)if(r)for(const p of r.lots)if(p.L===ICA&&p.t>340){const t=Math.max(5,p.t-430),q=pose(r,t);if(!seen(ME,q.x,q.z,320))l.push([r,t])}
+   if(!l.length)return
+   const [r,t]=l[Math.floor(rnd()*l.length)];rejoin(o,r,t);o.look=e.traffic;o.hem={e,t:0};o.rolled=null;o.place(o)
+  }
  }
  function walkTick(o,dt){
   const W=o.walker,st=W.plan[0]
@@ -566,8 +607,9 @@ const KVTR=(()=>{
   return false
  }
  function leave(o){
-  const {L,i}=o.busy.park;L.used.delete(i);if(L===JUN)JUN.taken.delete(o.walker?.seat);o.walker=null
-  o.look=Math.floor(rnd()*997)   // ny bil nästa gång den syns
+  const {L,i}=o.busy.park
+  if(o.hem){const e=o.hem.e;[e.x,e.z,e.a]=e.hem;e.moving=false;ute.delete(e.traffic);parkT=-1;o.hem=null;o.walker=null;o.busy={wait:0};o.lot=true;o.x=o.z=9e4;return}   // Kevin 0.159: nu står den parkerad igen
+  if(!L.fast?.has(i))L.used.delete(i);if(L===JUN)JUN.taken.delete(o.walker?.seat);o.walker=null
   if(L===JUN){   // backar ut på vägen och kör vidare åt något håll
    const s=L.spot(i),l=[];for(const r of R)if(r&&r.lots.some(p=>p.L===JUN)){let b=null;for(const [t,x,z,a] of r.samples){const d=hyp(x-s.x,z-s.z);if(!b||d<b.d)b={q:r,t,d,a}}if(b.d<14&&b.t+16<r.length-3)l.push(b)}
    if(!l.length){o.busy={wait:0};return}
@@ -600,6 +642,7 @@ const KVTR=(()=>{
    const r=R[o.index];if(!r)return false
    for(const p of r.lots){
     if(o.t>p.t-1&&o.t<p.t+6){
+     if(o.hem){if(p.L===ICA&&errand(o,ICA,o.hem.e.ruta))return true;continue}
      const key=p.L.name+o.index+Math.round(p.t)
      if(o.rolled===key)continue
      o.rolled=key
@@ -608,6 +651,7 @@ const KVTR=(()=>{
    }
    return false
   }
+  if(b.sover){o.x=o.z=9e4;o.speed=0;return true}
   if(b.wait!=null){
    b.wait+=dt;o.speed=0
    if(b.wait>1){b.wait=0;if(!seen(ME,o.x,o.z,260))teleport(o,ME)}
@@ -660,13 +704,15 @@ const KVTR=(()=>{
  function setRoute(o,i){if(!R||!R[i]||o.index===i)return;const q=R[i];o.index=i;o.place=q.place;o.length=q.length}
  // William 0.146: en påkörd bil kör tillbaka till sin väg, en bit längre fram. Står den för långt bort väntar den tills ingen ser.
  function back(o){
-  if(!R)init(cars0||P.cars);const r=R[o.index];o.walkerSeat=o.walker?.seat;o.walker=null;if(o.busy?.park){o.busy.park.L.used.delete(o.busy.park.i);JUN.taken.delete(o.walkerSeat)}o.busy=null
+  if(!R)init(cars0||P.cars);const r=R[o.index];o.walkerSeat=o.walker?.seat;o.walker=null;o.hem=null;if(o.busy?.park){if(!o.busy.park.L.fast?.has(o.busy.park.i))o.busy.park.L.used.delete(o.busy.park.i);JUN.taken.delete(o.walkerSeat)}o.busy=null
   if(!r){o.busy={wait:0};return}
   let best=null;for(const [t,x,z] of r.samples){const d=hyp(x-o.x,z-o.z);if(!best||d<best.d)best={t,d}}
   if(best.d>22||best.t>r.length-45){o.lot=true;o.busy={wait:0};return}
   const t=best.t+10+best.d,p=pose(r,t);start(o,[leg([[o.x,o.z],[p.x,p.z]],o.a,p.a,false,4)],()=>rejoin(o,r,t))
  }
- return {back,errand:(o,n)=>errand(o,LOTS[n]),busy,end,draw,pack,unpack,setRoute,init,get routes(){return R}}
+ return {natt,stangt,start:()=>ICA.start.map(i=>ICA.spot(i)),spot:i=>ICA.spot(i),extra:ICA.extra,
+  borta:()=>[...ute],bortaIn(l){sagt=true;if(l.length===ute.size&&l.every(i=>ute.has(i)))return;ute.clear();for(const i of l)ute.add(i);parkT=-1},
+  back,errand:(o,n)=>errand(o,LOTS[n]),busy,end,draw,pack,unpack,setRoute,init,get routes(){return R}}
 })()
 globalThis.KVTR=KVTR
 // Körfält: där rutten går mitt på vägen läggs bilarna mitt i sitt körfält – mitt på körbanan om den bara har ett,
@@ -1449,7 +1495,9 @@ function deadTick(){
 }
 // William 1.00: startplatsen är en slumpad ruta på ICA:s parkering, nosen mot bron
 function icaSpawn(){if(P.lost)return ['ICA Nära · entrén',55.5+Math.random()*5,-147.4-Math.random()*.8,-1.89]   // William 0.154: till fots framför dörrarna
- const i=Math.floor(Math.random()*14),cx=38.5+2.563*i,cz=-153.6-.849*i;return ['ICA Nära · parkeringen',cx,cz,-1.89]}
+ // Kevin 0.159: bara rutor som NPC-bilarna aldrig använder, och helst en där ingen annan står
+ const l=KVTR.start(),bilar=KVCARS.concat(globalThis.KVM?.leftRemote||[],(globalThis.KVM?.spots||[]).map(q=>({x:q[0],z:q[1]})),globalThis.KVM?.rides||[],cars),fri=l.filter(s=>!bilar.some(e=>Math.hypot(e.x-s.x,e.z-s.z)<2.4))
+ const v=fri.length?fri:l,s=v[Math.floor(Math.random()*v.length)];return ['ICA Nära · parkeringen',s.x,s.z,s.a]}
 // William 0.154: ställ ut allt man kör och börja till fots. Bilen står kvar där den stod, och Micke kan hämta den.
 function slappBil(){
  if(P.loan?.ride){const c=P.loan.park;originalCar();P.park=c&&!c.gone&&c.x<1e5?c:borta()}
@@ -1688,10 +1736,16 @@ const husbilen={id:'husbil',uid:'husbil',traffic:HUSBIL,x:HEMLIG[0],z:HEMLIG[1],
 const husbilHemma=globalThis.KVhusbil=()=>P.loan?.id===HUSBIL||laster().some(b=>b[0]===1&&b[1]===HUSBIL)||KVCARS.some(e=>e.traffic===HUSBIL)||globalThis.KVM?.harLan?.(HUSBIL)||(globalThis.KVM?.leftRemote||[]).some(e=>e.traffic===HUSBIL)?[]:[husbilen]
 // William 0.149: de parkerade bilarna (parkerade.js). En bil står på sin plats så länge ingen har den.
 const PARK=parkerade(D,starts.map(s=>[s[1],s[2]])).map(e=>({...e,spec:civilSpec(e.traffic)}))
+// Kevin 0.159: de som står på ICA:s parkering åker hem på natten (KVTR.natt). ruta 0–13 = raden vid vägen, 14– = vid fasaden
+const ICAP=PARK.filter(e=>{let k=-1;for(let i=0;i<14;i++){const s=KVTR.spot(i);if(Math.hypot(s.x-e.x,s.z-e.z)<1.6)k=i}
+ if(k<0&&e.x>46&&e.x<79&&e.z>-154&&e.z<-140){const a=1.22;k=14+KVTR.extra.push({x:e.x,z:e.z,a,ax:e.x-Math.cos(a)*6,az:e.z-Math.sin(a)*6})-1}
+ if(k<0)return false
+ const s=KVTR.spot(k);e.ruta=k;[e.x,e.z,e.a]=e.hem=[s.x,s.z,s.a];return true})
 let parkNu=[],parkT=-1
 const parkHemma=globalThis.KVPARK=()=>{const t=performance.now();if(t<parkT)return parkNu;parkT=t+150
  const borta=new Set();for(const l of laster())if(l[0]===1)borta.add(l[1]);if(P.loan)borta.add(P.loan.id);for(const e of KVCARS)borta.add(e.traffic);for(const e of globalThis.KVM?.leftRemote||[])borta.add(e.traffic);for(const id of globalThis.KVM?.lanade?.()||[])borta.add(id)
- return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic))}
+ return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic)&&!KVICABORTA.has(e.traffic))}
+parkHemma.finns=e=>{const n=P.x,m=P.z;P.x=e.x;P.z=e.z;parkT=-1;const l=parkHemma().includes(e);P.x=n;P.z=m;parkT=-1;return l}
 function civilSpec(id){if(id===HUSBIL)return husbilSpec();if(id===POLISBIL)return polisSpec()
  const wagon=id%3===0,tall=!wagon&&id%4===2
  return [NAMN[sort(id)],'Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
