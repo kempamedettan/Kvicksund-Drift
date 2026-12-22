@@ -2822,7 +2822,7 @@ function update(dt){
  // Hopprampen på Piren: ut över den höga kanten i fart så flyger bilen iväg med rampens lutning
  {const was=PL.ramp?.(oldX,oldZ),sp=Math.hypot(vx,vz)
   if(was&&!P.airTime&&sp>8&&was.f>was.w*.5&&vx*was.c+vz*was.s>sp*.6&&!PL.ramp(x,z)){
-   P.airTime=.001;P.altitude=Y(oldX,oldZ);P.vertical=Math.min(17,sp*Math.tan(was.ang));P.launchPitch=was.ang;P.peak=0
+   P.airTime=.001;P.altitude=Y(oldX,oldZ);P.vertical=Math.min(17,sp*Math.tan(was.ang));P.launchPitch=was.ang;P.peak=0;benchJump.t=5
   }}
  // Kvicksundsbrons klaffar
  {const KBb=globalThis.KB,was=KBb?.leafInfo?.(oldX,oldZ),now=KBb?.leafInfo?.(x,z),sp=Math.hypot(vx,vz)
@@ -3477,12 +3477,13 @@ globalThis.KVACH={draw(list){
   '<div class="mfoot">Håll över ett achievement för att se vad du ska göra</div>'
 }}
 // parkbänkshoppet: först bordet på Piren (i farten), sedan gräset vid Stensjöpärlan inom fem sekunder
+// Kevin 1.25: tiden startar när bilen lämnar bordet (tick), och hela stranden vid Stensjöpärlan räknas. Förut räknades
+// bara gräset nära husen, och dit når man inte: bilen landar vid vattnet.
 const benchJump={t:0}
 function achTick(dt){
  if(achHas('jump')||P.park)return
  if(benchJump.t>0)benchJump.t-=dt
- if(Math.hypot(P.x-47.2,P.z+245.5)<3.6&&Math.hypot(P.vx,P.vz)>15)benchJump.t=5
- if(benchJump.t>0&&!(P.airTime>0)&&Math.hypot(P.x+10,P.z+458)<55&&!KM.wet?.(P.x,P.z)){benchJump.t=0;globalThis.KVach('jump')}
+ if(benchJump.t>0&&!(P.airTime>0)&&P.z<-345&&P.z>-520&&Math.abs(P.x+10)<90&&!KM.wet?.(P.x,P.z)){benchJump.t=0;globalThis.KVach('jump')}
 }
 // provrummet på Navet: ett val per plagg man har köpt merch till
 function drawPrintPick(){
