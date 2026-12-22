@@ -7,6 +7,7 @@
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
 import {heightAt} from './terrain.js'
+import {stall} from './parkerade.js'   // William 0.149
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
@@ -1054,11 +1055,7 @@ function andersson(D){
  for(let r=-6.6;r<1.2;r+=.7){const y=g(-11.2,r+.35);lb(-11.2,r+.35,y+.12,.34,.3,.68,0x8f8a82)}
  lsolid(-8.7,-6.85,5,.34);lsolid(-11.2,-2.6,.34,8)
  // bilarna på uppfarten: en grå kombi längst fram och en silverfärgad bakom
- const car=(f,r,c,long)=>{const y=g(f,r)
-  lb(f,r,y+.6,long,.7,1.8,c);lb(f+.25,r,y+1.18,long-1.8,.55,1.62,0x2a3038);lb(f+.25,r,y+1.47,long-1.95,.06,1.5,c)
-  for(const k of [-1,1])for(const q of [-1,1])lc(f+q*(long/2-.8),r+k*.86,y+.33,.33,.22,0x1b1c1e,PI/2)
-  lsolid(f,r,long,1.8)}
- car(.2,-9.25,0x6b6e72,4.7);car(5.4,-9.25,0xb9bcbf,4.3)
+ for(const f of [.2,5.4])stall(...pt(x,z,a,f,-9.25),a)
  // brevlådan vid uppfarten
  mailbox(...pt(x,z,a,-11.7,-6.2),g(-11.7,-6.2),a,'ANDERSSON',0xc23b22,'#c23b22')
  // häckar: hög tujahäck mot söder längs uppfarten, lägre häck mot norr
@@ -1228,7 +1225,7 @@ const RIDES=[
 // ---------------------------------------------------------------- Piren
 // Betongblocket vid Piren (ritas i world.js, toppen 2,7 m över sjön) är hårt: man kan köra och gå ut på det.
 // Det blå räcket längs de tre sidorna mot vattnet stoppar bilen. Landsidan är öppen.
-// Hopprampen på Piren: någon har lämnat en stålramp vid kanten och lastbilen som körde dit den står bredvid.
+// Hopprampen på Piren: någon har lämnat en stålramp vid kanten.
 // Rampen pekar ut över sundet mot Stensjöpärlan. Ta sats längs grusvägen, kör uppför och flyg över (ca 130 km/h behövs).
 const RAMPS=[]
 function piren(D){
@@ -1257,15 +1254,6 @@ function piren(D){
  // sittbänken som har lossnat och träflisor runt om
  b(-2.6,-2.35,top+.2,3.6,.07,.36,0x8f6340,.07,.12);b(-4.1,-2.5,top+.1,.1,.2,.34,0x6b4a31)
  b(-6,1.4,top+.03,.7,.04,.12,0x9a6b45,0,.7);b(-5.9,-.9,top+.03,.45,.04,.1,0xa2744c,0,-.5);b(-6.4,.3,top+.03,.3,.03,.08,0x8f6340,0,1.2)
- // lastbilen som körde dit rampen: parkerad på gräset öster om grusvägen, hytten mot vattnet
- {const [u,v]=at(-17,8.2),tc=cos(th),ts=sin(th),t=(f,r,h,w,l,d,col)=>BOX.push([u+tc*f-ts*r,h,v+ts*f+tc*r,w,l,d,col,-th,0,0]),g=heightAt(D,u,v)
-  t(0,0,g+.75,7.6,.35,2.3,0x2d3136)
-  t(2.7,0,g+2,2.2,2.3,2.4,0xe07b24);t(3.82,0,g+2.35,.04,1,2.1,0x334a5a);t(2.7,0,g+3.2,2.25,.12,2.45,0xc96a1c)
-  for(const r of [-1.21,1.21])t(2.95,r,g+2.35,1.1,.85,.03,0x334a5a)
-  t(4,0,g+1.05,.2,.5,2.35,0x9aa0a4);for(const r of [-.85,.85])t(3.92,r,g+1.5,.12,.22,.4,0xfff4d6)
-  t(-1.2,0,g+1.2,5,.2,2.45,0x6f767c);for(const r of [-1.2,1.2])t(-1.2,r,g+1.55,5,.5,.06,0x6f767c);t(-3.68,0,g+1.55,.06,.5,2.45,0x6f767c)
-  for(const f of [2.6,-1.4,-2.8])for(const r of [-1.05,1.05])t(f,r,g+.5,1,1,.45,0x1d1f21)
-  D.fixtures.push([u,v,7.8,2.6,th,3.4])}
  // det trasiga picknickbordet: avbrutet på mitten, ena halvan ligger på sidan
  {const x=41.5,z=-241.3,a=.6,t=(f,r,h,w,l,d,col,rz=0,rx=0)=>{const u=x+cos(a)*f-sin(a)*r,v=z+sin(a)*f+cos(a)*r;BOX.push([u,top+h,v,w,l,d,col,-a,rx,rz])}
   t(-.45,0,.55,.9,.06,.8,0x9a6b45,-.55);t(-.45,.68,.3,.9,.05,.28,0x8f6340,-.3);t(-.82,0,.37,.08,.74,.1,0x6b4a31)

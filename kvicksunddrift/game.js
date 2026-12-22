@@ -4,6 +4,7 @@ import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,
 import './ragdoll.js'
 import {TAK} from './tak.js'
 import {NAMN,sort} from './trafikbilar.js'
+import {parkerade} from './parkerade.js'   // William 0.149
 import {garage,points,vehicles} from './garage.js'
 import {v12} from './v12.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
@@ -405,6 +406,7 @@ const KVTR=(()=>{
  function pose(r,t){const d={t:Math.max(.01,Math.min(r.length-.01,t)),ratio:1};r.place(d);return d}
  function init(cars){
   cars0=cars;R=[]
+  for(let i=0;i<ICA.n;i++){const s=ICA.spot(i);if(PARK.some(e=>hyp(e.hem[0]-s.x,e.hem[1]-s.z)<1.6))ICA.used.add(i)}   // William 0.149: rutor med parkerade bilar
   for(const o of cars)if(!R[o.index])R[o.index]={place:o.place,length:o.length,i:o.index}
   for(const r of R){if(!r)continue
    r.samples=[];for(let t=1;t<r.length-1;t+=3){const p=pose(r,t);r.samples.push([t,p.x,p.z,p.a])}
@@ -1624,6 +1626,12 @@ try{for(const e of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))if(e&&e.t
 const HUSBIL=globalThis.KVHUSBILID=4999,husbilSpec=()=>['Husbil','Hemligt fordon',6.2,118,.94,.6,.8,1.35,1.6,2.05,1.2]
 const husbilen={id:'husbil',uid:'husbil',traffic:HUSBIL,x:HEMLIG[0],z:HEMLIG[1],a:HEMLIG[2],roadId:-1,level:0,under:false,far:0,spec:husbilSpec()}
 const husbilHemma=globalThis.KVhusbil=()=>P.loan?.id===HUSBIL||KVCARS.some(e=>e.traffic===HUSBIL)||globalThis.KVM?.harLan?.(HUSBIL)||(globalThis.KVM?.leftRemote||[]).some(e=>e.traffic===HUSBIL)?[]:[husbilen]
+// William 0.149: de parkerade bilarna (parkerade.js). En bil står på sin plats så länge ingen har den.
+const PARK=parkerade(D,starts.map(s=>[s[1],s[2]])).map(e=>({...e,spec:civilSpec(e.traffic)}))
+let parkNu=[],parkT=-1
+const parkHemma=globalThis.KVPARK=()=>{const t=performance.now();if(t<parkT)return parkNu;parkT=t+150
+ const borta=new Set();if(P.loan)borta.add(P.loan.id);for(const e of KVCARS)borta.add(e.traffic);for(const e of globalThis.KVM?.leftRemote||[])borta.add(e.traffic);for(const id of globalThis.KVM?.lanade?.()||[])borta.add(id)
+ return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic))}
 function civilSpec(id){if(id===HUSBIL)return husbilSpec();if(id===POLISBIL)return polisSpec()
  const wagon=id%3===0,tall=!wagon&&id%4===2
  return [NAMN[sort(id)],'Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
@@ -1647,11 +1655,12 @@ function leftTick(dt){
   if(Math.hypot(t.vx,t.vz)<.08&&Math.abs(t.va)<.02){t.moving=false;t.vx=t.vz=t.va=0
    if(own)saveCars();else{t.until=performance.now()+15000;globalThis.KVM?.x.send(t.who,'nudge',JSON.stringify([t.uid,+t.x.toFixed(2),+t.z.toFixed(2),+t.a.toFixed(3)]))}}}
  for(const e of KVCARS)step(e,true)
+ for(const e of PARK)if(e.moving)step(e,true)
  for(const [key,t] of leftPush){step(t,false);if(!t.moving&&performance.now()>t.until)leftPush.delete(key)}
 }
 globalThis.KVnudged=text=>{try{const [uid,x,z,a]=JSON.parse(text),e=KVCARS.find(e=>e.uid===uid);if(!e||![x,z,a].every(Number.isFinite))return
  if(Math.hypot(e.x-x,e.z-z)>12)return;e.x=x;e.z=z;e.a=a;saveCars()}catch{}}
-function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUids.has(e.who+e.uid)).map(e=>{const t=leftPush.get(e.who+e.uid);return t?{...e,x:t.x,z:t.z,a:t.a}:e}).map(e=>({...e,spec:e.traffic>=0?civilSpec(e.traffic):vehicles[e.m]||vehicles[0],traffic:e.traffic>=0?e.traffic:null})).concat(husbilHemma())}
+function remoteLeft(){return (globalThis.KVM?.leftRemote||[]).filter(e=>!takenUids.has(e.who+e.uid)).map(e=>{const t=leftPush.get(e.who+e.uid);return t?{...e,x:t.x,z:t.z,a:t.a}:e}).map(e=>({...e,spec:e.traffic>=0?civilSpec(e.traffic):vehicles[e.m]||vehicles[0],traffic:e.traffic>=0?e.traffic:null})).concat(husbilHemma(),parkHemma())}
 const takenUids=globalThis.KVtakenUids=new Set();globalThis.KVVEH=vehicles
 // någon annan klev in i en av mina lämnade bilar: den är inte min längre
 globalThis.KVtaken=(uid,name)=>{const i=KVCARS.findIndex(e=>e.uid===uid);if(i<0)return
@@ -1693,7 +1702,7 @@ globalThis.KVclaim=(text,name,from)=>{let k,t;try{[k,t]=JSON.parse(text)}catch{r
 // William 0.97: röda knappen bakom Papa Jun. Tar bort alla lämnade bilar och ställer tillbaka trafiken och folket.
 // Level, pengar och XP rörs inte.
 globalThis.KVresetWorld=name=>{
- KVCARS.length=0;saveCars();takenUids.clear();claims.clear();stolenAt.clear()
+ KVCARS.length=0;saveCars();for(const e of PARK){[e.x,e.z,e.a]=e.hem;e.moving=false}takenUids.clear();claims.clear();stolenAt.clear()
  for(const o of cars){o.hideUntil=0;o.pass=null;delete o.look;o.place?.(o)}
  globalThis.KVlifeReset?.()
  notify((name?name+' tryckte på':'Du tryckte på')+' den röda knappen · bilar och NPC:er är återställda');message=3
@@ -1821,12 +1830,13 @@ function nearbyLeft(){
  return best
 }
 function enterLeft(e){
- if(!e||upptagen(e===husbilen?'uhusbil':'u'+(e.who||globalThis.KVM?.x.me)+e.uid))return
+ if(!e||upptagen(e===husbilen?'uhusbil':e.park?'u'+e.uid:'u'+(e.who||globalThis.KVM?.x.me)+e.uid))return
  if(e.traffic==null)P.lost=false
  const own=P.loan?P.loan.spec:P.spec   // min egen bils egenskaper (för garaget)
  leaveCar()
  if(e.who){takenUids.add(e.who+e.uid);globalThis.KVM?.x.send(e.who,'take',e.uid);claim('u'+e.who+e.uid);notify('Du tog '+(e.name||'någons')+' bil')}   // William 0.83: någon annans bil
  else if(e===husbilen){claim('uhusbil');notify('Du hittade den hemliga husbilen!');message=4}
+ else if(e.park){parkT=-1;claim('u'+e.uid);notify('Du tog en parkerad bil · '+e.spec[0]);message=3}   // William 0.149
  else{KVCARS.splice(KVCARS.indexOf(e),1);saveCars();claim('u'+globalThis.KVM?.x.me+e.uid)}
  if(e.traffic!=null){P.loan={id:e.traffic,spec:own,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true};P.spec=e.spec}
  else{P.loan=null;P.model=e.m;P.tint=e.c;P.reg=e.r;P.spec=e.spec;if(e.dmg)P.dmg={...e.dmg}}

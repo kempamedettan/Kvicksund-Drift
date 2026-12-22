@@ -32,6 +32,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `parkerade.js` – parkerade bilar som går att köra (från 0.149): `stall(x,z,a)` ställer ut en, resten kommer från de målade rutorna. Nummer från 5000.
 - `trafikbilar.js` – modellerna för NPC-fordonen och cykeln (från 0.148): `bil(id)`, `fordon(kind,id)`, `cykel(färg,typ)`. Hopslagna nät med färg per yta.
 - `tak.js` – hustakens form (från 0.146). Läser av klossarna som ritar husen, så nya hus får rätt tak av sig själva. `KVTAK.at(x,z)` ger takets höjd.
 - `ragdoll.js` – ragdollen (från 0.145): kroppen blir femton punkter med egen fysik. Startas med `startRag` i `game.js` (spelaren), `throwBody` i `life.js` (NPC:er) och `s.ra` i `world.js` (online)

@@ -5,6 +5,7 @@
 // kartan (OpenStreetMap). Fasader, torn och strålkastare är påhittade, och det ska de vara.
 // Körs från prepare i platser.js. K.zon(x,z,R,fn): allt som byggs i fn ritas bara när man är närmare än R meter.
 import {heightAt} from './terrain.js'
+import {stall} from './parkerade.js'   // William 0.149
 import {VAGNAR} from './tumbohus.js'
 
 const {cos,sin,atan2,hypot,max,min,abs,PI,floor,ceil,round}=Math
@@ -64,10 +65,7 @@ export function husbil(D,K,x,z,a,i,y=heightAt(D,x,z),krock=true){
 const BILF=[0xb9bec2,0x24282c,0x7d1f22,0xe9ebea,0x2f4c6b,0x5b6165,0x8b2b26,0x40566a]
 function bil(D,K,x,z,a,i){
  if(vagAvstand(D,x,z)<1)return
- const {b,cyl}=K.site(x,z,a,heightAt(D,x,z),D),c=BILF[i%8],kombi=i%3===0
- b(0,0,.62,4.35,.55,1.76,c);b(kombi?-.35:-.2,0,1.12,kombi?2.7:2.2,.5,1.5,GLAS);b(kombi?-.45:-.25,0,1.39,kombi?2.4:1.6,.07,1.42,c)
- for(const s of [-1,1]){for(const f of [-1.35,1.35])cyl(f,s*.8,.32,.32,.2,GUMMI,PI/2);b(2.17,s*.62,.7,.05,.16,.34,0xf1efdf);b(-2.17,s*.65,.75,.05,.18,.3,0xa82226)}
- D.fixtures.push([x,z,4.35,1.8,a,1.5])
+ stall(x,z,a)   // William 0.149: riktiga bilar som går att köra (parkerade.js)
 }
 // ---------------------------------------------------------------- saker som används på flera platser
 // Stängsel längs en linje: stolpar, trådar och krock. hal: [[x,z,radie]] där det är öppet
