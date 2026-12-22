@@ -2768,6 +2768,7 @@ function warp(x,z,a){
  road=nearest(x,z,segments,a)
  P.roadId=road&&road.dist<=road.s.w/2+1.6?road.s.id:-1;P.level=deck(D,P.roadId,x,z);P.splash=P.bird=0;P.look=P.orbit=0;P.dragging=false
  score.clear();for(let o of cars)o.pass=null
+ if(P.lost&&!P.loan)Object.assign(P,{walkV:0,sideV:0,step:0,camA:0})   // William 0.155: gångfarten måste ha ett startvärde, annars går det inte att gå
  if(P.lost&&!P.loan)P.park=borta()   // Kevin 1.24: är bilen snodd får man inte tillbaka den av att dö eller börja om
  save={x,z,a};message=0;$('note').textContent=''
  if(starts.slice(lakeside,lakeEnd).some(q=>q[1]===x&&q[2]===z)){
