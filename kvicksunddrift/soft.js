@@ -12,6 +12,7 @@ function shade(c,s){
  return rgb(Math.min(255,c.r*s*255)|0,Math.min(255,c.g*s*255)|0,Math.min(255,c.b*s*255)|0)}
 function prepare(m,dynamic){
  if(m.userData.roadSign)return
+ if(!m.material?.color&&!(m.isInstancedMesh&&m.instanceColor))return   // Andersson 1.27: material utan färg (t.ex. brotornets skärmar) ritas inte, i stället för att reserven kraschar
  let g=m.geometry,attr=g.attributes,idx=g.index,pts=attr.position.array,colors=attr.color?.array,n=idx?idx.count:pts.length/3,inst=m.isInstancedMesh
  let cache=new Float64Array(pts.length),group
  for(let k=0;k<(inst?m.count:1);k++){

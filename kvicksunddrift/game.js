@@ -3831,7 +3831,10 @@ function openGolf(){
 let lastMenu=0,t0=performance.now()
 let mapT=0
 function loop(t){
- let dt=Math.min(.32,(t-t0)*.001);t0=t
+ // Andersson 1.27: t kommer ibland från requestAnimationFrame (när bildrutan började) och ibland från reservtimern
+ // (performance.now()), och kan då vara mindre än förra t. Då blev dt negativt, och vädret i vader.js gick åt fel håll
+ // tills dimman blev mörkröd. Tiden får inte gå baklänges.
+ t=Math.max(t,t0);let dt=Math.min(.32,(t-t0)*.001);t0=t
  if(P.golf){
   golfUI.update(dt);draw(P,false,dt,far);golfUI.paint();P.warp=false
   KVC.next(loop);return

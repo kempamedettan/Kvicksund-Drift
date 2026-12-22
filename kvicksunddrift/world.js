@@ -5,6 +5,7 @@ import {ground as placesGround,build as placesBuild} from './platser.js'
 import {soft} from './soft.js'
 import * as T from './three.js'
 import {life} from './life.js'
+import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
 export function world(view,D){
 let layer=-1
 const H=(x,z)=>groundAt(D,x,z)+deck(D,layer,x,z)
@@ -21,6 +22,11 @@ function nearestLayer(x,z){
  return id
 }
 const ren=!view.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})?soft(view):new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'})
+// Andersson 1.27: mätning. #fps visar bilder per sekund och den längsta bildrutan. #utanhimmel visar den gamla himlen och
+// #pr1 ritar med en bildpunkt per skärmpunkt (annars upp till 1,5), för att jämföra vad som tar tid.
+if(!ren.cpu&&/fps/i.test(location.hash)){const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;font:600 14px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:4px;pointer-events:none';document.body.append(el)
+ const typ=(/utanhimmel/i.test(location.hash)?'gamla himlen':'nya himlen');let n=0,t0=performance.now(),last=t0,worst=0
+ ;(function tick(){const t=performance.now();worst=Math.max(worst,t-last);last=t;n++;if(t-t0>=1000){el.textContent=typ+' · '+Math.round(n*1000/(t-t0))+' fps · längsta '+Math.round(worst)+' ms · '+ren.getPixelRatio()+'x';n=0;t0=t;worst=0}requestAnimationFrame(tick)})()}
 ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap
 let jobBeam=null   // Kevin 1.11: ljuspelaren för lastbilsjobbet
 const scene=new T.Scene();globalThis.KVscene=scene;const cam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
@@ -30,7 +36,10 @@ scene.fog=new T.FogExp2(0xffe4bd,.0031)
 let seed=44;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
 const sunVector=new T.Vector3()
 scene.userData.sun=sunVector
-const sky=new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({uniforms:{sunDir:{value:sunVector},night:{value:0}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;uniform vec3 sunDir;uniform float night;
+// Andersson 1.27: himlen ligger i himmel.js. Den gamla här under ritas av reserven utan grafikkort (soft), som inte kan rita
+// den nya, och med #utanhimmel.
+const himlen=ren.cpu||/utanhimmel/i.test(location.hash)?null:himmel(scene)
+const sky=himlen?null:new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({uniforms:{sunDir:{value:sunVector},night:{value:0}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;uniform vec3 sunDir;uniform float night;
 void main(){
 vec3 d=normalize(dir);float h=max(d.y,0.);
 vec3 c=mix(vec3(1.,.839,.645),vec3(.39,.748,.901),smoothstep(.0,.32,h));c=mix(c,vec3(.072,.35,.672),smoothstep(.23,.82,h));
@@ -41,7 +50,7 @@ c+=vec3(.42,.17,.05)*exp(-s*2.6)*night*(1.-night)*4.*(1.-h);
 vec3 q=floor(d*230.);float r=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);
 c+=vec3(.9,.92,1.)*step(.9965,r)*smoothstep(.03,.15,h)*smoothstep(.5,.9,night)*(.4+.6*fract(r*97.));
 gl_FragColor=vec4(c,1.);}`}))
-sky.renderOrder=-5;scene.add(sky)
+if(sky){sky.renderOrder=-5;scene.add(sky)}
 // Kevin: solen står där den står i Kvicksund just nu (59,45° N, 16,32° Ö). När solen gått ner blir det
 // mörkt: stjärnor, blå natthimmel, gatlyktor som lyser och strålkastare på bilen. "Riktig tid av" ger
 // spelets gamla dygn igen.
@@ -99,7 +108,8 @@ const KVT=(()=>{
    hemi.intensity=1.67*(.14+.86*day)
    hemi.color.copy(daySky).lerp(nightSky,night);hemi.groundColor.copy(dayGround).lerp(nightGround,night)
    scene.fog.color.copy(dayFog).lerp(duskFog,dusk*.6).lerp(nightFog,night)
-   sky.material.uniforms.night.value=night
+   if(sky)sky.material.uniforms.night.value=night
+   if(himlen){himlen.light(sunVector,night,dusk);himlen.horizon(scene.fog.color)}   // Andersson 1.27: dimman får himlens färg vid horisonten
    if(globalThis.KVwater)KVwater.material.color.copy(dayWater).lerp(duskWater,dusk*.5).lerp(nightWater,night)
    let on=sm(.25,.6,night)
    heads.visible=pools.visible=on>0;pools.material.opacity=.32*on
@@ -118,7 +128,8 @@ function flush(shadows=true){
 for(let [geo,A] of batches){const m=new T.InstancedMesh(geo,mat,A.length);let i=0
 for(let [x,y,z,w,h,d,c,rot,rx,rz] of A){base.position.set(x,y,z);base.scale.set(w,h,d);base.rotation.set(rx,rot,rz,'YXZ');base.updateMatrix();m.setMatrixAt(i,base.matrix);m.setColorAt(i++,col.set(c))}
 m.receiveShadow=m.castShadow=shadows;scene.add(m)}batches.clear()}
-for(let i=0;i<(ren.cpu?0:76);i++){let a=rnd()*6.28,b=rnd()*125+50;for(let j=0;j<5;j++)obj(ball,Math.cos(a)*680+rnd()*75,b+rnd()*12,Math.sin(a)*680,26+rnd()*100,6+rnd()*17,45,0xfffcf0)}
+// Andersson 1.27: molnen ritas av himlen (himmel.js) när den finns. Slumptalen dras ändå, så att resten av världen hamnar där den låg.
+for(let i=0;i<(ren.cpu?0:76);i++){let a=rnd()*6.28,b=rnd()*125+50;for(let j=0;j<5;j++){const c=[ball,Math.cos(a)*680+rnd()*75,b+rnd()*12,Math.sin(a)*680,26+rnd()*100,6+rnd()*17,45,0xfffcf0];if(!himlen)obj(...c)}}
 flush(false)
 const ground=new Map()
 function face(a,b,c,y,k){
@@ -5827,7 +5838,7 @@ let mi=0,plumes=[],last=[],cameraYaw=0,previous=0,backTurn=0,backGoal=0
 function draw(P,menu,dt,far){
 let {x,z,a,vx,vz,steer,slip,stop}=P,t=performance.now()/1000
 if(ren.cpu||view.width!==Math.round(innerWidth*Math.min(devicePixelRatio,1.5))||view.height!==Math.round(innerHeight*Math.min(devicePixelRatio,1.5))){
-ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}
+ren.setPixelRatio(Math.min(devicePixelRatio,/pr1/i.test(location.hash)?1:1.5));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}
 layer=-1;scenery(...(globalThis.KVM?.watchAt()||P.golf?.ball||[x,z]))
 P.footMenu=menu;P.closeCam=P.chase<1.12
 displayTraffic(P);customize(P);animate(P,menu,t);layer=P.roadId
@@ -6045,7 +6056,9 @@ else if(menu){
   cam.rotateZ(.035*k*(1+.6*n)*Math.sin(q*.79));cam.rotateY(.016*k*(1+.5*n)*Math.sin(q*.53))
   cam.fov=Math.max(18,Math.min(138,cam.fov*(1+k*(.36+.07*n)*Math.sin(q)+k*.03*n*Math.sin(q*2.7))))}
  if(P.vrid&&!menu&&!P.aerial&&!P.golf&&!P.splash)cam.rotateZ(P.vrid)   // Isak 1.09: mystisk drink, upp och ner
- cam.updateProjectionMatrix();sky.position.copy(cam.position);sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
+ cam.updateProjectionMatrix();if(sky)sky.position.copy(cam.position)
+ if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27
+ sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  // Kevin 1.11: ljuspelare där lastbilsjobbet ska (globalThis.KVJOBMARK = {x,z} från game.js). Syns långt bort och pulserar.
  {const M=globalThis.KVJOBMARK
   if(!jobBeam){const g=new T.Group(),mat=new T.MeshBasicMaterial({color:0xc4fc37,transparent:true,opacity:.45,depthWrite:false,fog:false})
