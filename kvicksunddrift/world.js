@@ -4709,8 +4709,13 @@ const KVM=(()=>{
   peer.on('open',me=>{
    const conn=peer.connect(pid(code),{serialization:'json',reliable:false})   // oordnad: ett borttappat paket stoppar inte nästa
    const t=setTimeout(()=>{if(!ok){busy=false;peer.destroy();if(fixed){again(1000);return}status('Fick ingen kontakt med rum '+code+'. Kolla koden och att värden är kvar.');ui()}},15000)
+   // Kevin 1.34: kraschar värdens flik säger kopplingen inte alltid till. Svarar värden inte på 8 frågor i rad (en i sekunden)
+   // räknas den som borta och någon tar över. Svaren kommer även när värdens flik ligger i bakgrunden.
+   let tyst=0
+   const borta=()=>{if(!net||net.conn!==conn)return;leave(true);if(fixed)again(400+rnd(1600));else notify('Rummet stängdes av värden')}
    conn.on('open',()=>{
     ok=true;clearTimeout(t)
+    const vakt=setInterval(()=>{if(net?.conn!==conn){clearInterval(vakt);return}if(++tyst>8){clearInterval(vakt);borta();return}try{net.ping()}catch(e){}},1000)
     rtts=[];bestRtt=1e9;pingT=0
     net={host:false,code,me,peer,conn,mesh,
      state(s){const m={t:'s',n:myName,s};if(free(conn))conn.send(m);for(const c of mesh.values())if(free(c))c.send(m)},
@@ -4722,6 +4727,7 @@ const KVM=(()=>{
     busy=false;status('');notify(fixed?'Du är online i Kvicksund':'Du är med i rum '+code);ui()
    })
    conn.on('data',d=>{
+    tyst=0
     if(!d||typeof d!=='object')return
     if(d.t==='full'){status('Rummet är fullt (max '+MAX+' spelare)');leave(true);return}
     if(d.t==='q'&&typeof d.k==='number'&&typeof d.h==='number'){pong(d.k,d.h);return}
@@ -4735,7 +4741,7 @@ const KVM=(()=>{
     if(net?.conn===conn){known=seen;linkAll()}
     for(const id of [...others.keys()])if(!seen.has(id)&&performance.now()-others.get(id).at>1500){const o=others.get(id);notify(o.name+' lämnade rummet');remove(id)}
    })
-   conn.on('close',()=>{if(net&&net.conn===conn){if(fixed){leave(true);again(400+rnd(1600));return}notify('Rummet stängdes av värden');leave(true)}})   // värden försvann: någon av oss tar över
+   conn.on('close',borta)   // värden försvann: någon av oss tar över
   })
   peer.on('error',e=>{
    if(ok)return   // Kevin 0.67: en gäst som inte går att nå direkt ska inte bryta kopplingen till värden
