@@ -34,7 +34,7 @@ export function controls(P,keys,dt,grade,drag,grass){
  const delta=(P.steer+(P.dmg?(P.dmg.right-P.dmg.left)*.12:0))*turnRate*(.075+.49/(1+.012*speed*speed))*(speed>40?(40/speed)**2.6:1)
  P.wheel=delta
  P.grip=hand&&speed>3?Math.min(1,P.grip+dt*9):Math.max(0,P.grip-dt*1.12)
- const slide=P.grip,off=grip*Math.max(.47,1-grass*.43*rough)*(P.model===1?1+.6*Math.min(1.7,(speed/100)**2):1)
+ const slide=P.grip,off=grip*Math.max(.47,1-grass*.43*rough)*(P.model===1||P.model===9?1+.6*Math.min(1.7,(speed/100)**2):1)
  if(P.model===6&&gas&&!brake&&!hand&&f>0){
   const pull=Math.min(.52,Math.abs(lateral)/(abs+1)*.92+grass*.22)
   lateral+=(f*Math.sin(delta)-lateral)*pull*dt*1.72

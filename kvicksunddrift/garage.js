@@ -8,7 +8,8 @@ export const vehicles=[
  ['Mälaren XL','Kombi • tung och stabil',9.5,162,1.15,.62,.83,.94,1.11,1.1,1.01],
  ['Sund WR','Rally • grym i terräng, 178 km/h',16.5,178,1.2,.08,1.12,.85,1,1,1],   // Kevin 1.20: rallybil från Blender, lägre toppfart men bäst av alla utanför vägen
  ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075],
- ['Lastbil','Lastbil med släp • tung och lång',6.4,92,1.12,.3,.52,1.25,2.25,1.75,1.3]
+ ['Lastbil','Lastbil med släp • tung och lång',6.4,92,1.12,.3,.52,1.25,2.25,1.75,1.3],
+ ['Tjuren V12','Supersportbil • V12 i mitten, 290 km/h',21,290,1.02,1.45,1.06,.66,1,1,1]   // Filip 1.42: snabbare än Pilen RS på raksträckan, sämst av alla på gräs
 ]
 export function garage(P,ui){
  let palette=['#ed3925','#fab623','#c4fc37','#28c7b2','#2964d8','#a47aea','#f07db0','#f0f3f5','#37404f','#141722']
@@ -20,7 +21,19 @@ export function garage(P,ui){
  P.orbit=0;P.look=0
  const finishes=Object.assign({6:'#2055cd',7:'#d87632'},pref.finishes||{})
  // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i fartkameran. William 1.07: 270 km/h, achievementet Fartdåre
- const open=i=>i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
+ // Filip 1.42: Tjuren V12 köps för pengarna i plånboken (PRIS: bil -> kronor). Köpet sparas i kvd.bilar och gäller för alltid.
+ const PRIS={9:1000},kopta=new Set();try{for(const i of JSON.parse(localStorage.getItem('kvd.bilar')||'[]'))kopta.add(+i)}catch{}
+ const kronor=()=>globalThis.KVCASH?.get()??(()=>{try{const v=localStorage.getItem('kvd.pengar');return v===null?500:Math.max(0,Math.floor(+v)||0)}catch{return 0}})()
+ let fraga=-1,fragaT=0,fragaNar=0   // första trycket frågar, andra trycket köper (ett snabbt dubbelklick räknas inte)
+ function kop(i){
+  if(kronor()<PRIS[i]||!globalThis.KVCASH){locks();return false}
+  if(fraga!==i){fraga=i;fragaNar=performance.now();clearTimeout(fragaT);fragaT=setTimeout(()=>{fraga=-1;locks()},5000);locks();return false}
+  if(performance.now()-fragaNar<500)return false
+  clearTimeout(fragaT);fraga=-1;KVCASH.add(-PRIS[i]);kopta.add(i)
+  try{localStorage.setItem('kvd.bilar',JSON.stringify([...kopta]));localStorage.setItem('kvd.pengar',String(KVCASH.get()))}catch{}
+  locks();return true
+ }
+ const open=i=>PRIS[i]?kopta.has(i):i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
  // William 1.07: Coral Ivory-lacken (orangeröd med "Coral Ivory" på sidan), bara till Pilen RS, låst tills man landat på båten
  const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
  // Kevin 1.40: ICA-lacken. Pilen RS: handla för 1000 kr på ICA. Lastbilen: kör 10 leveranser
@@ -30,7 +43,7 @@ export function garage(P,ui){
   let b=document.createElement('button')
   b.innerHTML='<strong>'+name+'</strong><span>'+desc+'</span>'
   b.onclick=()=>{
-   if(!open(i))return
+   if(!open(i)&&!(PRIS[i]&&kop(i)))return
    finishes[P.model]=P.tint
    P.model=i;P.tint=finishes[i]||P.tint;change()
   }
@@ -82,8 +95,11 @@ export function garage(P,ui){
   box.onpointerup=box.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0}
   box.addEventListener('wheel',e=>{e.preventDefault();G.zoom=Math.max(.7,Math.min(2.2,G.zoom*Math.exp(-e.deltaY*.0011)))},{passive:false})
   ui('garVy').onclick=e=>{const b=e.target.closest('button');if(b){G.goal=+b.dataset.v;G.auto=false}}}
- ui('garageBtn').onclick=()=>{steg(1);Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
- function locks(){buttons.forEach((b,i)=>{const l=!open(i);b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 270 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 270 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
+ ui('garageBtn').onclick=()=>{fraga=-1;locks();steg(1);Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
+ function locks(){buttons.forEach((b,i)=>{const l=!open(i)
+  if(PRIS[i]){const kr=kronor(),rad=kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
+   b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
+  b.classList.toggle('locked',l);b.title=l?'Låst · kom upp i 270 km/h i fartkameran för att låsa upp':'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · 270 km/h i fartkameran';else sp.textContent=vehicles[i][1]})}
  globalThis.KVGARAGE={refresh(){locks();change()}}
  locks()
  ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}

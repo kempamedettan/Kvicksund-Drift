@@ -2,6 +2,7 @@ import * as BAND from './band.js'
 import {golfControls} from './golf.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units} from './drive.js'
 import {garage,points,vehicles} from './garage.js'
+import {v12} from './v12.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
@@ -3195,7 +3196,9 @@ const ENGINES=[
  {cyl:4,idle:900,red:7600,half:.3,sub:.2,lope:.2,drive:3.2,tone:420,toneRpm:.2,ex:.12,clat:.02,vol:.11,pops:true},
  {cyl:8,idle:700,red:5600,half:.6,sub:.65,lope:.6,drive:2.4,tone:200,toneRpm:.11,ex:.18,clat:0,vol:.13,pops:false},
  // Kevin: lastbilen – stor sexcylindrig diesel
- {cyl:6,idle:600,red:2600,half:.5,sub:.7,lope:.2,drive:1.6,tone:140,toneRpm:.08,ex:.1,clat:.22,vol:.14,pops:false}]
+ {cyl:6,idle:600,red:2600,half:.5,sub:.7,lope:.2,drive:1.6,tone:140,toneRpm:.08,ex:.1,clat:.22,vol:.14,pops:false},
+ // Filip 1.42: Tjuren V12. Den egna bilen låter genom v12.js (egen ljudmotor), siffrorna här gäller andras bilar på avstånd
+ {cyl:12,idle:1000,red:8600,half:.12,sub:.16,lope:.04,drive:2.2,tone:620,toneRpm:.3,ex:.1,clat:0,vol:.11,pops:true,v12:true,G:[.2,.31,.44,.58,.72,.87,1.02]}]   // G: utväxlingarna, sju växlar i stället för fem
 // Kevin: volymreglage (sparas) och ljud av/på som gäller allt ljud i spelet, även telefonens notiser
 const KVVOL=globalThis.KVVOL={v:.8,on:()=>playing&&!home&&!paused&&$('overlay').hidden}
 try{const v=parseFloat(localStorage.getItem('kvd.vol'));if(v>=0&&v<=1)KVVOL.v=v}catch(e){}
@@ -3244,9 +3247,9 @@ function audio(s=0){if(!sound)return
  // Backastigen: till fots (P.park) är motorn avstängd, i båten finns ingen förarplats
  let live=playing&&$('overlay').hidden,foot=!!P.foot||!!P.park,cab=far===2&&!foot&&!P.aerial&&!P.craft&&!P.golf
  let gas=!foot&&!home&&!P.splash&&!P.doorSeq&&!P.aerial&&!!(keys.KeyW||keys.ArrowUp)   // fågelvyn: W flyger, bilen gasar inte
- let v=Math.abs(s),top=(P.spec?.[3]||175)/3.6,G=[.26,.42,.6,.8,1.02],rpmAt=k=>E.red*.97*v/(top*G[k])
- let g=S.gear
- while(g<4&&rpmAt(g)>E.red*.9)g++
+ let v=Math.abs(s),top=(P.spec?.[3]||175)/3.6,G=E.G||[.26,.42,.6,.8,1.02],rpmAt=k=>E.red*.97*v/(top*G[k])
+ let g=Math.min(S.gear,G.length-1)
+ while(g<G.length-1&&rpmAt(g)>E.red*.9)g++
  while(g>0&&rpmAt(g-1)<E.red*.68)g--
  if(E.ev)g=4   // elbil: en enda utväxling, tonen stiger jämnt med farten
  if(g!==S.gear){S.shift=g>S.gear?.16:.08;S.gear=g}
@@ -3268,10 +3271,12 @@ function audio(s=0){if(!sound)return
  let vol=E.vol*(.55+.45*load)*(.8+.4*S.rpm/E.red)*(S.miss>0?.25:1)*(E.ev?Math.min(1,.15+v/12):1)   // elbilen är nästan tyst när den står still
  if(P.park||P.golf||P.shop)vol=0
  else if(P.foot){let r=Math.hypot(P.foot.x-P.x,P.foot.z-P.z);vol*=1.4/(1+r*r*.06)}
- S.eng.gain.setTargetAtTime(live?vol:0,T,.04)
+ // Filip 1.42: Tjuren V12 har en egen ljudmotor (v12.js). Då tystnar det vanliga motorljudet och de vanliga smällarna.
+ const own=(E.v12||S.v12)&&v12(S,!!E.v12,S.rpm,gas?1:0,g+1,live?vol/E.vol/(.55+.45*load)/(.8+.4*S.rpm/E.red):0)
+ S.eng.gain.setTargetAtTime(live&&!own?vol:0,T,.04)
  S.cabin.frequency.setTargetAtTime(cab?1250:foot?3000:16000,T,.1)
  // Släpper man gasen på högt varv kommer ibland 1–3 dova smällar som klingar av mjukt (inga hårda klick)
- if(E.pops&&live&&S.was&&!gas&&S.rpm>E.red*.62&&T>S.popAt&&Math.random()<.6){
+ if(E.pops&&!own&&live&&S.was&&!gas&&S.rpm>E.red*.62&&T>S.popAt&&Math.random()<.6){
   S.popAt=T+1.2;let t0=T+.08
   for(let i=0,n=1+Math.floor(Math.random()*3);i<n;i++){t0+=.07+Math.random()*.16;let k=(.5+Math.random()*.5)*(cab?.6:1)
    S.gPop.gain.setTargetAtTime(.22*k,t0,.004);S.gPop.gain.setTargetAtTime(0,t0+.012,.03)

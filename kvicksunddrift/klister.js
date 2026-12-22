@@ -20,7 +20,8 @@ export const PLATSER={
  5:{mhuv:['upp',0,1.16,-1.8,.55],mdorr:['sida',.95,.82,0,.25],mtak:['tak',0,1.67,.2,.52],mbak:['bak',0,1.06,2.52,.17]},          // Mälaren XL
  6:{mhuv:['upp',0,.98,-1.5,.53],mdorr:['sida',.95,.72,.05,.25],mtak:['tak',0,1.63,.95,.45],mbak:['bak',0,1.29,1.85,.19]},        // Sund WR
  7:{mhuv:['upp',0,1.24,-1.97,.55],mdorr:['sida',1.02,.86,0,.27],mtak:['tak',0,1.8,-.1,.5],mbak:['bak',0,1.22,2.64,.22]},      // Bryggan V8
- 8:{mhuv:['fram',0,1.57,-5.3,.42,'platt'],mdorr:['sida',1.24,1.95,-3.9,.38],mtak:['tak',0,3.86,-3.55,.65]}                             // Lastbilen
+ 8:{mhuv:['fram',0,1.57,-5.3,.42,'platt'],mdorr:['sida',1.24,1.95,-3.9,.38],mtak:['tak',0,3.86,-3.55,.65]},                            // Lastbilen
+ 9:{mhuv:['upp',0,.68,-1.42,.4],mdorr:['sida',.94,.6,-.02,.21],mtak:['tak',0,1.25,.42,.34],mbak:['tak',0,.985,2.1,.16]}           // Tjuren V12
 }
 const RIKT={upp:[[0,1,0],[0,0,1]],tak:[[0,1,0],[0,0,-1]],fram:[[0,0,-1],[0,1,0]],bak:[[0,0,1],[0,1,0]],hoger:[[1,0,0],[0,1,0]],vanster:[[-1,0,0],[0,1,0]]}
 const N=48,UT=.011,DJUP=.3   // hörn på cirkeln, hur långt utanför lacken märket ligger (över ränderna), hur djupt det letar efter ytor
