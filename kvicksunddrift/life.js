@@ -633,7 +633,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   [[49,-243],[53,-234],[58,-227],[63,-218],[65,-209]],
   [[43,-239],[43,-231],[46,-224],[51,-218]],
   [[83,-164],[87,-156],[90,-148],[92,-143]],
-  [[45,-158],[51,-160],[61,-165],[70,-169]],
+  [[40.5,-161.6],[44.4,-163.5],[57.3,-169],[62.5,-170.5]],
   [[-33,-471],[-38,-458],[-38,-447],[-38,-424]],
   [[44,-389],[46,-398],[47,-414],[47,-424]],
   [[-40,-386],[-36,-376],[-30,-369],[-18,-363]],
@@ -779,11 +779,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   const r34=R(34),i0=r34.findLastIndex(q=>q[1]>-440)+1,stig=r34.slice(i0)   // västra delen av slingan, ner till korsningen
   const out=[D2(home,-.8,6.9),D2(home,-.8,9.6),...side(stig,-2.9),...side(R(33).slice().reverse(),-2.9).slice(1),
    ...C(8),...C(28).slice(1),...C(29).slice(1),...C(2).slice(1),...C(4).slice(1),...C(31).slice().reverse().slice(1),...C(10).slice(0,1),
-   ...side(R(176).filter(q=>q[1]<-150&&q[1]>-186).reverse(),-4.2),[74,-151],D2(ica,5.9,-19.6),D2(ica,3.2,-17.4)]
-  const shop=[D2(ica,3.2,-17.4),D2(ica,3.2,-14.8),D2(ica,3.2,-12.8),D2(ica,4.6,-10.4),D2(ica,7.7,-10.4)]
+   ...side(R(176).filter(q=>q[1]<-150&&q[1]>-186).reverse(),-4.2),[78,-153.5],[66,-150.5],D2(ica,-5.9,-19.6),D2(ica,-3.2,-17.4)]
+  const shop=[D2(ica,-3.2,-17.4),D2(ica,-3.2,-14.8),D2(ica,-3.2,-12.8),D2(ica,-4.6,-10.4),D2(ica,-7.7,-10.4)]
   // William 0.95: Olle går in varje gång. Ena gången går han till kassan och pratar med ICA-Jocke, andra gången tar han
   // en dubbelnougat vid det röda stället bredvid kassan.
-  const grabAt=D2(ica,5.5,-10.5),stand=D2(ica,6.05,-11.2),inside=route(shop),other=route([...shop.slice(0,4),grabAt]),V=1.3,WAIT=45,BUY=11,GRAB=6
+  const grabAt=D2(ica,-5.5,-10.5),stand=D2(ica,-6.05,-11.2),inside=route(shop),other=route([...shop.slice(0,4),grabAt]),V=1.3,WAIT=45,BUY=11,GRAB=6
   const way=route(out),legs=[]
   const add=(n,o)=>{legs.push({...o,t0:legs.length?legs.at(-1).t1:0,t1:(legs.length?legs.at(-1).t1:0)+n})}
   for(const buy of [true,false]){
@@ -811,7 +811,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    sp.set(text);const h=w>400?.22:.3;sp.scale.set(w/72*h,h,1);return sp}
   const tag=label('Olle',160,'#0d1b26cc','#ffffff');tag.position.y=2.02;body.g.add(tag)
   const say=label('',900,'#ffffffee','#14202a');say.position.y=2.34;say.visible=false;body.g.add(say)
-  const jocke=D2(ica,8,-12.9),jsay=label('',900,'#ffffffee','#e3000f');jsay.visible=false;scene.add(jsay)
+  const jocke=D2(ica,-8,-12.9),jsay=label('',900,'#ffffffee','#e3000f');jsay.visible=false;scene.add(jsay)
   const pos={x:0,z:0,on:false,legs,cycle,len:way.length}   // legs/cycle: för test
   globalThis.KVlang=pos;Object.defineProperty(pos,'body',{value:body})
   return {legs,cycle,body,bar,wrap,choc,band,pos,ica,way,inside,other,stand,say,jsay,jocke}

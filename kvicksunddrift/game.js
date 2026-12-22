@@ -377,9 +377,11 @@ const KVTR=(()=>{
  const rnd=()=>Math.random()
  const hyp=Math.hypot,ang=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
  // ---- platser. ICA: parkeringsrutor i en rad (rutans mitt, nosen mot norr), gången söder om dem, entrén vid den röda fasaden
- const ICA={name:'ica',gate:[60,-174],door:[67.4,-144.5],
-  spot:i=>{const cx=40.03+2.855*i,cz=-162.99-1.189*i;return {x:cx,z:cz,a:-1.85,ax:cx+.277*4,az:cz+.961*4}},
-  n:10,aisle:[-.923,.384],west:[30.5,-164.5],wend:[37.5,-156],east:[[75.5,-179],[77,-168]],used:new Set()}
+ const ICA={name:'ica',gate:[60,-174],door:[58.3,-144.1],
+  spot:i=>{const cx=38.5+2.563*i,cz=-153.6-.849*i;return {x:cx,z:cz,a:-1.89,ax:cx+.314*4,az:cz+.949*4}},
+  n:14,aisle:[-.949,.315],west:[30.5,-164.5],east:[[75.5,-179],[77,-168]],
+  // Isak 1.29: på riktigt finns ingen infart från väster: man kör avfarten förbi hållplatsen och svänger in vid Tumbovägen
+  in:[[34.2,-167.1],[52.7,-174.8],[63,-179.9],[72.5,-177.5],[77,-168]],out:[[77.5,-170],[71.5,-182.8],[61,-183.4],[50.9,-179.1],[32.4,-171.3]],used:new Set()}
  // OKQ8: två platser under pumptaket (bilen står öst–väst, nosen mot väster)
  const OKQ={name:'okq8',gate:[-205,-1357],
   spot:i=>({x:-227.3,z:i?-1374.3:-1368.6,a:Math.PI}),n:2,used:new Set()}
@@ -491,8 +493,8 @@ const KVTR=(()=>{
   let legs
   if(L===ICA){
    const fromWest=hyp(o.x-ICA.west[0],o.z-ICA.west[1])<hyp(o.x-ICA.east[0][0],o.z-ICA.east[0][1])
-   const aw=ICA.aisle,before=fromWest?[s.ax+aw[0]*6,s.az+aw[1]*6]:[s.ax-aw[0]*6,s.az-aw[1]*6]
-   const via=fromWest?[ICA.west,ICA.wend]:ICA.east
+   const aw=ICA.aisle,before=[s.ax-aw[0]*6,s.az-aw[1]*6]
+   const via=fromWest?ICA.in:ICA.east
    legs=[leg([[o.x,o.z],...via,before,[s.ax,s.az],[s.x,s.z]],o.a,s.a,false,4.5)]
   }else{
    legs=[leg([[o.x,o.z],[-208,-1361],[s.x+11,s.z],[s.x,s.z]],o.a,s.a,false,4.5)]
@@ -506,9 +508,9 @@ const KVTR=(()=>{
   const W={x:o.x+lx*1.25,z:o.z+lz*1.25,a:o.a,walk:0,car:[o.x+lx*1.25,o.z+lz*1.25]}
   o.walker=W
   // William 0.98: föraren går verkligen in i butiken: till en hylla, sedan till kassan, och ut igen
-  if(L===ICA){const h=ICA.house||(ICA.house=D.houses.find(o=>o[5]===1)),D2=(f,r)=>[h[0]+Math.cos(h[4])*f-Math.sin(h[4])*r,h[1]+Math.sin(h[4])*f+Math.cos(h[4])*r]
+  if(L===ICA){const h=ICA.house||(ICA.house=D.houses.find(o=>o[5]===1)),D2=(f,r)=>[h[0]-Math.cos(h[4])*f-Math.sin(h[4])*r,h[1]-Math.sin(h[4])*f+Math.cos(h[4])*r]   // Isak 1.29: spegelvänd butik
    const shelf=[[1.6,-13.6],[-1.5,-12],[0,-9.6],[2.6,-8.2],[-3,-9]][Math.floor(rnd()*5)]
-   W.plan=h?[{to:ICA.door},{to:D2(5.9,-19.6)},{to:D2(3.2,-17.4)},{to:D2(3.2,-14.8)},{to:D2(...shelf)},{stand:6+rnd()*12,face:rnd()*6.28},{to:D2(4.6,-10.4)},{to:D2(6.6,-10.6)},{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(6.6,-10.6),D2(8,-12.9)))},{to:D2(3.2,-12.8)},{to:D2(3.2,-19)},{to:ICA.door},{to:W.car}]
+   W.plan=h?[{to:ICA.door},{to:D2(5.9,-19.6)},{to:D2(3.2,-17.4)},{to:D2(3.2,-14.8)},{to:D2(...shelf)},{stand:6+rnd()*12,face:rnd()*6.28},{to:D2(4.6,-10.4)},{to:D2(6.6,-10.6)},{stand:4+rnd()*3,face:Math.atan2(...(([a,b],[c,d])=>[d-b,c-a])(D2(6.6,-10.6),D2(8,-12.9)))},{to:D2(3.2,-12.8)},{to:D2(3.2,-17.4)},{to:ICA.door},{to:W.car}]
     :[{to:ICA.door},{inside:12+rnd()*22},{to:W.car}]}
   else{const pump=[o.x+lx*1.25+Math.cos(o.a)*-.9,o.z+lz*1.25+Math.sin(o.a)*-.9];W.plan=[{to:pump},{stand:10+rnd()*10,face:o.a+Math.PI/2},{to:W.car}]}
   o.busy={park:{L,i},k:0}
@@ -531,12 +533,12 @@ const KVTR=(()=>{
   const e=exits[Math.floor(rnd()*exits.length)],p=pose(e.q,e.t)
   let legs
   if(L===ICA){
-   const s=L.spot(i),aw=ICA.aisle,back=[s.ax-aw[0]*2.5,s.az-aw[1]*2.5]
+   const s=L.spot(i),aw=ICA.aisle,back=[s.ax+aw[0]*2.5,s.az+aw[1]*2.5]
    const goWest=hyp(p.x-ICA.west[0],p.z-ICA.west[1])<hyp(p.x-ICA.east[0][0],p.z-ICA.east[0][1])
-   legs=[leg([[o.x,o.z],goWest?back:[s.ax+aw[0]*2.5,s.az+aw[1]*2.5]],o.a+Math.PI,goWest?Math.atan2(-aw[1],-aw[0]):Math.atan2(aw[1],aw[0]),true,2.2)]
+   legs=[leg([[o.x,o.z],back],o.a+Math.PI,Math.atan2(aw[1],aw[0]),true,2.2)]
    const here=legs[0].c.at(-1)
-   legs.push(goWest?leg([[here[0],here[1]],ICA.wend,ICA.west,[p.x,p.z]],Math.atan2(aw[1],aw[0]),p.a,false,4.5)
-                   :leg([[here[0],here[1]],[s.ax+aw[0]*8,s.az+aw[1]*8],ICA.east[1],ICA.east[0],[p.x,p.z]],Math.atan2(-aw[1],-aw[0]),p.a,false,4.5))
+   legs.push(goWest?leg([[here[0],here[1]],[s.ax-aw[0]*5,s.az-aw[1]*5],...ICA.out,[p.x,p.z]],Math.atan2(-aw[1],-aw[0]),p.a,false,4.5)
+                   :leg([[here[0],here[1]],[s.ax-aw[0]*5,s.az-aw[1]*5],ICA.east[1],ICA.east[0],[p.x,p.z]],Math.atan2(-aw[1],-aw[0]),p.a,false,4.5))
   }else{
    legs=[leg([[o.x,o.z],[-241,-1370],[-245,-1359],[p.x,p.z]],o.a,p.a,false,4.5)]
   }
@@ -703,7 +705,7 @@ function nearest(x,z,list=segments,angle=null,level=null,abs=null){
 function inside(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 const parks=D.parks.map(p=>[p,Math.min(...p.map(a=>a[0])),Math.max(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[1]))])
 function parking(x,z){return parks.some(([p,l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b&&inside(x,z,p))}
-let starts=[['ICA Nära · parkeringen',40.03,-162.99,-1.85],['ICA Nära',54,-158,1.145],['Nyckelövägen',-813.34,-1574.15,-2.502],['Rasholmsvägen',629.25,-1566.81,-.2],['Väsbyvägen',-152.3,499.13,.462],['Mellansundet',-2048.48,-3552.58,1.94],
+let starts=[['ICA Nära · parkeringen',38.5,-153.6,-1.89],['ICA Nära',55.5,-152.3,1.22],['Nyckelövägen',-813.34,-1574.15,-2.502],['Rasholmsvägen',629.25,-1566.81,-.2],['Väsbyvägen',-152.3,499.13,.462],['Mellansundet',-2048.48,-3552.58,1.94],
  ['Slänten vid 56:an',-125.64,-552.14,-1.915],['Grillen · Pizzerian',-261,-1034,-1.84],['Båt-Sam verkstad',-197,-1355,1.04],['Trafikplatsen',708.1,412.45,1.936],['Under bron',598,453,.344],['Papa Jun',82,-171,-.28],['Tumbo kyrka',1114,2602,2.09]]
 starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-215,-1378,-1.89],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',145,-200.6,.155],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
 const ridge=starts.length
@@ -911,8 +913,8 @@ const nav=globalThis.KVNAV=(()=>{
 // Var bussen är räknas fram ur klockan (Date.now), så den är på samma ställe hos alla utan att något skickas.
 const KVBUS=globalThis.KVBUS=(()=>{
  const GR=[2921,4559,25.5],EVERY=300,V=15,ACC=1.1,DWELL=10,LANE=1.8
- const STOPS=[['Gröndal',2898,4540],['Kvicksund ICA',60,-174],['Södra Kvicksundsvägen',369.6,2.6],['Tegelvikens skola',929,193],['Tumbo kyrka',1114,2602],['Tumbo vägskäl',1164,2980]]
- const WAY=[[60,-174],[369.6,2.6],[929,193],[1114,2602],[1164,2980]]
+ const STOPS=[['Gröndal',2898,4540],['Kvicksund ICA',50.6,-174.5],['Södra Kvicksundsvägen',369.6,2.6],['Tegelvikens skola',929,193],['Tumbo kyrka',1114,2602],['Tumbo vägskäl',1164,2980]]
+ const WAY=[[50.6,-174.5],[369.6,2.6],[929,193],[1114,2602],[1164,2980]]
  let pts=null,cum=null,stops=null,legs=null,total=0
  function build(){
   // ett varv i rondellen (moturs), sedan vägnätet mellan hållplatserna och tillbaka till rondellen
@@ -1070,7 +1072,7 @@ function trainLeaf(){
 function icaPot(){
  if(icaPot.b!==undefined)return icaPot.b
  const h=D.houses.find(o=>o[5]===1);if(!h)return icaPot.b=null
- const [x,z,w,d,a]=h,f=3.2,r=-d/2-3.5
+ const [x,z,w,d,a]=h,f=-3.2,r=-d/2-3.5
  return icaPot.b={x:x+cos(a)*f-sin(a)*r,z:z+sin(a)*f+cos(a)*r,w:1.3,d:.5,c:cos(a),s:sin(a),h:1.3}
 }
 function solidAt(x,z,extra=.27){
@@ -1326,7 +1328,7 @@ function deadTick(){
  respawnAt(icaSpawn(),'Du vaknade på ICA-parkeringen')
 }
 // William 1.00: startplatsen är en slumpad ruta på ICA:s parkering, nosen mot bron
-function icaSpawn(){const i=Math.floor(Math.random()*12),cx=40.03+2.855*i,cz=-162.99-1.189*i;return ['ICA Nära · parkeringen',cx,cz,-1.85]}
+function icaSpawn(){const i=Math.floor(Math.random()*14),cx=38.5+2.563*i,cz=-153.6-.849*i;return ['ICA Nära · parkeringen',cx,cz,-1.89]}
 function respawnAt(s,text){
  if(P.salon)salon(false);else if(P.shop)dress(false)
  warp(...s.slice(1));notify(text);message=3}
@@ -2904,7 +2906,7 @@ for(let p of D.rail)path(p,MC.rail,6)
 for(let [p,w,n,m,d] of D.roads)path(p,m?MC.main:d?MC.dirt:MC.road,m?16:d?5:9)
 // William 0.90: platser på kartan med små symboler
 // William 0.99: egna ritade symboler som i GTA 5 (vita med svart kant): korg, öl, skola, båt, kyrka, flagga, hantel, tröja, sax, tennis
-const POIS=[['basket',67,-150,'ICA'],['beer',65.6,-210,'Piren'],['school',929,193,'Tegelvikens skola'],['boat',-197,-1355,'Båt-Sam'],
+const POIS=[['basket',60,-146,'ICA'],['beer',65.6,-210,'Piren'],['school',929,193,'Tegelvikens skola'],['boat',-197,-1355,'Båt-Sam'],
  ['shirt',100.9,-56.9,'Navet'],['scissors',101.3,-67.2,'Azitas Salong'],['tennis',145,-200.6,'Kvicksund Padel'],
  ['church',1114,2602,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
 {const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}

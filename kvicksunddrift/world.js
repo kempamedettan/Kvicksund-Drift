@@ -363,7 +363,7 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  if(w>=7)for(let f=(9-steps%9)%9;f<l;f+=9){let [u,v]=point(x,z,a,f,0);if(!gap(u,v))strip(u,v,a,Math.min(3.2,l-f),.16,0,.09,0xfff9ea)}
  if(name!=='Kvicksundsbron'&&Math.abs(z)<1350)for(let f=(48-steps%48)%48;f<l;f+=48){let [u,v]=point(x,z,a,f,w/2+.63);if(!gap(u,v,3)&&Math.hypot(u-682,v-478)>19)lamp(u,v,a,1)}
  }
- if(main&&!bridge)for(let f=(32-steps%32)%32;f<l;f+=32){
+ if(main&&!bridge&&!D.roads[id].noPosts)for(let f=(32-steps%32)%32;f<l;f+=32){
   for(let side of [-1,1]){
    let r=(w/2+.68)*side
    if(gap(...point(x,z,a,f,r),3)||onOtherRoad(...point(x,z,a,f,r),id)||nearRail(...point(x,z,a,f,r)))continue
@@ -1136,6 +1136,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
 layer=-1
 placesGround({area})
 // Isak 0.66: vita fält på vägen från platser.js (övergångsställe, parkeringsrutor), före surface() så att de kommer med
+for(const q of D.lamps||[])lamp(...q)   // Isak 1.29: lyktstolpar som inte följer en väg [x,z,a,sida]
 for(const [x,z,a,l,w] of D.paint||[])strip(...point(x,z,a,-l/2,0),a,l,w,0,.088,0xf2efe4)
 surface();flush()
 const tiles=new Map()
@@ -2145,16 +2146,11 @@ function premises(x,z,w,d,a,type){
    box(x,H(x,z)+.65,z,.18,.12,.18,ivory)
   }
   let ic=frame(70.52,-127.75,-.35)
-  ic.b(0,0,4.92,33.23,.23,29.88,0x414f55)
-  for(let j of [-1,1])ic.b(0,7.43*j,5.71,32.9,.18,15.1,0x596668,j*.11)
-  for(let i of [-11,5,11])ic.b(i,5,6.39,1.53,1.48,1.29,iron)
+  // Isak 1.29: taket, skyltarna och framsidan ritas i icaUte (platser.js). Här finns bara varumottagningen på baksidan.
   ic.b(3,14.91,1.91,12,3.87,.21,iron)
   for(let f of [0,6])for(let i=0;i<8;i++)ic.b(f,15.11,.22+i*.45,5.35,.41,.38,i===4?blue:ivory)
   ic.b(3,16.3,4.16,14,.32,3.43,ink)
   ic.sign('Varumottagning',3,18.07,4.23,6,.87,0,'#a11a1b')
-  ic.sign('ICA Nära',16.43,0,3.12,8.33,2.07,1,'#fff9ee','#cc1725')
-  for(let f of [-12,-9,8,11])ic.b(f,-15.08,1.56,.075,1.84,.086,ivory)   // Isak 0.54: inte f 4, där är entrén
-  for(let j=0;j<10;j++)ic.b(-14.6+j*3.21,-21.55,.069,.089,.018,4.9,ivory)
  }
 
  // Street elevations and equipment. Keep lines and entrance steps on the playable grade.
@@ -2205,32 +2201,6 @@ function premises(x,z,w,d,a,type){
    hedge(...pos(-16,-16),...pos(16,-16),1.12)
    notice(...pos(-1.6,11.62),a,'Kvicksunds förskola',5.92)
    bays(...pos(-6,19.5),a,4)
-  }
-  // ICA Bron. Board siding, canopy lights, red sliding frames and side returns.
-  {
-   let m=frame(70.52,-127.75,-.35),{b,sign}=m
-   // Isak 0.54: entrén (f 1.1–5.3) är öppen, där sitter skjutdörrarna från platser.js
-   for(let i=-16;i<=16;i+=.4)if(i<.9||i>5.5)b(i,-14.83,2.38,.062,4.13,.052,0xb88135)
-   for(let k of [-1,1]){
-    for(let r=-14.4;r<14.5;r+=.71)b(k*16.31,r,2.37,.063,4.14,.084,0xc18939)
-    for(let r of [-14.45,14.45])b(k*16.41,r,2.22,.16,4.54,.18,steel)
-   }
-   for(let f of [-12,-9,8,11])for(let h of [.77,2.45])b(f,-15.04,h,2.68,.083,.086,cream)   // Isak 0.54: inte f 4, där är entrén
-   for(let f of [-4.25,-2.14]){
-    b(f,-15.22,.46,1.95,.58,.08,cream)
-    for(let h of [1.03,1.19])b(f,-15.23,h,1.98,.06,.08,cream)
-    b(f,-15.24,2.71,1.95,.1,.06,red)
-   }
-   for(let f=-14;f<16;f+=3.46)b(f,-16.37,3.951,2.51,.045,.23,0xffefb9)
-   for(let f=-16;f<16;f+=.52)b(f,-17.777,4.16,.045,.57,.046,0x963b33)
-   for(let f of [-6.65,1.4])pots(m,f,-15.89)
-   for(let k=0;k<6;k++){
-    let f=12.8+k*.39
-    b(f,-16,.73,.52,.52,.68,0x9daeb4);b(f,-16,.38,.07,.63,.54,iron)
-    b(f+.26,-16,1.06,.08,.08,.79,red)
-   }
-   sign('P',15.17,-17.89,2.62,.82,.9,2)
-   bays(...m.pos(22,0),Math.PI/2-.35,8)
   }
   // Roadside restaurant, veranda, ramp and outdoor seating.
   // Oskarversion: själva huset (väggar, knutar, fönster, dörrar och insidan) byggs nu i platser.js (grillen) och går att gå in i.
@@ -2769,52 +2739,15 @@ for(let o of D.houses){
  }
  block(0,0,-.7,w+.12,2,d+.12,0x736e67)
  if(type===1){
-  // Kevin: ICA Nära Bron som på Street View (juni 2026): låg byggnad med gula stående paneler och rosa hörnlister,
-  // mörkt brutet tak runt om, rött band med öppettiderna över entrén och en ICA nära-skylt på taket. Inget skärmtak.
-  const slate=0x3e4448,tilt=.9,end=(s,h,W,L,B,c)=>{let [u,v]=point(x,z,a,s*(w/2),0);box(u,y+h,v,W,L,B,c,-a,0,-s*tilt)}
-  // Isak 0.54: butiken går att gå in i (inredningen byggs i ica(D) i platser.js). Huset är ihåligt framtill:
-  // fasaden med en öppning för entrén (f 1.1–5.3, upp till 2,9 m), gavlarna och lagret bakom butiken (r 0 till d/2).
-  const YEL=0xe3b866,E0=1.1,E1=5.3
+  // Isak 1.29: här ritas bara de gula väggarna med öppningen för entrén. Tak, skärmtak, skyltar och allt runt om finns i
+  // icaUte(D) i platser.js, och insidan i ica(D). Huset är ihåligt framtill (Isak 0.54).
+  const YEL=0xe3b866,E0=-5.3,E1=-1.1
   block(0,d/4,1.8,w,3.6,d/2,YEL)
   for(let s of [-1,1])block(s*(w/2-.15),-d/4,1.8,.3,3.6,d/2,YEL)
   block((-w/2+E0)/2,-d/2+.15,1.8,E0+w/2,3.6,.3,YEL);block((E1+w/2)/2,-d/2+.15,1.8,w/2-E1,3.6,.3,YEL)
   block((E0+E1)/2,-d/2+.15,3.25,E1-E0,.7,.3,YEL)
-  for(let k=-w/2+1.1;k<w/2-.5;k+=1.1)for(let s of [-1,1])if(s>0||k<E0-.2||k>E1+.2)block(k,s*(d/2+.03),1.78,.07,3.46,.05,0xc99c4f)
-  for(let k=-d/2+1.1;k<d/2-.5;k+=1.1)for(let s of [-1,1]){let [u,v]=point(x,z,a,s*(w/2+.03),k);box(u,y+1.78,v,.05,3.46,.07,0xc99c4f,-a)}
-  for(let f of [-w/2,w/2])for(let r of [-d/2,d/2])block(f,r,1.8,.46,3.62,.46,0xd98a93)
-  for(let s of [-1,1]){block(0,s*d/2,4.12,w+1.15,.14,1.62,slate,s*tilt);end(s,4.12,1.62,.14,d+1.15,slate)}
-  block(0,0,4.7,w-.75,.14,d-.75,0x4d5357)
-  for(let k of [12,9,-4,-8,-11])block(k,-d/2-.14,1.6,2.6,1.7,.1,0x345061)
-  // den rosa ramen runt entrén (skjutdörrarna av glas byggs i platser.js)
-  block(.8,-d/2-.17,1.54,.6,3.12,.28,0xd98a93);block(5.52,-d/2-.17,1.54,.45,3.12,.28,0xd98a93);block(3,-d/2-.17,3.0,5.5,.2,.28,0xd98a93)
-  // rött band med öppettider och ICA-loggan, monterat på takkanten mot parkeringen
-  block(6.5,-d/2-.62,3.9,19.6,.95,.12,0xd3121f)
-  textboard('ICA',14.6,-d/2-.7,3.9,2.2,.9,'#e3000f','#ffffff',-1)
-  textboard('Mån–Fre 7:30–20:00',9.9,-d/2-.7,3.9,5.6,.8,'#d3121f','#ffffff',-1)
-  textboard('Lör 9:00–20:00',4,-d/2-.7,3.9,4.6,.8,'#d3121f','#ffffff',-1)
-  textboard('Sön 9:00–19:00',-.9,-d/2-.7,3.9,4.6,.8,'#d3121f','#ffffff',-1)
-  // skyltar på väggen: ICA nära BRON-affischer, DHL och DSV
-  for(let k of [10.5,7.2])textboard('ICA nära BRON',k,-d/2-.24,2.05,2.6,.9,'#ffffff','#d3121f',-1)
-  textboard('DHL',12.6,-d/2-.24,3.05,1.6,.5,'#ffcc00','#d40511',-1)
-  textboard('DSV',5.6,-d/2-.24,3.05,1.6,.5,'#00205b','#ffffff',-1)
-  block(-9.6,-d/2-.32,1.55,.85,.62,.38,0xe9eae6)
-  // ramp med räcke vid andra dörren
-  block(-13,-d/2-1.4,.22,5.5,.44,2.4,0x8f8e88)
-  for(let k=-15.6;k<=-10.5;k+=1.7)block(k,-d/2-2.55,.95,.08,1.1,.08,0x4b4f52)
-  block(-13,-d/2-2.55,1.48,5.4,.07,.07,0x4b4f52)
-  // ICA nära-skylten på taket, på två stolpar
-  for(let k of [-9.6,-12.4])block(k,-d/2+3,5.6,.14,1.9,.14,0x6a6f72)
-  for(let s of [-1,1]){
-   textboard('ICA',-11,-d/2+3+s*.08,7.45,3.6,1.25,'#e3000f','#ffffff',s)
-   textboard('nära',-11,-d/2+3+s*.08,6.55,3.6,.6,'#ffffff','#e3000f',s)
-  }
-  block(-11,-d/2+3,7.05,3.66,1.95,.12,0xf2f2f0)
-  textboard('ICA',-w/2-1.12,0,3.95,3,1.2,'#e3000f','#ffffff',-1).rotation.y=-Math.PI/2-a
-  block(-3,-d/2-5,.033,6,.06,7,0x9a8f84)
-  for(let k of [-8]){block(k,-d/2-3.5,.51,1.47,.9,.92,0x805645);let [u,v]=point(x,z,a,k,-d/2-3.5);obj(ball,u,y+1.06,v,1.6,1.2,1.13,0x577942)}
-  // William 1.00: den bruna blomkrukan står mitt framför entrén och är så bred att bilar inte kommer in (icaPot i game.js)
-  block(3.2,-d/2-3.5,.55,2.6,1.0,1.0,0x805645);block(3.2,-d/2-3.5,1.06,2.7,.08,1.1,0x6c4636)
-  for(let k of [2.45,3.95]){let [u,v]=point(x,z,a,k,-d/2-3.5);obj(ball,u,y+1.2,v,1.4,1.1,1.0,0x577942)}
+  for(let k=-w/2+.4;k<w/2-.2;k+=.42)for(let s of [-1,1])if(s>0||k<-9.4||k>-.8)block(k,s*(d/2+.02),1.78,.05,3.46,.05,0xc99c4f)
+  for(let k=-d/2+.4;k<d/2-.2;k+=.42)for(let s of [-1,1]){let [u,v]=point(x,z,a,s*(w/2+.02),k);box(u,y+1.78,v,.05,3.46,.05,0xc99c4f,-a)}
   // Kevin 0.64: busskuren som stod mitt på parkeringen är flyttad till Södra Kvicksundsvägen (busStops i platser.js)
  }else if(type===11){
   block(0,0,1.65,w,3.3,d,0xf4eee1);block(0,0,4.92,w,3.26,d,0xac4936)
@@ -2908,12 +2841,16 @@ const roadSigns=[],signMats=new Map(),humpMeshes=[]
 function board(x,z,a,text,kind,y=2.2,id=-1){
  const speed=kind==='speed',warning=kind==='hump',street=kind==='street',key=kind+text
  // Isak 0.66: fyrkantiga skyltar (övergångsställe, parkering, busshållplats) och tilläggstavlan "Farthinder"
- const square=kind==='cross'||kind==='park'||kind==='bus',plaque=kind==='plaque'
- let w=square?.7:plaque?.95:speed?1.06:warning?1.25:street?Math.max(2.7,text.length*.188):4.4,h=square?.7:plaque?.3:speed?w:warning?1.16:street?.56:1.04
+ const square=kind==='cross'||kind==='park'||kind==='bus',plaque=kind==='plaque',rund=kind==='keep'||kind==='yield'   // Isak 1.29: påbjuden körbana och väjningsplikt
+ let w=rund?.8:square?.7:plaque?.95:speed?1.06:warning?1.25:street?Math.max(2.7,text.length*.188):4.4,h=rund?.8:square?.7:plaque?.3:speed?w:warning?1.16:street?.56:1.04
  if(!signMats.has(key)){
-  let cv=document.createElement('canvas');cv.width=speed||warning||square?256:768;cv.height=speed||warning||square?256:160
+  let cv=document.createElement('canvas');cv.width=speed||warning||square||rund?256:768;cv.height=speed||warning||square||rund?256:160
   let c=cv.getContext('2d')
-  if(square){
+  if(rund){
+   if(kind==='keep'){c.fillStyle='#ffffff';c.beginPath();c.arc(128,128,126,0,7);c.fill();c.fillStyle='#1364a0';c.beginPath();c.arc(128,128,114,0,7);c.fill()
+    c.translate(128,128);c.rotate(Math.PI/4);c.fillStyle='#ffffff';c.fillRect(-84,-15,110,30);c.beginPath();c.moveTo(92,0);c.lineTo(22,-52);c.lineTo(22,52);c.fill()}
+   else{c.lineJoin='round';c.beginPath();c.moveTo(20,32);c.lineTo(236,32);c.lineTo(128,226);c.closePath();c.fillStyle='#ffdb36';c.strokeStyle='#d21b21';c.lineWidth=30;c.fill();c.stroke()}
+  }else if(square){
    c.fillStyle=kind==='bus'?'#3f9a46':'#1364a0';c.fillRect(0,0,256,256);c.strokeStyle='#ffffff';c.lineWidth=10;c.strokeRect(8,8,240,240)
    c.fillStyle='#ffffff';c.textAlign='center'
    if(kind==='park'){c.font='bold 200px sans-serif';c.fillText('P',128,200)}
@@ -3003,8 +2940,6 @@ for(let [x,z,a,w] of D.bumps)hump(x,z,a,w)
 for(let [u,v,a,id] of D.warning)board(u,v,a,'','hump',2.21,id)
 flush()
 for(let m of scene.children.slice(beforeBumps))if(m.isInstancedMesh){m.userData.bump=true;humpMeshes.push(m)}
-for(let i=0;i<13;i++)beam(38,-163,-.38,i*3.1,1,.065,.105,.02,5.25,0xfff7dc)
-flush()
 const car=new T.Group();scene.add(car)
 const red=0xe52b18,black=0x141724,glass=0x183249,trim=0x282f3e,silver=0xb6b8bf
 function part(x,y,z,w,h,d,c,rx=0,light=false){

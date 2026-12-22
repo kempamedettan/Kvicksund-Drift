@@ -1585,7 +1585,12 @@ function ica(D){
  const house=D.houses.find(o=>o[5]===1);if(!house)return
  house.open=true
  const [x,z,w,d,a]=house,hw=w/2,hd=d/2,y0=heightAt(D,x,z),FL=.32,CH=3.4,r0=-hd,mid=r0/2,depth=hd
- const S=site(x,z,a,y0,D),{b,glass,solid,pad,room,light,sign,quad,glow}=S
+ // Isak 1.29: hela insidan är spegelvänd (f blir -f), för på riktigt sitter entrén på västra halvan av fasaden.
+ // Måtten här nere är som förr. Utifrån ligger dörren alltså på f -5.3 till -1.1.
+ const Q=site(x,z,a,y0,D),S={...Q,P:(f,r)=>Q.P(-f,r)}
+ const b=(f,r,h,w,l,d,c,rx=0,rz=0,yaw=0)=>Q.b(-f,r,h,w,l,d,c,rx,-rz,-yaw),glass=(f,...q)=>Q.glass(-f,...q),solid=(f,r,w,d,yaw=0)=>Q.solid(-f,r,w,d,-yaw)
+ const pad=(f,r,w,d,h,h1=h,yaw=0)=>Q.pad(-f,r,w,d,h,h1,PI-yaw),room=(f,...q)=>Q.room(-f,...q),light=(f,...q)=>Q.light(-f,...q),glow=(f,...q)=>Q.glow(-f,...q)
+ const sign=(t,f,r,h,w,l,face,...q)=>Q.sign(t,-f,r,h,w,l,(4-face)%4,...q),quad=(q,c)=>Q.quad(q.map(([f,r,h])=>[-f,r,h]).reverse(),c)
  icaSite={x,z,a,y0,hw,hd}
  const WALL=0xf4f1ea,FLOOR=0xd9d6cf,GRID=0xc3c0b8,SHELF=0xe9e7e2,RED=0xe3000f,DARK=0x2e3236,BODY=0x3a3f44
  const PROD=[0xe3000f,0xffc20e,0x2f7d32,0x1f5fa8,0xf28c28,0x7a3e9d,0xf4f4f0,0x8b5a2b]
@@ -1810,6 +1815,184 @@ function pirPark(D){
  const rail=[[33.6,-174.73],[39.8,-177.35],[46,-179.97],[52.21,-182.59],W(5,-4.25),W(8,-3.8)]
  for(let i=1;i<rail.length;i++)D.rails.push([rail[i-1],rail[i],i<4?11:439,0])
 
+}
+
+// ---------------------------------------------------------------- ICA Nära Bron utifrån, parkeringen och avfarten (Isak 1.29)
+// Efter Google Street View (juni och juli 2026), flygbild och OpenStreetMap. Kartan ligger 5 m åt väster här jämfört med verkligheten.
+// Fasaden: f längs fasaden (öster är plus), r inåt, entrén vid f -5.3 till -1.1 (samma öppning som i world.js och ica(D)).
+function icaUte(D){
+ const house=D.houses.find(o=>o[5]===1);if(!house)return
+ const [x,z,w,d,a]=house,hw=w/2,hd=d/2,y0=heightAt(D,x,z),S=site(x,z,a,y0,D),{b,cyl,s,solid,quad,ground}=S
+ const SLATE=0x43494d,RIB=0x2f3437,RED=0xc8202c,POST=0xb8404e,ORANGE=0xc9452e,GRAN=0x8f8c87,BLACK=0x25282b,WHITE=0xf6f5f1,WOOD=0x6b5442,IR='#e3000f'
+ // ---- hjälp: skivor och text på en vägg. k: 2 = framsidan, 3 = mot 56:an, 1 = mot Tumbovägen, u = läget längs väggen
+ const pos=(k,u,o)=>k===2?[u,-hd-o]:k===3?[-hw-o,u]:[hw+o,u]
+ const plate=(k,u,h,W,L,c,o=.06)=>{const [f,r]=pos(k,u,o);(c===WHITE?S.glow:b)(f,r,h,k===2?W:.05,L,k===2?.05:W,c)}
+ const word=(k,f,r,h,W,L,t,bg,fg)=>{const [u,v]=S.P(f,r);SIGNS.push([t,u,y0+h,v,k*PI/2-a,W,L,bg,fg,false,t==='ICA'?230:t.length<6?170:140])}
+ const text=(k,u,h,W,L,t,bg,fg,o=.1)=>word(k,...pos(k,u,o),h,W,L,t,bg,fg)
+ const nara=(k,u,h,W,o=.06)=>{
+  plate(k,u,h,W,W*1.16,WHITE,o);text(k,u,h+W*.32,W*.84,W*.4,'ICA','#f6f5f1',IR,o+.04);plate(k,u,h+W*.09,W*.84,W*.05,0xe3000f,o+.02)
+  text(k,u,h-W*.05,W*.72,W*.24,'nära','#f6f5f1',IR,o+.04);text(k,u,h-W*.33,W*.88,W*.3,'BRON','#f6f5f1','#1c3f7a',o+.04)}
+ // ---- taket: brant mansardtak av svart korrugerad plåt runt om, men rakt och lågt på framsidans västra del
+ const B=[[-hw-.6,-hd+3.1],[-hw-.6,hd+.6],[hw+.6,hd+.6],[hw+.6,-hd-.6],[9.2,-hd-.6]],K=[[-hw+.3,-hd+3.1],[-hw+.3,hd-.3],[hw-.3,hd-.3],[hw-.3,-hd+.3],[9.2,-hd+.3]]
+ const H0=3.02,H1=4.85,mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]
+ for(let i=1;i<B.length;i++){
+  const [p,q,m,n]=[B[i-1],B[i],K[i-1],K[i]],L=hypot(q[0]-p[0],q[1]-p[1]),nx=[-1,0,1,0][i-1],nr=[0,1,0,-1][i-1]
+  quad([[...p,H0],[...q,H0],[...n,H1],[...m,H1]],SLATE)
+  for(let k=.25;k<L;k+=.5){const t=k/L,e=.07/L,o=.05,P=(c,g,t,h)=>{const [f,r]=mix(c,g,t);return [f+nx*o,r+nr*o,h]};quad([P(p,q,t-e,H0),P(p,q,t+e,H0),P(m,n,t+e,H1),P(m,n,t-e,H1)],RIB)}
+  // den orangeröda undersidan och listen längs takfoten
+  const I=[p[0]-nx*.62,p[1]-nr*.62],J=[q[0]-nx*.62,q[1]-nr*.62];quad([[...p,H0],[...q,H0],[...J,H0],[...I,H0]],ORANGE)
+  b((p[0]+q[0])/2,(p[1]+q[1])/2,H0+.03,nx?.06:L,.2,nx?L:.06,ORANGE)
+ }
+ quad([[...B[0],H0],[...K[0],H1],[-hw+.3,-hd+3.1,H0],[-hw+.3,-hd+3.1,H0]],SLATE);quad([[...B[4],H0],[...K[4],H1],[9.2,-hd+.3,H0],[9.2,-hd+.3,H0]],SLATE)
+ b(0,1.55,H1-.07,w-.6,.14,d-3.1,0x4d5357);b((9.2+hw-.3)/2,-hd+1.7,H1-.07,hw-9.5,.14,2.8,0x4d5357)
+ b((9.2-hw)/2,-hd+3.1,4.2,9.2+hw,1.25,.1,BLACK);b(9.2,-hd+1.7,4.2,.1,1.25,2.8,BLACK);b((9.2-hw)/2,-hd+1.5,3.66,9.2+hw,.12,3.2,0x33383b)
+ // ---- skärmtaket framför med röda stolpar, och det röda bandet med öppettiderna
+ const CF=-hd-2.6
+ b((9.2-hw)/2,-hd-1.3,3.46,9.2+hw,.1,2.6,BLACK);b((9.2-hw)/2,CF,3.44,9.2+hw+.1,.2,.08,0x3b4043)
+ for(let f=-hw+.2;f<9.2;f+=.36)b(f,CF-.05,3.44,.1,.2,.05,0x1c1f21)
+ for(const f of [9,5,.75,-.75,-9.4,-12.3,-16.1]){b(f,CF+.15,1.7,.15,3.42,.15,POST);solid(f,CF+.15,.2,.2)}
+ b(-8.5,CF-.02,4.02,15.3,.86,.12,0xd3121f)
+ const band=(f,W,t,bg='#d3121f',fg='#ffffff',h=4.02,L=.62,o=.1)=>word(2,f,CF-o,h,W,L,t,bg,fg)
+ band(-1.65,1.25,'ICA','#ffffff',IR);band(-3.25,1.85,'BRON');band(-8.05,3.5,'Mån–Fre 7:30–20:00');band(-11.35,2.75,'Lör 9:00–20:00');band(-14.45,2.75,'Sön 9:00–19:00')
+ S.glow(-5.2,CF-.12,4.25,1.6,1.3,.12,WHITE);band(-5.2,1.4,'ICA','#f6f5f1',IR,4.5,.66,.2);b(-5.2,CF-.19,4.13,1.35,.07,.03,0xe3000f)
+ {const [u,v]=S.P(-5.2,CF-.2);SIGNS.push(['nära',u,y0+3.88,v,PI-a,.9,.36,'#f6f5f1',IR,false])}
+ // ---- den röda väggen runt entrén, med fönster och affischer
+ const skin=(f0,f1,h0,h1,c=RED)=>b((f0+f1)/2,-hd-.06,(h0+h1)/2,f1-f0,h1-h0,.12,c)
+ skin(-9.3,-5.36,0,3.4);skin(-1.04,-.85,0,3.4);skin(-5.36,-1.04,2.94,3.4)
+ for(const f of [-8.35,-6.4]){plate(2,f,1.72,1.7,1.85,0x26333b,.13);for(const k of [-.88,.88])plate(2,f+k,1.72,.07,1.95,0xe04450,.16);nara(2,f,1.85,1.2,.17)}
+ for(const h of [.62,2.72])plate(2,-7.35,h,3.8,.1,0xe04450,.16)
+ // ---- gula väggen väster om entrén: ombuden och ICA-affischen
+ text(2,-10.4,2.86,1.25,.42,'postnord','#1c86c8','#ffffff');text(2,-11.9,2.86,1.25,.42,'DHL','#ffcc00','#d40511');text(2,-15.4,2.86,1.15,.42,'DSV','#00205b','#ffffff');nara(2,-13.6,1.75,1.5)
+ // ---- öster om entrén: ICA-affisch, veckans erbjudanden, kundvagnar, cyklar och gula brevlådan
+ nara(2,-.05,1.8,.95)
+ const OFFER=[[0x2f7fc0,'-30%'],[0xd3121f,'2 för 45'],[0xd3121f,'10:-'],[0x2f7fc0,'25:-'],[0xf2c230,'3 för 2']]
+ OFFER.forEach(([c,t],i)=>{const f=4+i*1.02;plate(2,f,1.85,.78,1.15,c);plate(2,f,1.78,.68,.86,WHITE,.08);text(2,f,1.86,.6,.3,t,'#f6f5f1',IR);b(f,-hd-.1,1.55,.34,.24,.03,[0xe88a3a,0x7aa64a,0xb4483a,0xe6cf6a,0x8a5a3a][i])})
+ text(2,3.15,1.75,.62,.2,'7:30–20:00','#c8202c','#ffffff')
+ for(let i=0;i<6;i++){const f=.75+i*.33;b(f,-hd-.75,.72,.05,.5,.85,0x9aa1a6);b(f,-hd-.75,.5,.27,.05,.85,0x8b9297);b(f,-hd-1.2,1.02,.29,.06,.06,0xc8202c);for(const k of [-.1,.1])b(f+k,-hd-.75,.22,.04,.4,.7,0x6b7176)}
+ solid(1.55,-hd-.75,2.1,.95)
+ const bike=(f,r,c)=>{for(const k of [-.5,.5]){cyl(f+k,r,.36,.33,.04,0x1c1e20,PI/2);cyl(f+k,r,.36,.27,.05,0xb9bec1,PI/2)}b(f,r,.62,.85,.05,.05,c,0,.12);b(f-.12,r,.55,.05,.55,.05,c,0,.25);b(f-.2,r,.88,.24,.06,.12,0x1c1e20);b(f+.42,r,.75,.05,.62,.05,c,0,.2);b(f+.36,r,1.04,.06,.05,.5,0x2c2f31)}
+ bike(5.2,-hd-.8,0x24406a);bike(6.9,-hd-.85,0xd8d5cc);bike(8.3,-hd-.8,0x2b2d2f);solid(6.75,-hd-.8,4.2,.5)
+ {const [f,r]=[.75,CF-.1];b(f,r,1.2,.42,.5,.34,0xf5c400);b(f,r,.5,.08,1,.08,0x4a4e51);solid(f,r,.42,.36)}
+ cyl(-.35,-hd-1.1,.45,.24,.9,0x202325);solid(-.35,-hd-1.1,.45,.45)
+ // blomvagnen till höger om dörren
+ for(const h of [.35,.85,1.35]){b(-7.3,-hd-.75,h,2.3,.05,.6,0x35393c);for(let i=0;i<7;i++){s(-8.2+i*.3,-hd-.75,h+.2,.3,.36,.4,i%2?0x4f7a3a:0x6a9147);s(-8.2+i*.3,-hd-.8,h+.36,.18,.14,.2,[0xe64a6a,0xf2c230,0xf4f0ea,0xb35ac0][(i+floor(h*3))%4])}}
+ for(const f of [-8.4,-6.2])b(f,-hd-.75,.8,.05,1.6,.6,0x35393c);solid(-7.3,-hd-.75,2.35,.65)
+ // ---- blomlådan av betong mitt framför entrén (William 1.00: krocken är icaPot i game.js)
+ b(-3.2,-hd-3.5,.5,2.6,.95,1,0x9c968d);b(-3.2,-hd-3.5,.98,2.7,.08,1.1,0x8a857d)
+ for(let i=0;i<9;i++){const f=-4.25+i*.265,k=i%2?.18:-.18;s(f,-hd-3.5+k,1.12,.5,.42,.5,0x4f7a3a);s(f,-hd-3.5-k,1.27,.26,.2,.26,[0xd8455a,0xe9a13a,0xf1ead8][i%3])}
+ // ---- sockeln av grå sten, och pallarna med jord och pellets i nordöstra hörnet
+ b(-hw-.05,1.55,.42,.14,1.1,d-3.1,GRAN);b(hw+.05,0,.42,.14,1.1,d+.1,GRAN);b((10.2+hw)/2,-hd-.05,.42,hw-10.2,1.1,.14,GRAN);b(9.6,-hd-.3,.5,.8,1.1,.6,GRAN)
+ for(const [f,r,n,c,m] of [[15.6,-hd-1.1,3,0xe9ece6,0x4d9a55],[14.2,-hd-.95,7,0xe6e6ea,0x9aa0b4],[12.7,-hd-.95,9,0xdfe0e6,0x6a5cae],[11.4,-hd-1.15,6,0xd9d6ea,0x5b45a8]]){
+  b(f,r,.08,1.2,.14,1,0xa88455);for(let i=0;i<n;i++)for(const k of [-.29,.29]){b(f+k,r,.24+i*.17,.55,.155,.95,c,0,0,(i%2-.5)*.05);b(f+k,r-.49,.24+i*.17,.4,.08,.02,m)}
+  solid(f,r,1.2,1)}
+ text(2,15.4,2.66,.9,.24,'R-SEC','#f6f5f1','#22303c');b(12.6,-hd-.15,2.8,.9,.1,.16,WHITE)
+ // ---- gaveln mot Tumbovägen: ICA-affischen och öppettiderna
+ nara(1,-10.6,1.95,1.5);plate(1,-9,1.95,1.1,1.74,0xd3121f);['Öppet','7:30–20:00','9:00–20:00','9:00–19:00'].forEach((t,i)=>text(1,-9,2.55-i*.4,1,.3,t,'#d3121f','#ffffff'))
+ // ---- mot 56:an: ICA-affischerna, "Väl värt ett besök!", fläkten, parabolen och antennen
+ for(const r of [-8.1,-1.8,-.1,4.1,5.8])nara(3,r,2.02,1.35)
+ plate(3,-9.9,1.9,1.4,1.85,WHITE);text(3,-9.9,2.66,1.2,.26,'Väl värt','#f6f5f1','#26292b');text(3,-9.9,2.42,1.2,.26,'ett besök!','#f6f5f1','#26292b');nara(3,-9.9,1.64,1.12,.08)
+ for(const h of [.95,2.62,3.42])plate(3,-hd+1.55,h,3.1,.1,BLACK,.05)
+ b(-hw-.22,-11.6,2,.36,.75,.9,0xd6d8d6);cyl(-hw-.42,-11.6,2,.28,.03,0x5a5f62,0,PI/2)
+ cyl(-14.6,-11,5.2,.05,3.2,0x8b9094);cyl(-14.75,-11.1,5.7,.62,.08,0xcfd2d2,0,PI/2-.35);cyl(-14.2,-10.3,6.4,.04,5.5,0x8b9094)
+ for(const [h,l] of [[9,1.5],[8.6,1.1],[8.2,.8]])b(-14.2,-10.3,h,l,.04,.04,0xa9aeb1,0,0,.5);b(-14.2,-10.3,8.8,.04,.04,1.8,0xa9aeb1,0,0,.5)
+ // ICA nära-skylten på taket: en vit och en röd-vit tavla i vinkel på stolpar, så att den syns både från bron och från 56:an
+ for(const [f,r] of [[-14.8,-1],[-12.4,-1],[-14.8,1.2]])b(f,r,5.6,.12,1.7,.12,0x6a6f72)
+ S.glow(-13.6,-1.1,6.3,3,1.7,.14,WHITE);S.glow(-15.05,.1,6.3,.14,1.7,2.4,WHITE)
+ const tak=(k,f,r)=>{word(k,f,r,6.62,1.7,.8,'ICA','#f6f5f1',IR);word(k,f,r,5.86,1.1,.42,'nära','#f6f5f1',IR);k===2?b(f,r+.02,6.17,1.7,.09,.02,0xe3000f):b(f+.02,r,6.17,.02,.09,1.7,0xe3000f)}
+ tak(2,-13.6,-1.2);tak(3,-15.15,.1)
+ // ---- uteplatsen mot 56:an: plattor, betonglådor, räcke och en altan med bänkbord
+ decal(...S.P(-18.7,-10.9),a,4.8,8.2,.054,0xaaa69d);for(let i=1;i<8;i++)decal(...S.P(-18.7,-15+i*1.02),a,4.8,.04,.057,0x8b877f);for(let i=1;i<5;i++)decal(...S.P(-21.1+i*.96,-10.9),a,.04,8.2,.057,0x8b877f)
+ for(const [f,r] of [[-21.2,-14.4],[-20.6,-7.8]]){const g=ground(f,r);b(f,r,g+.28,.75,.56,1.7,0xa7a299);b(f,r,g+.57,.6,.04,1.5,0x5a4a38);solid(f,r,.75,1.7)}
+ {const g=ground(-21.2,-13);for(const r of [-15.4,-13.7,-12.1])b(-21.2,r,g+.55,.12,1.1,.12,WOOD);b(-21.2,-13.75,g+1.05,.1,.14,3.5,WOOD);b(-21.2,-13.75,g+.6,.1,.12,3.5,WOOD);solid(-21.2,-12.9,.2,1.9)}
+ {const f=-19.3,r=-1.6,g=ground(f,r)+.1,L=9.4,W=4
+  b(f,r,g,W,.14,L,0x8a7a68);for(let i=0;i<11;i++)b(f-W/2+.18+i*.365,r,g+.075,.03,.01,L,0x5e5143)
+  for(const [p,q,l,v] of [[-W/2,0,L,1],[0,-L/2,W,0],[0,L/2,W,0]]){for(const h of [.42,.72,1.02])b(f+p,r+q,g+h,v?.06:l,.12,v?l:.06,WOOD);solid(f+p,r+q,v?.12:l,v?l:.12)
+   for(let i=0;i<=(v?6:2);i++){const t=-l/2+i*l/(v?6:2);b(f+p+(v?0:t),r+q+(v?t:0),g+.5,.1,1.05,.1,WOOD)}}
+  for(const q of [-3,0,3]){b(f,r+q,g+.8,1.9,.07,.8,0x8f7354);for(const k of [-.68,.68])b(f,r+q+k,g+.48,1.9,.06,.28,0x8f7354);for(const k of [-.65,.65])b(f+k,r+q,g+.42,.08,.75,1.3,0x5e4c3a);solid(f,r+q,1.9,1.5)}
+  const h=ground(f-.5,r+7.2);for(let i=0;i<7;i++){s(f-.9+i%3*.8,r+6.6+(i>>1)*.6,h+.55,1.5,1.4,1.5,0x4d7340);s(f-1.2+i%3*.85,r+6.4+(i>>1)*.62,h+1.05+i%2*.2,.24,.24,.24,0xe0708e)}}
+ // ---- den låga beigea utbyggnaden på baksidan med skylten mot 56:an
+ {const f=-13.4,r=hd+2.4,g=ground(f,r);b(f,r,g+1.25,5.4,2.7,4.8,0xd9cdb0);b(f,r,g+2.66,5.7,.14,5.1,0x4d5357);solid(f,r,5.4,4.8)
+  word(3,f-2.78,r,g+1.75,3.6,.8,'ICA nära BRON','#f6f5f1',IR)}
+
+ // ================================================ avfarten från 56:an (väg 11)
+ const Y=(u,v)=>heightAt(D,u,v),A=atan2(-9.6,22.7),R=(f,r)=>pt(31.5,-168.4,A,f,r),G=site(0,0,0,0,D)
+ const put=(u,v,q,h,w,l,d,c)=>G.b(u,v,Y(u,v)+h,w,l,d,c,0,0,q)
+ const PAINT=0xf2efe4,TAR=0x444957
+ const line=(p,W=.13,dash=0,gap=0)=>{let k=0;for(let i=1;i<p.length;i++){const [u,v]=p[i-1],[U,V]=p[i],l=hypot(U-u,V-v),q=atan2(V-v,U-u)
+  if(!dash){D.paint.push([(u+U)/2,(v+V)/2,q,l+.03,W]);continue}
+  for(let f=-k;f<l;f+=dash+gap){const s0=max(0,f),s1=min(l,f+dash);if(s1>s0+.1)D.paint.push([...pt(u,v,q,(s0+s1)/2,0),q,s1-s0,W])}
+  k=(k+l)%(dash+gap)}}
+ D.roads[11].ownEdges=D.roads[11].noPosts=true
+ const tar=p=>{D.parks.push(p);area(p,.066,TAR)}
+ // svängfältet från söder in mot ICA, och den mjuka rundningen på norra sidan
+ tar([[27.6,-149],[30.9,-149.5],[31.8,-153],[33.4,-157.6],[36,-161.5],[39.6,-165],R(12,4.7),R(6,1),R(-6,1),[21,-163]])
+ tar([[14.6,-172],[17.8,-181.5],[20.6,-179],[24.5,-175.7],[29.5,-173.9],R(3,-4.4),R(-2,-1),[20,-165]])
+ for(let i=D.rails.length-1;i>=0;i--){const [[u,v],,id]=D.rails[i];if(id===105&&abs(u-31.23)<.1&&abs(v+149.65)<.1)D.rails.splice(i,1)}
+ {const p=[[33.6,-174.73],[29.6,-174.8],[25.2,-176.8],[21.6,-180.2],[19.4,-184]];for(let i=1;i<p.length;i++)D.rails.push([p[i],p[i-1],11,0])}
+ line([[30.4,-150],[31.3,-153.4],[32.9,-157.9],[35.6,-161.9],[39.2,-165.4],R(12,4.35),R(24,4.35)],.14,1.5,1.5)
+ line([[20.8,-178.3],[24.7,-175.1],[29.5,-173.3],R(3,-4.05),R(24,-4.15)],.14,1.5,1.5)
+ line([R(16.5,0),R(24.4,0)],.13,3,3)
+ // droppformad refug med grus, vit kantlinje, spärrfält i spetsen och två stolpar med påbudsskyltar
+ const drop=[[-5.5,0],[-5,-.55],[-3,-.85],[1,-.88],[6,-.72],[10,-.5],[15.5,0],[10,.5],[6,.72],[1,.88],[-3,.85],[-5,.55]]
+ area(drop.map(q=>R(...q)),.072,TAR);area([[-5.2,0],[-4.8,-.4],[-3,-.68],[1,-.7],[6,-.54],[8,-.44],[8,.44],[6,.54],[1,.7],[-3,.68],[-4.8,.4]].map(q=>R(...q)),.078,0x9b948a)
+ line([...drop,drop[0]].map(q=>R(...q)),.12)
+ for(let f=8.6;f<14;f+=1.1){const h=.55-(f-8)*.06;line([R(f,-h),R(f+.7,h)],.16)}
+ for(const [f,q] of [[-4.4,A],[7.4,A+PI]]){const [u,v]=R(f,0);for(let i=0;i<5;i++)put(u,v,A,.12+i*.24,.13,.24,.13,i%2?0xf4f4f2:0x1c5fb0);D.realSigns.push([u,v,q,'keep',11,1.55]);G.solid(u,v,.2,.2)}
+ // väjningslinjen mot 56:an (hajtänderna pekar mot den som ska väja)
+ {const p=[24.6,-168.2],q=[22,-176.2],l=hypot(q[0]-p[0],q[1]-p[1]),e=atan2(q[1]-p[1],q[0]-p[0]);for(let f=.3;f+.6<l;f+=.95)area([pt(...p,e,f,0),pt(...p,e,f+.6,0),pt(...p,e,f+.3,.85)],.088,PAINT)}
+ {const [u,v]=[25.4,-178];D.realSigns.push([u,v,A+PI,'yield',11,2.1])}
+ // 50-skylten står på högra sidan när man kommer in, och vägvisaren till Papa Jun
+ {const q=D.signs.find(([u,v,,k,id])=>id===11&&k===50&&abs(u-30.13)<.1&&abs(v+161.72)<.1);if(q)q.splice(0,3,37.6,-160.4,A)}
+ D.realSigns.push([42.6,-164.9,A,'street',11,2.2,'↖ Papa Jun'])
+
+ // ================================================ parkeringen
+ const LOT=0x857b77,WORN=0x8d837e,P2=D.parks.find(p=>p[0][0]===32&&p[0][1]===-165),P3=D.parks.find(p=>p[0][0]===45&&p[0][1]===-120)
+ if(P2){P2.splice(0,P2.length,[37.5,-156.5],[55,-161.8],[66,-165.2],[62,-169],[60.8,-174.3],[64.5,-178.3],[68.6,-180.2],[76.7,-160.8],[82,-148.3],[42,-133.5]);area(P2,.052,LOT)}
+ if(P3)P3[0]=[58,-118]
+ D.fillets=D.fillets.filter(q=>q[1]!==118)
+ area([[60.8,-174.3],[64.5,-178.3],[68.6,-180.2],[72,-172],[64,-170.5]],.0545,0x6b6866);area([S.P(-9,-22.5),S.P(9,-22.5),S.P(9,-hd-.2),S.P(-9,-hd-.2)],.0535,WORN)
+ {const p=[R(20,3.8),R(20,5.2),R(27.4,5.4),[60.9,-174.2],[64.6,-178.2],[62.5,-179.6]];D.parks.push(p);area(p,.0615,TAR)}
+ {const p=[R(27.4,4.7),R(27.4,11.9),[64.5,-164.7],[67.5,-165.5],[64.5,-178.3]];D.parks.push(p);area(p,.05,LOT)}
+ {const p=[[80.2,-147.6],[82,-148.3],[84.9,-141.7],[91.3,-123.5],[90.2,-119.5]];D.parks.push(p);area(p,.05,LOT)}
+ // rutorna närmast vägen (samma mått som KVTR och icaSpawn i game.js), och raden framför butiken
+ const T=-1.89
+ for(let i=0;i<=14;i++)D.paint.push([37.22+2.563*i,-153.17-.849*i,T,4.9,.1])
+ for(const f of [2.2,4.9,7.6,10.3,13,15.7,-10.6,-13.3,-16])D.paint.push([...S.P(f,-20.2),a+PI/2,4.6,.1])
+ line([S.P(-16,-22.5),S.P(-9.6,-22.5)],.1);line([S.P(2.2,-22.5),S.P(15.7,-22.5)],.1)
+ line([S.P(-9,-22.5),S.P(1,-22.5),S.P(1,-19.6),S.P(-9,-19.6),S.P(-9,-22.5)],.1);for(let f=-8.6;f<-.9;f+=1.25)line([S.P(f,-22.5),S.P(f+1.7,-19.6)],.1)
+ // grusremsan mellan vägen och parkeringen med de stora stenarna
+ area([R(5,8),R(28,8),[61.8,-168.7],[66,-165.2],[55,-161.8],[40,-157.3],[39,-160.6]],.045,0x94866d)
+ for(const [f,r,e,k] of [[18.9,10.6,1.75,.3],[14.8,10.7,1.5,1.1],[11,10.6,1.1,.6],[8,10.2,1.3,2],[22.6,10.8,1.2,.9]]){const [u,v]=R(f,r),y=Y(u,v);G.s(u,v,y+e*.22,e*1.2,e*.85,e,0x8e8880);G.s(u+.2,v+.12,y+e*.34,e*.8,e*.72,e*.75,0x9d968c);G.solid(u,v,e,e*.85,k)}
+ D.lamps=[[...R(16.6,9.6),A,1],[...S.P(10,-hd-3.3),a+PI,1]]
+ for(const [u,v] of D.lamps)G.solid(u,v,.3,.3)
+ // raden längs skogen på andra sidan Tumbovägen fortsätter söderut
+ {const V=(f,r)=>pt(87.7,-142.9,1.23,f,-r),p=[V(-2,2.95),V(19,2.95),V(19,8.6),V(-2,8.6)];D.parks.push(p);area(p,.052,0x737477);for(let i=0;i<=7;i++)D.paint.push([...V(-1+i*2.7,5.9),1.23-PI/2,5,.095])}
+
+ // ================================================ busshållplatsen Kvicksund (väderskyddet, plattformen, papperskorgen)
+ area([R(5.5,4.7),R(27.5,4.7),R(27.5,8.1),R(9,8.1)],.069,0x55575c)
+ for(const [r0,r1] of [[5.35,6],[7.45,8.05]])area([R(r0<6?7:9,r0),R(27.4,r0),R(27.4,r1),R(r0<6?7.4:9.6,r1)],.076,0xb8b4ab)
+ for(let f=6.6;f<27;f+=1.2)put(...R(f+.6,5.2),A,.06,1.18,.16,.26,0xc9c5bb)
+ for(let f=9;f<27;f+=1.4)area([R(f,5.35),R(f+.04,5.35),R(f+.04,6),R(f,6)],.08,0x8f8b83)
+ {const [u,v]=R(24.1,7.15),C=site(u,v,A,Y(u,v),D),q=C.b
+  for(const f of [-2.1,0,2.1])q(f,.62,1.2,.1,2.4,.1,BLACK);for(const f of [-2.1,2.1]){q(f,-.62,1.2,.1,2.4,.1,BLACK);q(f,0,2.3,.08,.1,1.3,BLACK);q(f,0,.3,.06,.08,1.2,BLACK);C.glass(f,0,1.3,.03,1.9,1.1);C.solid(f,.05,.15,1.35)}
+  for(const h of [.28,1.2,2.3])q(0,.62,h,4.2,.08,.07,BLACK);C.glass(-1.05,.62,1.25,2,1.95,.03);C.glass(1.05,.62,1.25,2,1.95,.03);C.solid(0,.62,4.3,.15)
+  q(0,-.05,2.46,4.75,.1,1.75,0xd3d6d4);q(0,-.05,2.55,4.5,.08,1.2,0xe2e4e2);q(0,-.92,2.42,4.75,.2,.06,BLACK)
+  for(const k of [-.16,0,.16])q(-.4,.25+k,.5,2.6,.05,.13,0x9a7447);for(const f of [-1.5,.7])q(f,.25,.25,.07,.5,.4,BLACK)
+  q(1.45,.55,1.4,.85,1.25,.04,WHITE)
+  const say=(t,f,r,h,W,L,bg,fg)=>{const [m,n]=C.P(f,r);SIGNS.push([t,m,C.y0+h,n,PI-A,W,L,bg,fg,false])}
+  say('Kvicksund',0,-.96,2.42,1.7,.17,'#25282b','#ffffff');say('Linje 61',1.45,.52,1.85,.7,.2,'#f5c400','#1b1b1b');say('Tidtabell',1.45,.52,1.55,.7,.16,'#f6f5f1','#26292b')
+  // den gröna papperskorgen på stolpe väster om kuren
+  q(-2.9,-.1,.55,.08,1.1,.08,0x4a4e51);q(-2.9,-.18,.86,.44,.66,.38,0x1f3a2c);q(-2.9,-.18,1.21,.48,.06,.42,0x16291f);C.solid(-2.9,-.15,.45,.4)}
+ D.realSigns.push([...R(27,7.4),A,'bus',11,2.35])
+
+ // ================================================ skylten vid 56:an och masten bakom
+ {const [u,v]=[35.6,-152.6],C=site(u,v,.35,Y(u,v),D);C.b(0,0,1.6,.22,3.2,1.1,WHITE);C.solid(0,0,.35,1.2)
+  for(const [t,h,bg,fg] of [['ICA',2.75,'#f6f5f1',IR],['Papa Jun',2.1,'#203570','#ffffff'],['Gym 1337',1.5,'#26292b','#ffffff']])for(const k of [1,3]){const [m,n]=C.P(k===1?.13:-.13,0);SIGNS.push([t,m,C.y0+h,n,k*PI/2-.35,1,.5,bg,fg,false])}
+  const [m,n]=[36.8,-149.4],y=Y(m,n);G.cyl(m,n,y+5,.06,10,0xf2f2ee);G.solid(m,n,.2,.2)}
+ {const u=53.7,v=-97,y=Y(u,v),N=10,leg=k=>[u+.55*cos(k*2.094),v+.55*sin(k*2.094)]
+  for(let k=0;k<3;k++){const [m,n]=leg(k),[M,O]=leg(k+1),q=atan2(O-n,M-m),l=hypot(M-m,O-n);G.b(m,n,y+10,.09,20,.09,0x8f9699)
+   for(let i=0;i<N;i++){G.b((m+M)/2,(n+O)/2,y+1+i*2,hypot(l,2),.05,.05,0x8f9699,0,(i+k)%2?atan2(2,l):-atan2(2,l),q);G.b((m+M)/2,(n+O)/2,y+(i+1)*2,l,.05,.05,0x8f9699,0,0,q)}}
+  G.b(u,v,y+20.6,.06,2,.06,0x8f9699);G.b(u,v,y+13,1.8,.06,.06,0x8f9699);G.solid(u,v,1.3,1.3)}
 }
 
 // ---------------------------------------------------------------- Södra Kvicksundsvägen, ICA–Tegelviken (Isak 0.66)
@@ -2180,7 +2363,7 @@ export function prepare(D,{wet}){
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
- D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);D.allBumps=D.bumps.concat(D.realBumps)
+ D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
@@ -2247,7 +2430,7 @@ export function prepare(D,{wet}){
   // Isak 0.54: var i ICA Nära Bron man står (null utanför butiken). zone: cola, pizza, bulle, godis, kassa, paket eller ''.
   ica(P){
    if(!icaSite||!P.park||P.doorSeq)return null
-   const {x,z,a,hw,hd}=icaSite,dx=P.x-x,dz=P.z-z,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a)
+   const {x,z,a,hw,hd}=icaSite,dx=P.x-x,dz=P.z-z,f=-dx*cos(a)-dz*sin(a),r=dz*cos(a)-dx*sin(a)
    if(abs(f)>hw-.3||r<-hd+.3||r>0)return null
    let zone=''
    if(r>-2.4&&f>1.6&&f<15.6)zone='cola'
