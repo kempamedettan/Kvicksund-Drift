@@ -28,6 +28,7 @@ import {MEK} from './mekaniker.js'   // William 0.154: mekanikern som kör fram 
 import {WATZ,KROCK} from './perwatz.js'   // Andersson 1.41: Per Watz och elskåpen
 import {GARAGE} from './icagarage.js'   // William 0.163
 import {POLIS,POLISBIL,polisSpec} from './polis.js'   // Andersson 1.41: polisen
+import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
 import {jord} from './speedway.js'   // Kevin 1.43
@@ -981,6 +982,7 @@ function radarCheck(x,z,dt){
  const along=P.vx*cos(trap.a)+P.vz*sin(trap.a),speed=Math.hypot(P.vx,P.vz)
  if(side< -9.65||side>-.92||along<Math.max(1.3,speed*.62)||P.airTime>.12)return
  trap.armed=false;trap.speed=Math.round(speed*3.6);trap.time=5.5
+ BOTER.matt('Fartkameran',trap.speed,nearest(P.x,P.z)?.s.limit,'Riksväg 56')   // Oskar 0.177
  trap.record=trap.speed>trap.best
  if(trap.record){
   const was=trap.best>=MISSION
@@ -1119,6 +1121,7 @@ const KVBUS=globalThis.KVBUS=(()=>{
 function missionUI(dt,hide){
  const el=$('mission');if(!el)return
  POLIS.tick();WATZ.tick()   // Andersson 1.41
+ BOTER.tick()   // Oskar 0.177
  if(JOBB.ui(el,dt,hide))return
  el.hidden=true;return   // William 1.07: uppdraget står i achievements-appen i stället
  const ok=trap.best>=MISSION
@@ -2539,6 +2542,8 @@ GOTE.init({P,nu:()=>globalThis.KVM?.now?.()??Date.now(),keys:()=>keys,home:()=>h
  stall(x,z){wb=walkBoxes();walkUp=0;P.vx=P.vz=P.walkV=0;const q=walkSurface(x,z,true);if(q)Object.assign(P,q);else{P.x=x;P.z=z;P.level=0}},ljud2:()=>{}})   // Filip 0.176
 FISKE.init({P,hotbar,SAKER,STACK,home:()=>home,ge:giveItem,rita:()=>drawHotbar(),anvand:i=>useSlot(i),kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},kan:()=>canPunch(),ljud:()=>sound,val:talkVal,hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),
  vatten:(x,z)=>KM.wet(x,z)&&!PL.walk(x,z)&&STRAND.botten(x,z)<-.12&&!GOTE.inne(x,z),notify:(t,s=2.6)=>{notify(t);message=s},oppna(pa){if(pa){keys={};P.walkV=P.sideV=0;unlockMouse()}cursorState()}})   // William 0.160
+BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segments.filter(s=>!s.cycle&&!s.bridge&&s.limit)),hojd:(x,z)=>heightAt(D,x,z),
+ kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},notify:(t,s=2.6)=>{notify(t);message=s}})
 WATZ.init({P,...JOBB.watz,ljud:()=>sound,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
 JOBB.init({P,nav,civil:id=>id>=0&&id!==HUSBIL&&id!==POLISBIL&&id!==BERG&&(id>=5000||!!cars[id]&&(!cars[id].kind||cars[id].kind==='car')),home:()=>home,starts:()=>starts,nearest:(x,z)=>nearest(x,z),gar:(x,z)=>!!walkSurface(x,z,true),hojd:(x,z)=>heightAt(D,x,z),
  zon:()=>PL.ica(P)?.zone,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},xp:giveXP,notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,
@@ -3339,6 +3344,7 @@ function update(dt){
  let drag=(r?.s.dirt?.092:0)+grass*.38
  if(P.onTak)grade=clamp(grade,-1,1)
  ;[a,vx,vz]=controls(P,keys,dt,grade,drag,grass)
+ if(BOTER.hjullas(keys)){const k=Math.hypot(vx,vz)<3?0:Math.exp(-dt*4);vx*=k;vz*=k;a=P.a;P.yaw=0}   // Oskar 0.177: Kronofogdens hjullås
  if(P.onTak&&!P.airTime){const e=.8,sx=clamp((Y(x+e,z)-Y(x-e,z))/(2*e),-1.2,1.2),sz=clamp((Y(x,z+e)-Y(x,z-e))/(2*e),-1.2,1.2),l=Math.hypot(sx,sz),k=l>.2?9.81*(1-.2/l)*dt:0;vx-=sx*k;vz-=sz*k}   // glider på branta tak
  if(P.rig.hook){
   if(P.z< -1244&&(keys.KeyS||keys.ArrowDown))P.rig.secured=false
