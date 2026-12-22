@@ -2303,7 +2303,7 @@ POLIS.init({P,cars,home:()=>home,dold:()=>home||!$('overlay').hidden,trafik:()=>
  taBort(){for(let i=KVCARS.length-1;i>=0;i--)if(KVCARS[i].traffic===POLISBIL)KVCARS.splice(i,1);saveCars();if(P.loan?.id===POLISBIL&&P.park)P.park=borta()},
  flytta(x,z,mjukt){wb=walkBoxes();const q=walkSurface(x,z,!mjukt)||(mjukt?null:{x,z,roadId:-1,level:0,under:false});if(q){Object.assign(P,q);P.jumpY=P.jumpV=0}}})
 WATZ.init({P,...JOBB.watz,ljud:()=>sound,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
-JOBB.init({P,nav,home:()=>home,starts:()=>starts,nearest:(x,z)=>nearest(x,z),gar:(x,z)=>!!walkSurface(x,z,true),hojd:(x,z)=>heightAt(D,x,z),
+JOBB.init({P,nav,civil:id=>id>=0&&id!==HUSBIL&&id!==POLISBIL&&(id>=5000||!!cars[id]&&(!cars[id].kind||cars[id].kind==='car')),home:()=>home,starts:()=>starts,nearest:(x,z)=>nearest(x,z),gar:(x,z)=>!!walkSurface(x,z,true),hojd:(x,z)=>heightAt(D,x,z),
  zon:()=>PL.ica(P)?.zone,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},xp:giveXP,notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
 KLUBB.init({P,home:()=>home,sound:()=>sound,playing:()=>playing,cursor:()=>cursorState(),talk,buyItem,die,
  notify:(t,s=2.6)=>{notify(t);message=s},pengar:n=>{junCash+=n;saveWallet()},hela:()=>{VIT.hp=hpMax();VIT.st=BASE.st;VIT.tired=false},

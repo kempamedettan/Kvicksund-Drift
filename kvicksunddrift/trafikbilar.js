@@ -100,7 +100,7 @@ function personbil(vr,c){const o=F[vr],body=LACKER[c],b=new Bygg(),g=new Bygg(),
  return {b:b.geo(),g:g.geo(),l:l.geo(),q:q.geo()}}
 function figurGeo(vr,i,plats){return spara('f'+vr+i%28+plats,()=>{const o=F[vr]||{by:.98,vf:-1.05},b=new Bygg(),sy=o.by-.4,[x,z]=[[-.36,.1],[.36,.1],[-.38,.98],[.38,.98],[0,1.0]][plats]
  gubbe(b,i,plats?{hip:[x,sy,z],lean:-.12,hand:[.12,sy+.12,z-.3],kna:[.12,sy+.1,z-.44],fot:[.12,sy-.24,z-.58]}:{hip:[x,sy,z],lean:-.12,hand:[.13,o.by+.05,o.vf+.62],kna:[.12,sy+.12,z-.46],fot:[.1,sy-.24,z-.7]});return b.geo()})}
-export const sattPassagerare=(r,n,fro=0)=>{r.pass??=[];for(let i=0;i<4;i++){if(i<n&&!r.pass[i])r.pass[i]=nat(figurGeo(r.sort,fro+i*3+2,i+1),MATT,r.m,false);if(r.pass[i])r.pass[i].visible=i<n}}
+export const sattPassagerare=(r,n,fro=0)=>{r.pass??=[];if(n&&r.fro!==fro){for(const p of r.pass)if(p)r.m.remove(p);r.pass=[];r.fro=fro}for(let i=0;i<4;i++){if(i<n&&!r.pass[i])r.pass[i]=nat(figurGeo(r.sort,fro+i*3+2,i+1),MATT,r.m,false);if(r.pass[i])r.pass[i].visible=i<n}}
 const lampa=()=>new T.MeshBasicMaterial({color:0xbc2018})
 export function bil(id,borrow=false){
  const m=new T.Group(),vr=sort(id),c=(id*7+(id>>3))%LACKER.length,G=spara('b'+vr+c,()=>personbil(vr,c)),H=F[vr].hog||0
@@ -110,7 +110,13 @@ export function bil(id,borrow=false){
  if(borrow){const h=out.hinge=new T.Group(),o=F[vr];m.add(h);nat(spara('d'+vr+c,()=>{const b=new Bygg(),B=LACKER[c];b.box(0,(.34+o.by)/2+H/2,.58,.07,o.by-.34-H,1.1,B);b.box(-.0,o.by-.1,.95,.1,.03,.15,DARK)
    b.stav([0,o.by,.08],[0,o.h-.05,.5],.04,.05,B);b.stav([0,o.h-.05,.5],[0,o.h-.05,1.1],.04,.05,B);b.stav([0,o.h-.05,1.1],[0,o.by,1.12],.04,.05,DARK);return b.geo()}),LACK,h)
   const li=out.lining=nat(spara('dl'+vr,()=>{const b=new Bygg();b.box(0,(.34+o.by)/2+H/2,-.44,.017,o.by-.36-H,1.1,0x15191f);return b.geo()}),MATT,m,false);li.visible=false}
+ if(globalThis.KVTAXIIDN?.includes(id)){   // William 0.153: taxiskylten på taket och rutiga dekaler
+  taxiMat??=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=48;const x=cv.getContext('2d');x.fillStyle='#ffd21f';x.fillRect(0,0,128,48);x.fillStyle='#14181c';x.font='900 36px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('TAXI',64,26);const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;const s=new T.MeshBasicMaterial({map:t}),g=new T.MeshLambertMaterial({color:0xffd21f});return [g,g,g,g,s,s]})()
+  const tak=new T.Mesh(new T.BoxGeometry(.62,.2,.2),taxiMat);tak.position.set(0,F[vr].h+.13,.35);m.add(tak)
+  for(const s of [-1,1])for(let i=0;i<14;i++){const r=new T.Mesh(rutGeo,i%2?svart:taxiMat[0]);r.position.set(s*.965,F[vr].by-.14,-1+i*.16);m.add(r)}}
  return out}
+let taxiMat=null
+const rutGeo=new T.BoxGeometry(.012,.09,.16),svart=new T.MeshLambertMaterial({color:0x14181c})
 // ---- pickup, skåpbil, golfbil, moppe och fyrhjuling
 const VLACK=[0x1f4e8c,0xe9e7e0,0x7c2a26,0x2a2f36,0x9a7b45,0x3d5a45]
 export function fordon(kind,id){

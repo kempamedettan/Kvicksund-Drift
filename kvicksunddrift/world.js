@@ -6128,6 +6128,7 @@ if(P.loan?.ride){
  q.m.visible=car.visible;q.m.position.copy(car.position);q.m.rotation.copy(car.rotation)
  if(q.hjul)for(const w of q.hjul)w.rotation.x-=(vx*Math.cos(a)+vz*Math.sin(a))*dt/w.userData.r
  if(q.forare)q.forare.visible=!P.park
+ {const g=globalThis.KVPASS;if(g?.bil===id)NPCBIL.sattPassagerare(q,g.n,g.fro);else if(q.pass)NPCBIL.sattPassagerare(q,0)}   // William 0.153: taxikunderna
  if(id===globalThis.KVPOLISBILID)KVPOLIS.blinka(q.m,KVPOLIS.bla)
  const side=P.departed?.side||-1,t=P.day-(P.departed?.at??-10)
  let fraction=Math.max(0,Math.min(1,t/.35,(1.18-t)/.41))
