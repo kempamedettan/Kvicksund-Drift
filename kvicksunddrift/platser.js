@@ -3220,7 +3220,7 @@ function junBand(T,scene,cube,ball,cyl){
    if(!(m.visible=tid!=null))return
    m.matrix.copy(plats.matrixWorld);m.matrixWorldNeedsUpdate=true
    if(tid<nasta)return;nasta=tid+.25
-   const c=currentSong(Date.now()+(globalThis.KVbandHopp||0)),q=c.song,paus=c.at>=q.len,visa=paus?c.next:q,mm=v=>floor(v/60)+':'+String(floor(v%60)).padStart(2,'0')
+   const c=currentSong((globalThis.KVM?.now?.()??Date.now())+(globalThis.KVbandHopp||0)),q=c.song,paus=c.at>=q.len,visa=paus?c.next:q,mm=v=>floor(v/60)+':'+String(floor(v%60)).padStart(2,'0')
    const gr=g.createLinearGradient(0,0,768,432);gr.addColorStop(0,'#1c2c63');gr.addColorStop(1,'#0c1024');g.fillStyle=gr;g.fillRect(0,0,768,432)
    g.textAlign='left';g.textBaseline='middle';g.fillStyle='#ffcf5a';g.font='bold 34px sans-serif';g.fillText(paus?'STRAX SPELAS':'NU SPELAS',44,58);g.textAlign='right';g.fillStyle='#8fa3d8';g.font='bold 28px sans-serif';g.fillText('PAPA JUN LIVE',724,58)
    g.textAlign='left';g.fillStyle='#fff';g.font='bold 74px sans-serif'

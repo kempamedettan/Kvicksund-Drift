@@ -593,6 +593,7 @@ const KVTR=(()=>{
   if(!R)init(cars)
   const b=o.busy
   if(!b){
+   if(o.lot){o.lot=false;o.walker=null}   // Kevin 0.156: stod parkerad hos den förra värden
    if(o.kind&&!['car','pickup','van'].includes(o.kind))return false   // William 0.79: bara personbilar svänger in (0.98: och pickuper och skåpbilar)
    // går rutten förbi en parkering? slå en gång per förbifart om bilen svänger in
    const r=R[o.index];if(!r)return false
@@ -611,7 +612,7 @@ const KVTR=(()=>{
    if(b.wait>1){b.wait=0;if(!seen(ME,o.x,o.z,260))teleport(o,ME)}
    return true
   }
-  if(b.park){if(walkTick(o,dt))leave(o);return true}
+  if(b.park){if(!o.walker?.plan||walkTick(o,dt))leave(o);return true}   // Kevin 0.156: tog man över som värd saknades föraren och spelet stannade
   if(moveLeg(o,dt)){const then=b.then;o.busy=null;then?.();if(!o.busy&&o.lot){o.lot=false}if(!o.busy)o.place(o)}
   return true
  }
@@ -642,7 +643,7 @@ const KVTR=(()=>{
  // nätet: värden skickar bilens läge när den inte följer en rutt, och gubben
  function pack(o){
   const r=v=>Math.round(v*100)/100
-  return o.busy||o.lot?[r(o.x),r(o.z),r(o.a),o.walker&&!o.walker.hidden?[r(o.walker.x),r(o.walker.z),r(o.walker.a),o.walker.walk|0]:0]:0
+  return o.busy||o.lot?[r(o.x),r(o.z),r(o.a),o.walker&&!o.walker.hidden?[r(o.walker.x),r(o.walker.z),r(o.walker.a),o.walker.walk|0,o.walker.glas?1:0]:0]:0   // Kevin 0.156: glaset syns för alla
  }
  function unpack(o,b,dt){
   if(!b){if(o.lot){o.lot=false;o.walker=null}return false}
@@ -650,7 +651,7 @@ const KVTR=(()=>{
   if(!o.lot||hyp(b[0]-o.x,b[1]-o.z)>12){o.x=b[0];o.z=b[1];o.a=b[2]}
   else{o.x+=(b[0]-o.x)*k;o.z+=(b[1]-o.z)*k;let da=Math.atan2(Math.sin(b[2]-o.a),Math.cos(b[2]-o.a));o.a+=da*k}
   o.lot=true
-  if(Array.isArray(b[3])){const w=b[3];if(!o.walker||o.walker.hidden)o.walker={x:w[0],z:w[1],a:w[2],walk:w[3]};else{o.walker.x+=(w[0]-o.walker.x)*k;o.walker.z+=(w[1]-o.walker.z)*k;o.walker.a=w[2];o.walker.walk=w[3]}}
+  if(Array.isArray(b[3])){const w=b[3];if(!o.walker||o.walker.hidden)o.walker={x:w[0],z:w[1],a:w[2],walk:w[3]};else{o.walker.x+=(w[0]-o.walker.x)*k;o.walker.z+=(w[1]-o.walker.z)*k;o.walker.a=w[2];o.walker.walk=w[3]}o.walker.glas=w[4]||0}
   else o.walker=null
   return true
  }
@@ -1019,7 +1020,7 @@ const KVBUS=globalThis.KVBUS=(()=>{
  }
  function pose(s){let lo=0,hi=cum.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(cum[m]>s)hi=m;else lo=m}
   const a=pts[lo],b=pts[hi],f=(s-cum[lo])/Math.max(1e-6,cum[hi]-cum[lo]);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0]),f<.5?a[2]:b[2]]}
- const now=()=>Date.now()/1000
+ const now=()=>(globalThis.KVM?.now?.()??Date.now())/1000   // Kevin 0.156: bussen följer rummets klocka
  // bussarna som är ute just nu: {id,x,z,a,v,at (hållplatsen den står vid)}
  function list(){if(!pts)build();const T=now(),l=[]
   for(let k=Math.floor((T-total)/EVERY);k<=Math.floor(T/EVERY);k++){const t=T-k*EVERY;if(t<0||t>=total)continue
@@ -2401,7 +2402,7 @@ function bandMusic(){
  B.g.gain.setTargetAtTime(vol,now,.3);B.lp.frequency.setTargetAtTime(Math.max(1300,6500-Math.max(0,d-14)*200),now,.3)   // dovare ju längre bort
  const stop=()=>{if(band.src){try{band.src.stop()}catch(e){}band.src=band.song=null}}
  if(!vol&&B.g.gain.value<.001){stop();return 0}
- const c=BAND.current(Date.now()+(globalThis.KVbandHopp||0))
+ const c=BAND.current((globalThis.KVM?.now?.()??Date.now())+(globalThis.KVbandHopp||0))
  if(band.song&&band.song!==c.song)stop()
  if(!band.song){
   const e=bandLoad(c.song,ac)
@@ -4061,13 +4062,14 @@ globalThis.KVgangSay=t=>{notify(t);message=2}
 globalThis.KVbilBlocked=(x,z)=>solidAt(x,z,.7)||KM.wet(x,z)&&!(grid.get(cell(x,z))?.r||[]).some(s=>{const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);return Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)<s.w/2+.3})   // William 0.146: en påkörd bil på bron stannar vid räcket
 globalThis.KVnpcBlocked=(x,z)=>solidAt(x,z,.15)||KM.wet(x,z)&&!PL.walk(x,z)
 // kort ljud: ett sus när man slår, en duns när det träffar
-function punchSound(hit){
+function punchSound(hit,k=1){   // Kevin 0.156: k = styrkan, svagare för slag en bit bort
  const S=sound;if(!S?.ac||!S.out)return
  const ac=S.ac,t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain()
  o.type=hit?'triangle':'sine';o.frequency.setValueAtTime(hit?170:520,t);o.frequency.exponentialRampToValueAtTime(hit?48:200,t+(hit?.16:.09))
- g.gain.setValueAtTime(hit?.55:.07,t);g.gain.exponentialRampToValueAtTime(.001,t+(hit?.2:.1))
+ g.gain.setValueAtTime((hit?.55:.07)*k,t);g.gain.exponentialRampToValueAtTime(.001,t+(hit?.2:.1))
  o.connect(g).connect(S.out);o.start(t);o.stop(t+.22)
 }
+globalThis.KVslagljud=(hit,k)=>{if(playing&&!home)punchSound(hit,k)}
 function emoteMenu(on){const m=$('emotes');if(!m)return;m.hidden=!on;if(on)unlockMouse();cursorState()}   // Kevin 1.17: spelet släpper musen självt, annars trodde det att man tryckte Esc och gick till startsidan
 function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:performance.now()};keys={};notify(globalThis.KVEMOTES?.[i]||'Emote')}
 {const m=$('emotes');(globalThis.KVEMOTES||['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']).forEach((n,i)=>{
@@ -4143,7 +4145,7 @@ for(const [n,get,set] of [['P',()=>P],['home',()=>home],['playing',()=>playing],
  ['traffic',()=>traffic,v=>traffic=v],['humps',()=>humps,v=>humps=v],['trafficTick',()=>trafficTick,v=>trafficTick=v],
  ['damageOn',()=>damageOn,v=>damageOn=v],['eventsOn',()=>eventsOn,v=>eventsOn=v],['lightMode',()=>lightMode,v=>lightMode=v]])
  Object.defineProperty(globalThis,n,{get,set:set||(()=>{}),configurable:true})
-Object.assign(globalThis,{notify,settings,damageSetting,eventSetting,timeSetting,lightModes,lightNames,ENGINES,shapeCurve,advanceTraffic})
+Object.assign(globalThis,{notify,settings,damageSetting,eventSetting,timeSetting,lightModes,lightNames,ENGINES,KARTMOTOR,KVv12:v12,shapeCurve,advanceTraffic})
 let draw
 try{draw=world($('view'),D);D.padsOn=true
  // William 1.08: tomtgränserna. Vägar (och gång- och cykelbanor), vatten och hus hoppas över.

@@ -49,7 +49,7 @@ export function sittare({T,D,person,speak,heightAt}){
  }
  let nasta=0,forra=null
  return function tick(P,dt){
-  const t=performance.now()/1000;let bast=null
+  const t=(globalThis.KVM?.now?.()??Date.now())/1000;let bast=null   // Kevin 0.156: alla ser samma tugga
   for(let i=0;i<S.length;i++){const s=S[i],d=hypot(P.x-s.x,P.z-s.z)
    if(d>130){if(s.r)s.r.g.visible=false;continue}
    if(!s.r)bygg(s,i);const r=s.r;r.g.visible=true

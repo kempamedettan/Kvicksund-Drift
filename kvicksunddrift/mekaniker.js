@@ -46,8 +46,8 @@ function ring(){
  P.park={...stall(0),level:0,under:false,far:0};k.bil=P.park
  return ny?'Jag har fixat fram en ny åt dig. Kommer om en stund!':'Självklart! Jag hämtar bilen och kör fram den. Stanna där du är.'
 }
-function ben(x){for(const [h,kn,q] of fig.legs){h.rotation.x=x===null?-1.42:Math.sin(x+(q>0?0:Math.PI))*.5;kn.rotation.x=x===null?1.3:Math.max(0,Math.sin(x+(q>0?0:Math.PI)+1.2))*.55}
- for(const [arm,q] of fig.arms)arm.rotation.x=x===null?-1:Math.sin(x+(q>0?Math.PI:0))*.4}
+function ben(x,f=fig){for(const [h,kn,q] of f.legs){h.rotation.x=x===null?-1.42:Math.sin(x+(q>0?0:Math.PI))*.5;kn.rotation.x=x===null?1.3:Math.max(0,Math.sin(x+(q>0?0:Math.PI)+1.2))*.55}
+ for(const [arm,q] of f.arms)arm.rotation.x=x===null?-1:Math.sin(x+(q>0?Math.PI:0))*.4}
 function tick(dt){
  if(!k)return
  if(!fig&&globalThis.KVrider){fig=globalThis.KVrider();fig.dress(KLADER)}
@@ -73,4 +73,21 @@ function tick(dt){
  fig.g.visible=true;fig.g.position.set(k.x,globalThis.KVfoot?.(k.x,k.z)??0,k.z)
  if(k.t>26||hyp(P.x-k.x,P.z-k.z)>90){fig.g.visible=false;k=null}
 }
-export const MEK={init(a){A=a;P=a.P;globalThis.KVMEK={ring,status,garage:a.garage,get pa(){return k?.steg==='kor'}}},tick}
+// Kevin 0.156: andra spelares Micke. lage() skickas med spelarens läge (mk i world.js), visa() ritar hen hos de andra
+// läge 0 = kör bilen, 1 = står och pratar, 2 = går hem
+const r2=v=>Math.round(v*100)/100
+function lage(){if(!k||!fig)return 0
+ if(k.steg==='kor')return [r2(k.bil.x),r2(k.bil.z),r2(k.bil.a),0,r2(k.v)]
+ return [r2(k.x),r2(k.z),r2(k.t<3.4?fig.g.rotation.y:Math.PI/2-k.g),k.t<3.4?1:2,0]}
+function visa(o,m,bil,dt){
+ if(!m){if(o.mek)o.mek.g.visible=false;o.mekL=0;return}
+ if(!o.mek){if(!globalThis.KVrider)return;o.mek=globalThis.KVrider();o.mek.dress(KLADER);o.mekMun={g:o.mek.g,prat:2.15}}
+ const f=o.mek,g=f.g;g.visible=true
+ if(m[3]===0){const a=m[2];g.scale.setScalar(.9);g.position.set(bil.x+Math.sin(a)*.38-Math.cos(a)*.15,A.hojd({x:bil.x,z:bil.z,a,roadId:-1,level:0})-.3,bil.z-Math.cos(a)*.38-Math.sin(a)*.15);g.rotation.y=Math.PI/2-a;ben(null,f);o.mekL=m;return}
+ g.scale.setScalar(1);const nu=o.mekL&&o.mekL[3]?1-Math.exp(-dt*10):1
+ g.position.x+=(m[0]-g.position.x)*nu;g.position.z+=(m[1]-g.position.z)*nu;g.position.y=globalThis.KVfoot?.(g.position.x,g.position.z)??0
+ g.rotation.y=m[2];o.mekT=(o.mekT||0)+dt
+ if(m[3]===2)ben(o.mekT*7,f);else{ben(0,f);for(const [h,kn] of f.legs)h.rotation.x=kn.rotation.x=0}
+ o.mekL=m
+}
+export const MEK={init(a){A=a;P=a.P;globalThis.KVMEK={lage,visa,ring,status,garage:a.garage,get pa(){return k?.steg==='kor'}}},tick}

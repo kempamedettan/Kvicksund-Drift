@@ -120,7 +120,7 @@ export const KVNPC=(()=>{
  N.tick=(P,dt,andra=[])=>{
   const d=hypot(P.x-2995,P.z-3765);N.near=N.on&&d<620
   if(!N.near){N.igang=false;return}
-  dt=min(dt,.1);const t=(Date.now()+N.hopp)/1000,forst=!N.igang;N.igang=true
+  dt=min(dt,.1);const t=((globalThis.KVM?.now?.()??Date.now())+N.hopp)/1000,forst=!N.igang;N.igang=true
   const hinder=[P,...andra];if(P.park)hinder.push(P.park)
   for(const o of cars){
    const mal=plan(o,t)

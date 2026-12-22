@@ -17,7 +17,8 @@ const GAST=[[-2.6,-2.2],[-.6,-3],[1.7,-2.4],[3,-.6],[-3.1,.4],[-1.2,1],[1.1,.6],
 const HINDER=[...PALAR.map(([u,v])=>[u,v,1.25]),[0,-7.6,3.2,1.7],[-5,-7.4,.7,.7],[5,-7.4,.7,.7],[10.6,-.4,1.6,3.6],
  [-11,-2.6,.95,1.8],[-11,2.6,.95,1.8],[-9.2,-2.6,.5],[-9.2,2.6,.5],...GAST.map(([u,v])=>[u,v,.28])]
 let Y=0,A=null,S=null,G=null,bild=null,lucka=null,kodOk=false,varInne=false,gar=0
-const beat=()=>Date.now()/1000*BPM/60
+const tid=()=>globalThis.KVM?.now?.()??Date.now()   // Kevin 0.156: samma klocka för alla i rummet
+const beat=()=>tid()/1000*BPM/60
 const inne=(x,z)=>abs(x-KX)<W&&abs(z-KZ)<Z
 const nere=()=>!!A&&!A.home()&&inne(A.P.x,A.P.z)
 
@@ -204,7 +205,7 @@ let bildT=0
 function frame(P,dt){
  if(!G)return
  const har=inne(P.x,P.z)&&!!P.park
- synlig(har)
+ luckLyss();synlig(har)
  lucka.open+=(lucka.mal-lucka.open)*min(1,dt*4);lucka.lock.rotation.z=lucka.open*1.85;lucka.sken.opacity=lucka.open*(.75+.25*sin(beat()*PI*2))
  if(har){bildT+=dt;bild(min(dt,.1),bildT,beat())}
 }
@@ -259,8 +260,11 @@ function tona(nar){
  const x=A.P.x,z=A.P.z;setTimeout(()=>{if(A.P.park&&hypot(A.P.x-x,A.P.z-z)<3)nar();setTimeout(()=>{svart.style.opacity=0;gar=0},180)},lucka.open>.8?520:1150)
 }
 function flytta(x,z,a){const P=A.P;Object.assign(P,{x,z,a,roadId:-1,level:0,under:false,jumpY:0,jumpV:0,walkV:0,sideV:0,vx:0,vz:0,camA:0,look:0,emote:null,kbx:0,kbz:0});A.stanna()}
-function ner(){lucka.mal=1;tona(()=>flytta(KX+UPP[0],KZ+UPP[1]-.5,-PI/4))}
-function upp(){tona(()=>{const f=LUCKA[0]+.1,r=.05;flytta(S.x+cos(S.a)*f-sin(S.a)*r,S.z+sin(S.a)*f+cos(S.a)*r,S.a);setTimeout(()=>lucka.mal=0,900)})}
+function ner(){lucka.mal=1;globalThis.KVM?.x.send('*','lucka','1');tona(()=>flytta(KX+UPP[0],KZ+UPP[1]-.5,-PI/4))}
+// Kevin 0.156: de andra ser och hör till att luckan öppnas när någon går ner eller kommer upp
+let lyss=false,stangT=0
+function luckLyss(){if(lyss||!globalThis.KVM?.x)return;lyss=true;KVM.x.on(d=>{if(d.k!=='lucka'||!lucka)return;lucka.mal=1;clearTimeout(stangT);stangT=setTimeout(()=>{if(!gar)lucka.mal=0},2600)})}
+function upp(){globalThis.KVM?.x.send('*','lucka','1');tona(()=>{const f=LUCKA[0]+.1,r=.05;flytta(S.x+cos(S.a)*f-sin(S.a)*r,S.z+sin(S.a)*f+cos(S.a)*r,S.a);setTimeout(()=>lucka.mal=0,900)})}
 
 const MENY=[{id:'sorja',n:'Grön sörja',i:'🧉',pris:40},{id:'myst',n:'Mystisk drink',i:'🧪',pris:75},{id:'nattsvart',n:'Nattsvart shot',i:'🖤',pris:120}]
 function label(P){
@@ -342,8 +346,8 @@ function musik(har){
   g.gain.value=0;pump.connect(g);g.connect(k).connect(s.out);M={g,pump,N}}
  M.g.gain.setTargetAtTime(vol,now,har?.12:.06)          // tystnar direkt när man klättrar upp
  if(!vol){nasta=0;return}
- const len=60/BPM/4,T0=Date.now()/1000,n0=Math.ceil((T0+.03)/len)
- if(nasta<n0)nasta=n0
+ const len=60/BPM/4,T0=tid()/1000,n0=Math.ceil((T0+.03)/len)
+ if(nasta<n0||nasta>n0+16)nasta=n0
  while(nasta*len<T0+.3){steg(ac,nasta,now+nasta*len-T0,len);nasta++}
 }
 function steg(ac,n,t,len){
