@@ -3109,6 +3109,7 @@ function junBand(T,scene,cube,ball,cyl){
  piece(sipEl,0,-.36,.06,.1,.2,.1,0xff7a2a,cyl);piece(sipEl,0,-.25,.06,.105,.02,.105,0xfff4da,cyl)
  piece(guest.base,-.2,.78,.55,.1,.22,.1,0xff7a2a,cyl);piece(guest.base,-.2,.9,.55,.105,.02,.105,0xfff4da,cyl);piece(guest.base,-.15,.92,.55,.012,.22,.012,0x2fb36b,cube,.3)
  beats.push(t=>{const sip=max(0,sin(t*.55))**10;guest.arms[1].rotation.x=-.83-1.15*sip;sipEl.rotation.x=-1.5*sip})
+ beats.push(()=>guest.base.scale.setScalar(globalThis.KVTOMMEN?.001:1))   // Andersson 1.39: Tommen åker taxi (jobb.js)
  globalThis.KVdrunkGuy={head:guest.head}
  beats.push(t=>{
   host.arms[1].rotation.x=-1.42+.41*sin(7*t);host.arms[0].rotation.x=-.95

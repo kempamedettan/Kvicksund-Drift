@@ -3945,7 +3945,7 @@ function frame(P,far,dt,menu,t){
  // annars går skorna igenom golvet. Övriga bilar har lägre golv och behåller den gamla ställningen.
  for(let [hip,knee] of driver.legs){hip.rotation.x=isBlender(P.model)?-1.7:-1.42;knee.rotation.x=isBlender(P.model)?.55:1.2}
  for(let m of driver.head)m.visible=!fp
- {const bo=globalThis.KVM?.buddyOf?.();buddy.g.visible=!!bo&&!P.foot&&!P.park&&!P.small&&P.model!==8   // Kevin 1.11: kompisen bredvid
+ {const bo=globalThis.KVM?.buddyOf?.()||globalThis.KVTAXI;buddy.g.visible=!!bo&&!P.foot&&!P.park&&!P.small&&P.model!==8   // Kevin 1.11: kompisen bredvid
   if(bo)buddy.dress(bo.ou||globalThis.KVOUTFIT);for(let [hip,knee] of buddy.legs){hip.rotation.x=isBlender(P.model)?-1.7:-1.42;knee.rotation.x=isBlender(P.model)?.55:1.2}}
  // ögat: i Sund 56 lite lägre och längre bak, så att taket och vindrutans överkant inte ligger mot pannan
  if(isBlender(P.model))eye.position.set(-.33,1.19,.27);else eye.position.set(-.33,1.27,.13)
@@ -5203,7 +5203,7 @@ const KVP=(()=>{
 #kvp .dots i.on{box-shadow:0 0 0 2px #0a84ff}
 #kvp .mrow button{border:0;border-radius:12px;padding:6px 8px;font-size:11px;font-weight:700;background:#0a84ff;color:#fff;cursor:pointer;flex:none}
 #kvp .mrow button:disabled{background:#c7c7cc;cursor:default}
-#kvp .ach .how{font-size:10.5px;color:#666;line-height:1.25;margin-top:2px;display:none}#kvp .ach .gives{font-size:10.5px;color:#0a84ff;font-weight:600;margin-top:2px;display:none}
+#kvp .jobblist .how{font-size:10.5px;color:#666;line-height:1.25;margin-top:2px}#kvp .jobblist .gives{font-size:10.5px;color:#1a7f37;font-weight:600;margin-top:2px}#kvp .ach .how{font-size:10.5px;color:#666;line-height:1.25;margin-top:2px;display:none}#kvp .ach .gives{font-size:10.5px;color:#0a84ff;font-weight:600;margin-top:2px;display:none}
 #kvp .ach:hover .how,#kvp .ach:hover .gives{display:block}#kvp .ach:hover{background:#f6f8ff}#kvp .ach.ok .n{color:#1a7f37}
 #kvp .mrow .lk{font-size:10px;color:#888;margin-top:3px}#kvp .mrow.locked{opacity:.75}
 #kvp .mfoot{padding:10px 12px 18px;font-size:10px;color:#888;text-align:center}
@@ -5249,6 +5249,7 @@ const KVP=(()=>{
    <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
+   <div class="app" data-go="jobb"><div class="ico" style="background:linear-gradient(#5b8def,#2a4fb0)">💼</div>Jobb</div>
    <div class="app" data-go="ach"><div class="ico" style="background:linear-gradient(#ffd34a,#e08a00)">🏆</div>Achievements</div>
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="ft"><div class="ico" style="background:linear-gradient(#5df07a,#1fb141)">📹</div>FaceTime</div>
@@ -5278,6 +5279,7 @@ const KVP=(()=>{
  <div class="page light" data-p="sl"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">SL · Sörmlands Länstrafik</span></div><div class="list sllist"></div></div>
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
  <div class="page light" data-p="set"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Inställningar</span></div><div class="list setlist"></div><input class="fil" type="file" accept="image/*" hidden></div>
+ <div class="page light" data-p="jobb"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Jobb</span></div><div class="list jobblist"></div></div>
  <div class="page light" data-p="ach"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Achievements</span></div><div class="list achlist"></div></div>
  <div class="page light" data-p="shop"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kvicksund Merch</span></div><div class="list shoplist"></div></div>
  <div class="page light" data-p="swish"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Swish</span></div><div class="sw">
@@ -5340,10 +5342,11 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set'].includes(p)
+  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','sl','stats','ach','vader','set','jobb'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
   if(p==='set')drawSet()
+  if(p==='jobb')globalThis.KVJOBB?.draw(q('.jobblist'))   // Andersson 1.39: jobbappen (jobb.js)
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='vader')globalThis.KVVADER?.draw(q('.vaderlist'))   // Kevin 1.11: väder-appen (vader.js)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)

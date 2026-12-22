@@ -961,7 +961,11 @@ export function life(T,scene,D,cube,ball,heightAt){
  })()
  function tallTick(P){
   const m=tall;if(!m)return
-  const now=(globalThis.KVM?.now?.()??Date.now())/1000,t=(now%m.cycle+m.cycle)%m.cycle
+  // Andersson 1.39: taxin (jobb.js). 'vinkar': Olle står still och vinkar, 'borta': han åker taxi. slip: hur länge han har stått.
+  const V=globalThis.KVOLLE,vn=performance.now(),vdt=Math.min(.5,(vn-(m.vt||vn))/1000);m.vt=vn
+  if(V==='borta'){m.slip=0;m.body.g.visible=m.say.visible=m.jsay.visible=false;m.pos.on=false;return}
+  if(V==='vinkar')m.slip=(m.slip||0)+vdt
+  const now=(globalThis.KVM?.now?.()??Date.now())/1000-(m.slip||0),t=(now%m.cycle+m.cycle)%m.cycle
   const leg=m.legs.find(l=>t<l.t1)||m.legs.at(-1),u=t-leg.t0,{body,bar}=m
   m.say.visible=m.jsay.visible=false
   if(leg.home){body.g.visible=false;m.pos.on=false;return}
@@ -973,9 +977,10 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(!moving||Math.hypot(x2-x,z2-z)<.05){const [a,b]=L.at(Math.max(0,L.length-.8));yaw=Math.atan2(x-a,z-b)}
   if(leg.talk)yaw=Math.atan2(m.jocke[0]-x,m.jocke[1]-z)   // står vänd mot ICA-Jocke
   if(leg.grab)yaw=Math.atan2(m.stand[0]-x,m.stand[1]-z)
-  m.pos.x=x;m.pos.z=z;m.pos.on=true
+  if(V==='vinkar'){moving=false;yaw=Math.atan2(P.x-x,P.z-z)}
+  m.pos.x=x;m.pos.z=z;m.pos.on=true;m.pos.vag=leg.line===m.way
   const near=Math.hypot(P.x-x,P.z-z)<190
-  body.g.visible=near;if(!near)return
+  body.g.visible=near;if(!near){if(V!=='vinkar')m.slip=0;return}
   // William 0.95: Olle har en hitbox. Kör man på honom flyger han, ligger en stund och går sedan vidare.
   const pn=performance.now(),dt=Math.min(.1,(pn-(m.last||pn))/1000);m.last=pn
   const hit=pinHit(m,x+(m.pin?.ox||0),z+(m.pin?.oz||0),P,pn,dt,{shirt:0xcc4a2a})
@@ -984,6 +989,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const ph=(leg.back?(L.length-d):d)*4.68/1.14
   pose(body,px,pz,heightAt(D,px,pz),yaw,moving&&!hit?ph:0,moving&&!hit?1:0,0)
   pinPose(m,body.g)
+  if(V==='vinkar'&&!hit){m.say.set('Taxi! Kan du köra mig till Isak?');m.say.visible=true;const [arm,,el]=body.arms.find(a=>a[1]>0);arm.rotation.x=-2.8;arm.rotation.z=.25*Math.sin(vn/140);el.rotation.x=-.2}
   if(leg.talk&&!hit){
    if(u>.6&&u<4)m.jsay.set('ICA-Jocke: Hej Olle, hur har din dag varit?'),m.jsay.visible=true
    if(u>=4&&u<7.6)m.say.set('Håll käften, ge mig min dubbelnugge.'),m.say.visible=true
