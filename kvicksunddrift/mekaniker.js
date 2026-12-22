@@ -5,12 +5,14 @@ const FART=15,KLADER=['#e08a1e','#27405e','#22262a','#1c3f7a',null,'0.1','181.86
 let A=null,P=null,k=null,fig=null   // k: leveransen {pts,s,hela,v,steg,t}
 const mun={g:null,prat:2.15}
 const hyp=Math.hypot,sag=t=>{mun.g=fig?.g;if(mun.g)globalThis.KVspeak?.(mun,t,4200)}
+// Kevin 0.183: kör jag en annan spelares bil (P.fram) är det ändå min egen bil Micke pratar om
+const snodd=()=>(P.fram?P.fram.lost:P.lost)===true
 function status(){
  if(k?.steg==='kor')return 'På väg med bilen · '+Math.max(10,Math.round((k.hela-k.s)/10)*10)+' m kvar'
- if(P.lost===true)return 'Din bil är snodd · en ny kostar '+A.pris+' kr'
+ if(snodd())return 'Din bil är snodd · en ny kostar '+A.pris+' kr'
  if(P.lost)return A.ute()?'Din bil står kvar där du lämnade den':'Din bil står i garaget'
  if(P.loan?.ride)return 'Mekaniker'
- if(!P.park&&!P.loan)return 'Du sitter i din bil'
+ if(!P.park&&!P.loan&&!P.fram)return 'Du sitter i din bil'
  return 'Mekaniker'
 }
 // punkten s meter in på rutten
@@ -28,9 +30,9 @@ function stall(s){
 function ring(){
  if(k?.steg==='kor')return 'Lugn, jag är på väg!'
  const nej=A.upptagen();if(nej)return nej
- if(!P.park)return P.loan||P.small?'Kliv ur det du kör först, så kommer jag med din bil.':'Du sitter ju i bilen!'
- if(!P.lost&&!P.loan&&!P.park.gone&&hyp(P.park.x-P.x,P.park.z-P.z)<35)return 'Den står ju precis där borta!'
- if(P.lost===true&&A.kr()<A.pris)return 'Någon har snott din bil. En ny kostar '+A.pris+' kr, och så mycket har du inte.'
+ if(!P.park)return P.loan||P.fram||P.small?'Kliv ur det du kör först, så kommer jag med din bil.':'Du sitter ju i bilen!'
+ if(!P.lost&&!P.loan&&!P.fram&&!P.park.gone&&hyp(P.park.x-P.x,P.park.z-P.z)<35)return 'Den står ju precis där borta!'
+ if(snodd()&&A.kr()<A.pris)return 'Någon har snott din bil. En ny kostar '+A.pris+' kr, och så mycket har du inte.'
  const v=A.vag(P.x,P.z);if(!v||v.dist>120)return 'Dit kan jag inte köra. Gå till en väg och ring igen.'
  let bast=null
  for(let i=0;i<10;i++){   // en väg en bit bort, helst dit man inte tittar
@@ -41,7 +43,7 @@ function ring(){
  const pts=bast?bast.pts.map(p=>[p[0],p[1]]):[[v.x-Math.cos(v.a)*30,v.z-Math.sin(v.a)*30],[v.x,v.z]]
  if(hyp(pts.at(-1)[0]-v.x,pts.at(-1)[1]-v.z)>1)pts.push([v.x,v.z])
  const m=[0];for(let i=1;i<pts.length;i++)m.push(m[i-1]+hyp(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))
- const ny=P.lost===true;A.hamta(ny?A.pris:0)
+ const ny=snodd();A.hamta(ny?A.pris:0)
  k={pts,m,hela:m.at(-1),s:0,v:8,steg:'kor',t:0,vanta:0}
  P.park={...stall(0),level:0,under:false,far:0};k.bil=P.park
  return ny?'Jag har fixat fram en ny åt dig. Kommer om en stund!':'Självklart! Jag hämtar bilen och kör fram den. Stanna där du är.'

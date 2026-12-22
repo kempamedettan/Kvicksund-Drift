@@ -71,7 +71,9 @@ export function garage(P,ui){
  icaBtn.onclick=()=>{if(!icaOk()||!icaBil())return;P.tint=ICARED;change()};ui('swatches').append(icaBtn)
  const rbBtn=document.createElement('button');rbBtn.className='coral';rbBtn.style.background='url(marken/rb1.png) center/84% no-repeat '+RB1;rbBtn.setAttribute('aria-label','RB1')
  rbBtn.onclick=()=>{if(!rbOk())return;P.tint=RB1;change()};ui('swatches').append(rbBtn)
+ let egen=null   // Kevin 0.183: min egen bil, som den ser ut i garaget. Den ändras aldrig av bilar man lånar
  function change(){
+  if(P.fram)return
   let v=vehicles[P.model]
   // Hemlis: svart Pilen RS går lite bättre (1 % fart och acceleration, 10 % grepp och terräng). Visas inte i statsen.
   P.spec=P.model===1&&P.tint.toLowerCase()==='#141722'?Object.assign([...v],{2:v[2]*1.01,3:v[3]*1.01,4:v[4]*1.1,5:v[5]*.9}):v
@@ -90,6 +92,7 @@ export function garage(P,ui){
   ui('garageBtn').textContent='Garage · '+v[0]
   ui('garNamn').innerHTML='<strong>'+v[0]+'</strong><span>'+v[1]+'</span>'
   P.warp=true
+  if(open(P.model))egen={id:P.model,color:P.tint,reg:P.reg}
   if(open(P.model))try{localStorage.setItem('kvd.garage',JSON.stringify({finishes,color:P.tint,id:P.model,reg:P.reg}))}catch{}   // Filip 0.161: en bil man tagit men inte äger sparas inte som ens egen
  }
  ui('color').oninput=e=>{P.tint=e.target.value;change()}
@@ -110,17 +113,17 @@ export function garage(P,ui){
   box.onpointerup=box.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0}
   box.addEventListener('wheel',e=>{e.preventDefault();G.zoom=Math.max(.7,Math.min(2.2,G.zoom*Math.exp(-e.deltaY*.0011)))},{passive:false})
   ui('garVy').onclick=e=>{const b=e.target.closest('button');if(b){G.goal=+b.dataset.v;G.auto=false}}}
- ui('garageBtn').onclick=()=>{fraga=-1;locks();steg(1);Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
+ ui('garageBtn').onclick=()=>{fraga=-1;locks();change();ui('plate').value=P.reg;steg(1);Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
  function locks(){tjanstLocks();buttons.forEach((b,i)=>{const l=!open(i)
   if(PRIS[i]){const kr=kronor(),rad=kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
    b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
   if(i===10){b.classList.toggle('locked',l);b.classList.toggle('kontur',l);b.title=l?'Låst':'';b.querySelector('strong').innerHTML=l?'<svg viewBox="0 0 120 50"><path d="M3 40V27q1-4 6-5l14-4L39 5q3-3 8-3h64q5 0 5 5v33h-8a10 10 0 0 0-20 0H36a10 10 0 0 0-20 0z"/><circle cx="26" cy="41" r="7.500"/><circle cx="98" cy="41" r="7.500"/></svg>':vehicles[i][0];b.querySelector('span').textContent=l?'🔒 Klara ut Fiskopedia':vehicles[i][1];return}   // William 0.180: bara konturen syns
   b.classList.toggle('locked',l);const krav=i===8?'klara 5 lastbilsuppdrag för Olles åkeri':'270 km/h i fartkameran';b.title=l?'Låst · '+krav:'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · '+krav;else sp.textContent=vehicles[i][1]})}
- globalThis.KVGARAGE={refresh(){locks();change()}}
+ globalThis.KVGARAGE={refresh(){locks();if(!P.fram&&!P.loan&&!P.small)change()}}
  // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)
- globalThis.KVegenBil=()=>{let q;try{q=JSON.parse(localStorage.getItem('kvd.garage'))}catch{}
+ globalThis.KVegenBil=()=>{const q=egen
   if(!q||!vehicles[q.id]||!open(q.id))return false
-  P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,8);const sp=P.spec;change();if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
+  P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,8);const sp=P.spec,w=P.warp;change();P.warp=w;if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
  locks()
  ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
  change()
