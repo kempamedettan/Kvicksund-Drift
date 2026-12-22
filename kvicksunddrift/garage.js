@@ -1,4 +1,5 @@
 import {deck,trafficRoad} from './terrain.js'
+import {RB1} from './livery.js'
 export const vehicles=[
  ['Sund 56','Sport • balanserad',10.7,175,1,1,1,1,1,1,1],
  ['Pilen RS','Sportbil • 280 km/h, rollbur',19.5,280,.93,1.35,1.08,.72,1,1,1],
@@ -40,6 +41,8 @@ export function garage(P,ui){
  const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
  // Kevin 1.40: ICA-lacken. Pilen RS: handla för 1000 kr på ICA. Lastbilen: kör 10 leveranser
  const ICARED='#e2001a',ICAKRAV={1:'ica',8:'icalast'},icaBil=()=>!!ICAKRAV[P.model],icaOk=()=>{const k=ICAKRAV[P.model];return !!k&&(!!globalThis.KVachHas?.(k)||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes(k)}catch{return false}})())}
+ // Isak 0.167: RB1-liveryn (livery.js), till alla bilar. Låst tills man har dansat hemma hos Isak
+ const rbOk=()=>!!globalThis.KVachHas?.('isak')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('isak')}catch{return false}})()
  if(!open(P.model))P.model=0
  let buttons=vehicles.map(([name,desc],i)=>{
   let b=document.createElement('button')
@@ -60,6 +63,8 @@ export function garage(P,ui){
  const icaBtn=document.createElement('button');icaBtn.className='coral';icaBtn.style.background='linear-gradient(160deg,'+ICARED+' 55%,#fff 55%)';icaBtn.textContent='ICA'
  const icaText=()=>{icaBtn.title=icaOk()?'ICA Nära Bron':P.model===8?'🔒 Låst · kör 10 leveranser med lastbilen ('+(globalThis.KVleveranser?.()||0)+' av 10)':'🔒 Låst · handla för totalt 1000 kr på ICA ('+(globalThis.KVica?.()||0)+' kr hittills)'};icaBtn.onpointerenter=icaText
  icaBtn.onclick=()=>{if(!icaOk()||!icaBil())return;P.tint=ICARED;change()};ui('swatches').append(icaBtn)
+ const rbBtn=document.createElement('button');rbBtn.className='coral';rbBtn.style.background='url(marken/rb1.png) center/84% no-repeat '+RB1;rbBtn.setAttribute('aria-label','RB1')
+ rbBtn.onclick=()=>{if(!rbOk())return;P.tint=RB1;change()};ui('swatches').append(rbBtn)
  function change(){
   let v=vehicles[P.model]
   // Hemlis: svart Pilen RS går lite bättre (1 % fart och acceleration, 10 % grepp och terräng). Visas inte i statsen.
@@ -70,6 +75,8 @@ export function garage(P,ui){
   if(P.tint===ICARED&&!(icaBil()&&icaOk()))P.tint=palette[0]
   icaBtn.hidden=!icaBil();icaBtn.classList.toggle('locked',!icaOk());icaBtn.setAttribute('aria-pressed',P.tint===ICARED)
   icaText()
+  if(P.tint===RB1&&!rbOk())P.tint=palette[0]
+  rbBtn.classList.toggle('locked',!rbOk());rbBtn.setAttribute('aria-pressed',P.tint===RB1);rbBtn.title=rbOk()?'RB1':'🔒 Låst · åk hem till Isaks stuga och dansa'
   coralBtn.hidden=P.model!==1;coralBtn.classList.toggle('locked',!coralOk());coralBtn.setAttribute('aria-pressed',P.tint===CORAL)
   coralBtn.title=coralOk()?'Coral Ivory':'🔒 Låst · landa bilen på Coral Ivory (achievementet Ombord!)'
   ui('color').value=P.tint

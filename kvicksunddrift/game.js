@@ -4053,7 +4053,7 @@ const ACH=[
  {id:'dealer',i:'🌿',n:'Känner en kille',how:'Hitta snubben i skjulet i skogen vid Tumbo.',gives:'Tröjan "Weed" i merch-appen'},
  {id:'candy',i:'🍭',n:'Candy trip',how:'Var full och hög på samma gång.',gives:'Hippieglasögon i merch-appen'},
  {id:'bad',i:'👹',n:'Bad trip',how:'Ha otur med svampen.',gives:'Googly eyes-glasögon i merch-appen'},
- {id:'isak',i:'🕺',n:'Hemma hos Isak',how:'Åk hem till Isaks stuga och dansa.',gives:'Klistermärket "RB1" i garaget'},   // Isak 1.38
+ {id:'isak',i:'🕺',n:'Hemma hos Isak',how:'Åk hem till Isaks stuga och dansa.',gives:'RB1-lackeringen till alla bilar'},   // Isak 1.38
  {id:'ica',i:'🛒',n:'Stammis',get how(){return 'Handla för totalt '+ICAMAL+' kr på ICA. Du har handlat för '+Math.min(ICAMAL,icaKopt)+' kr.'},gives:'ICA-lacken till Pilen RS'},   // Kevin 1.40
  {id:'icalast',i:'🚚',n:'Åkarn',get how(){return 'Kör '+10+' leveranser med lastbilen. Du har kört '+Math.min(10,globalThis.KVleveranser?.()||0)+'.'},gives:'ICA-lacken till lastbilen'},
  {id:'gammel',i:'🐟',n:'Du fångade den',how:'Något stort sägs simma runt i Kvicksund. Fråga dem som fiskar.',gives:'Något hemligt till Pilen RS i garaget'},   // William 0.160
