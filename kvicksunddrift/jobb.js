@@ -27,7 +27,7 @@ export const jobbXP=(typ,kr)=>Math.max(50,Math.round(kr*EKONOMI[typ].xp/50)*50)
 // William 0.169: lastbilens femton mål: [id, namn, x, z]. Man får inte samma igen förrän alla är klara, sedan slumpas de.
 const LASTBIL=[['grillen','Kvicksundsgrillen',-261,-1034],['ekeby','Stora Ekeby',-1570,-5695],['husvagnar','Tumbo Husvagnar',2768,4596],['tegelviken','Tegelvikens skola',929,193],
  ['golf','golfbanan',1601,638],['watz','Per Watz gård',1505,1712],['kyrkan','Tumbo kyrka',1114,2602],['mobler','Tumbo Möbler',1173,3401],['anstalten','Hällbyanstalten',1724,4106],
- ['grondal','timmerupplaget i Gröndal',2905,4201],['broby','Broby',-3845,4298],['ramsjo','Ramsjö gård',150,-1922],['ytterbron','Ytterbron',-250,-1324],['okq8','OKQ8',-212,-1362],['sedenborgs','Sedenborgs',-791,-1564]],NARA=40
+ ['grondal','timmerupplaget i Gröndal',2905,4201],['broby','Broby',-3845,4298],['ramsjo','Ramsjö gård',143,-1955],['ytterbron','Ytterbron',-250,-1324],['okq8','OKQ8',-212,-1362],['sedenborgs','Sedenborgs',-791,-1564]],NARA=40
 const ICA_DORR=[58.3,-144.1]
 // Oskar 0.173: tältet hämtas utanför Isaks hus och lämnas på Stensjöpärlan.
 const TALT={fran:{name:'Isaks hus',x:-1193,z:-1375},till:'Stensjöpärlan'}

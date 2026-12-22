@@ -3,7 +3,8 @@ import {golfControls} from './golf.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa,krocka,KLASS,farKora,TRAIL,BERG} from './drive.js'
 import './ragdoll.js'
 import './tjanstebilar.js'   // William 0.169
-import {bygg as byggBro} from './bro.js'   // William 0.170
+import {bygg as byggBro} from './bro.js'
+import {mark as gardMark} from './ramsjo.js'   // William 0.175   // William 0.170
 import {TAK} from './tak.js'
 import {FISKE,FISKSAKER} from './fiske.js'   // William 0.160: fisket och inventoryt
 import {STRAND} from './strand.js'   // William 0.157: strandkanterna
@@ -49,7 +50,7 @@ const unb=(s,n)=>{const b=atob(s),a=new Uint8Array(n);for(let k=0;k<n;k++)a[k]=b
 const solid=unb(KX.solid,nx*nz),wood=unb(KX.wood,nx*nz),oc=atob(D.solidCells),ow=atob(D.cover),ON=old[0].length-1,OZ=old.length-1
 for(let j=0;j<OZ;j++)for(let i=0;i<ON;i++){const n=j*ON+i,m=(oj+j)*nx+oi+i;solid[m]=oc.charCodeAt(n>>3)>>(n%8)&1;wood[m]=ow.charCodeAt(n>>3)>>(n%8)&1}
 D.grid={x0,z0,nx,nz,solid,wood};globalThis.KVkarta=D
-D.mark=(x,z)=>{const b=D.bank;D.bank=null;const y=groundAt(D,x,z);D.bank=b;return y};byggBro(D)   // D.mark: marken utan banken
+D.mark=(x,z)=>{const b=D.bank;D.bank=null;const y=groundAt(D,x,z);D.bank=b;return y};byggBro(D);gardMark(D)   // D.mark: marken utan banken
 // Strandbitar (rutor som är delvis land), indexerade per ruta för vattentestet
 const oldLand=D.land.slice(),coastAt=new Map()
 for(const p of KX.coast){let sx=0,sz=0;for(const q of p){sx+=q[0];sz+=q[1]}
