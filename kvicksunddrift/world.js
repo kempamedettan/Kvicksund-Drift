@@ -1568,6 +1568,7 @@ for(let [i,o] of D.houses.entries()){
  const n=D.ny?.[i]
  if(!n)continue
  nyInfo.set(o,n)
+ if(o.hem)continue   // Oskar 0.184: ritas i hemhus.js
  const id=Math.floor(o[0]/48)*1000+Math.floor(o[1]/48)
  if(!nyFine.has(id))nyFine.set(id,[])
  nyFine.get(id).push(n)
@@ -1667,7 +1668,7 @@ function scenery(x,z){
  continue}
  let [x,z,w,d,a,type]=o,store=type===1,h=store?5:w>23?6:d<6?2.7:rnd()>.68?5.7:3.35
  if(type===1||type>=10)continue
- if(nyInfo.has(o)){nyHouse(nyInfo.get(o),false);continue}
+ if(nyInfo.has(o)){if(!o.hem)nyHouse(nyInfo.get(o),false);continue}
  let garage=o[6]>=0
  if(garage)h=2.95
  let groundY=H(x,z),lower=groundY,upper=groundY
@@ -5698,6 +5699,7 @@ const KVP=(()=>{
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
    <div class="app" data-go="mail"><div class="ico" style="background:linear-gradient(#6ac8ff,#1b6fd8)">✉️</div>Mailkorg<div class="badge" data-b="mail"></div></div>
+   <div class="app" data-go="hemnet"><div class="ico" style="background:linear-gradient(#4fc27a,#1f7a3d)">🏠</div>Hemnet</div>
    <div class="app" data-go="jobb"><div class="ico" style="background:linear-gradient(#5b8def,#2a4fb0)">💼</div>Jobb</div>
    <div class="app" data-go="ach"><div class="ico" style="background:linear-gradient(#ffd34a,#e08a00)">🏆</div>Achievements</div>
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
@@ -5734,6 +5736,7 @@ const KVP=(()=>{
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
  <div class="page light" data-p="set"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Inställningar</span></div><div class="list setlist"></div><input class="fil" type="file" accept="image/*" hidden></div>
  <div class="page light" data-p="mail"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mailkorg</span></div><div class="list maillist"></div></div>
+ <div class="page light" data-p="hemnet"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Hemnet</span></div><div class="list hemnetlist"></div></div>
  <div class="page light" data-p="jobb"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Jobb</span></div><div class="list jobblist"></div></div>
  <div class="page light" data-p="ach"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Achievements</span></div><div class="list achlist"></div></div>
  <div class="page light" data-p="fisk"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Fiskopedia</span></div><div class="list pedia"></div></div>
@@ -5798,11 +5801,12 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','stats','ach','fisk','vader','set','jobb','mek','mail'].includes(p)
+  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','stats','ach','fisk','vader','set','jobb','mek','mail','hemnet'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
   if(p==='set')drawSet()
   if(p==='mail')globalThis.KVMAIL?.draw(q('.maillist'))   // Oskar 0.177: Mailkorg (boter.js)
+ if(p==='hemnet')globalThis.KVHEMNET?.draw(q('.hemnetlist'))   // Oskar 0.184: husen (hus.js)
   if(p==='jobb')globalThis.KVJOBB?.draw(q('.jobblist'))   // Andersson 1.39: jobbappen (jobb.js)
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='fisk')globalThis.KVFISKE?.pedia(q('.pedia'))   // William 0.180

@@ -14,6 +14,7 @@ import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
 import {akeri,taxistation,gata} from './tjansteplatser.js'   // William 0.169
 import {ramsjo} from './ramsjo.js'   // William 0.175
+import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
@@ -2687,6 +2688,9 @@ export function prepare(D,{wet}){
  }
  return PL
 }
+
+// Oskar 0.181: körs efter sodrahus och byggHus, så att husens form och färger finns (D.ny)
+export function hemHus(D){hemhus(D,{site,span,pt})}
 
 // ---------------------------------------------------------------- körs från world.js
 // Mark: innan spelet gör om marken till ytor.

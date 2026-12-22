@@ -20,7 +20,7 @@ import {garage,points,vehicles} from './garage.js'
 import {v12} from './v12.js'
 import {subway,groundAt,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {world} from './world.js'
-import {prepare as preparePlaces} from './platser.js'
+import {prepare as preparePlaces,hemHus} from './platser.js'
 import * as T from './three.js'
 import {HEMLIG} from './grondal.js'   // Kevin 1.37: den hemliga husbilen i Gröndal
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
@@ -34,6 +34,7 @@ import {MEK} from './mekaniker.js'   // William 0.154: mekanikern som kör fram 
 import {WATZ,KROCK} from './perwatz.js'   // Andersson 1.41: Per Watz och elskåpen
 import {GARAGE} from './icagarage.js'   // William 0.163
 import {POLIS,POLISBIL,polisSpec} from './polis.js'   // Andersson 1.41: polisen
+import {BOSTAD} from './hus.js'   // Oskar 0.184: husköp
 import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
@@ -740,6 +741,7 @@ BAT.init({P,D,hamn:hamnPlatser(),mark:(x,z)=>heightAt(D,x,z),hojd:()=>heightAt(D
  stopp:(x,z,r)=>rockHit(x,z,r)||bridgeHit(x,z,r)||Math.abs(x)>=2990||z>=2622||z<=-4280||onShore(x,z)||KVHAMN.brygga(x,z,r)||GOTE.inne(x,z)||z< -1092&&z> -1270&&x> -197&&x< -20&&harbor.some(b=>{const dx=x-b.x,dz=z-b.z,h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d);return h*h+k*k<r*r})})
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
+hemHus(D)   // Oskar 0.184
 KM.labels=[...KM.labels,...PL.labels]
 
 let segments=[]
@@ -1058,6 +1060,7 @@ function missionUI(dt,hide){
  const el=$('mission');if(!el)return
  POLIS.tick();WATZ.tick()   // Andersson 1.41
  BOTER.tick()   // Oskar 0.177
+ BOSTAD.tick()   // Oskar 0.184
  if(JOBB.ui(el,dt,hide))return
  el.hidden=true;return   // William 1.07: uppdraget står i achievements-appen i stället
  const ok=trap.best>=MISSION
@@ -2546,6 +2549,9 @@ GOTE.init({P,nu:()=>globalThis.KVM?.now?.()??Date.now(),keys:()=>keys,home:()=>h
  stall(x,z){wb=walkBoxes();walkUp=0;P.vx=P.vz=P.walkV=0;const q=walkSurface(x,z,true);if(q)Object.assign(P,q);else{P.x=x;P.z=z;P.level=0}},ljud2:()=>{}})   // Filip 0.176
 FISKE.init({P,damm:(x,z)=>D.damm(x,z),bat:()=>P.dack||P.gote,batDack:(x,z)=>!!BAT.skrov(x,z),hotbar,SAKER,STACK,home:()=>home,ge:giveItem,rita:()=>drawHotbar(),anvand:i=>useSlot(i),kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},kan:()=>canPunch(),ljud:()=>sound,val:talkVal,hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),
  vatten:(x,z)=>KM.wet(x,z)&&!PL.walk(x,z)&&STRAND.botten(x,z)<D.yta(x,z)-.12&&!GOTE.inne(x,z),notify:(t,s=2.6)=>{notify(t);message=s},oppna(pa){if(pa){keys={};P.walkV=P.sideV=0;unlockMouse()}cursorState()}})   // William 0.160
+BOSTAD.init({P,vagar:()=>D.roads,husen:()=>D.houses,privata:()=>PL.friendStarts.map(q=>[q[1],q[2]]),hojd:(x,z)=>heightAt(D,x,z),kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
+ notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,hela:()=>{VIT.hp=hpMax();VIT.st=BASE.st;VIT.tired=false},visa:m=>JOBB.gps(m),
+ karta(h,min){const i=POIS.findIndex(p=>p[3]===h.namn);if(i>=0)POIS.splice(i,1);if(min)POIS.push(['hus',h.x,h.z,h.namn])}})
 BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segments.filter(s=>!s.cycle&&!s.bridge&&s.limit)),hojd:(x,z)=>heightAt(D,x,z),
  kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},notify:(t,s=2.6)=>{notify(t);message=s}})
 WATZ.init({P,...JOBB.watz,ljud:()=>sound,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
@@ -2771,6 +2777,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(FISKE.nara())return 'Prata med Lindström'   // William 0.160
  {const l=icaLabel();if(l)return l}
  {const l=JOBB.label();if(l)return l}   // Andersson 1.39
+ {const l=BOSTAD.label();if(l)return l}   // Oskar 0.184
  if(!bil){const l=garLabel();if(l)return l}   // William 0.154
  {const l=casinoLabel();if(l)return l}
  {const l=KLUBB.label(P);if(l)return l}   // Isak 1.09
@@ -2934,6 +2941,7 @@ function interact(bil){
  if(label==='Prata med Lindström')return FISKE.lind()
  if(flakUse(label))return   // Kevin 0.152
  if(icaUse(label)||JOBB.use(label))return
+ if(BOSTAD.use(label))return   // Oskar 0.184
  if(label==='Öppna garaget')return iGaraget()
  if(label==='Koppla släpet'){const q=KVSLAP.near(P.a);if(q){KVSLAP.take(q);notify('Släpet är kopplat');JOBB.kopplat()}return}
  if(label==='Koppla loss släpet'){JOBB.kopplaLoss();return}
@@ -3502,7 +3510,7 @@ function update(dt){
   P.splash=.001;P.yta=D.yta(x,z);P.entry=Y(x,z)+P.clearance;P.gas=P.slip=false;score.crash();notify('Plask!')
  }
 }
-KM.hus=[...outlines,...D.houses.filter(o=>o.open&&!o.gone)]   // William 0.182: husen på stora kartan
+KM.hus=[...outlines,...D.houses.filter(o=>o.open&&!o.gone||o.hem)]   // William 0.182: husen på stora kartan
 let map=document.createElement('canvas');map.width=Math.ceil(KM.W*KM.ms);map.height=Math.ceil(KM.H*KM.ms)
 const ctx=map.getContext('2d')
 // William 0.99: kartan som GTA 5:s radar: mörkgrått land, grå vägar, dov blå sjö, mörkgröna skogar och mörka hus
@@ -3522,7 +3530,7 @@ path(D.pier,'#e7ede3',3)
 for(let [x,z,X,Z] of D.marina.docks)path([[x,z],[X,Z]],'#f7e0b0',3)
 for(let p of D.parks)path(p,MC.park)
 // Isak 0.54: hus man kan gå in i (open) syns också på kartan
-for(let [x,z,w,d,a,type] of [...outlines,...D.houses.filter(o=>o.open&&!o.gone)]){ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.fillStyle=type===1||type>=10?MC.open:MC.house;ctx.fillRect(-w/2,-d/2,w,d);ctx.restore()}
+for(let [x,z,w,d,a,type] of [...outlines,...D.houses.filter(o=>o.open&&!o.gone||o.hem)]){ctx.save();ctx.translate(x,z);ctx.rotate(a);ctx.fillStyle=type===1||type>=10?MC.open:MC.house;ctx.fillRect(-w/2,-d/2,w,d);ctx.restore()}
 for(let p of D.rail)path(p,MC.rail,6)
 for(let [p,w,n,m,d] of D.roads)path(p,m?MC.main:d?MC.dirt:MC.road,m?16:d?5:9)
 // William 0.90: platser på kartan med små symboler
@@ -3536,6 +3544,7 @@ if(globalThis.KVGAR)POIS.push(['garage',KVGAR.x,KVGAR.z,'Garaget'])
 {const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}
 // Varje symbol ritas i en ruta -1..1. Först en tjock svart kant, sedan vitt ovanpå, som GTA:s ikoner.
 const GLYPH={
+ hus(c){c.beginPath();c.moveTo(-.9,-.05);c.lineTo(0,-.85);c.lineTo(.9,-.05);c.lineTo(.62,-.05);c.lineTo(.62,.8);c.lineTo(-.62,.8);c.lineTo(-.62,-.05);c.closePath();c.fill()},
  basket(c){c.beginPath();c.moveTo(-.8,-.15);c.lineTo(.8,-.15);c.lineTo(.55,.75);c.lineTo(-.55,.75);c.closePath();c.fill()
   c.beginPath();c.arc(0,-.2,.5,PI,0);c.stroke()},
  beer(c){c.fillRect(-.5,-.45,.75,1.2);c.beginPath();c.arc(-.12,-.5,.42,PI,0);c.fill();c.lineWidth=.2;c.beginPath();c.arc(.3,.15,.3,-PI/2,PI/2);c.stroke()},
