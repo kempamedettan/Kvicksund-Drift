@@ -7,6 +7,7 @@
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
 import {heightAt} from './terrain.js'
+import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {GAS_WALK,GAS_BRIDGE,GAS_PATHS,GAS_ISLET,KSK_PITCHES,PIERS} from './platser-data.js'
 
@@ -1537,7 +1538,7 @@ function grillen(D){
   const PF=-.55
   I.cyl(PF,0,.007,.62,.01,0x3a3346);I.cyl(PF,0,.02,.16,.03,0xb8b8b8);I.cyl(PF,0,1.98,.07,.04,0xb8b8b8)
   I.cyl(PF,0,1.0,.025,2.0,0xe2e2e2);I.solid(PF,0,1.24,1.24)
-  {const [u,v]=I.P(PF,0);POLE={x:u,z:v,y:I.y0,R:.4}}
+  {const [u,v]=I.P(PF,0);const [ku,kv]=I.P(1.3,-.86);POLE={x:u,z:v,y:I.y0,R:.4,kam:[ku,I.y0+1.86,kv]}}   // kam: övervakningskameran till brotornet (Isak 1.13)
   // pentry mitt emot dörren: skåp, bänkskiva med diskho och tvåplattsspis, väggskåp
   I.b(.6,.755,.43,1.1,.86,.55,0xf2eee6)
   for(const i of [0,1,2]){I.b(.235+i*.365,.475,.47,.33,.7,.01,0xe8e2d6);I.b(.235+i*.365,.468,.76,.12,.02,.015,0x888888)}
@@ -2200,6 +2201,7 @@ export function prepare(D,{wet}){
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
  D.pads=(x,z,ground)=>{if(globalThis.KVS?.on(x,z))return KVS.DECK;   // Kevin 0.64: däcket på Coral Ivory
   const k=hill(x,z),h=padHit(x,z);if(!h)return k?ground+k:null;return h.o.lift?max(h.y,ground+k):h.y}
+ TORN.plats(D,{LIGHTS})   // Isak 1.13
  const PL=globalThis.PL={
   rides:RIDES,labels,doors,G,spots:SPOTS,friendStarts:FRIEND_STARTS,
   railed:id=>id===G.walk||id===G.bridge,
@@ -2354,8 +2356,9 @@ export function prepare(D,{wet}){
    if(PL.seller&&hypot(P.x-PL.seller.g.position.x,P.z-PL.seller.g.position.z)<45)PL.seller.step(min(dt,.1))   // Isak 0.67
    const Dn=PL.dancer;if(Dn&&abs(P.x-Dn.g.position.x)<40&&abs(P.z-Dn.g.position.z)<40)Dn.step(min(dt,.1))
    KLUBB.frame(P,dt)   // Isak 1.09
+   TORN.frame(P,dt)   // Isak 1.13
    // inomhus byter kameran till förstaperson, och tillbaka när man går ut
-   const inne=!!P.park&&PL.inside(P.x,P.z)
+   const inne=!!P.park&&(PL.inside(P.x,P.z)||TORN.inomhus())
    if(inne&&PL.eye===null){PL.eye=!!P.eye;P.eye=true}
    else if(!inne&&PL.eye!==null){P.eye=PL.eye;PL.eye=null}
   }
@@ -2453,6 +2456,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  // Den går runt stången med ena handen på den, och ibland lyfter den fötterna och snurrar (som i pole fitness).
  if(POLE)globalThis.PL.dancer=poleBuild(T,scene,cube,POLE)
  if(SKJ.seller)globalThis.PL.seller=sellerBuild(T,scene,cube)   // Isak 0.67: säljaren i skjulet
+ TORN.bygg({T,scene,cube,pol:POLE})   // Isak 1.13
  KLUBB.bygg({T,scene,cube,dansare:(at,c)=>poleBuild(T,scene,cube,at,c)})   // Isak 1.09
 }
 // Isak 1.09: egen funktion, så att husvagnen och klubben använder samma figur. at = stångens plats och avståndet till den.

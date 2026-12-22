@@ -6,6 +6,7 @@ import {world} from './world.js'
 import {prepare as preparePlaces} from './platser.js'
 import * as T from './three.js'
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
+import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
 import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
@@ -1112,6 +1113,7 @@ function shipDrive(dt){
 }
 function walkSurface(x,z,exit=false){
  if(P.park&&KLUBB.inne(P.x,P.z))return KLUBB.walk(x,z)   // Isak 1.09
+ {const q=TORN.walk(x,z,P,heightAt(D,P.x,P.z)+(P.level||0),KM.wet);if(q!==undefined)return q}   // Isak 1.13
  if(P.ship){
   const S=globalThis.KVS,[f,r]=S?.active?S.local(x,z):[99,99]
   if(f<S.FREE[0]+.4||f>S.FREE[1]-.4||Math.abs(r)>5.3)return null
@@ -1119,7 +1121,7 @@ function walkSurface(x,z,exit=false){
   return {x,z,roadId:-1,level:0,under:false}
  }
  if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z)||trainHit(x,z,.3))return null
- const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)||PL.walk(x,z)
+ const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)||PL.walk(x,z)||TORN.gang(x,z,P)   // Isak 1.13: gångvägen över bron, förut föll man igenom den
  const sub=passageHere(x,z)?subway(D,x,z):null
  let under=sub&&(P.under||sub.depth<.17&&sub.dist<2.48)
  if(under&&sub.dist>2.42){if(sub.depth>.11)return null;under=false}

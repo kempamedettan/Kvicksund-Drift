@@ -531,9 +531,10 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  for(let [a0,a1] of [[5,SOUTH[1]],[NORTH[0],L-5]]){
   run(a0,a1,-5.95,.52,.3,.07,guard);run(a0,a1,-6.2,1.02,.07,.09,post)
   run(a0,a1,6.15,.49,.3,.07,guard);run(a0,a1,6.15,.8,.3,.07,guard)
-  run(a0,a1,11.05,1.05,.07,.09,post);run(a0,a1,11.05,.55,.05,.05,post)
+  // Isak 1.13: räcket mot vattnet slutar vid brotornets vägg (87.35-91.8), som i verkligheten
+  for(let [b0,b1] of a0<87?[[a0,87.35],[91.8,a1]]:[[a0,a1]]){run(b0,b1,11.05,1.05,.07,.09,post);run(b0,b1,11.05,.55,.05,.05,post)}
   for(let s=a0;s<=a1;s+=2){k(s,-6.05,.42,.12,.84,.12,post);k(s,-6.2,.62,.06,.8,.06,post);k(s,6.25,.46,.12,.92,.12,post)}
-  for(let s=a0;s<=a1;s+=1.4)k(s,11.05,.55,.05,1,.05,post)
+  for(let s=a0;s<=a1;s+=1.4)if(s<87.35||s>91.8)k(s,11.05,.55,.05,1,.05,post)
  }
  // Bommar (rödgula, uppfällda) och trafiksignaler vid klaffpartiet
  const booms=[],lamps=[]
@@ -570,28 +571,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
   let r=rr(s)
   k(s,r-2.4,3.7,.22,7.4,.22,0x334456);k(s,r-1.2,7.1,.14,.14,2.9,0x334456)
  }
- // Manöverhuset: rött hus på betongben, fönsterband, balkong och fackverksmast
- {
-  const x=-5.79,z=-275.3,a=1.249,w=6.42,d=5.35
-  const t=(f,r,y,W,H,D,c)=>{let [u,v]=point(x,z,a,f,r);box(u,Y+y,v,W,H,D,c,-a)}
-  for(let f of [-2.5,2.5])for(let r of [-1.9,1.9])t(f,r,1.15,.75,3.7,.75,0x9e9a90)
-  t(0,0,-.55,w+.8,.3,d+.8,dark)
-  t(0,0,7.4,w,8.5,d,red);t(0,0,11.78,w+.35,.26,d+.35,0x2b3138);t(0,0,3.12,w+.1,.14,d+.1,0x9c2b1d)
-  for(let s of [-1,1]){
-   t(0,s*(d/2+.03),10.4,w-.7,1.2,.07,0x3e6475);t(s*(w/2+.03),0,10.4,.07,1.2,d-.7,0x3e6475)
-   for(let f=-2.2;f<=2.2;f+=1.1)t(f,s*(d/2+.06),10.4,.08,1.2,.05,0xfff6de)
-   t(s*(w/2+.06),0,10.4,.05,1.2,.08,0xfff6de)
-  }
-  t(-.9,d/2+.03,7.3,1.6,1,.07,0x3e6475)   // Kevin 0.64: dörren som satt mitt i luften under tornet är borttagen
-  t(0,d/2+.6,6.15,w-.4,.14,1.15,0x7c868b);t(0,d/2+1.13,6.7,w-.4,.06,.06,0xe8ebe6)
-  for(let f=-2.9;f<=2.9;f+=.58)t(f,d/2+1.13,6.42,.05,.56,.05,0xe8ebe6)
-  for(let y=3.5;y<11.5;y+=.5)t(w/2+.42,-.9,y,.36,.05,.06,0xc9ced0)
-  for(let r of [-1.2,-.6])t(w/2+.42,r,7.4,.05,8.2,.05,0xc9ced0)
-  let mf=-w/2-.55,mr=d/2-.6
-  for(let [df,dr] of [[-.4,-.35],[.4,-.35],[0,.35]])t(mf+df,mr+dr,13.3,.07,20,.07,0xc9ced0)
-  for(let y=3.6;y<23;y+=1.25){t(mf,mr-.35,y,.8,.05,.05,0xc9ced0);t(mf-.2,mr,y,.05,.05,.75,0xc9ced0);t(mf+.2,mr,y,.05,.05,.75,0xc9ced0)}
-  t(mf,mr,24.1,.05,2.4,.05,0x9aa3a6);t(mf+.5,mr,18.5,.12,.6,.6,0xeeeeea)
- }
+ // Isak 1.13: manövertornet ligger i brotorn.js
  // Rörliga delar: två vägklaffar, järnvägens fackverksklaff, bommar och blinkande signaler.
  // Knappen eller B öppnar och stänger. Först blinkar signalerna, sedan fälls bommarna och till sist reser sig klaffarna.
  const hinge=(s,r,y)=>{let [x,z]=at(s,r),g=new T.Group(),h=new T.Group();g.position.set(x,Y+y,z);g.rotation.y=-A;g.add(h);scene.add(g);return h}
@@ -2356,18 +2336,6 @@ function premises(x,z,w,d,a,type){
      lamp(u,v,1.211,-1)
     }
    }
-   let t=frame(-5.79,-275.3,1.249)
-   for(let k of [-1,1]){
-    t.b(k*2.52,2.32,2.98,.12,5.97,.11,cream)
-    for(let i=-2;i<=2;i++)t.b(k*3.79,i*1.16,6.88,.069,1.05,.069,iron)
-    t.b(k*3.79,0,6.98,.073,.08,6.8,iron)
-   }
-   t.b(0,2.37,1.41,1.39,2.7,.128,cream);t.b(0,2.46,1.48,1.11,2.43,.08,steel)
-   t.b(0,2.53,1.91,.73,.78,.09,0x799899)
-   t.b(0,2.78,2.94,1.91,.16,1.21,cream)
-   for(let k of [-1,1])t.b(-.79+k*.33,-2.47,3.21,.06,6.31,.08,iron)
-   for(let i=0;i<17;i++)t.b(-.79,-2.47,.34+i*.346,.71,.043,.064,iron)
-   t.b(1,0,12.37,1.26,.084,.083,iron)
   }
   // Roof vents, services and ground-level doors along Södra Kvicksundsvägen.
   for(let [x,z,w,d,a,type] of D.houses){
@@ -5708,5 +5676,6 @@ if(menu){
   jobBeam.visible=!!M&&!menu
   if(M){const t=performance.now()/1000;jobBeam.position.set(M.x,H(M.x,M.z),M.z);jobBeam.userData.mat.opacity=.5+.18*Math.sin(t*3);jobBeam.userData.ring.scale.setScalar(1+.08*Math.sin(t*2.2))}}
  globalThis.KVVADER?.tick(cam,scene,dt,menu)   // Kevin 1.11: vädret (vader.js)
+ if(!menu)globalThis.TORN?.bilder(ren,scene,PL)   // Isak 1.13: kameraskärmarna i brotornet
  ren.render(scene,cam,menu);globalThis.KVP?.frame(view)}
 return draw}
