@@ -184,6 +184,7 @@ export function fleet(D){
    if(o.vmax)o.target=Math.min(o.target,o.vmax)
   }
   let n=Math.max(1,Math.round(length/(index<2?570:index<12?610:KLASS[index]==='lv'?900:700)))
+  if(index>=2)n=Math.max(1,Math.floor(n/2))   // Oskar 0.149: hälften så mycket trafik utanför 56:an och E20
   let origin=0
   if(index<2)origin=way.reduce((a,b)=>Math.hypot(a.x,a.z+220)<Math.hypot(b.x,b.z+220)?a:b).s
   for(let i=0;i<n;i++){

@@ -16,11 +16,12 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(d===0)continue
    lines.push([length,x,z,(u-x)/d,(v-z)/d]);length+=d
   }
-  function at(t){
+  function at(t,ut){   // ut: en lista att skriva i, så att den som frågar varje bildruta slipper en ny
    let i=lines.length-1
    while(i>0&&lines[i][0]>t)i--
    let [k,x,z,c,s]=lines[i]
-   return [x+c*(t-k),z+s*(t-k)]
+   if(!ut)return [x+c*(t-k),z+s*(t-k)]
+   ut[0]=x+c*(t-k);ut[1]=z+s*(t-k);return ut
   }
   return {length,at}
  }
@@ -122,10 +123,10 @@ export function life(T,scene,D,cube,ball,heightAt){
  function ragEnd(b){const y=b.rag.yaw();b.up=b.rag.end();b.rag=null;return y}
  function rise(b,dt){if(!b.up)return;b.up.t+=dt;const k=Math.min(1,b.up.t/.9);b.up.blend(k);if(k>=1)b.up=null}
  globalThis.KVragPlayer=(P,y,o)=>{pose(player,P.x,P.z,y,Math.PI/2-P.a,0,.3,0);player.up=null;return RAG.start(player,o)}
- function person(index,player=false){
+ function person(index,player=false,slump=false){   // slump: utseendet lottas sedan av azitasSlump
   const g=group(),legs=[],arms=[]
   const top=player?0x183757:[0xcc4a2a,0x346897,0xeaab32,0xd7e3ed,0x376859,0x733868,0x11858e][index%7]
-  const skin=[0xc6845a,0xe6b184,0x86543a,0xe2a276][index%4]
+  const skin=slump?0xe6b184:[0xc6845a,0xe6b184,0x86543a,0xe2a276][index%4]
   const hair=[0x563421,0x211d1c,0xcc9334,0x553320][(index*3)%4]
   const pants=player?0x222837:index%3?0x29354a:0x594e42
   const accent=player?0xcff73b:0xf2eee6
@@ -161,7 +162,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(player||index%3===0){
    piece(head,0,.15,-.005,.34,.147,.36,top,true)
    piece(head,0,.127,.144,.303,.03,.24,accent)
-  }else if(index%3===1)piece(head,0,-.025,-.15,.282,.318,.156,hair,true)
+  }else if(!slump&&index%3===1)piece(head,0,-.025,-.15,.282,.318,.156,hair,true)
   if(!player&&index%2===0)piece(g,0,1.165,-.17,.339,.411,.159,0x584135,true)
   g.scale.setScalar(player?1.035:.91+.034*(index%5))
   return {g,legs,arms,head,index}
@@ -390,7 +391,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  globalThis.KVspeak=speak
  function chatPlace(){const now=performance.now();for(const q of chats){if(!q.sp.visible)continue;if(now>q.until||!q.w.g.visible){q.sp.visible=false;q.w=null;continue}
   q.w.g.getWorldPosition(q.sp.position);q.sp.position.y+=q.w.prat??2.3}}
- const isGirl=w=>(w.index??0)%3===1
+ const isGirl=w=>w.kvinna??(w.index??0)%3===1
  globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
@@ -459,7 +460,9 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(w.kvx||w.kvz){w.ox=(w.ox||0)+w.kvx*dt;w.oz=(w.oz||0)+w.kvz*dt;const f=Math.exp(-dt*7);w.kvx*=f;w.kvz*=f;if(Math.hypot(w.kvx,w.kvz)<.05)w.kvx=w.kvz=0}
   if(!w.mode&&(w.ox||w.oz)&&!hit&&!down){w.mode='back';w.modeAt=now}
   const act=w.mode&&!hit&&!down?brawl(w,P,x,z,now,dt):null
-  return {x:x+(w.ox||0),z:z+(w.oz||0),act,hit,down,busy:!!(hit||down||w.mode)}
+  const s=w.svar||(w.svar={x:0,z:0,act:null,hit:false,down:false,busy:false})   // samma objekt varje bildruta
+  s.x=x+(w.ox||0);s.z=z+(w.oz||0);s.act=act;s.hit=hit;s.down=down;s.busy=!!(hit||down||w.mode)
+  return s
  }
  // efter pose(): ligger ner, garde när hen slåss, träffreaktionen eller hens eget slag
  function struckPose(w,s,now,dt){
@@ -549,6 +552,57 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(gl===1){for(const k of [-1,1])put(k*.072,.012,.168,.12,.075,.02,0x101214);put(0,.025,.168,.05,.02,.02,0x101214);for(const k of [-1,1])put(k*.152,.02,.09,.012,.02,.16,0x101214)}
   if(gl===2){for(const k of [-1,1])put(k*.075,.012,.168,.11,.11,.02,k<0?0xff7ad0:0xffb02e,true);put(0,.03,.168,.05,.015,.015,0xd8b45a)}
   if(gl===3){for(const k of [-1,1]){put(k*.072,.015,.17,.12,.12,.05,0xffffff,true);put(k*.072+.02,-.01,.2,.05,.05,.02,0x111111,true)}}
+ }
+ // Oskar 1.42: fotgängarna lottar sitt utseende bland valen på Azitas (karaktar.js). Lotten beror bara på gubbens
+ // nummer, så att alla i samma rum ser samma person och den ser likadan ut nästa gång man startar.
+ // FRISYRER = vanligaste frisyrerna för man och kvinna (HAIRKON i game.js).
+ const FRISYRER=[[0,1,13,21,19,3,12,20,11,6,7,4,14,2,9],[2,18,15,8,11,5,17,10,9,16,6,7,4,14,0,1]]
+ // Delarna som sitter på samma led slås ihop till en bit med färgen i hörnen, så att varje person ritas med ett dussintal
+ // anrop i stället för femtio. Lederna är kvar, så gång, slag och fall fungerar som förut. Smådetaljerna (lockar, ögon,
+ // öron, smink, örhängen) blir en egen bit utan skugga som bara ritas på nära håll (r.smatt, se stroll).
+ // Kroppen och frisyren går inte att ändra efteråt: bodyOn och hairOn får inte köras på personen igen.
+ const folkMat=new T.MeshLambertMaterial({vertexColors:true})
+ function slaIhop(r){
+  r.smatt=[];r.nara=true
+  const leder=[r.g,r.head,...r.legs.flatMap(([hip,knee])=>[hip,knee]),...r.arms.flatMap(([arm,,elbow])=>[arm,elbow])]
+  for(const led of leder){
+   const delar=led.children.filter(m=>m.isMesh&&m.visible&&!m.material.map)
+   for(const sma of [false,true]){
+    const l=delar.filter(m=>(Math.max(m.scale.x,m.scale.y,m.scale.z)<.14)===sma&&m.geometry!==plane)
+    if(!l.length)continue
+    const P=[],N=[],C=[]
+    for(const m of l){
+     m.updateMatrix()
+     const geo=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(m.matrix),c=m.material.color
+     for(const x of geo.attributes.position.array)P.push(x)
+     for(const x of geo.attributes.normal.array)N.push(x)
+     for(let i=0;i<geo.attributes.position.count;i++)C.push(c.r,c.g,c.b)
+     geo.dispose();led.remove(m)
+    }
+    const geo=new T.BufferGeometry()
+    for(const [namn,v] of [['position',P],['normal',N],['color',C]])geo.setAttribute(namn,new T.BufferAttribute(new Float32Array(v),3))
+    const ny=new T.Mesh(geo,folkMat);ny.castShadow=!sma;led.add(ny)
+    if(sma)r.smatt.push(ny)
+   }
+  }
+  if(r.torso){r.torso.dispose();r.torso=null}
+ }
+ function azitasSlump(r,nr){
+  let a=Math.imul(nr+1,0x9e3779b1)
+  const rng=()=>{a=a+0x6d2b79f5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+  const val=n=>Math.floor(rng()*n)
+  const vikta=v=>{let q=rng()*v.reduce((s,x)=>s+x,0),i=0;while(i<v.length-1&&(q-=v[i])>=0)i++;return i}
+  const klock=(mitt,bredd)=>mitt+(rng()+rng()+rng()-1.5)*2*bredd   // de flesta nära mitten, några långt ifrån
+  const kv=val(2),cm=Math.round(Math.min(210,Math.max(150,klock(kv?168:180,11))))
+  const bmi=rng()<.1?30+rng()*12:klock(23.5,5),kg=Math.round(Math.min(160,Math.max(45,bmi*(cm/100)**2)))
+  const kropp=[cm,kg,vikta([1,3,1]),val(SKIN.length),kv?0:vikta([5,2,1,2,1]),kv,val(FIGUR[kv].length),kv?val(4):0,vikta(kv?[3,3,2,2]:[8,1,1,0])]
+  const frisyr=FRISYRER[kv][val(FRISYRER[kv].length)],farg=vikta([5,4,3,2,1,.4,.4]),glas=vikta([82,12,4,2])
+  r.kvinna=!!kv
+  r.g.scale.setScalar(1.035)   // samma skala som en själv: längden kommer från kroppen
+  hairOn(r,frisyr+'.'+farg+'.'+glas,r.index%3===0)   // var tredje har keps
+  bodyOn(r,kropp.join('.'))
+  slaIhop(r)
+  return r
  }
  // Andersson 1.33: kroppen från Azitas. st[6] = "längd.vikt.axlar.hud.skägg" och från 1.36 även ".kön.figur.smink.örhängen",
  // till exempel "192.85.1.0.3" eller "168.63.1.0.0.1.1.2.1" (kön 1 = kvinnlig, listorna finns i karaktar.js).
@@ -794,23 +848,19 @@ export function life(T,scene,D,cube,ball,heightAt){
   [[-33,-471],[-38,-458],[-38,-447],[-38,-424]],
   [[44,-389],[46,-398],[47,-414],[47,-424]],
   [[-40,-386],[-36,-376],[-30,-369],[-18,-363]],
-  [[102,-64],[102,-58],[103,-50],[103,-42]],
-  // William 0.151: fler människor ute
-  [[81.3,-168],[86.5,-155],[92,-142],[97,-129]],
-  [[63.3,-215.7],[67.4,-206.5],[73,-205],[82,-201]],
-  [[-262,-1042],[-258,-1030],[-262,-1022]]
+  [[102,-64],[102,-58],[103,-50],[103,-42]]
  ])
  for(let [i,path]of paths.entries()){
   let line=route(path)
-  for(let j=0;j<(line.length>40?5:line.length>23?4:2);j++){   // William 0.91: mer liv i stan (fler som går)
-   let personOnPath=person(walkers.length),index=personOnPath.index
+  for(let j=0;j<(line.length>23?3:2);j++){   // William 0.91: mer liv i stan (fler som går)
+   let personOnPath=azitasSlump(person(walkers.length,false,true),walkers.length),index=personOnPath.index
    walkers.push({...personOnPath,line,lane:j%2?-.27:.27,t:(.14+.37*j+.07*(i%4))*line.length%line.length,speed:1.04+.095*(index%5),wave:0})
   }
  }
  // William 0.98: fler som går, framför allt på gång- och cykelbanorna (inte på broarna eller i tunnlarna, där höjden är en annan)
  D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<60)return
-  const n=Math.min(7,2+Math.floor(line.length/110))
-  for(let j=0;j<n;j++){let p=person(walkers.length+40);walkers.push({...p,line,lane:j%2?-.9:.9,t:((j+.5)/n+.13*(i%5))*line.length%line.length,speed:1.0+.1*(p.index%5),wave:0})}})
+  const n=Math.min(4,1+Math.floor(line.length/180))
+  for(let j=0;j<n;j++){let p=azitasSlump(person(walkers.length+40,false,true),walkers.length+40);walkers.push({...p,line,lane:j%2?-.9:.9,t:((j+.5)/n+.13*(i%5))*line.length%line.length,speed:1.0+.1*(p.index%5),wave:0})}})
  // William 0.148: cyklarna (modellen i trafikbilar.js). Gubben sitter på sadeln, händerna på styret och fötterna följer pedalerna.
  function nyCykel(f,typ){const g=cykel(f,typ);g.userData.f=f;g.userData.typ=typ;scene.add(g);return g}
  const cq=new T.Quaternion(),cx=new T.Vector3(1,0,0),cv=new T.Vector3()
@@ -1249,6 +1299,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  globalThis.KVRIDEMODELS={cart,moped,kart,cykel:(f,typ)=>nyCykel(f??0x2a63b8,typ||0)}
  const driver=person(4);driver.who='Föraren'
  let lastTime=0
+ const HAR=[0,0],BAK=[0,0],FRAM=[0,0]   // fotgängarnas punkter på vägen, återanvänds för alla
  function stroll(P,time){
   let dt=Math.min(.35,Math.max(0,time-lastTime));lastTime=time
   boating(P,time);riding(P,time,P.footMenu)
@@ -1359,10 +1410,13 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(rb){w.t=rb[1];w.rwas=true}
    else if(w.rwas){w.rwas=false;w.downAt=0;w.pu=null;if(w.ox||w.oz){w.mode='back';w.modeAt=performance.now()}}
    let {g,line,index,speed,t}=w,L=line.length,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t)
-   let [x,z]=line.at(d),distance=Math.hypot(P.x-x,P.z-z)
+   line.at(d,HAR)
+   let x=HAR[0],z=HAR[1],distance=Math.hypot(P.x-x,P.z-z)
    g.visible=distance<155
    if(!g.visible&&!w.rag){w.t=(t+dt*speed)%(2*L+3);continue}
-   let [u,v]=line.at(Math.max(0,d-.5)),[a,b]=line.at(Math.min(L,d+.5))
+   const nara=distance<25;if(w.smatt&&w.nara!==nara){w.nara=nara;for(const m of w.smatt)m.visible=nara}
+   line.at(Math.max(0,d-.5),BAK);line.at(Math.min(L,d+.5),FRAM)
+   const u=BAK[0],v=BAK[1],a=FRAM[0],b=FRAM[1]
    let turn=Math.min(1,Math.max(0,(t-L)/1.5))+Math.max(0,(t-2*L-1.5)/1.5)
    let forward=Math.atan2(a-u,b-v),yaw=forward+Math.PI*turn
    x+=w.lane*Math.cos(forward);z-=w.lane*Math.sin(forward)
