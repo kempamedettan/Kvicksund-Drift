@@ -1,7 +1,8 @@
 import * as BAND from './band.js'
 import {golfControls} from './golf.js'
-import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units} from './drive.js'
+import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa} from './drive.js'
 import './ragdoll.js'
+import {TAK} from './tak.js'
 import {garage,points,vehicles} from './garage.js'
 import {v12} from './v12.js'
 import {subway,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
@@ -621,7 +622,15 @@ const KVTR=(()=>{
  }
  // rutten (index) ändras när bilen byter väg – gästen byter också
  function setRoute(o,i){if(!R||!R[i]||o.index===i)return;const q=R[i];o.index=i;o.place=q.place;o.length=q.length}
- return {errand:(o,n)=>errand(o,LOTS[n]),busy,end,draw,pack,unpack,setRoute,init,get routes(){return R}}
+ // William 0.146: en påkörd bil kör tillbaka till sin väg, en bit längre fram. Står den för långt bort väntar den tills ingen ser.
+ function back(o){
+  if(!R)init(cars0||P.cars);const r=R[o.index];o.walker=null;if(o.busy?.park)o.busy.park.L.used.delete(o.busy.park.i);o.busy=null
+  if(!r){o.busy={wait:0};return}
+  let best=null;for(const [t,x,z] of r.samples){const d=hyp(x-o.x,z-o.z);if(!best||d<best.d)best={t,d}}
+  if(best.d>22||best.t>r.length-45){o.lot=true;o.busy={wait:0};return}
+  const t=best.t+10+best.d,p=pose(r,t);start(o,[leg([[o.x,o.z],[p.x,p.z]],o.a,p.a,false,4)],()=>rejoin(o,r,t))
+ }
+ return {back,errand:(o,n)=>errand(o,LOTS[n]),busy,end,draw,pack,unpack,setRoute,init,get routes(){return R}}
 })()
 globalThis.KVTR=KVTR
 // Körfält: där rutten går mitt på vägen läggs bilarna mitt i sitt körfält – mitt på körbanan om den bara har ett,
@@ -697,6 +706,9 @@ const outlines=D.houses.flatMap((o,i)=>o.gone||o.open?[]:D.ny?.[i]?.parts||[o])
 // Hinder har en höjd (h): flyger bilen högre än så över marken krockar den inte. Hus är ca 6,5 m höga,
 // andra fasta saker 4 m om inget annat sägs (det sjätte talet i D.fixtures, till exempel räcken på 1,3 m).
 for(let [x,z,w,d,a] of outlines){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:6.5})}
+// William 0.146: hustaken (tak.js). Bara ytor som hör till hus och liknande räknas, inte broar och skyltar över vägen.
+{const inne=(x,z)=>{for(const b of grid.get(cell(x,z))?.b||[]){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c+dz*b.s)<b.w+1.6&&Math.abs(dz*b.c-dx*b.s)<b.d+1.6)return true}return false}
+ TAK.init(D,(x,z)=>inne(x,z)||!(grid.get(cell(x,z))?.r||[]).some(s=>{const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);return Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)<s.w/2+2})&&!KM.wet(x,z))}
 D.fixtures.push(...KROCK)   // Andersson 1.41: elskåpen
 for(let [x,z,w,d,a,h] of D.fixtures){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:h||4})}
 for(let [[x,z],[X,Z],id] of D.rails){
@@ -1098,7 +1110,9 @@ function walkSurface(x,z,exit=false){
   if(P.park&&inBody(x,z,P.park,1.04*P.spec[10]+.28,2.38*P.spec[8]+.25))return null
   return {x,z,roadId:-1,level:0,under:false}
  }
- if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z)||trainHit(x,z,.3))return null
+ const paTak=walkUp>1.2&&takOver(x,z,heightAt(D,x,z)+walkUp,.75)!=null   // William 0.146: går på ett hustak
+ if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||!paTak&&(solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z))||trainHit(x,z,.3))return null
+ if(paTak)return {x,z,roadId:-1,level:0,under:false}
  const list=grid.get(cell(x,z)),land=()=>!KM.wet(x,z)||PL.walk(x,z)||TORN.gang(x,z,P)   // Isak 1.13: gångvägen över bron, förut föll man igenom den
  const sub=passageHere(x,z)?subway(D,x,z):null
  let under=sub&&(P.under||sub.depth<.17&&sub.dist<2.48)
@@ -1140,6 +1154,7 @@ function returnToCar(){
  P.jumpY=P.jumpV=P.roofY=0;P.roofOn=null
  let car=P.park
  if(!car)return
+ P.onTak=!!car.tak;P.altitude=car.tak?TAK.at(car.x,car.z)??0:roadHeight(D,car.roadId??-1,car.x,car.z);delete car.coast
  far=car.far
  Object.assign(P,{...car,park:null,eye:false,step:0,vx:0,vz:0,warp:true,look:0,orbit:0,aerial:null,dragging:false})
  road=nearest(P.x,P.z,segments,P.a,P.level)
@@ -1159,6 +1174,7 @@ function door(){
  if(P.airTime&&(P.clearance||0)>.35)return bail()   // William 0.145: hoppa ur i luften
  if(Math.hypot(P.vx,P.vz)>.85){if((P.small||P.loan?.ride)&&Math.hypot(P.vx,P.vz)<5){notify('Stanna först');return}return bail()}   // William 0.85: hoppa ur i farten
  let {x,z,a,roadId,level,under}=P
+ if(P.onTak){const f=[-1,1].map(s=>[x-s*1.8*sin(a),z+s*1.8*cos(a)]).find(p=>TAK.at(...p)!=null)||[x,z];stepOut({x:f[0],z:f[1],roadId:-1,level:0,under:false},far);return}   // William 0.146: kliver ur på taket
  wb=walkBoxes();walkUp=0
  // Prefer the driver's side. Check across the door swing as well as the landing.
  for(let f of [.28,-.85,1.42])for(let sign of [-1,1]){
@@ -1179,7 +1195,8 @@ function door(){
 function stepOut(q,seat){
  let {x,z,a,roadId,level,under}=P
  {
-  P.park={x,z,a,far:seat,roadId,level,under}
+  P.park={x,z,a,far:seat,roadId,level,under,tak:!!P.onTak};const tk=P.onTak&&TAK.at(q.x,q.z);P.onTak=false
+  if(tk!=null&&tk!==false)P.jumpY=tk-roadHeight(D,q.roadId??-1,q.x,q.z)
   Object.assign(P,{...q,eye:false,camA:0,step:0,walkV:0,warp:true,dragging:false,vx:0,vz:0,steer:0,wheel:0,yaw:0,lean:0,dive:0,heave:0,shake:0,front:0,back:0,bumpPitch:0,look:0,orbit:0,gas:false,stop:false,slip:false,bird:0,grade:0,airTime:0,clearance:0,vertical:0,peak:0,tumble:null})
   far=0;road=null;keys={};clock=0;trap.time=0
   notify('Till fots')
@@ -1213,6 +1230,7 @@ function bailTick(dt){
 }
 // ===== William 0.145: ragdoll för spelaren =====
 // Marken under en punkt på höjden y (meter över sjön): mark, väg eller bro, fordonstak. Svarar {h,id,level}.
+const takOver=(x,z,y,m=.6)=>{const t=TAK.at(x,z);return t!=null&&y>t-m?t:null}   // taket under en punkt på höjden y
 function footing(x,z,y){
  const base=heightAt(D,x,z);let best={h:base,id:-1,level:0}
  for(const s of grid.get(cell(x,z))?.r||[]){
@@ -1220,13 +1238,13 @@ function footing(x,z,y){
   const l=deck(D,s.id,x,z),h=base+l;if(h<=y+.6&&(h>best.h||best.id<0&&h>=best.h))best={h,id:s.id,level:l}}
  return best
 }
-globalThis.KVfoot=(x,z,y)=>footing(x,z,y).h
+globalThis.KVfoot=(x,z,y)=>Math.max(footing(x,z,y).h,takOver(x,z,y,.7)??-1e9)
 const vaggHojd=(x,z,y)=>{   // vägg eller hus på den höjden?
- for(const b of grid.get(cell(x,z))?.b||[]){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c+dz*b.s)<b.w+.12&&Math.abs(dz*b.c-dx*b.s)<b.d+.12&&y<heightAt(D,x,z)+(b.h??6.5))return true}
+ for(const b of grid.get(cell(x,z))?.b||[]){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c+dz*b.s)<b.w+.12&&Math.abs(dz*b.c-dx*b.s)<b.d+.12&&y<(b.h===6.5?Math.min(TAK.at(x,z)??1e9,heightAt(D,x,z)+12)-.75:heightAt(D,x,z)+(b.h??6.5)))return true}
  return false}
 globalThis.KVsolid=vaggHojd
 const ragEnv={
- ground:(x,z,y)=>{let h=footing(x,z,y).h
+ ground:(x,z,y)=>{let h=footing(x,z,y).h;{const t=takOver(x,z,y,.7);if(t>h)h=t}
   for(const b of wb){const t=heightAt(D,x,z)+(b.level||0)+b.h;if(y>t-.45&&t>h&&inBody(x,z,b,b.W,b.L))h=t}
   return h},
  solid:(x,z,y)=>vaggHojd(x,z,y)||!!trainHit(x,z,.1)||P.rag?.sim?.t>.7&&wb.some(b=>y<heightAt(D,x,z)+(b.level||0)+b.h-.45&&inBody(x,z,b,b.W,b.L)),
@@ -1257,7 +1275,7 @@ function ragTick(dt){
   const was=P.a;P.a=PI/2-R.yaw();P.camA=(P.camA||0)+was-P.a
   P.getup=R.end();P.rag=null;P.knock=Math.max(P.knock||0,.85);P.vx=P.vz=0
   const s=wb.filter(b=>inBody(P.x,P.z,b,b.W,b.L)).map(b=>b.h).sort((p,q)=>q-p)[0]
-  P.jumpY=s&&P.jumpY>s-.5?s:0
+  const tk=takOver(P.x,P.z,R.y,.9);P.jumpY=tk!=null&&tk-f.h>.8?tk-f.h:s&&P.jumpY>s-.5?s:0
   ragSafe=performance.now()+1500}
 }
 // påkörd av trafiken, bussen, en bil på racingbanan eller tåget medan man går
@@ -1266,7 +1284,7 @@ function runOver(){
  if(P.rag||P.boj||P.bus||P.passenger||P.doorSeq||P.ship||performance.now()<ragSafe)return false
  for(const b of wb){
   if(b.who||b.left||b.trailer)continue   // de andra spelarnas bilar skickar 'bump' själva
-  const vx=b.o?b.o.speed*cos(b.a):b.vx||0,vz=b.o?b.o.speed*sin(b.a):b.vz||0,sp=Math.hypot(vx,vz)
+  const kn=b.o?.knuff,vx=kn?kn.vx:b.o?b.o.speed*cos(b.a):b.vx||0,vz=kn?kn.vz:b.o?b.o.speed*sin(b.a):b.vz||0,sp=Math.hypot(vx,vz)
   if(sp<2.6||(P.jumpY||0)>b.h-.35||b.level!=null&&Math.abs(b.level-P.level)>1.5||!inBody(P.x,P.z,b,b.W+.3,b.L+.35))continue
   const dx=P.x-b.x,dz=P.z-b.z,side=dz*cos(b.a)-dx*sin(b.a)>=0?1:-1
   if((dx*vx+dz*vz)/sp<0&&Math.abs(dz*cos(b.a)-dx*sin(b.a))<b.W*.8)continue   // bakom
@@ -1295,7 +1313,8 @@ function coastTick(dt){
  const q=P.park
  if(c.y!=null){
   q.x+=c.vx*dt;q.z+=c.vz*dt;c.y+=c.vy*dt;c.vy-=9.81*dt
-  const f=footing(q.x,q.z,c.y),wall=vaggHojd(q.x,q.z,c.y+.4);if(wall){q.x-=c.vx*dt;q.z-=c.vz*dt;c.vx*=-.3;c.vz*=-.3}
+  const f=footing(q.x,q.z,c.y);{const t=takOver(q.x,q.z,c.y,1.3);q.tak=t!=null&&t>f.h+.5;if(q.tak)f.h=t}
+  const wall=vaggHojd(q.x,q.z,c.y+.4);if(wall){q.x-=c.vx*dt;q.z-=c.vz*dt;c.vx*=-.3;c.vz*=-.3}
   q.roadId=f.id;q.level=f.level;q.lift=Math.max(0,c.y-f.h)
   if(c.y<=f.h){if(c.vy<-4){c.y=f.h;c.vy*=-.28}else{delete c.y;delete q.lift}}
   return}
@@ -1311,7 +1330,7 @@ function climbIn(){
  const c=P.park,r=Math.max(1.11,1.79*P.spec[10])
  wb=walkBoxes();walkUp=0
  const u=c.x+cos(c.a)*.28+r*sin(c.a),v=c.z+sin(c.a)*.28-r*cos(c.a)
- if(P.small||P.loan||P.model===8||!walkSurface(u,v,true)){returnToCar();return}
+ if(P.small||P.loan||P.model===8||c.tak||!walkSurface(u,v,true)){returnToCar();return}
  P.doorSeq={t:0,mode:'in',walk:true,u,v};P.eye=false;keys={}
 }
 function doorTick(dt){
@@ -1419,11 +1438,13 @@ function walkTick(dt){
  if(roof.top&&(P.jumpY||0)<=roof.h+.05){const t=roof.top
   const mx=t.o?t.o.speed*cos(t.o.a):t.vx||0,mz=t.o?t.o.speed*sin(t.o.a):t.vz||0
   if(mx||mz){const nx=P.x+mx*dt,nz=P.z+mz*dt;P.x=nx;P.z=nz}}
- const floor=roofAt(P.x,P.z).h
+ let floor=roofAt(P.x,P.z).h
+ {const gh=heightAt(D,P.x,P.z)+(P.level||0),t=(P.jumpY||0)>1.2?takOver(P.x,P.z,gh+P.jumpY,.9):null,was=P.husTak;P.husTak=t!=null&&t-gh>floor
+  if(P.husTak){floor=t-gh;if(P.jumpY<floor||was&&!(P.jumpV>0)&&P.jumpY-floor<.5){P.jumpY=floor;P.jumpV=0}}}   // William 0.146: hustak
  // hopp: mellanslag när gubben står på marken eller på ett tak
  if(keys.Space&&!down&&!swim&&(P.jumpY||0)<=floor+.02&&!P.jumpHeld){P.jumpV=4.3*(P.hopp||1);P.jumpY=floor+.001}
  P.jumpHeld=!!keys.Space
- if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){P.jumpY=floor;P.jumpV=0}}
+ if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){const v=-P.jumpV;P.jumpY=floor;P.jumpV=0;if(v>9&&!swim){startRag({vx:P.vx||0,vy:-1,vz:P.vz||0,y:floor+.1});damage(Math.min(70,(v-8)*7),'föll från hög höjd');return}}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
  const sideT=side*(swim?.8:(sprint?4.2*socker:1.9)*kick*(1+KLUBB.fart()/100))*(drive?.75:1)
@@ -1597,15 +1618,15 @@ function civilSpec(id){if(id===HUSBIL)return husbilSpec();if(id===POLISBIL)retur
 // William 1.00: knuffade parkerade bilar glider en bit och stannar. Mina egna flyttas direkt (KVCARS). Kompisarnas
 // flyttas här hos mig (leftPush) och ägaren får det nya läget ('nudge'), så att alla ser bilen där den hamnade.
 const leftPush=new Map()
-function shoveLeft(e,vx,vz,arm){
+function shoveLeft(e,vx,vz,dw){
  let t=e
  if(e===husbilen)return   // Kevin 1.37: tung och står med handbromsen i
  if(e.who){const k=e.who+e.uid;t=leftPush.get(k);if(!t){t={x:e.x,z:e.z,a:e.a,who:e.who,uid:e.uid,vx:0,vz:0,va:0};leftPush.set(k,t)}}
  const lim=e.m===8?.4:1
- t.vx=(t.vx||0)+vx*lim;t.vz=(t.vz||0)+vz*lim;t.va=(t.va||0)+arm*Math.hypot(vx,vz)*.06*lim;t.moving=true;t.sent=0
+ t.vx=(t.vx||0)+vx*lim;t.vz=(t.vz||0)+vz*lim;t.va=clamp((t.va||0)+dw,-5,5);t.moving=true;t.sent=0
 }
 function leftTick(dt){
- const k=Math.exp(-dt*2.2)
+ const k=Math.exp(-dt*1.5)
  const step=(t,own)=>{if(!t.moving)return
   const nx=t.x+t.vx*dt,nz=t.z+t.vz*dt
   if(!solidAt(nx,nz,.9)){t.x=nx;t.z=nz}else{t.vx*=-.3;t.vz*=-.3}
@@ -1625,7 +1646,7 @@ globalThis.KVtaken=(uid,name)=>{const i=KVCARS.findIndex(e=>e.uid===uid);if(i<0)
 function saveCars(){try{localStorage.setItem('kvd.bilar',JSON.stringify(KVCARS.map(({id,...e})=>e)))}catch{}}
 // bilen jag har nu (den jag klev ur, P.park) som en sak i världen
 function carHere(){
- const s=P.park,pose={x:s.x,z:s.z,a:s.a,roadId:s.roadId,level:s.level||0,under:!!s.under,far:s.far||0}
+ const s=P.park,pose={tak:!!s.tak,x:s.x,z:s.z,a:s.a,roadId:s.roadId,level:s.level||0,under:!!s.under,far:s.far||0}
  if(P.loan)return {...pose,id:carSeq++,uid:newUid(),traffic:P.loan.id,spec:P.spec}
  return {...pose,id:carSeq++,uid:newUid(),m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.spec,dmg:{...P.dmg}}
 }
@@ -2370,6 +2391,7 @@ function slapBlocked(x,z,a){
   const u=hx+dx*k,v=hz+dz*k,list=grid.get(cell(u,v))
   for(let b of list?.b||[]){
    if(over>b.h)continue
+ if((P.airTime||P.onTak)&&b.h===6.5){const t=TAK.at(x,z);if(P.onTak||t!=null&&P.altitude>t-1.3)continue}   // William 0.146: ovanför taket
    let ex=u-b.x,ez=v-b.z,h=Math.max(0,Math.abs(ex*b.c+ez*b.s)-b.w),q=Math.max(0,Math.abs(ez*b.c-ex*b.s)-b.d)
    if(h*h+q*q<1.25*1.25)n+=1.25-Math.sqrt(h*h+q*q)   // hur djupt in punkten är
   }
@@ -2562,7 +2584,7 @@ function warp(x,z,a){
  if(P.doorSeq?.mode==='out')far=P.doorSeq.far
  P.doorSeq=null;P.foot=null;P.doorOpen=0
  P.park=null;P.eye=false;trap.time=0;trap.armed=true
- if(P.rag)P.rag.sim.end().blend(1);Object.assign(P,{rag:null,getup:null,bail:null,kastad:null,tumble:null,jumpY:0});Object.assign(P,{x,z,a,airTime:0,clearance:0,altitude:0,vertical:0,peak:0,landed:0,recover:0,aerial:null,vx:0,vz:0,steer:0,slip:false,stop:false,warp:true,yaw:0,grip:0,steerRate:0,wheel:0,shake:0,lean:0,leanRate:0,dive:0,diveRate:0,heave:0,heaveRate:0,bumpPitch:0,bumpPitchRate:0,distance:0,front:0,back:0,lift:0,gas:false,slide:0,grade:0})
+ if(P.rag)P.rag.sim.end().blend(1);Object.assign(P,{rag:null,onTak:false,husTak:false,tapp:null,getup:null,bail:null,kastad:null,tumble:null,jumpY:0});Object.assign(P,{x,z,a,airTime:0,clearance:0,altitude:0,vertical:0,peak:0,landed:0,recover:0,aerial:null,vx:0,vz:0,steer:0,slip:false,stop:false,warp:true,yaw:0,grip:0,steerRate:0,wheel:0,shake:0,lean:0,leanRate:0,dive:0,diveRate:0,heave:0,heaveRate:0,bumpPitch:0,bumpPitchRate:0,distance:0,front:0,back:0,lift:0,gas:false,slide:0,grade:0})
  for(let o of cars)if(Math.hypot(o.x-x,o.z-z)<12){o.t=(o.t+65)%o.length;o.place(o)}
  P.under=false;P.onCycle=false
  if(Math.hypot(x-15,z+74)<1)P.arrival=P.day
@@ -2740,6 +2762,50 @@ function timeSetting(){
 }
 $('realtime').onclick=()=>{lightMode=lightModes[(lightModes.indexOf(lightMode)+1)%4];try{localStorage.setItem('kvd.light',lightMode)}catch(e){}timeSetting()}
 timeSetting()
+// William 0.146: krock mellan två bilar, som i ett racingspel. Bilarna har vikt och kontaktpunkten avgör: puttar man på någons
+// högra bakdel åker bakdelen åt vänster, den tappar grepp och kan snurra ut. Ingenting är skriptat, allt kommer ur stöten.
+const minVikt=()=>P.loan&&!P.loan.ride?VIKT[(cars[P.loan.id]||{}).kind]||1500:P.small===1?420:P.small===2?230:P.small===3?3200:P.small===4?210:[1250,1300,1950,1200,1750,1500,1280,2050,9500,1450][P.model]||1400
+function stot(u,o,x,z,a,vx,vz){
+ const c=cos(u.a),s=sin(u.a),seg=Math.max(0,u.L-u.W),R=u.W+.95
+ let hitBest=null
+ for(const arm of [-1.45,-.7,0,.7,1.45]){
+  const dx=x+arm*cos(a)-u.x,dz=z+arm*sin(a)-u.z,b=clamp(dx*c+dz*s,-seg,seg),nx=dx-b*c,nz=dz-b*s,d=Math.hypot(nx,nz)
+  if(d>=R||d<1e-5)continue
+  if(!hitBest||R-d>hitBest.in)hitBest={in:R-d,nx:nx/d,nz:nz/d,arm,b}
+ }
+ if(!hitBest)return null
+ const {nx,nz,arm,b}=hitBest,K=u.o?u.o.knuff:null
+ score.crash();if(u.o)o.pass=null
+ const left=u.left,kan=!!u.o||!!left,M=u.o?VIKT[u.o.kind]*(u.tr?1.6:1)||1400:u.bus!=null?13000:left?left.m===8?9500:1500:u.h>2.5?9500:1400,m=minVikt()
+ x+=nx*hitBest.in;z+=nz*hitBest.in
+ const ovx=K?K.vx:u.o?u.o.speed*c:left?left.vx||0:u.vx||0,ovz=K?K.vz:u.o?u.o.speed*s:left?left.vz||0:u.vz||0,ow=K?K.w:0
+ // kontaktpunkten: på den andra bilens sida. r1 och r2 = från varje bils mitt till punkten
+ const px=u.x+b*c+nx*u.W,pz=u.z+b*s+nz*u.W,r1x=px-x,r1z=pz-z,r2x=px-u.x,r2z=pz-u.z
+ const w1=P.yaw||0,rvx=(vx-w1*r1z)-(ovx-ow*r2z),rvz=(vz+w1*r1x)-(ovz+ow*r2x),vn=rvx*nx+rvz*nz
+ if(vn<0){
+  const I1=m*2.1,I2=M*Math.max(1.3,u.L*u.L*.33),t1=r1x*nz-r1z*nx,t2=r2x*nz-r2z*nx
+  const j=-1.18*vn/(1/m+1/M+t1*t1/I1+t2*t2/I2)
+  // friktionen mellan plåtarna drar med sig bilarna längs sidan
+  const tx=-nz,tz=nx,vt=rvx*tx+rvz*tz,jt=clamp(-vt/(1/m+1/M),-.22*j,.22*j)
+  const Jx=nx*j+tx*jt,Jz=nz*j+tz*jt
+  vx+=Jx/m;vz+=Jz/m;P.yaw=clamp(w1+(r1x*Jz-r1z*Jx)/I1,-5,5)
+  // tappat grepp: den ände som blev puttad i sidled släpper
+  const lat=Math.abs(-sin(a)*nx+cos(a)*nz),tap=Math.min(1,Math.hypot(Jx,Jz)/m/4.5*lat)
+  if(tap>.08){const T=P.tapp||(P.tapp={f:0,b:0});if(arm<=0)T.b=Math.max(T.b,tap);if(arm>=0)T.f=Math.max(T.f,tap*.8)}
+  if(!o.cool){hit(P,Math.min(-vn,j/m*1.3),nx,nz,arm,true);o.cool=.3}
+  const dvx=-Jx/M,dvz=-Jz/M,dw=-(r2x*Jz-r2z*Jx)/I2
+  if(u.o&&!u.tr){if(K||Math.hypot(dvx,dvz)>.9||Math.abs(dw)>.35){
+    if(globalThis.KVM?.isGuest)knuffGast(u.o,dvx,dvz,dw);else knuffa(u.o,dvx,dvz,dw)}
+   else u.o.speed=clamp(u.o.speed+dvx*c+dvz*s,0,34)}
+  else if(left)shoveLeft(left,dvx,dvz,dw)
+ }
+ return [x,z,[vx,vz]]
+}
+// gästen i ett rum bestämmer inte över trafiken: värden får stöten och skickar tillbaka vart bilen åkte
+const knuffSamlat=new Map()
+function knuffGast(o,vx,vz,w){const i=cars.indexOf(o),q=knuffSamlat.get(i)||[0,0,0];q[0]+=vx;q[1]+=vz;q[2]+=w;knuffSamlat.set(i,q)
+ if(knuffSamlat.size===1)setTimeout(()=>{for(const [i,q] of knuffSamlat)globalThis.KVM?.x.send('*','knuff',JSON.stringify([i,...q.map(v=>+v.toFixed(2))]));knuffSamlat.clear()},60)}
+globalThis.KVknuff=text=>{if(globalThis.KVM?.isGuest)return;try{const [i,vx,vz,w]=JSON.parse(text);if(cars[i]&&[vx,vz,w].every(Number.isFinite))knuffa(cars[i],clamp(vx,-40,40),clamp(vz,-40,40),clamp(w,-5,5))}catch{}}
 function update(dt){
  globalThis.KB?.tick(dt)
  if(P.junDown){
@@ -2811,14 +2877,22 @@ function update(dt){
  // Klaffarna på Kvicksundsbron: ramp när de är lite uppe, vägg när de är helt uppe, vatten i öppningen
  const liftAt=(u,v)=>{const l=globalThis.KB?.lift(u,v);return l==null?0:typeof l==='number'?l:l.h}
  let Y=(u,v)=>roadHeight(D,P.roadId,u,v)+liftAt(u,v)
+ // William 0.146: i luften över ett hus, eller redan uppe på taket: taket är marken
+ if(P.airTime||P.onTak){const g0=Y;Y=(u,v)=>{const y=g0(u,v),t=TAK.at(u,v);return t!=null&&t>y+.5&&P.altitude>t-1.3?t:y}}
+ {const on=!!(P.airTime||P.onTak)&&(t=>t!=null&&t>roadHeight(D,P.roadId,x,z)+.5&&P.altitude>t-1.3)(TAK.at(x,z))
+  if(P.onTak&&!on&&!P.airTime){P.airTime=.001;P.vertical=0;P.peak=0;P.launchPitch=0;P.clearance=Math.max(0,P.altitude-Y(x,z))}   // körde ut över takkanten
+  P.onTak=on}
  road=r
  let track=r&&r.dist<=r.s.w*.5+.8
  let grass=track||parking(x,z)?0:r?clamp((r.dist-r.s.w*.5-.8)/3,0,1):1
  if(P.small===1&&x>1580&&x<2365&&z>360&&z<1070)grass*=.26
  if(grass>.3&&jord(x,z))grass=.3   // Kevin 1.43: speedwaybanornas jord bromsar mindre än gräs, men är hal
+ if(P.onTak)grass=0
  let grade=(Y(x+cos(a)*3,z+sin(a)*3)-Y(x-cos(a)*3,z-sin(a)*3))/6
  let drag=(r?.s.dirt?.092:0)+grass*.38
+ if(P.onTak)grade=clamp(grade,-1,1)
  ;[a,vx,vz]=controls(P,keys,dt,grade,drag,grass)
+ if(P.onTak&&!P.airTime){const e=.8,sx=clamp((Y(x+e,z)-Y(x-e,z))/(2*e),-1.2,1.2),sz=clamp((Y(x,z+e)-Y(x,z-e))/(2*e),-1.2,1.2),l=Math.hypot(sx,sz),k=l>.2?9.81*(1-.2/l)*dt:0;vx-=sx*k;vz-=sz*k}   // glider på branta tak
  if(P.rig.hook){
   if(P.z< -1244&&(keys.KeyS||keys.ArrowDown))P.rig.secured=false
   let s=Math.hypot(vx,vz),k=Math.min(1,(vx*cos(a)+vz*sin(a)<0?4.7:23)/Math.max(.01,s))
@@ -2896,24 +2970,9 @@ function update(dt){
   if(Math.abs(x-u.x)>u.L+4||Math.abs(z-u.z)>u.L+4||P.clearance>u.h+.2)continue
   if(u.o&&Math.abs(deck(D,trafficRoad(u.o),x,z)-P.level)>1.65)continue
   if(u.bus!=null&&Math.abs(u.bus-P.level)>1.65)continue
-  let c=cos(u.a),s=sin(u.a),seg=Math.max(0,u.L-u.W),R=u.W+.95
-  const ovx=u.o?u.o.speed*cos(u.o.a):u.vx||0,ovz=u.o?u.o.speed*sin(u.o.a):u.vz||0,heavy=u.h>2.5
-  for(let arm of [-1.22,0,1.22]){
-   let dx=x+arm*cos(a)-u.x,dz=z+arm*sin(a)-u.z,b=clamp(dx*c+dz*s,-seg,seg)
-   let nx=dx-b*c,nz=dz-b*s,d=Math.hypot(nx,nz)
-   if(d>=R||d<.00001)continue
-   score.crash();if(u.o)o.pass=null
-   nx/=d;nz/=d
-   x+=nx*(R-d);z+=nz*(R-d)
-   let approach=(ovx-vx)*nx+(ovz-vz)*nz
-   if(approach>0){
-    let impulse=Math.min(heavy?30:24,approach*(heavy?1.05:.86))
-    vx+=nx*impulse;vz+=nz*impulse
-    if(!o.cool){hit(P,approach,nx,nz,arm);o.cool=.36}
-    if(u.o)o.speed=clamp(o.speed-(c*nx+s*nz)*impulse*(heavy?.12:u.L<1.2?1.2:.7),0,34)
-    if(u.left)shoveLeft(u.left,-nx*impulse*.55,-nz*impulse*.55,arm)   // William 1.00: parkerade bilar går att knuffa, även kompisarnas
-   }
-  }
+  const [nx,nz,vv]=stot(u,o,x,z,a,vx,vz)||[]
+  if(nx==null)continue
+  x=nx;z=nz;[vx,vz]=vv
  }
  // Tåget: vagnarna går inte att köra igenom. Bilen studsar av och får med sig lite av tågets fart.
  {const t=trainHit(x,z,1.1);if(t&&!(P.clearance>4)){const sp=Math.hypot(vx,vz),rel=(vx-t.cx*t.v)*t.nx+(vz-t.cz*t.v)*t.nz
@@ -3804,6 +3863,7 @@ globalThis.KVgangRob=(x,z)=>{
 }
 globalThis.KVgangSay=t=>{notify(t);message=2}
 // Andersson 0.63: där fotgängare som flyr eller slåss inte kan gå (hus och vatten), för steer i life.js
+globalThis.KVbilBlocked=(x,z)=>solidAt(x,z,.7)||KM.wet(x,z)&&!(grid.get(cell(x,z))?.r||[]).some(s=>{const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);return Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)<s.w/2+.3})   // William 0.146: en påkörd bil på bron stannar vid räcket
 globalThis.KVnpcBlocked=(x,z)=>solidAt(x,z,.15)||KM.wet(x,z)&&!PL.walk(x,z)
 // kort ljud: ett sus när man slår, en duns när det träffar
 function punchSound(hit){
@@ -4014,7 +4074,7 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
- if(!home){leftTick(dt);deadTick();achTick(dt);isakDans();globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ TAK.tick();if(!home){leftTick(dt);deadTick();achTick(dt);isakDans();globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()

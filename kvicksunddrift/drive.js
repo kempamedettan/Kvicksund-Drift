@@ -41,19 +41,22 @@ export function controls(P,keys,dt,grade,drag,grass){
  }
  const frontSlip=lateral+P.yaw*1.44-f*Math.tan(delta)
  const rearSlip=lateral-P.yaw*1.46
- const front=off*8.9*Math.tanh(-frontSlip*.86)
+ const front=off*8.9*Math.tanh(-frontSlip*.86)*(1-.7*(P.tapp?.f||0))
  // Kevin 0.45: Sidvind GT (elbil) har fått bra grepp bak – förut .76 som en driftbil
  // Kevin: Gnistan släpper bakdäcken lätt (mindre grepp bak, ännu mindre med gas och ratt)
  const gn=P.model===3,easy=gn?(gas&&turn&&abs>7?.52:.75):1
- const rear=easy*off*(P.model===4?1.12:P.model===7?.82:P.model===6?1.09:1)*(9.6-7.5*slide)*Math.tanh(-rearSlip*(.87-.54*slide))
+ const rear=easy*(1-.82*(P.tapp?.b||0))*off*(P.model===4?1.12:P.model===7?.82:P.model===6?1.09:1)*(9.6-7.5*slide)*Math.tanh(-rearSlip*(.87-.54*slide))
  let torque=(front*1.44-rear*1.46)/1.82-P.yaw*(.96+slide*.8)
  // Recovery torque pulls the nose toward the velocity vector as grip returns.
- torque+=Math.sign(f)*Math.atan2(lateral,abs+1)*6.8*(1-.83*slide)
+ // William 0.146: P.tapp = tappat grepp efter en krock (fram och bak för sig). Då hjälper inte det här till, så bilen kan snurra ut.
+ const tb=P.tapp?.b||0,tf=P.tapp?.f||0,los=Math.max(tb,tf)
+ torque+=Math.sign(f)*Math.atan2(lateral,abs+1)*6.8*(1-.83*slide)*(1-.9*los)
  // Gnistan: sladden hålls lagom stor av sig själv – över ca 40° vrids nosen tillbaka, så att bilen inte snurrar
  if(gn&&abs>3){const ang=Math.atan2(lateral,abs+1),over=Math.max(0,Math.abs(ang)-.7);torque+=Math.sign(f)*Math.sign(ang)*over*24-P.yaw*over*2.2}
  P.yaw+=torque*dt
- P.yaw+=(f*Math.tan(delta)/2.9-P.yaw)*(1-Math.exp(-dt*slow*17))
- P.yaw=Math.max(-2.2,Math.min(2.2,P.yaw))
+ P.yaw+=(f*Math.tan(delta)/2.9-P.yaw)*(1-Math.exp(-dt*slow*17*(1-.8*los)))
+ const mx=2.2+3.2*los;P.yaw=Math.max(-mx,Math.min(mx,P.yaw))
+ if(P.tapp){P.tapp.f=Math.max(0,P.tapp.f-dt*.75);P.tapp.b=Math.max(0,P.tapp.b-dt*.62);if(!P.tapp.f&&!P.tapp.b)P.tapp=null}
  const da=P.yaw*dt,sideAcc=front+rear
  a+=da
  lateral+=sideAcc*dt
@@ -88,26 +91,25 @@ export function suspension(P,dt,bumps,grass){
  spring(P,'heave',P.airTime?.046:lift*1.28+texture,P.model===7?14:P.model===6?21:18,P.recover?.54:.39,dt)
  spring(P,'bumpPitch',(front-back)*.48+texture*.16,15,.36,dt)
 }
-export function hit(P,force,nx,nz,arm=0){
+export function hit(P,force,nx,nz,arm=0,bil=false){   // bil: krock mot en annan bil (vridningen räknas ut i stot, game.js)
  if(force<1.6)return
  globalThis.KVDdent?.(P,force,nx,nz)
  let side=-Math.sin(P.a)*nx+Math.cos(P.a)*nz
  P.shake=Math.min(1,force/11)
- P.yaw+=Math.max(-1.6,Math.min(1.6,side*arm*force*.083))
+ if(!bil)P.yaw+=Math.max(-1.6,Math.min(1.6,side*arm*force*.083))
  P.leanRate-=side*Math.min(1.5,force*.095)
  P.diveRate+=Math.cos(P.a-Math.atan2(nz,nx))*Math.min(1.25,force*.086)
  P.heaveRate+=Math.min(1.45,force*.087)
- tumble(P,force,nx,nz,side)
+ tumble(P,force*(bil?.55:1),nx,nz,side)
 }
 // Lekbil: en riktigt hård krasch (eller ibland en olycklig studs) kastar upp bilen i luften.
 // Hårt: bakdelen lyfter. Väldigt hårt: en hel volt framåt eller rullning åt sidan, och den landar på hjulen.
 function tumble(P,force,nx,nz,side){
  if(P.small||P.craft||P.park||P.splash||P.under||P.airTime>0||P.tumble)return
- const unlucky=force>9&&Math.random()<.18
- if(force<16&&!unlucky)return
- const k=Math.max(0,Math.min(1,(force-16)/20)),head=-(Math.cos(P.a)*nx+Math.sin(P.a)*nz)   // 1 = rakt framifrån
- const v0=unlucky&&force<16?2.6+Math.random()*1.5:4+k*7+Math.random()*1.5,T=2*v0/9.81
- const flip=force>24&&Math.random()<.35+k*.6,sideways=Math.abs(side)>.6
+ if(force<24)return   // William 0.146: bara riktigt hårda smällar (över ca 85 km/h rakt in i något fast) lyfter bilen
+ const k=Math.max(0,Math.min(1,(force-24)/20)),head=-(Math.cos(P.a)*nx+Math.sin(P.a)*nz)   // 1 = rakt framifrån
+ const v0=2.6+k*6+Math.random(),T=2*v0/9.81
+ const flip=force>30&&Math.random()<.2+k*.6,sideways=Math.abs(side)>.6
  P.airTime=.001;P.vertical=v0;P.peak=0;P.launchPitch=0
  P.tumble={t:0,T,p:0,r:0,
   np:flip&&!sideways?(head>0?-1:1):0,nr:flip&&sideways?(side>0?1:-1):0,
@@ -188,10 +190,39 @@ export function fleet(D){
  }
  return cars
 }
+// William 0.146: vikt i kilo per sort, för krockarna
+export const VIKT={car:1400,pickup:1900,van:2300,truck:9500,bus:13000,moped:230,quad:380,golf:420}
+// En trafikbil som blivit påkörd lämnar sin bana: den glider, bromsas av däcken och kan snurra. När den står still kör den tillbaka
+// till vägen (KVTR.back). o.knuff={vx,vz,w,t,still}. w = hur fort den snurrar.
+export function knuffTick(o,dt,cars){
+ const k=o.knuff;k.t+=dt;o.cool=Math.max(0,o.cool-dt)
+ if(k.still<=0||Math.hypot(k.vx,k.vz)>.3){
+  let c=Math.cos(o.a),s=Math.sin(o.a),f=k.vx*c+k.vz*s,r=k.vz*c-k.vx*s
+  const los=Math.max(0,1-k.t/(1+Math.min(1.6,k.sl||0))),spin=Math.min(1,Math.abs(k.w)/1.6)
+  f-=Math.sign(f)*Math.min(Math.abs(f),dt*(2.4+spin*3.2));r-=Math.sign(r)*Math.min(Math.abs(r),dt*(8.2-4.6*los))
+  // däcken vill rikta upp bilen när den har fått fäste igen
+  k.w+=Math.sign(f)*Math.atan2(r,Math.abs(f)+1)*5*(1-los)*dt;k.w*=Math.exp(-dt*(.3+2.3*(1-los)));if(Math.hypot(f,r)<1.2)k.w*=Math.exp(-dt*6)
+  k.vx=f*c-r*s;k.vz=f*s+r*c
+  const x=o.x+k.vx*dt,z=o.z+k.vz*dt
+  if(globalThis.KVbilBlocked?.(x,z)&&!globalThis.KVbilBlocked(o.x,o.z)){k.vx*=-.25;k.vz*=-.25;k.w*=.6}else{o.x=x;o.z=z}
+  o.a+=k.w*dt
+  for(const b of cars)if(b!==o&&!(b.hideUntil>performance.now())){const dx=b.x-o.x,dz=b.z-o.z,l=Math.hypot(dx,dz);if(l>2.5||l<.01)continue   // krockar vidare med nästa bil
+   const n=(k.vx-(b.knuff?.vx??b.speed*Math.cos(b.a)))*dx/l+(k.vz-(b.knuff?.vz??b.speed*Math.sin(b.a)))*dz/l
+   if(n>1.5){const m=VIKT[o.kind]||1400,M=VIKT[b.kind]||1400,j=1.15*n/(1/m+1/M);k.vx-=dx/l*j/m;k.vz-=dz/l*j/m;knuffa(b,dx/l*j/M,dz/l*j/M,(Math.random()-.5)*n*.12)}}
+ }
+ o.speed=Math.hypot(k.vx,k.vz);o.braking=true
+ k.still=o.speed<.35&&Math.abs(k.w)<.15?k.still+dt:0
+ return k.still>2.2
+}
+export function knuffa(o,vx,vz,w){
+ if(!o.knuff){const s=o.speed||0;o.knuff={vx:s*Math.cos(o.a),vz:s*Math.sin(o.a),w:0,t:0,still:0};o.lot=true;o.dodge=0;o.dodgeTo=null}
+ const k=o.knuff;k.vx+=vx;k.vz+=vz;k.w=Math.max(-5,Math.min(5,k.w+w));k.t=0;k.still=0;k.sl=Math.abs(k.w)   // ju mer den vrids, desto längre släpper däcken
+}
 export function advanceTraffic(cars,ME,dt,bumps){
  if(globalThis.KVM?.follow(cars,dt))return
  const buses=globalThis.KVBUS?.list()||[]
  for(let o of cars){
+  if(o.knuff){if(knuffTick(o,dt,cars)){o.knuff=null;globalThis.KVTR?.back(o)}continue}   // William 0.146: påkörd
   if(globalThis.KVTR?.busy(o,dt,ME,cars))continue
   let P=globalThis.KVM?.blocker(o,ME)||ME
   let dx=P.x-o.x,dz=P.z-o.z,c=Math.cos(o.a),s=Math.sin(o.a),ahead=dx*c+dz*s,across=dz*c-dx*s
@@ -233,7 +264,8 @@ export function advanceTraffic(cars,ME,dt,bumps){
   }
   if(o.polis>performance.now()){wanted=Math.abs(1.9-(o.dodge||0))>.25?Math.min(wanted,2.6):0;o.dodgeTo=1.9;o.stannad=true}   // Andersson 1.41: blåljus bakom, stannar vid kanten (polis.js)
   else if(o.stannad){o.stannad=false;o.dodgeTo=0}
-  for(let b of cars)if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
+  for(let b of cars)if(b.knuff){const x=b.x-o.x,z=b.z-o.z,f=x*c+z*s;if(Math.abs(z*c-x*s)<2.2&&f>0&&f<40)wanted=Math.min(wanted,Math.max(0,(f-o.front-3.2)*.7))}   // köar bakom en krockad bil
+  else if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
   let kb=globalThis.KB?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)
   if(bumps&&o.index>=4)for(let [x,z] of bumps)if(Math.abs(x-o.x)<13&&Math.abs(z-o.z)<13)wanted=Math.min(wanted,4.6)
   o.braking=wanted<o.speed-1

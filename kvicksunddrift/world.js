@@ -1159,7 +1159,7 @@ for(let o of D.trees)if(!inRange(o[0],o[1],3))put(o)
 function nyGeometry(vertices){
  let g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(2),3))
- g.computeVertexNormals()
+ g.computeVertexNormals();g.userData.hus=true   // William 0.146: tak.js läser takformen
  return g
 }
 const nyGable=nyGeometry([
@@ -4281,7 +4281,7 @@ const KVM=(()=>{
    if(!r){r=e.traffic!=null?commuter(e.traffic):buildCar();leftRigs.set(e.id,r);if(r.driver)r.driver.visible=false;if(r.dpLast)r.dpLast.g.visible=false;if(r.glow)r.glow.visible=false}
    const g=r.g||r.m
    g.visible=Math.hypot(e.x-P.x,e.z-P.z)<400
-   g.position.set(e.x,roadHeight(D,e.roadId??-1,e.x,e.z)+(e.traffic!=null?.10:.104),e.z);g.rotation.set(0,-e.a-Math.PI/2,0,'YXZ')
+   g.position.set(e.x,roadHeight(D,e.roadId??-1,e.x,e.z)+(e.traffic!=null?.10:.104)+(e.tak&&globalThis.KVTAK?.at(e.x,e.z)!=null?KVTAK.at(e.x,e.z)-roadHeight(D,e.roadId??-1,e.x,e.z):0),e.z);g.rotation.set(0,-e.a-Math.PI/2,0,'YXZ')
    if(e.traffic==null){g.scale.set(e.spec[10],e.spec[9],e.spec[8]);look(r,{m:e.m,c:e.c,r:e.r,k:e.k});const ne=r.M(KVKIT.neon);if(ne)ne.material.opacity=KVKIT.natt()}
   }
   for(const [id,r] of leftRigs)if(!seen.has(id)){scene.remove(r.g||r.m);leftRigs.delete(id)}
@@ -5094,6 +5094,7 @@ const KVM=(()=>{
  xHandlers.push(d=>{
   if(d.k==='door'){const m=/^(-?\d{1,3}) ([01])$/.exec(d.text);if(m)globalThis.PL?.setDoor(+m[1],m[2]==='1')}
   if(d.k==='golf')notify(d.name+' spelar golf på Kvicksund Golf – gå dit och spela med')
+  if(d.k==='knuff'&&net?.host)globalThis.KVknuff?.(d.text)   // William 0.146: en gäst körde på en trafikbil
   if(d.k==='bump'&&net&&d.to===net.me)globalThis.KVbumped?.(d.text,d.name)   // William 0.89: någon körde på mig
   if(d.k==='steal'&&net?.host)globalThis.KVstolen?.(+d.text)   // William 0.88: en gäst tog en trafikbil
   if(d.k==='claim')globalThis.KVclaim?.(d.text,d.name,d.from)   // William 0.97: två tog samma bil samtidigt
@@ -6047,7 +6048,7 @@ globalThis.KLUBB?.light(sun,hemi,scene,cam,P)   // Isak 1.09: klubbens ljus
 const personX=x,personZ=z,personA=a,personHeight=P.park?(P.swim?-1.2:heightAt(D,x,z)+(P.level||0)+(P.jumpY||0)):H(x,z)   // William 1.03: simmar i ytan
 const parked=P.park||P.dock
 if(parked){x=parked.x;z=parked.z;a=parked.a;layer=parked.roadId}
-const HC=(u,v)=>{const l=globalThis.KB?.lift(u,v);return roadHeight(D,layer,u,v)+(l==null?0:typeof l==='number'?l:l.h)}
+const HC=(u,v)=>{const tk=(parked?parked.tak:P.onTak)?globalThis.KVTAK?.at(u,v):null;if(tk!=null&&tk>heightAt(D,u,v)+1)return tk;const l=globalThis.KB?.lift(u,v);return roadHeight(D,layer,u,v)+(l==null?0:typeof l==='number'?l:l.h)}
 let h=HC(x,z),slope=(f,r)=>HC(...point(x,z,a,f,r))
 let pitch=Math.atan2(slope(1.46,0)-slope(-1.46,0),2.92),roll=Math.atan2(slope(0,.92)-slope(0,-.92),1.84)
 const air=parked?parked.lift||0:P.clearance||0,free=parked?0:P.airTime||0   // William 0.145: bilen man hoppade ur i luften flyger klart
