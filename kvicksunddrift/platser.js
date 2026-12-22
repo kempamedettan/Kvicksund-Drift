@@ -9,6 +9,7 @@
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
+import {lindstrom,smabat} from './hamnen.js'   // William 0.160
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
@@ -2445,6 +2446,7 @@ export function prepare(D,{wet}){
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
  garaget(D)   // William 0.154
+ {const K={site,zon,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K)}   // William 0.160
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
@@ -2473,7 +2475,7 @@ export function prepare(D,{wet}){
   ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
   blocked(x,z){
-   if(VAN.stopp(x,z))return true   // Kevin 1.43
+   if(VAN.stopp(x,z)||KVHAMN.stopp(x,z))return true   // Kevin 1.43, William 0.160: porten hos Lindström
    // Kevin 0.61: casinots vipport stoppar när den är stängd
    if(CAS.door&&CAS.door.open<.8){const {x:cx,z:cz,a}=casSite,dx=x-cx,dz=z-cz,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a);if(abs(f-CAS.door.f)<.3&&abs(r)<CAS.door.gw/2+.1)return true}
    // Isak 0.54: ICA:s skjutdörrar stoppar bara när de är stängda

@@ -1,4 +1,5 @@
 import {sittare} from './sittare.js'   // William 0.150
+import {hamnen} from './hamnen.js'   // William 0.160
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
 export function life(T,scene,D,cube,ball,heightAt){
@@ -923,7 +924,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<400)return
   const body=person(340+i),bike=nyCykel([0x733868,0x2f6f8f,0xd7dbdd][i%3],i%2)
   cyclists.push({body,bike,line,t:(i*53+line.length)%(2*line.length),speed:3.6+(i%4)*.6,ph:0})})
- const sittTick=sittare({T,D,person,speak,heightAt})
+ const sittTick=sittare({T,D,person,speak,heightAt}),hamnTick=hamnen({T,D,person,speak})
  // Kevin 0.156: står en annan spelare i vägen stannar cyklisten för den också
  const stoppad=c=>(globalThis.KVM?.spots||[]).some(q=>{if(!q[2])return false;const dx=q[0]-c.at[0],dz=q[1]-c.at[1],f=dx*Math.sin(c.at[2])+dz*Math.cos(c.at[2]);return f>-.8&&f<4&&Math.abs(dx*Math.cos(c.at[2])-dz*Math.sin(c.at[2]))<1.7})
  function cyclistsTick(P,dt){
@@ -1456,6 +1457,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(P.punch)punch(player,P.punch.side,(performance.now()-P.punch.t0)/1000)
    if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
+   globalThis.KVFISKE?.egen(player)   // William 0.160: fiskespöet
    globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player)   // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns
   }
@@ -1515,7 +1517,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   bitsTick(dt);cyclistsTick(P,dt)
   gangTick(P,dt)   // Isak 0.66: kidsgänget
-  glinTick(P,dt);sittTick(P,dt);chatPlace()
+  glinTick(P,dt);sittTick(P,dt);hamnTick(P,dt);chatPlace()
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
  return function animate(P,menu,t){

@@ -16,6 +16,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 
 ## Regler
 
+> **Hela ekonomin är tillfällig** (William, december 2026). Jobb, löner, priser, köp och sälj, även fisket, ska göras om från grunden. Balansera inte om enstaka priser, och samla siffrorna överst i varje fil så att de är lätta att byta.
+
 1. **Hämta alltid det senaste först.** Innan du börjar ändra: hämta hem det som ligger i `kvicksunddrift/` på GitHub just nu (`git pull`). Ändra aldrig i en gammal kopia.
 2. **Ett nytt versionsnummer för varje ändring.** Finalen började på 0.15. Nästa ändring blir 0.16, sen 0.17 och så vidare. **Efter 0.143 kommer 0.144, 0.145 …** (det som hette 1.00–1.43 heter nu 0.100–0.143, för 1.0 har inte släppts än).
    - Versionen står på två ställen i `index.html`: i raden `Kvicksund / Sverige · 0.15` på startskärmen och i `Version 0.15 · Fri körning`. Ändra båda.
@@ -37,6 +39,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `life.js` – folk, trafik och fordonen man åker
 - `dekor.js` – dekalerna till Pilen RS (från 0.152): ny dekal är en rad sist i `DEKOR` och en funktion i `RITA`
 - `mekaniker.js` – Micke som kör fram den personliga bilen (från 0.154). `P.lost`: false = bilen är ute, `hemma` = den står i garaget, true = snodd. Garaget byggs av `garaget` i `platser.js` och öppnas av `iGaraget` i `game.js`.
+- `fiske.js` – fisket: spön, beten, arter, fiskbaren, levels, inventoryt (I) och Lindströms meny. Alla siffror står överst (William 0.160)
+- `hamnen.js` – Lindströms garage, småbåtshamnen, kranen, fiskegänget, folket på bryggorna och besöksbåten (William 0.160)
 - `strand.js` – strandkanterna runt hela kartan: sanden som ritas och botten man går på, vadar i och simmar från (William 0.157)
 - `taxi.js` – taxijobbets femton körningar (från 0.153): vilka som åker, varifrån och vart, vad de säger och vad de vill (`krav`). Själva jobbet sköts i `jobb.js`.
 - `sittare.js` – folk som sitter och äter (från 0.150): platserna läggs in med `satt(...)`, gubbarna byggs när man kommer nära.

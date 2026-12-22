@@ -3191,6 +3191,34 @@ function platta(p,m){if(m===5){p.position.set(0,.65/1.55,3.425/1.8);p.scale.set(
  const sc=new T.Mesh(new T.BoxGeometry(.56,.13,.62),cb);sc.position.set(0,1.37,.85);sc.rotation.x=-.06;g.add(sc)
  const mouth=new T.Mesh(new T.BoxGeometry(.46,.085,.02),new T.MeshBasicMaterial({color:0x050506}));mouth.position.set(0,1.375,1.165);g.add(mouth)
  pilenBody.add(g);PRS.opt.tak_1=g}
+// William 0.160: hemlig takdel till Pilen RS (låses upp av ett achievement): en jättestor gammal gädda surrad på taket.
+{const g=new T.Group();g.name='opt_takfisk_1';g.visible=false;const L=3.5,N=26,R=16,pos=[],col=[],K=c=>new T.Color(c),rygg=K(0x3c4f26),sida=K(0x6b7d35),flack=K(0xd2cf7a),buk=K(0xe9e2bd),gam=K(0x8d9678)
+ // [läge längs kroppen 0 = nos .. 1 = stjärtrot, halva höjden, halva bredden, mittens höjd]
+ const PR=[[0,.035,.1,-.02],[.05,.06,.15,-.02],[.12,.09,.165,0],[.19,.15,.19,.02],[.25,.23,.235,.03],[.36,.29,.275,.02],[.5,.315,.29,0],[.64,.285,.255,0],[.76,.21,.18,.01],[.87,.125,.09,.02],[1,.085,.04,.03]]
+ const prof=t=>{let i=0;while(i<PR.length-2&&t>PR[i+1][0])i++;const a=PR[i],b=PR[i+1],k=(t-a[0])/(b[0]-a[0]),s=k*k*(3-2*k);return [1,2,3].map(j=>a[j]+(b[j]-a[j])*s)}
+ const boj=t=>.1*Math.sin(t*3.6),pkt=(i,j)=>{const t=i/N,[h,b,m]=prof(t),v=j/R*2*Math.PI;return [Math.sin(v)*b+boj(t),m+Math.cos(v)*h,L*(.5-t)]}
+ const farg=(i,j)=>{const v=Math.abs(Math.sin((j+.5)/R*Math.PI)),u=1-Math.cos((j+.5)/R*2*Math.PI)*.5-.5,q=((i*7+j*13)%11);const c=u<.22?rygg.clone():u<.74?sida.clone().lerp(rygg,.35*(1-v)):buk.clone();if(u>.12&&u<.72&&i>5&&(q===0||q===4||q===8))c.lerp(flack,.8);if(i>4&&(i*5+j*3)%17===0)c.lerp(gam,.6);return c}
+ const tri=(a,b,c,f)=>{pos.push(...a,...b,...c);for(let i=0;i<3;i++)col.push(f.r,f.g,f.b)}
+ for(let i=0;i<N;i++)for(let j=0;j<R;j++){const a=pkt(i,j),b=pkt(i+1,j),c=pkt(i+1,j+1),d=pkt(i,j+1),f=farg(i,j);tri(a,c,b,f);tri(a,d,c,f)}
+ for(let j=0;j<R;j++)tri(pkt(0,j),[boj(0),-.02,L/2+.03],pkt(0,j+1),sida)
+ // fenor: ryggfena och analfena långt bak, kluven stjärt, bröst- och bukfenor. Varje fena är en solfjäder med strålar.
+ const fena=(p,rad,ben=0xa8592c)=>{const a=K(ben),b=K(0x5a4a26);for(let i=0;i<rad.length-1;i++)tri(p,rad[i],rad[i+1],i%2?a:a.clone().lerp(b,.45))}
+ const X=t=>boj(t),Z=t=>L*(.5-t)
+ fena([X(.74),.17,Z(.74)],[[X(.7),.2,Z(.7)],[X(.72),.5,Z(.735)],[X(.76),.56,Z(.78)],[X(.8),.53,Z(.82)],[X(.84),.42,Z(.85)],[X(.86),.14,Z(.86)]])
+ fena([X(.78),-.12,Z(.78)],[[X(.74),-.18,Z(.74)],[X(.78),-.36,Z(.79)],[X(.83),-.38,Z(.83)],[X(.87),-.27,Z(.86)],[X(.87),-.09,Z(.87)]])
+ fena([X(.96),.03,Z(.96)],[[X(1),.1,Z(1)],[X(1)+.03,.34,Z(1.06)],[X(1)+.07,.46,Z(1.13)],[X(1)+.05,.24,Z(1.1)],[X(1)+.03,.04,Z(1.065)],[X(1)+.05,-.16,Z(1.1)],[X(1)+.07,-.38,Z(1.13)],[X(1)+.03,-.26,Z(1.06)],[X(1),-.05,Z(1)]])
+ for(const s of [-1,1]){fena([X(.28)+s*.2,-.1,Z(.28)],[[X(.28)+s*.27,-.04,Z(.29)],[X(.3)+s*.46,-.1,Z(.34)],[X(.3)+s*.44,-.17,Z(.37)],[X(.3)+s*.3,-.18,Z(.35)]]);fena([X(.55)+s*.17,-.24,Z(.55)],[[X(.55)+s*.24,-.2,Z(.56)],[X(.57)+s*.36,-.25,Z(.61)],[X(.57)+s*.3,-.29,Z(.63)]])}
+ const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(pos,3));ge.setAttribute('color',new T.Float32BufferAttribute(col,3));ge.computeVertexNormals()
+ const kropp=new T.Mesh(ge,new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:55,specular:0x55604a,side:T.DoubleSide})),f=new T.Group();f.add(kropp)
+ const M=c=>new T.MeshPhongMaterial({color:c,flatShading:true,shininess:60}),bit=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const q=new T.Mesh(geo,m);q.position.set(x,y,z);q.scale.set(sx,sy,sz);f.add(q);return q},kub=new T.BoxGeometry(1,1,1),kl=new T.SphereGeometry(1,10,8)
+ const mun=M(0x5a1f1c),tand=M(0xf4f0dc),svart=M(0x0c0d0e),guld=M(0xe8b92e),stal=M(0xb9c0c7),rem=M(0xd8662a),mork=M(0x24272c)
+ for(const s of [-1,1]){bit(kub,mun,X(.08)+s*.15,-.035,Z(.08),.03,.035,.44).rotation.y=s*.1;for(let i=0;i<7;i++){const q=bit(new T.ConeGeometry(.014,.055,4),tand,X(.03+i*.018)+s*(.118+i*.008),-.02+(i%2?.02:-.03),Z(.02+i*.019));if(i%2)q.rotation.x=Math.PI}
+  bit(kl,guld,X(.17)+s*.155,.1,Z(.165),.035,.05,.055);bit(kl,svart,X(.17)+s*.178,.102,Z(.163),.018,.03,.03)
+  const lock=bit(new T.TorusGeometry(.17,.012,5,12,2.6),M(0x4a5a2a),X(.25)+s*.232,.02,Z(.255));lock.rotation.set(0,Math.PI/2,0);lock.rotation.z=s>0?-1.3:-1.3}
+ // gamla drag som sitter kvar i käften, ett ärr och surrningen över taket
+ {const d=bit(kl,stal,X(.05)-.2,-.1,Z(.06),.02,.075,.035);d.rotation.z=.3;bit(kl,M(0xd23a2a),X(.09)+.21,-.11,Z(.09),.03,.03,.08);bit(new T.TorusGeometry(.03,.006,4,8,4),stal,X(.09)+.21,-.17,Z(.1));bit(kub,M(0xc9b9a0),X(.45)+.265,.09,Z(.45),.02,.02,.3).rotation.x=.5}
+ for(const t of [.4,.66]){const [h,b,m]=prof(t),q=new T.Mesh(new T.TorusGeometry(1,.035,4,18),rem);q.position.set(X(t),m-.01,Z(t));q.scale.set(b+.02,h+.02,1.1);f.add(q);bit(kub,mork,X(t),-.32,Z(t),1.02,.05,.07);for(const s of [-1,1])bit(kub,mork,X(t)+s*.42,-.36,Z(t),.07,.1,.12)}
+ f.position.set(0,1.72,.75);f.rotation.y=Math.PI;f.traverse(m=>{if(m.isMesh)m.castShadow=true});g.add(f);pilenBody.add(g);PRS.opt.takfisk_1=g}
 // William 1.07 / Kevin 1.17: Coral Ivory-lacken på Pilen RS (när lacken är #ff5a2d). Hela karossen får en ritad lackering:
 // korall, marinblått, elfenben och turkos i vågor, med sponsortext på dörrar, huv, tak och bak. Bilden läggs på samma ytor
 // som lacken (samma geometri), så att den följer med när dörren öppnas och när bilen blir bucklig.
@@ -3512,7 +3540,8 @@ const KVKIT=(()=>{
   ['neonlage','Neonljusets läge',['Fast','Pulserar','Blinkar','Regnbåge'],0,2],
   ['hojd','Höjd',['Vanlig','Sänkt','Mycket sänkt','Höjd'],0,2],
   ['dack','Däckens sidor',['Svarta','Vita','Röda','Gula','Blå','Gröna','Orange','Rosa'],0,2,['#15171c','#f0f3f5','#d8261c','#fab623','#2964d8','#3bbf5a','#ff7a1a','#f07db0']],
-  ['rok','Däckrökens färg',['Vit','Röd','Blå','Grön','Rosa','Lila','Gul','Orange','Svart'],0,2,['#fff7f0','#ff4a3a','#4a90ff','#4be06a','#ff7ac4','#a45cff','#ffe04a','#ff9a3a','#2a2a2e']]]
+  ['rok','Däckrökens färg',['Vit','Röd','Blå','Grön','Rosa','Lila','Gul','Orange','Svart'],0,2,['#fff7f0','#ff4a3a','#4a90ff','#4be06a','#ff7ac4','#a45cff','#ffe04a','#ff9a3a','#2a2a2e']],
+  ['takfisk','Gammelgäddan på taket',['Nej','Ja'],0,1]]   // William 0.160: bara Pilen RS, låst tills man har klarat ett achievement
  const GENERIC=['falg','lack','rutor','lyktor','neon','skylt'],AT=Object.fromEntries(SORTS.map((s,i)=>[s[0],i]))
  const hexes=k=>[...SORTS[AT[k]][5]].map(c=>c?parseInt(c.slice(1),16):0),RIM=hexes('falg'),LAMP=hexes('lyktor'),NEON=hexes('neon'),RAND=hexes('rand'),DACK=hexes('dack'),ROK=hexes('rok'),KROK=hexes('krok'),LAST=hexes('lastfarg'),MOTIV=hexes('motivfarg')
  const SKYLT=[['#fffcf6','#0c1922'],['#ffcf2b','#0c1922'],['#15171c','#f4f6f8'],['#1d57b8','#ffffff'],['#b3201c','#ffffff'],['#f79ac4','#2a1420']]
@@ -3600,7 +3629,8 @@ const KVKIT=(()=>{
  // ---- garaget: en rad knappar per sort. Vilka som visas styrs av vald flik (data-f på #garS2)
  const $g=id=>document.getElementById(id),box=$g('tillval'),skylt=$g('skyltval'),tabs=$g('garFlik'),page=$g('garS2')
  const FLIK=['Färg','Delar','Hjul och ljus',,'Last och släp','Märken'];let flik=0
- const row=(i,[label,names])=>'<div class="kvk-row" data-f="'+SORTS[i][4]+'"><span>'+label+'</span><div>'+names.map((n,j)=>{const c=SORTS[i][5]?.[j];if(SORTS[i][4]===5&&j){const m=MARKEN[j],l=!markeOk(j);return '<button class="marke'+(l?' last':'')+'" data-i="'+i+'" data-j="'+j+'"'+(l?' disabled title="Låst: '+m.hur+'"':'')+'><i style="background-image:url('+m.bild+')"></i>'+(l?'🔒 ':'')+n+'</button>'}return '<button data-i="'+i+'" data-j="'+j+'">'+(c?'<i style="background:'+c+'"></i>':'')+n+'</button>'}).join('')+'</div></div>'
+ // William 0.160: den hemliga delen visar inte vad den är förrän den är upplåst
+ const row=(i,[label,names])=>SORTS[i][0]==='takfisk'&&!globalThis.KVachHas?.('gammel')?'<div class="kvk-row" data-f="'+SORTS[i][4]+'"><span>Hemligt</span><div><button data-i="'+i+'" data-j="9" disabled title="Låst: kräver ett achievement">🔒 Hemligt (kräver ett achievement)</button></div></div>':'<div class="kvk-row" data-f="'+SORTS[i][4]+'"><span>'+label+'</span><div>'+names.map((n,j)=>{const c=SORTS[i][5]?.[j];if(SORTS[i][4]===5&&j){const m=MARKEN[j],l=!markeOk(j);return '<button class="marke'+(l?' last':'')+'" data-i="'+i+'" data-j="'+j+'"'+(l?' disabled title="Låst: '+m.hur+'"':'')+'><i style="background-image:url('+m.bild+')"></i>'+(l?'🔒 ':'')+n+'</button>'}return '<button data-i="'+i+'" data-j="'+j+'">'+(c?'<i style="background:'+c+'"></i>':'')+n+'</button>'}).join('')+'</div></div>'
  function show(){page.dataset.f=flik;for(const r of box.children)r.hidden=+r.dataset.f!==flik;for(const b of tabs.children)b.setAttribute('aria-pressed',+b.dataset.f===flik)}
  function fill(m){
   const have=SORTS.map((_,i)=>choices(m,i))
@@ -4180,6 +4210,7 @@ const KVM=(()=>{
    tl:SL.id>=0?[SL.id,SL.hooked&&P.model===8&&!P.loan?1:0,r3(SL.hx),r3(SL.hz),r3(SL.b),Math.round(SL.ts)]:0,tk:SL.id>=0?[SL.k,SL.c]:0,   // Kevin 1.16: vilket släp jag har, om det är kopplat och var det står
    ri:P.park?P.park.roadId??-1:P.roadId??-1,ln:lent?P.loan.id|0:-1,ai:P.airTime&&!P.park?[r3(P.vertical||0)]:0,   // Kevin 1.16: vägen jag är på (broar), och trafikbilen jag har tagit
    tx:lent&&globalThis.KVPASS?.bil===P.loan.id?[KVPASS.n,KVPASS.fro]:0,   // Kevin 0.156: taxikunderna i bilen
+   fi:walk&&globalThis.KVFISKE?.net()||0,   // William 0.160: fiskespöet (spö, läge, flötets plats)
    mk:globalThis.KVMEK?.lage()||0,   // Kevin 0.156: mekanikern som kör fram min bil
    dm:lent?0:dmNet(P.dmg),sp:P.splash&&!walk?r3(Math.min(9,P.splash)):0,sw:walk&&P.swim?r3(P.swimPh||0)||.001:0,bu:P.bus&&P.park?[P.bus.id,P.bus.seat]:0,kr:walk&&(P.krymp??1)<1?r3(P.krymp):1,   // Kevin 0.156: bucklor, plask, simning, bussen och krympt
    bl:flakNet(P.last,P.flak),   // Kevin 0.152: flaket på bärgningsbilen och det som står på det
@@ -4206,7 +4237,7 @@ const KVM=(()=>{
   const n=(k,lo,hi,d=0)=>num(+s[k],lo,hi,d)
   const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,8)),
    /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF,tvattaFlak(c[10]),dmTvatt(c[11])]):[]
-  return {lc,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&s.tx.length===2&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500))]:0,dm:dmTvatt(s.dm),sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,3)|0,s.tl[1]?1:0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
+  return {lc,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&s.tx.length===2&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500))]:0,dm:dmTvatt(s.dm),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,3)|0,s.tl[1]?1:0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
    ri:Math.round(n('ri',-1e4,1e4,-1)),ln:Math.round(n('ln',-1,1e4,-1)),ai:Array.isArray(s.ai)&&Number.isFinite(+s.ai[0])?[num(+s.ai[0],-60,60)]:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,9)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,
@@ -4585,6 +4616,7 @@ const KVM=(()=>{
      o.emTurn=(o.emTurn||0)+W.rotation.y-ry}
     else if(o.puWas){o.puWas=false;if(!s.em)o.w.head[0].rotation.set(0,0,0)}
     if(o.up){o.up.t+=dt;const k3=Math.min(1,o.up.t/.85),px=W.position.x,pz=W.position.z;o.up.blend(k3);if(k3>=1)o.up=null;else W.position.x=px,W.position.z=pz}
+    globalThis.KVFISKE?.annan(o.w,s)   // William 0.160
     globalThis.KVPOLIS?.annan(o.name+s.r,o.w,s);globalThis.KVWATZ?.annan(o.w,s)   // Andersson 1.41
     if(globalThis.KVBJ?.sitt(o.w,id))o.bjWas=true;else if(o.bjWas){o.bjWas=false;o.w.head[0].rotation.set(0,0,0);for(const [hip] of o.w.legs)hip.rotation.y=hip.rotation.z=0}   // Filip 0.158: sitter vid blackjackbordet
     o.tag.position.set(W.position.x,W.position.y+2.35,W.position.z)
@@ -5274,7 +5306,7 @@ const KVP=(()=>{
  const X=()=>globalThis.KVM?.x
  const st=document.createElement('style')
  st.textContent=`
-#kvp{position:fixed;bottom:0;width:236px;height:470px;z-index:8;transform:translateY(calc(100% - 44px));transition:transform .35s cubic-bezier(.3,1.25,.5,1),opacity .6s;font-family:-apple-system,'Segoe UI',Arial,sans-serif;user-select:none}
+#kvp{position:fixed;bottom:0;width:250px;height:min(560px,calc(100vh - 70px));z-index:8;transform:translateY(calc(100% - 44px));transition:transform .35s cubic-bezier(.3,1.25,.5,1),opacity .6s;font-family:-apple-system,'Segoe UI',Arial,sans-serif;user-select:none}
 #kvp.open{transform:translateY(-3vh)}
 #kvp[hidden],body.kvc-film #kvp{display:none}
 #kvp .body{position:absolute;inset:0;background:#111;border-radius:34px;padding:9px;box-shadow:0 10px 40px #000a,inset 0 0 0 2px #3a3d44}
@@ -5290,7 +5322,9 @@ const KVP=(()=>{
 #kvp:not(.open) .banner.show~.tip{display:none}
 #kvp .banner.show{display:block}
 #kvp .tip{position:absolute;top:-24px;left:50%;transform:translateX(-50%);font:600 11px Arial;color:#fff;background:#0a1e2cc8;padding:3px 9px;border-radius:10px;white-space:nowrap;pointer-events:none}
-#kvp.open .tip{display:none}
+#kvp.open .peek{pointer-events:none}   /* William 0.160: ett tryck högst upp stängde mobilen av misstag */
+#kvp.open .tip{pointer-events:auto;cursor:pointer;top:-30px;font-size:12px;padding:5px 14px;border-radius:14px;background:#0a1e2cee}
+#kvp .tip .t1{display:none}#kvp.open .tip .t0{display:none}#kvp.open .tip .t1{display:inline}
 #kvp .page{position:absolute;inset:0;padding-top:34px;display:none;flex-direction:column}
 #kvp .page.on{display:flex}
 #kvp .home{align-items:center}
@@ -5314,7 +5348,7 @@ const KVP=(()=>{
 #kvp .badge.show{display:block}
 #kvp .light{background:#f2f2f7;color:#111}
 #kvp .head{display:flex;align-items:center;gap:6px;padding:6px 10px 8px;border-bottom:1px solid #0001;font-weight:600;font-size:14px;background:#f8f8fa}
-#kvp .back{color:#0a84ff;cursor:pointer;font-size:13px;font-weight:500;min-width:44px}
+#kvp .back{color:#0a84ff;cursor:pointer;font-size:14px;font-weight:600;min-width:44px;padding:5px 4px;margin:-3px 0}
 #kvp .head .t{flex:1;text-align:center;margin-right:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #kvp .list{flex:1;overflow-y:auto}
 #kvp .row{display:flex;align-items:center;gap:9px;padding:9px 12px;border-bottom:1px solid #0000000f;cursor:pointer}
@@ -5388,6 +5422,7 @@ const KVP=(()=>{
 #kvp .sw2.on{background:#34c759}#kvp .sw2.on:after{left:18px}#kvp .srow input[type=range]{flex:1;min-width:0;margin:0;touch-action:auto;accent-color:#0a84ff}
 #kvp .srow input[type=text]{flex:1;min-width:0;border:1px solid #ccc;border-radius:10px;padding:5px 8px;font-size:12px;color:#111;background:#fff;outline:none}#kvp .snote{padding:6px 14px;font-size:10.5px;line-height:1.35;color:#777}
 #kvp .hb{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:84px;height:4px;border-radius:2px;background:#fff9;z-index:6;cursor:pointer}
+#kvp .hb::before{content:'';position:absolute;inset:-9px -26px -6px}
 #kvp .hb.dark{background:#0007}
 #kvp .cardbox{display:flex;flex-direction:column;align-items:center;padding:22px 14px;gap:4px;background:#f2f2f7;flex:1}
 #kvp .big2{width:72px;height:72px;font-size:30px}
@@ -5414,8 +5449,13 @@ const KVP=(()=>{
 #kvp .dots i.on{box-shadow:0 0 0 2px #0a84ff}
 #kvp .mrow button{border:0;border-radius:12px;padding:6px 8px;font-size:11px;font-weight:700;background:#0a84ff;color:#fff;cursor:pointer;flex:none}
 #kvp .mrow button:disabled{background:#c7c7cc;cursor:default}
-#kvp .jobblist .how{font-size:10.5px;color:#666;line-height:1.25;margin-top:2px}#kvp .jobblist .gives{font-size:10.5px;color:#1a7f37;font-weight:600;margin-top:2px}#kvp .ach .how{font-size:10.5px;color:#666;line-height:1.25;margin-top:2px;display:none}#kvp .ach .gives{font-size:10.5px;color:#0a84ff;font-weight:600;margin-top:2px;display:none}
-#kvp .ach:hover .how,#kvp .ach:hover .gives{display:block}#kvp .ach:hover{background:#f6f8ff}#kvp .ach.ok .n{color:#1a7f37}
+#kvp .jobblist .how{font-size:10.5px;color:#666;line-height:1.25;margin-top:2px}#kvp .jobblist .gives{font-size:10.5px;color:#1a7f37;font-weight:600;margin-top:2px}
+/* William 0.160: achievements öppnas med ett tryck, ett i taget */
+#kvp .ach{flex-wrap:wrap;cursor:pointer;padding:10px}#kvp .ach .n{font-size:13px}#kvp .ach .s{font-size:11px;color:#777;margin-top:2px}
+#kvp .ach .pil{flex:none;color:#9a9aa2;font-size:15px;transition:transform .15s}#kvp .ach.on .pil{transform:rotate(90deg)}#kvp .ach.on{background:#f3f6ff}
+#kvp .ach .mer{flex:0 0 100%;display:none;font-size:12.5px;line-height:1.4;color:#222;padding:2px 2px 4px}#kvp .ach.on .mer{display:block}#kvp .ach .mer b{display:block;font-size:11px;color:#6b6b73;margin-top:4px}
+#kvp .achdel{padding:10px 12px 4px;font-size:11px;font-weight:700;color:#6b6b73;text-transform:uppercase;letter-spacing:.4px}#kvp .achbar{height:8px;border-radius:4px;background:#0000001a;margin-top:6px;overflow:hidden}#kvp .achbar i{display:block;height:100%;background:#34c759}
+#kvp .ach.ok .n{color:#1a7f37}
 #kvp .mrow .lk{font-size:10px;color:#888;margin-top:3px}#kvp .mrow.locked{opacity:.75}
 #kvp .mfoot{padding:10px 12px 18px;font-size:10px;color:#888;text-align:center}
 #kvp.lightbar .bar{color:#111}
@@ -5451,7 +5491,7 @@ const KVP=(()=>{
 `
  document.head.appendChild(st)
  const el=document.createElement('div');el.id='kvp';el.hidden=true
- el.innerHTML=`<div class="banner"><b></b><span></span></div><div class="tip">Telefon (P)</div><div class="body"><div class="scr">
+ el.innerHTML=`<div class="banner"><b></b><span></span></div><div class="tip"><span class="t0">Telefon (P)</span><span class="t1">▾ Stäng mobilen (P)</span></div><div class="body"><div class="scr">
  <div class="notch"></div><div class="bar"><span class="tm">12:00</span><span><span class="sig"><i></i><i></i><i></i><i></i></span><span class="net5">5G</span><span class="bat"></span></span></div>
  <div class="peek" title="Telefon (P)"></div>
  <div class="page home on" data-p="home"><div class="clock">12:00</div><div class="date"></div>
@@ -5508,7 +5548,7 @@ const KVP=(()=>{
  <div class="page light" data-p="gal"><div class="head"><span class="back galb">‹ Kamera</span><span class="t">Bilder</span></div><div class="pickhint" hidden>Välj en bild att skicka</div><div class="gal"></div></div>
  <div class="page light" data-p="photo"><div class="head"><span class="back phb">‹ Bilder</span><span class="t">Bild</span></div><div class="photo"></div>
   <div class="pbar"><a class="dl" download="kvicksund-drift.jpg"><i><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></i>Spara</a><span class="sendp"><i><svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></i>Skicka</span><span class="prof"><i><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5"/></svg></i>Profilbild</span><span class="wall"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg></i>Bakgrund</span><span class="del"><i><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></i>Ta bort</span><span class="keep" hidden><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>Behåll</span></div></div>
- <div class="hb" title="Stäng"></div>
+ <div class="hb" title="Hem"></div>
  </div></div>`
  document.body.appendChild(el)
  const q=s=>el.querySelector(s),qa=s=>[...el.querySelectorAll(s)]
@@ -5589,7 +5629,9 @@ const KVP=(()=>{
  }
  let statT=0
  q('.peek').onclick=()=>setOpen(!isOpen)
- q('.hb').onclick=()=>{if(page==='home')setOpen(false);else go('home')}
+ // William 0.160: hemknappen går alltid hem och stänger aldrig mobilen. Mobilen stängs med P, Esc eller knappen ovanför den.
+ q('.hb').onclick=()=>go('home')
+ q('.tip').onclick=()=>setOpen(!isOpen)
  for(const b of qa('[data-go]'))b.addEventListener('click',()=>go(b.dataset.go))
  // Kevin 0.152: bläddra mellan sidorna med appar: dra med musen eller fingret, snurra på mushjulet eller tryck på prickarna
  {const S=q('.sidor'),D=q('.prickar'),n=S.children.length;let drag=null,flytt=false,hjulT=0
