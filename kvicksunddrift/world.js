@@ -463,7 +463,7 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  if(l>start)strip(...point(x,z,a,start,0),a,l-start,.13,side*(w/2-.35),.086,0xeee9d9)
  }
  if(w>=7)for(let f=(9-steps%9)%9;f<l;f+=9){let [u,v]=point(x,z,a,f,0);if((id===352||id===353)&&Math.abs(v+1324)<29)continue;if(!gap(u,v))strip(u,v,a,Math.min(3.2,l-f),.16,0,.09,0xfff9ea)}
- if(name!=='Kvicksundsbron'&&Math.abs(z)<1350)for(let f=(48-steps%48)%48;f<l;f+=48){let [u,v]=point(x,z,a,f,w/2+.63);if(!gap(u,v,3)&&Math.hypot(u-682,v-478)>19)lamp(u,v,a,1)}
+ if(name!=='Kvicksundsbron'&&Math.abs(z)<1350)for(let f=(48-steps%48)%48;f<l;f+=48){let [u,v]=point(x,z,a,f,w/2+.63);if(!gap(u,v,3)&&Math.hypot(u-682,v-478)>19&&!D.utanLykta?.(u,v))lamp(u,v,a,1)}
  }
  if(main&&!bridge&&!D.roads[id].noPosts)for(let f=(32-steps%32)%32;f<l;f+=32){
   for(let side of [-1,1]){
@@ -522,7 +522,7 @@ for(let [i,[p,lane,bridge,loose,tunnel]] of D.cycles.entries()){
  // Kevin: cykelväg 3 är samma sträcka som Grilltunneln (ritas nedsänkt längre ner) – uppe på marken låg den ovanpå nedfarten
  if(i===3)continue
  // Isak 0.66: cykelfält som ritas som en del av vägen i stället (look.walk, t.ex. längs vattnet på Södra Kvicksundsvägen)
- if(D.cycles[i].hide)continue
+ if(D.cycles[i].hide||D.cycles[i].egen)continue   // egen: ritas i stensjogarage.js (Oskar 0.199)
  let offset=0
  link(p,(x,z,a,l)=>{
  if(lane){
@@ -2077,12 +2077,7 @@ function premises(x,z,w,d,a,type){
   }
  }
  notice(-15,-477,.13,'Stensjöpärlan',5.86)
- for(let [x,z]of [[-63,-476],[-58,-445],[-52,-413]]){
-  let m=frame(x,z,1.385)
-  m.b(0,0,1.07,18,3.34,5.97,0xaa5944);m.gable(18,6,2.73,1.1,ivory,0x6a5650)
-  for(let k=-2;k<=2;k++)m.b(k*3.48,-3.04,1.31,3.17,2.53,.1,ivory)
- }
- for(let [x,z]of [[-36,-388],[-3.6,-372.4]]){
+ for(let [x,z]of [[-3.6,-372.4]]){
   tree(x,z,6.45,2)
  }
  // Oskar 0.194: bryggan och två träd på gräsmattan byggs i stensjostrand.js

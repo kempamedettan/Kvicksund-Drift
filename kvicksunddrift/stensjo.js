@@ -3,6 +3,7 @@
 // Utåt: inglasade balkonger i två plan, röda takkupor och solceller. Alla byggs av samma funktion (langa), en gång per husdel.
 import {heightAt} from './terrain.js'
 import {strand} from './stensjostrand.js'   // Oskar 0.194: stranden, kajen och bryggorna
+import {garagen} from './stensjogarage.js'   // Oskar 0.199: garagen, parkeringen och träden utanför
 const {cos,sin,abs,max,min,hypot,PI,atan2,ceil,round}=Math
 const TEGEL=0xd8b176,RAND=0xa8573f,TAK=0x5f443a,PLAT=0xb4483c,PLAT2=0x93382f,SOCKEL=0xaca89f,VIT=0xf4f3ee,PLATT=0xc6cbd0,RAFF=0xa9b0b7,STAL=0x7d8890,BLA=0x5b7bb0,GLAS=0x4f6b7a,SOL=0x25344f,SOL2=0x8397ad,BUSK=0x4f7a37,BUSK2=0x7f8f3a
 
@@ -32,7 +33,7 @@ export function stensjo(D,K){
   let forra=-9
   for(const q of delar){const d=del(H,q);forra=langa(D,K,d,q[4],forra,HOGA.has(i)?1:0)}
  }
- garden(D,K);lokal(D,K);strand(D,K)
+ garden(D,K);lokal(D,K);strand(D,K);garagen(D,K)
 }
 
 function langa(D,K,{x,z,a,L,c,hl},bal,forra,vo=0){
@@ -161,7 +162,7 @@ function lokal(D,K){
   for(const [q,y] of [[0,H-1],[2.1,H-1],[4.2,H-1],[1,H-4]])M.b(cos(q)*.95,sin(q)*.95,y,.14,1.7,.3,0xe6e8ea,0,0,q);M.cyl(0,0,H+1.6,.03,1.6,c);M.s(0,0,H+2.4,.2,.2,.2,0xd8402f)}
 }
 
-// ---------------------------------------------------------------- gården, ringvägen och häcken mot parkeringen
+// ---------------------------------------------------------------- gården, ringvägen
 function garden(D,K){
  const Y=(x,z)=>heightAt(D,x,z),plats=(x,z,a=0,y=Y(x,z))=>K.site(x,z,a,y,D)
  for(const i of [34])if(D.roads[i]?.[2]==='Kvicksundsstigen')D.roads[i][1]=4.4   // ringvägen är smalare än gatan in
@@ -169,12 +170,11 @@ function garden(D,K){
  D.fillets=D.fillets.filter(([p])=>!(p[0][0]===-10.6&&p[0][1]===-449.83))
  for(const f of D.fillets){if(f[0][0][0]===-18.97&&f[0][0][1]===-457.32)f[0]=[[-20.6,-460.77],[-19.2,-456.6],[-18.8,-452.5],[-18.7,-448],[-17,-449],[-16.5,-453],[-16,-457],[-18,-461]]
   if(f[0][0][0]===-5.89&&f[0][0][1]===-454.31)f[0]=[[-14.86,-463.77],[-14.18,-463.81],[-11.4,-458.8],[-9.2,-456.2],[-5.6,-452],[-4.6,-450],[-9,-452.5],[-12.6,-455]]}
- const hack=(x0,z0,x1,z1,w,h,c)=>{const l=hypot(x1-x0,z1-z0),a=atan2(z1-z0,x1-x0),n=max(1,round(l/2));for(let i=0;i<n;i++){const t=(i+.5)/n,S=plats(x0+(x1-x0)*t,z0+(z1-z0)*t,a);S.b(0,0,h/2-.15,l/n+.06,h+.3,w,c);S.b(0,0,h+.02,l/n-.1,.12,w*.8,c);S.solid(0,0,l/n+.1,w)}}
  // lövträd i höstfärg
  const trad=(x,z,h,cs)=>{const S=plats(x,z,x*7%6);S.cyl(0,0,h*.2,.17,h*.44,0x5b4636);for(const k of [-1,1])S.cyl(k*.35,0,h*.44,.09,h*.26,0x5b4636,0,-k*.5);S.solid(0,0,.5,.5)
   const K1=[[0,0,.7,.62],[.24,.1,.56,.46],[-.23,.14,.58,.46],[.05,-.25,.55,.46],[0,.05,.87,.4]];K1.forEach(([f,r,y,d],i)=>S.s(f*h,r*h,y*h,d*h,d*h*.82,d*h,cs[i%cs.length]))}
  const ORANGE=[0xcb9330,0xd4a63a,0xbd7f2c],ROD=[0xb62f2d,0xc53b35,0x9f2528]
- for(const [x,z,h,c] of [[-9.6,-436.4,7.4,ORANGE],[-5.6,-434.6,7,ORANGE],[-7.9,-430.2,6.2,ORANGE],[-8.2,-425,5.4,ROD],[.2,-429,5.6,ROD],[8,-411.5,5.2,ORANGE],[-3.6,-409.4,5,ORANGE],[8.8,-391.6,4.8,ORANGE],[-27.6,-471,8,ORANGE],[-39.5,-468,8.4,[0xc77a2a,0xd59a35,0xb9602a]]])trad(x,z,h,c)
+ for(const [x,z,h,c] of [[-9.6,-436.4,7.4,ORANGE],[-5.6,-434.6,7,ORANGE],[-7.9,-430.2,6.2,ORANGE],[-8.2,-425,5.4,ROD],[.2,-429,5.6,ROD],[8,-411.5,5.2,ORANGE],[-3.6,-409.4,5,ORANGE],[8.8,-391.6,4.8,ORANGE]])trad(x,z,h,c)
  const lykta=(x,z,a)=>{const S=plats(x,z,a);S.cyl(0,0,.5,.1,1,0x8b949b);S.cyl(0,0,3,.055,5.2,0x98a1a8);S.b(.3,0,5.62,.8,.12,.2,0x8b949b,0,.12);S.b(.35,0,5.54,.5,.03,.15,0xfff0cc,0,.12);S.solid(0,0,.2,.2);return S}
  // ön vid infarten: ekan med blommor, stenar och lyktstolpen med den röda skylten
  {const S=plats(-8.6,-442,.5);S.s(0,0,.3,2.7,.95,1.05,VIT);for(const y of [.32,.46])S.b(0,0,y,2.3,.035,1.02,0xd9d8d2);S.s(0,0,.6,2.25,.35,.82,0x4a3a2a);for(let i=0;i<9;i++)S.b(-.7+i*.17,(i%3-1)*.16,.95,.03,.65,.05,i%2?0x7a3b46:0x5f8f3e,(i%3-1)*.35,(i-4)*.12);S.solid(0,0,2.4,.9)
@@ -201,10 +201,4 @@ function garden(D,K){
  // den svarta skorstenen med stege vid hus 96
  {const [x,z]=ut(HUS[4][1],18.75,.6),S=plats(x,z,HUS[4][1][2]);S.cyl(0,0,6.3,.34,13,0x25211f);S.cyl(0,0,12.85,.42,.14,0x3b3633);S.cyl(0,0,.2,.6,.6,SOCKEL);S.solid(0,0,.9,.9)
   for(const k of [-.2,.2])S.b(.62,k,6.6,.05,11.2,.05,0x3a3836);for(let y=1.4;y<12;y+=.4)S.b(.62,0,y,.04,.04,.4,0x3a3836);for(let y=3;y<12.2;y+=1.5)for(let i=0;i<7;i++){const t=-1.4+i*.47;S.b(.62+cos(t)*.42,sin(t)*.42,y,.03,.06,.22,0x3a3836,0,0,t)}}
- // rödbrun häck på en låg betongkant mot parkeringen, med motorvärmarstolpar
- {const kant=z=>z<-436?-46.2+(z+471.5)*.259:-37+(z+436)*.1745;let nr=1
-  for(const [z0,z1] of [[-465,-436],[-436,-421.5],[-415.5,-393]]){const p=[kant(z0)+1.2,z0],q=[kant(z1)+1.2,z1],l=hypot(q[0]-p[0],q[1]-p[1]),a=atan2(q[1]-p[1],q[0]-p[0]);hack(...p,...q,.95,1.05,0x7c4a35)
-   const nl=round(l/2.4);for(let i=0;i<nl;i++){const t=(i+.5)/nl,S=plats(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t,a);S.b(0,.68,.12,l/nl-.02,.66,.22,0xb1afa9);S.solid(0,.68,l/nl,.22)
-    if(i%3===1){S.cyl(0,.95,.62,.04,1.3,0x8b949b);S.b(0,.98,1.38,.3,.42,.26,0x24262a);S.b(0,1.12,1.36,.26,.34,.03,VIT);S.sign(nr+'  '+(nr+1),0,1.145,1.28,.24,.12,0,'#f4f3ee','#1b1d21');nr+=2}}}
-  lykta(-37.4,-448,.2);lykta(-32.2,-409,.2)}
 }
