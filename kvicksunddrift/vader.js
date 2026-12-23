@@ -74,23 +74,42 @@ function makePts(scene){
 const SNOW=new T.Color(0xf4f7fa),hsl={h:0,s:0,l:0}
 const snowy=(r,g,b)=>{const c=new T.Color(r,g,b);c.getHSL(hsl);return hsl.h>.07&&hsl.h<.47&&hsl.s>.14&&hsl.l>.06&&hsl.l<.82?Math.min(1,(hsl.s-.14)*4):0}
 // Kevin 0.152: fordon, folk och båtar behåller sina färger (bussarna blev vita). De är märkta med userData.ingenSno.
+// Kevin 0.193: marken färgas vit av grafikkortet. Förut räknades hela kartans färger om och skickades om för varje steg, och det hackade.
+let ljus=[];const snoK={value:0},patchade=new WeakSet()
+const GLSL=`#include <color_vertex>
+#ifdef USE_COLOR
+{vec3 q=color.rgb;float a=max(q.r,max(q.g,q.b)),b=min(q.r,min(q.g,q.b)),l=(a+b)*.5,d=a-b;
+if(d>0.){float s=l<=.5?d/(a+b):d/(2.-a-b),h=a==q.r?(q.g-q.b)/d+(q.g<q.b?6.:0.):a==q.g?(q.b-q.r)/d+2.:(q.r-q.g)/d+4.;h/=6.;
+if(h>.07&&h<.47&&s>.14&&l>.06&&l<.82)vColor.rgb=mix(vColor.rgb,SNOFARG,min(1.,(s-.14)*4.)*snoK*.9);}}
+#endif`
+function patcha(scene){
+ if(globalThis.KVCPU)return
+ const fordon=new Set(),mark=new Set()
+ ;(function ga(o,f){f||=!!o.userData.ingenSno;const m=o.material;if(m&&m.vertexColors&&!m.transparent&&(m.isMeshLambertMaterial||m.isMeshPhongMaterial)&&o.geometry?.attributes.color)(f?fordon:mark).add(m);for(const b of o.children)ga(b,f)})(scene,false)
+ for(const m of mark)if(!fordon.has(m)&&!patchade.has(m)){patchade.add(m)
+  m.onBeforeCompile=s=>{s.uniforms.snoK=snoK;s.vertexShader='uniform float snoK;\n'+s.vertexShader.replace('#include <color_vertex>',GLSL.replace('SNOFARG',`vec3(${SNOW.r.toFixed(5)},${SNOW.g.toFixed(5)},${SNOW.b.toFixed(5)})`))}
+  m.customProgramCacheKey=()=>'sno';m.needsUpdate=true}
+}
 function cover(scene,k,force){
+ patcha(scene)
  ;(function ga(o){if(o.userData.ingenSno)return;for(const b of o.children)ga(b)
   if(!o.isMesh||o===dome)return
   const m=o.material;if(m&&!Array.isArray(m)&&(m.isMeshLambertMaterial||m.isMeshPhongMaterial||m.isMeshStandardMaterial)&&!m.transparent){
    let s=mats.get(m);if(!s){s={c:m.color.clone(),w:snowy(m.color.r,m.color.g,m.color.b),k:-1};mats.set(m,s)}
    if(s.w&&(s.k!==k||force)){m.color.copy(s.c).lerp(SNOW,k*s.w*.92);s.k=k}}
-  const ca=o.geometry?.attributes?.color;if(ca&&ca.itemSize>=3&&ca.count<400000){
+  const ca=globalThis.KVCPU&&o.geometry?.attributes?.color;if(ca&&ca.itemSize>=3&&ca.count<400000){
    let s=geos.get(o.geometry);if(!s){const orig=ca.array.slice(),w=new Float32Array(ca.count);for(let i=0;i<ca.count;i++)w[i]=snowy(orig[i*ca.itemSize],orig[i*ca.itemSize+1],orig[i*ca.itemSize+2]);s={orig,w,k:0,any:w.some(v=>v>0)};geos.set(o.geometry,s)}
    if(s.any&&s.k!==k){const A=ca.array,n=ca.itemSize;for(let i=0;i<ca.count;i++){const q=s.w[i]*k*.9;if(!q&&!s.k)continue;for(let j=0;j<3;j++){const v=s.orig[i*n+j];A[i*n+j]=v+((j?j===1?SNOW.g:SNOW.b:SNOW.r)-v)*q}}ca.needsUpdate=true;s.k=k}}
  })(scene)
 }
 
+function forbered(scene){if(!pts){makePts(scene);patcha(scene)}}   // Kevin 0.193: körs innan världen visas (world.js)
 function tick(cam,scene,dt,menu){
  if(!hooked&&globalThis.KVM?.x?.on){hooked=true;globalThis.KVM.x.on(onX)}   // Andersson 1.28
  if(host&&!guest()){mode=host.mode;host=null}   // man har blivit värd eller lämnat rummet: vädret fortsätter som det var
  if(mode==='real'&&Date.now()-realAt>10*60e3)fetchReal()
- if(!pts)makePts(scene)
+ if(!pts)forbered(scene)
+ snoK.value=now.cover
  dt=Math.min(.1,dt||.016)
  const t=target(),ease=1-Math.exp(-dt*.5)
  for(const k of ['rain','snow','cloud'])now[k]+=(t[k]-now[k])*ease
@@ -113,7 +132,9 @@ function tick(cam,scene,dt,menu){
  }
  // grå himmel och svagare sol
  dome.position.copy(cam.position);dome.material.opacity=menu?0:now.cloud*.78;dome.visible=dome.material.opacity>.01
- scene.traverse(o=>{if(!(o.isDirectionalLight||o.isHemisphereLight))return
+ // Kevin 0.193: solen och himmelsljuset ligger direkt i scenen. Förut letades hela världen igenom varje bildruta (en femtedel av tiden)
+ if(!ljus.length)ljus=scene.children.filter(o=>o.isDirectionalLight||o.isHemisphereLight)
+ ljus.forEach(o=>{
   let L=lights.get(o);if(!L){L={base:o.intensity,set:o.intensity};lights.set(o,L)}
   if(Math.abs(o.intensity-L.set)>1e-6)L.base=o.intensity
   o.intensity=L.base*(1-now.cloud*(o.isDirectionalLight?.62:.22));L.set=o.intensity})
@@ -153,4 +174,4 @@ function draw(box){
   try{localStorage.setItem('kvd.vader',k)}catch(e){};draw(box)}
 }
 if(mode==='real')fetchReal()
-globalThis.KVVADER={tick,grip,draw,pack,unpack,get mode(){return mode},get now(){return now}}
+globalThis.KVVADER={tick,forbered,grip,draw,pack,unpack,get mode(){return mode},get now(){return now}}

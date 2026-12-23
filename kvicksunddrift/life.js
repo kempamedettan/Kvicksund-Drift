@@ -594,7 +594,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  // öron, smink, örhängen) blir en egen bit utan skugga som bara ritas på nära håll (r.smatt, se stroll).
  // Kroppen och frisyren går inte att ändra efteråt: bodyOn och hairOn får inte köras på personen igen.
  const folkMat=new T.MeshLambertMaterial({vertexColors:true})
- function slaIhop(r){
+ function slaIhop(r,sitter){
   r.smatt=[];r.nara=true
   const leder=[r.g,r.head,...r.legs.flatMap(([hip,knee])=>[hip,knee]),...r.arms.flatMap(([arm,,elbow])=>[arm,elbow])]
   for(const led of leder){
@@ -617,9 +617,23 @@ export function life(T,scene,D,cube,ball,heightAt){
     if(sma)r.smatt.push(ny)
    }
   }
+  r.g.userData.radie=4
+  // Kevin 0.193: kroppens delar blir ett enda nät som följer lederna (varje led är ett ben i skelettet), så att en person ritas
+  // med ett anrop i stället för tio. Ser likadan ut och rör sig likadant.
+  if(!sitter&&!globalThis.KVCPU){
+   const P=[],N=[],C=[],I=[],W=[],ben=[]
+   for(const led of leder){const m=led.children.find(q=>q.material===folkMat&&!r.smatt.includes(q));if(!m)continue
+    const a=m.geometry.attributes;for(const v of a.position.array)P.push(v);for(const v of a.normal.array)N.push(v);for(const v of a.color.array)C.push(v)
+    for(let i=0;i<a.position.count;i++){I.push(ben.length,0,0,0);W.push(1,0,0,0)}
+    ben.push(led);m.geometry.dispose();led.remove(m)}
+   const geo=new T.BufferGeometry();for(const [namn,v] of [['position',P],['normal',N],['color',C]])geo.setAttribute(namn,new T.BufferAttribute(new Float32Array(v),3))
+   geo.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(I),4));geo.setAttribute('skinWeight',new T.BufferAttribute(new Float32Array(W),4))
+   const m=new T.SkinnedMesh(geo,folkMat);m.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4);m.castShadow=true
+   r.g.add(m);m.bind(new T.Skeleton(ben,ben.map(()=>new T.Matrix4())),new T.Matrix4())
+  }
   if(r.torso){r.torso.dispose();r.torso=null}
  }
- function azitasSlump(r,nr){
+ function azitasSlump(r,nr,sitter){
   let a=Math.imul(nr+1,0x9e3779b1)
   const rng=()=>{a=a+0x6d2b79f5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
   const val=n=>Math.floor(rng()*n)
@@ -633,7 +647,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   r.g.scale.setScalar(1.035)   // samma skala som en själv: längden kommer från kroppen
   hairOn(r,frisyr+'.'+farg+'.'+glas,r.index%3===0)   // var tredje har keps
   bodyOn(r,kropp.join('.'))
-  slaIhop(r)
+  slaIhop(r,sitter)
   return r
  }
  // Andersson 1.33: kroppen från Azitas. st[6] = "längd.vikt.axlar.hud.skägg" och från 1.36 även ".kön.figur.smink.örhängen",
@@ -1342,7 +1356,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  const sittna=new Map()
  function sittande(nr,kor){
   const k=nr+(kor?'f':'');if(sittna.has(k))return sittna.get(k)
-  const r=azitasSlump(person(nr,false,true),nr),P=[],N=[],C=[],nm=new T.Matrix3(),v=new T.Vector3();scene.remove(r.g)
+  const r=azitasSlump(person(nr,false,true),nr,true),P=[],N=[],C=[],nm=new T.Matrix3(),v=new T.Vector3();scene.remove(r.g)
   r.g.position.set(0,0,0);r.g.rotation.set(0,Math.PI,0)
   for(const [hip,knee,s] of r.legs){hip.rotation.set(-1.62,0,s*.06);knee.rotation.x=kor?1.35:1.6}
   for(const [arm,s,e] of r.arms){arm.rotation.set(kor?-.95:-.42,0,-s*(kor?.05:.1));e.rotation.x=kor?-.55:-.85}

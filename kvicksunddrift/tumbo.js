@@ -13,9 +13,9 @@ const VIT=0xf4f4f0,SVART=0x22262a,STAL=0x8d959a,GLAS=0x3b5563,GUMMI=0x1c1e20,ASF
 // Väg (id) som inte får stå i vägen för det som ställs ut: avståndet till närmaste vägkant (minus = på vägen)
 let VAGAR=null
 export function vagAvstand(D,x,z,hoppa=new Set()){
- VAGAR??=[...D.roads,...D.cycles.map(c=>[c[0],2.6])]   // cykelvägarna räknas också
+ VAGAR??=[...D.roads,...D.cycles.map(c=>[c[0],2.6])].map(([p,w])=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [u,v] of p){a=min(a,u);b=min(b,v);c=max(c,u);d=max(d,v)}return [p,w,a-60,b-60,c+60,d+60]})   // cykelvägarna räknas också. Kevin 0.193: med vägens ytterkanter, så att vägar långt bort hoppas över direkt
  let b=1e9
- for(const [i,[p,w]] of VAGAR.entries()){if(hoppa.has(i))continue
+ for(const [i,[p,w,xa,za,xb,zb]] of VAGAR.entries()){if(x<xa||x>xb||z<za||z>zb||hoppa.has(i))continue
   for(let j=1;j<p.length;j++){const [x1,z1]=p[j-1],[x2,z2]=p[j]
    if(min(x1,x2)-60>x||max(x1,x2)+60<x||min(z1,z2)-60>z||max(z1,z2)+60<z)continue
    const u=x2-x1,v=z2-z1,t=max(0,min(1,((x-x1)*u+(z-z1)*v)/(u*u+v*v||1))),d=hypot(x1+u*t-x,z1+v*t-z)-w/2;if(d<b)b=d}}

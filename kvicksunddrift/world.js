@@ -43,15 +43,41 @@ const ren=!view.getContext('webgl2',{antialias:true,powerPreference:'high-perfor
 if(!ren.cpu&&/fps/i.test(location.hash)){const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;bottom:8px;z-index:9999;font:600 14px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:4px;pointer-events:none';document.body.append(el)
  const typ=(/utanhimmel/i.test(location.hash)?'gamla himlen':'nya himlen');let n=0,t0=performance.now(),last=t0,worst=0
  ;(function tick(){const t=performance.now();worst=Math.max(worst,t-last);last=t;n++;if(t-t0>=1000){el.textContent=typ+' · '+Math.round(n*1000/(t-t0))+' fps · längsta '+Math.round(worst)+' ms · '+ren.getPixelRatio()+'x';n=0;t0=t;worst=0}requestAnimationFrame(tick)})()}
-ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap
+globalThis.KVCPU=!!ren.cpu;ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap
 // det som står still har sin plats färdig: syns det i bild? kan svaras direkt
-{const F=T.Frustum.prototype,vanlig=F.intersectsObject
- F.intersectsObject=function(o){if(o.still){const s=o.boundingSphere===undefined?o.geometry.boundingSphere:o.boundingSphere;if(s)return this.intersectsSphere(s)}return vanlig.call(this,o)}}
+// Kevin 0.193: det som är mindre än en bildpunkt, eller helt försvunnet i dimman, ritas inte alls (SIKT räknas om för varje kamera)
+const SIKT={x:0,y:0,z:0,k:0,far:1e9}
+{const F=T.Frustum.prototype,vanlig=F.intersectsObject,kul=new T.Sphere()
+ F.intersectsObject=function(o){
+  let s=o.boundingSphere===undefined?o.geometry.boundingSphere:o.boundingSphere
+  if(!s)return vanlig.call(this,o)
+  if(!o.still)s=kul.copy(s).applyMatrix4(o.matrixWorld)
+  const c=s.center,dx=c.x-SIKT.x,dy=c.y-SIKT.y,dz=c.z-SIKT.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz),m=o.material
+  if(o.still?d-s.radius>SIKT.far:s.radius*SIKT.k<d*(m.isMeshBasicMaterial&&!m.map?.3:.7)||m.fog===true&&d-s.radius>SIKT.far)return false
+  return this.intersectsSphere(s)}}
 let jobBeam=null   // Kevin 1.11: ljuspelaren för lastbilsjobbet
 const scene=new T.Scene();globalThis.KVscene=scene;const cam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
 // Kevin 1.40: högre fps. Förut räknades läget om för alla saker i världen varje bildruta, även de osynliga (två av tre). Nu hoppas de över
 // och räknas om när de syns igen. Marken och husen står still och räknas inte om alls.
 scene.matrixAutoUpdate=false
+scene.onBeforeRender=(r,s,c)=>{const e=c.matrixWorld.elements;SIKT.x=e[12];SIKT.y=e[13];SIKT.z=e[14]
+ SIKT.k=c.isPerspectiveCamera?c.projectionMatrix.elements[5]*view.height/2:1e9
+ SIKT.far=scene.fog&&e[13]<90?2.9/scene.fog.density:1e9
+ // Kevin 0.193: fordon, folk och båtar som varken syns i bild eller kan kasta skugga dit hoppas över helt (förut räknades varje hjul och arm)
+ if(ren.cpu)return
+ vyM.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);vyF.setFromProjectionMatrix(vyM);dolda.length=0
+ const L=scene.children,S=sun.target.position
+ for(let i=0,n=L.length;i<n;i++){const o=L[i];if(!o.visible||!o.isGroup||!o.userData.ingenSno||o===car)continue
+  const p=o.position;if(!p.x&&!p.z)continue
+  let r=o.userData.radie;if(!r){vyB.setFromObject(o);r=o.userData.radie=vyB.isEmpty()?30:Math.max(4,1.3*Math.max(vyB.min.distanceTo(p),vyB.max.distanceTo(p)))}
+  vyS.center.copy(p);vyS.radius=r
+  if(vyF.intersectsSphere(vyS))continue
+  if(Math.abs(p.x-S.x)<55+r&&Math.abs(p.z-S.z)<55+r&&r>4.1)continue
+  if(Math.abs(p.x-S.x)<12&&Math.abs(p.z-S.z)<12)continue
+  o.visible=false;dolda.push(o)}
+ for(let i=0,n=L.length;i<n;i++)lagen(L[i],false)}
+const vyM=new T.Matrix4(),vyF=new T.Frustum(),vyS=new T.Sphere(),vyB=new T.Box3(),dolda=[]
+scene.onAfterRender=()=>{for(const o of dolda)o.visible=true;dolda.length=0}
 function lagen(o,f){
  if(!o.visible){if(f)o.matrixWorldNeedsUpdate=true;return}
  if(o.isCamera||o.isSkinnedMesh){o.updateMatrixWorld(f);return}
@@ -59,6 +85,7 @@ function lagen(o,f){
  if(o.matrixWorldNeedsUpdate||f){if(o.matrixWorldAutoUpdate){if(o.parent===scene||!o.parent)o.matrixWorld.copy(o.matrix);else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld,o.matrix)}o.matrixWorldNeedsUpdate=false;f=true}
  const c=o.children;for(let i=0,n=c.length;i<n;i++)lagen(c[i],f)
 }
+if(!ren.cpu)scene.matrixWorldAutoUpdate=false
 if(!ren.cpu)scene.updateMatrixWorld=()=>{const c=scene.children;for(let i=0,n=c.length;i<n;i++)lagen(c[i],false)}
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:170});sun.shadow.normalBias=.035;sun.shadow.bias=-.0002
 const hemi=new T.HemisphereLight(0xe4efff,0xc0ad9c,1.67);scene.add(sun,sun.target,hemi)
@@ -167,6 +194,20 @@ m.receiveShadow=m.castShadow=shadows;m.matrixAutoUpdate=false;m.still=true;scene
 // Andersson 1.27: molnen ritas av himlen (himmel.js) när den finns. Slumptalen dras ändå, så att resten av världen hamnar där den låg.
 for(let i=0;i<(ren.cpu?0:76);i++){let a=rnd()*6.28,b=rnd()*125+50;for(let j=0;j<5;j++){const c=[ball,Math.cos(a)*680+rnd()*75,b+rnd()*12,Math.sin(a)*680,26+rnd()*100,6+rnd()*17,45,0xfffcf0];if(!himlen)obj(...c)}}
 flush(false)
+// Kevin 0.193: världen byggs i många omgångar och blev över tusen små högar med samma form. Här läggs de ihop, en hög per form och
+// ruta om 300 m. Zonerna som släcks på långt håll (userData.zon) och guppen lämnas i fred.
+function packa(){
+ const G=new Map(),bort=new Set(),M=new T.Matrix4(),C=new T.Color(),V=new T.Vector3()
+ for(const o of scene.children){if(!o.isInstancedMesh||!o.still||!o.visible||o.material!==mat||o.userData.bump||o.userData.zon||o.userData.chunk||!o.instanceColor)continue
+  let g=G.get(o.geometry);if(!g)G.set(o.geometry,g=[new Map(),new Map()]);g=g[+o.castShadow];bort.add(o)
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);V.setFromMatrixPosition(M);const k=Math.floor(V.x/300)*1000+Math.floor(V.z/300);let r=g.get(k);if(!r)g.set(k,r=[]);r.push(o,i)}}
+ const nya=[]
+ for(const [geo,par] of G)par.forEach((rutor,skugga)=>{for(const r of rutor.values()){const m=new T.InstancedMesh(geo,mat,r.length/2)
+  for(let i=0;i<r.length;i+=2){r[i].getMatrixAt(r[i+1],M);m.setMatrixAt(i/2,M);r[i].getColorAt(r[i+1],C);m.setColorAt(i/2,C)}
+  m.castShadow=m.receiveShadow=!!skugga;m.matrixAutoUpdate=false;m.still=true;nya.push(m)}})
+ scene.children=scene.children.filter(o=>!bort.has(o));for(const o of bort){o.parent=null;o.dispose()}
+ for(const m of nya)scene.add(m)
+}
 const ground=new Map()
 function face(a,b,c,y,k){
  if(y===0&&layer===-1&&D.hideFace?.(a,b,c))return
@@ -219,7 +260,12 @@ function tri(a,b,c,y,k){drape([a,b,c],y,k)}
 function area(p,y,k){for(let [a,b,c] of T.ShapeUtils.triangulateShape(p.map(([x,z])=>new T.Vector2(x,z)),[]))tri(p[a],p[b],p[c],y,k)}
 function surface(){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
- for(let {p,c,i,j} of ground.values()){
+ // Kevin 0.193: nio markrutor blir en (samma ytor och färger), så att marken ritas med en niondel så många anrop
+ let rutor=[...ground.values()]
+ if(!ren.cpu){const by=new Map();for(const r of rutor){const k=Math.floor(r.i/3)*1000+Math.floor(r.j/3);let l=by.get(k);if(!l)by.set(k,l=[]);let q=l.at(-1);if(!q||q.n+r.p.length>9e5)l.push(q={n:0,d:[],i:r.i,j:r.j});q.d.push(r);q.n+=r.p.length}
+  const ihop=(d,k,n)=>{const a=new Float32Array(n);let o=0;for(const r of d){a.set(r[k],o);o+=r[k].length}return a}
+  rutor=[...by.values()].flat().map(q=>({i:q.i,j:q.j,p:ihop(q.d,'p',q.n),c:ihop(q.d,'c',q.n)}))}
+ for(let {p,c,i,j} of rutor){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals()
   let m=new T.Mesh(g,material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.still=true;m.userData.chunk=[i*144+72,j*144+72];scene.add(m)
  }ground.clear()
@@ -1590,9 +1636,12 @@ function scenery(x,z){
  let cx=Math.floor(x/144),cz=Math.floor(z/144),dist=ren.cpu?2:5
  for(let [key,t] of active)if(Math.max(Math.abs(t.i-cx),Math.abs(t.j-cz))>dist+1){
   for(let m of t.meshes){scene.remove(m);m.dispose()}active.delete(key)}
- for(let i=cx-dist;i<=cx+dist;i++)for(let j=cz-dist;j<=cz+dist;j++){
- let id=i*1000+j,A=tiles.get(id)
- if(!A||active.has(id))continue
+ // Kevin 0.193: kör man in i ett nytt område byggdes elva rutor i samma bildruta och det hackade. Nu byggs de nära direkt och de
+ // långt bort (i dimman) en i taget. Fattas nästan allt (start, teleport) byggs allt på en gång som förut.
+ const nya=[];for(let i=cx-dist;i<=cx+dist;i++)for(let j=cz-dist;j<=cz+dist;j++){const id=i*1000+j;if(tiles.has(id)&&!active.has(id))nya.push([Math.max(Math.abs(i-cx),Math.abs(j-cz)),i,j,id])}
+ if(nya.length>1&&nya.length<40&&!ren.cpu){nya.sort((a,b)=>a[0]-b[0]);let n=1;while(n<nya.length&&nya[n][0]<3)n++;nya.length=n}
+ for(const [,i,j,id] of nya){
+ let A=tiles.get(id)
  seed=1234567+id*13
  let start=scene.children.length
  for(let o of A){
@@ -2994,6 +3043,7 @@ for(let [x,z,a,w] of D.bumps)hump(x,z,a,w)
 for(let [u,v,a,id] of D.warning)board(u,v,a,'','hump',2.21,id)
 flush()
 for(let m of scene.children.slice(beforeBumps))if(m.isInstancedMesh){m.userData.bump=true;humpMeshes.push(m)}
+if(!ren.cpu)packa()
 const car=new T.Group();scene.add(car)
 const red=0xe52b18,black=0x141724,glass=0x183249,trim=0x282f3e,silver=0xb6b8bf
 function part(x,y,z,w,h,d,c,rx=0,light=false){
@@ -3149,13 +3199,23 @@ function bergText(m){
  for(const s of [-1,1])skylt(1.8,.86,hytt[s>0?1:0],s*1.262,1.5,-1.68,s*Math.PI/2)
  skylt(1.7,.133,webb,0,3.06,-2.66,Math.PI,.56)
 }
+// Kevin 0.193: ett hjul var sju lösa delar (84 per lastbil). Nu är det en del med samma form och färger, delad av alla hjul av samma sort.
+const hjulNat=new Map(),hjulMat=new T.MeshPhongMaterial({vertexColors:true,shininess:30})
+function hjulIhop(g,sort){
+ let geo=hjulNat.get(sort)
+ if(!geo){const P=[],N=[],C=[]
+  for(const o of g.children){o.updateMatrix();const q=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrix),c=o.material.color;if(o.material.flatShading)q.computeVertexNormals()
+   const a=q.attributes;for(const v of a.position.array)P.push(v);for(const v of a.normal.array)N.push(v);for(let i=0;i<a.position.count;i++)C.push(c.r,c.g,c.b);q.dispose()}
+  geo=new T.BufferGeometry();for(const [n,v] of [['position',P],['normal',N],['color',C]])geo.setAttribute(n,new T.Float32BufferAttribute(v,3));hjulNat.set(sort,geo)}
+ g.clear();g.add(new T.Mesh(geo,hjulMat))
+}
 function bergRig(nr){
  const m=new T.Group(),slap=new T.Group(),{mats,delar,hjul,K,ekrar,sida,hytt,webb,bak}=bergDel,tail=new T.MeshBasicMaterial({color:0xbc2018}),lamps=[],snurr=[]
  for(const d in delar){const g=d==='slap'?slap:m
   for(const [k,geo] of delar[d]){const o=new T.Mesh(geo,k==='tail'?tail:mats[k]);o.castShadow=k==='solid';o.receiveShadow=k==='solid';if(k==='glass')o.renderOrder=3;if(k==='tail')lamps.push(o);g.add(o)}}
  for(const [w,l] of hjul){const g=new T.Group();for(const [geo,mt] of l){const o=new T.Mesh(geo,mt);o.rotation.z=Math.PI/2;g.add(o)}
   for(let i=0;i<4;i++){const b=new T.Mesh(ekrar,K);b.scale.set(w.w+.05,.05,.42);b.rotation.x=i*Math.PI/4;g.add(b)}
-  g.position.set(w.x,w.y,w.z);g.userData.r=w.r;(w.del==='slap'?slap:m).add(g);snurr.push(g)}
+  hjulIhop(g,l);g.position.set(w.x,w.y,w.z);g.userData.r=w.r;(w.del==='slap'?slap:m).add(g);snurr.push(g)}
  const skylt=(g,w,h,mt,x,y,z,ry)=>{const p=new T.Mesh(new T.PlaneGeometry(w,h),mt);p.position.set(x,y,z);p.rotation.y=ry;p.renderOrder=2;g.add(p)}
  for(const s of [-1,1]){const h=s>0?1:0;skylt(slap,11.3,2.295,sida[h],s*1.287,2.42,TRAIL.mid,s*Math.PI/2);skylt(m,1.8,.86,hytt[h],s*1.25,1.5,-1.68,s*Math.PI/2)}
  skylt(m,1.9,.148,webb,0,2.93,-3.16,Math.PI);skylt(slap,2.0,.156,webb,0,3.36,TRAIL.mid+TRAIL.L+.115,0);skylt(slap,1.9,1.336,bak,0,2.35,TRAIL.mid+TRAIL.L+.115,0)
@@ -3177,7 +3237,7 @@ function olleSlap(){
  for(const [k,geo] of delar.slap){const o=new T.Mesh(geo,k==='tail'?new T.MeshBasicMaterial({color:0xbc2018}):mats[k]);o.castShadow=k==='solid';g.add(o)}
  for(const [q,l] of hjul)if(q.del==='slap'){const h=new T.Group();for(const [geo,mt] of l){const o=new T.Mesh(geo,mt);o.rotation.z=Math.PI/2;h.add(o)}
   for(let i=0;i<4;i++){const b=new T.Mesh(ekrar,K);b.scale.set(q.w+.05,.05,.42);b.rotation.x=i*Math.PI/4;h.add(b)}
-  h.position.set(q.x,q.y,q.z);h.userData.r=q.r;g.add(h);snurr.push(h)}
+  hjulIhop(h,l);h.position.set(q.x,q.y,q.z);h.userData.r=q.r;g.add(h);snurr.push(h)}
  for(const s of [-1,1]){const p=new T.Mesh(new T.PlaneGeometry(11.3,2.295),olleBild.sida[s>0?1:0]);p.position.set(s*1.287,2.42,TRAIL.mid);p.rotation.y=s*Math.PI/2;g.add(p)}
  {const p=new T.Mesh(new T.PlaneGeometry(1.9,1.336),olleBild.bak);p.position.set(0,2.35,TRAIL.mid+TRAIL.L+.115);g.add(p)}
  g.visible=false;scene.add(g);return {g,snurr}
@@ -3225,7 +3285,7 @@ function busRig(id){
   for(const [k,geo] of delar[d]){const o=new T.Mesh(geo,k==='tail'?tail:mats[k]);o.castShadow=k==='paint'||k==='dark';o.receiveShadow=k!=='glass';if(k==='glass')o.renderOrder=3;g.add(o)}}
  const snurr=[];for(const [w,l] of hjul){const g=new T.Group();for(const [geo,mt] of l){const o=new T.Mesh(geo,mt);o.rotation.z=Math.PI/2;g.add(o)}
   for(let i=0;i<8;i++){const b=new T.Mesh(cube,mats.chrome);b.scale.set(w.w+.045,.04,.04);b.position.set(0,Math.cos(i*Math.PI/4)*w.r*.42,Math.sin(i*Math.PI/4)*w.r*.42);g.add(b)}
-  g.position.set(w.x,w.y,w.z);m.add(g);snurr.push(g)}
+  hjulIhop(g,l);g.position.set(w.x,w.y,w.z);m.add(g);snurr.push(g)}
  {const p=new T.Mesh(new T.PlaneGeometry(1.3,.3),busDel.fram);p.position.set(0,2.69,-6.03);p.rotation.set(.167,Math.PI,0,'YXZ');m.add(p)
   const q=new T.Mesh(new T.PlaneGeometry(.5,.3),busDel.bak);q.position.set(0,2.69,6.135);m.add(q)}
  // Kevin 0.159: passagerarna och föraren är samma folk som går på stan (KVbussfolk i life.js). Numret avgör utseendet, så alla ser samma
@@ -6408,11 +6468,27 @@ function selfieRita(P,ruta,klar){
  return true
 }
 let mi=0,plumes=[],last=[],cameraYaw=0,previous=0,backTurn=0,backGoal=0
-function draw(P,menu,dt,far){
+// Kevin 0.193: hinner inte grafikkortet med (under 45 bilder i sekunden fast datorn i övrigt är klar i tid) sänks upplösningen ett steg i taget.
+// Hjälper det inte (skärmen eller webbläsaren håller igen) går den tillbaka och lämnas i fred.
+const SKARPA={k:1,n:0,t:0,cpu:0,av:false,fore:0,skala(start,slut){
+ if(this.av||ren.cpu||document.hidden)return
+ if(!this.t||start-this.sist>250){this.t=start;this.n=0;this.cpu=0}
+ this.sist=start;this.n++;this.cpu+=slut-start
+ if(start-this.t<4000)return
+ const ms=(start-this.t)/this.n,cpu=this.cpu/this.n;this.t=0
+ if(this.fore&&ms>this.fore*.93){this.k=Math.min(1,this.k/.82);this.av=true;return}
+ this.fore=0
+ if(ms>22&&cpu<ms*.6&&this.k>.6){this.fore=ms;this.k*=.82}
+}}
+let prNu=0
+function draw(P,menu,dt,far){const bild0=performance.now();rita(P,menu,dt,far);if(!menu)SKARPA.skala(bild0,performance.now())}
+globalThis.KVskarpa=SKARPA
+function rita(P,menu,dt,far){
 globalThis.KVJET?.frame(menu,dt,scene)   // Kevin 0.178
 let {x,z,a,vx,vz,steer,slip,stop}=P,t=performance.now()/1000
-if(ren.cpu||view.width!==Math.round(innerWidth*Math.min(devicePixelRatio,1.5))||view.height!==Math.round(innerHeight*Math.min(devicePixelRatio,1.5))){
-ren.setPixelRatio(Math.min(devicePixelRatio,/pr1/i.test(location.hash)?1:1.5));ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}
+const pr=Math.min(devicePixelRatio,/pr1/i.test(location.hash)?1:1.5)*SKARPA.k
+if(ren.cpu||prNu!==pr||view.width!==Math.floor(innerWidth*pr)||view.height!==Math.floor(innerHeight*pr)){prNu=pr
+ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}
 layer=-1;scenery(...(globalThis.KVM?.watchAt()||P.golf?.ball||[x,z]))
 P.footMenu=menu;P.closeCam=P.chase<1.12
 displayTraffic(P);customize(P);animate(P,menu,t);layer=P.roadId
@@ -6682,4 +6758,12 @@ else if(menu){
  if(menu&&P.garage&&!ren.cpu)garageRender(x,h,z,a)
  else ren.render(scene,cam,menu)
  if(!selfie)globalThis.KVP?.frame(view)}
+// Kevin 0.193: grafikkortet får alla sina program på en gång och förbereder dem samtidigt, i stället för ett i taget i första bilden
+if(!ren.cpu)try{KVT.apply();globalThis.KVVADER?.forbered(scene)
+ // sorterna som annars dyker upp först när man kommer till racingbanan (och då stod bilden still en femtedels sekund)
+ const prov=new T.Group(),yta=new T.BoxGeometry(),tx=new T.Texture();prov.visible=false
+ yta.setAttribute('color',new T.Float32BufferAttribute(new Array(72).fill(1),3))
+ for(const m of [new T.MeshPhongMaterial({vertexColors:true,flatShading:true}),new T.MeshPhongMaterial({vertexColors:true,flatShading:true,transparent:true}),new T.MeshPhongMaterial({vertexColors:true}),
+  new T.MeshLambertMaterial({map:tx,alphaTest:.5}),new T.MeshBasicMaterial({vertexColors:true})]){const o=new T.Mesh(yta,m);o.receiveShadow=true;prov.add(o)}
+ tx.colorSpace=T.SRGBColorSpace;scene.add(prov);ren.compile(scene,cam)}catch(e){console.error(e)}
 return draw}

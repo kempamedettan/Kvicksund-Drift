@@ -46,7 +46,7 @@ import './casino.js'   // Kevin 0.61: det hemliga casinot (KVCASINO)
 // Kevin: större karta. Norrut hela Nyckelövägen fram till väg 252 (bara höger mot rondellen vid 56:an),
 // söderut hela väg 56 till Cpl Gröndal och E20 västerut till väg U 552 vid Broby.
 // kx.json skrivs av Kevins karta/bygg_karta.py (OpenStreetMap, Microsofts byggnader, Copernicus-höjder). Ändra inte den för hand.
-const $=id=>document.getElementById(id),D=await (await fetch('karta.json')).json(),KX=await (await fetch('kx.json')).json(),KM=(()=>{
+const $=id=>document.getElementById(id),[D,KX]=await Promise.all(['karta.json','kx.json'].map(async f=>(await fetch(f)).json())),KM=(()=>{
 const [x0,z0,nx,nz]=KX.grid,O=KX.old
 const pip=(x,z,p)=>{let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 // Höjder: ett större rutnät, kompisens höjder läggs in i mitten
@@ -3704,7 +3704,11 @@ const vitUI=(()=>{
  z.children[0].onclick=e=>{e.stopPropagation();set(1.3)};z.children[1].onclick=e=>{e.stopPropagation();set(1/1.3)}
  $('mini').after(v,z)
  const hpEl=v.querySelector('#vhp'),stEl=v.querySelector('#vst')
- return ()=>{const h=VIT.hp/hpMax()*100,s=VIT.st/stMax()*100;v.hidden=z.hidden=$('mini').hidden||getComputedStyle($('mini')).display==='none'
+ // Kevin 0.193: om kartan är dold kollas tre gånger i sekunden (det tvingade webbläsaren att räkna om sidan), och ringarna ändras bara när värdet gör det
+ let kollT=0,forra=''
+ return ()=>{const h=VIT.hp/hpMax()*100,s=VIT.st/stMax()*100,nu=performance.now()
+  if(nu-kollT>300||$('mini').hidden!==v.hidden){kollT=nu;v.hidden=z.hidden=$('mini').hidden||getComputedStyle($('mini')).display==='none'}
+  const ny=h.toFixed(1)+' '+s.toFixed(1)+VIT.tired;if(ny===forra)return;forra=ny
   hpEl.setAttribute('stroke-dasharray',h.toFixed(1)+' 100');hpEl.setAttribute('stroke',h<30?'#ff5a4a':h<60?'#ffc23d':'#5be36b')
   stEl.setAttribute('stroke-dasharray',s.toFixed(1)+' 100');stEl.setAttribute('stroke',VIT.tired?'#8aa4b3':'#4fc3ff')}
 })()
@@ -3979,9 +3983,11 @@ const canLook=()=>!home&&!P.junDown&&!P.talk&&!P.vaska&&!P.splash&&!P.garage&&!P
 {let st=document.createElement('style')
  st.textContent='body.kv-nocur,body.kv-nocur *{cursor:none!important}body.kv-ctrl #view{cursor:default!important}'
  document.head.appendChild(st)}
-// Kevin 0.183: med telefonen uppe är muspekaren fri, men man kan ändå se sig omkring: musen snurrar kameran när den inte är över telefonen
+// Kevin 0.183: med telefonen uppe är muspekaren fri, men man kan ändå se sig omkring.
+// Kevin 0.193: kameran snurrar bara medan man håller in vänsterklick utanför telefonen
 const telUppe=()=>!!globalThis.KVP?.isOpen&&!home&&!P.junDown&&!P.talk&&!P.vaska&&!P.splash&&!P.garage&&!P.golf&&!P.shop&&!P.casino&&$('overlay').hidden&&!bigMap()&&$('emotes')?.hidden!==false
-const telTitt=e=>telUppe()&&!(e.target?.closest?.('#kvp'))
+let telDrag=false
+const telTitt=e=>{if(!(e.buttons&1))telDrag=false;return telUppe()&&(e.pointerType!=='mouse'||telDrag)}
 function cursorState(){document.body.classList.toggle('kv-nocur',canLook()&&!ctrl);document.body.classList.toggle('kv-ctrl',ctrl)}
 let lockOk=false,lockFails=0,lockTry=0,deniedTold=false,selfExit=false
 function lockMouse(){
@@ -4074,7 +4080,7 @@ function endDrag(){
 view.onpointerdown=e=>{
  if(P.golf)return
  if(home||e.button!==0||P.splash)return
- if(e.pointerType==='mouse'){if(!e.altKey&&!ctrl){if(!telUppe())lockMouse();punchClick()}return}   // Andersson 0.63: vänsterklick slår när man går  // musen styr redan utan knapp
+ if(e.pointerType==='mouse'){if(!e.altKey&&!ctrl){if(telUppe()){telDrag=true;return}lockMouse();punchClick()}return}   // Andersson 0.63: vänsterklick slår när man går  // musen styr redan utan knapp
  // pekskärm: dra med fingret
  try{view.setPointerCapture(e.pointerId)}catch(err){}
  P.dragging=true;anchor=[e.clientX,e.clientY,P.orbit,P.look];tap=[e.clientX,e.clientY,performance.now()]
@@ -4098,12 +4104,12 @@ function dragMove(e){
  if(Math.abs(dx)>120||Math.abs(dy)>120)return   // pekaren hoppade in i fönstret
  lastMove=performance.now()
  if(dx||dy){lookBy(dx*1.25,dy*1.25);if(!hoverTold&&!lockTold&&!telUppe()){hoverTold=true;notify('Musen styr kameran · håll Alt för muspekaren')}}
- let k=e.clientX/innerWidth
+ let k=telUppe()?.5:e.clientX/innerWidth
  edge=k<.06?-(1-k/.06):k>.94?(k-.94)/.06:0
 }
 function edgeTurn(){
  // pekaren vid vänster/höger kant: fortsätt vrida, men bara medan pekaren är kvar i spelet
- if(edge&&!ctrl&&(canLook()||telUppe())&&!mouseLocked()&&performance.now()-lastMove<4000)lookBy(edge*9,0)
+ if(edge&&!ctrl&&canLook()&&!mouseLocked()&&performance.now()-lastMove<4000)lookBy(edge*9,0)
  requestAnimationFrame(edgeTurn)
 }
 requestAnimationFrame(edgeTurn)
@@ -4599,6 +4605,8 @@ function openGolf(){
  document.body.classList.add('golfing');$('golf').hidden=false
  golfUI.start()
 }
+// Kevin 0.193: texten i rutan skrivs bara när den ändras
+const TEXTER={};function TEXT(id,v){v=String(v);if(TEXTER[id]!==v){TEXTER[id]=v;$(id).textContent=v}}
 let lastMenu=0,t0=performance.now()
 let mapT=0
 function loop(t){
@@ -4620,18 +4628,18 @@ function loop(t){
  updateMode(speed)
  const limit=road&&road.dist<=road.s.w/2+1.6?road.s.limit:0
  let s=score.s
- $('sum').textContent=s.total.toLocaleString('sv-SE')+' P';$('best').textContent='REKORD  '+s.best.toLocaleString('sv-SE')
+ TEXT('sum',s.total.toLocaleString('sv-SE')+' P');TEXT('best','REKORD  '+s.best.toLocaleString('sv-SE'))
  $('chain').hidden=!s.raw&&s.toast<=0
- $('combo').textContent=s.raw?s.raw+' × '+Number(s.mult.toFixed(2)).toLocaleString('sv-SE'):''
- $('event').textContent=s.tag
+ TEXT('combo',s.raw?s.raw+' × '+Number(s.mult.toFixed(2)).toLocaleString('sv-SE'):'')
+ TEXT('event',s.tag)
  $('chain').style.setProperty('--pct',Math.max(0,s.time/3.3*100)+'%')
  $('hud').classList.toggle('skyview',!!P.aerial)
  $('air').classList.toggle('on',!!P.aerial)
  $('hud').classList.toggle('cabin',far===2&&!P.splash&&!P.aerial)
- $('limit').textContent=limit||'–'
+ TEXT('limit',limit||'–')
  $('limit').classList.toggle('over',!!limit&&Math.round(speed*3.6)>limit)
  $('limit').title=limit?'Hastighetsgräns '+limit+' km/h':'Uppgift saknas'
- $('num').textContent=Math.round(speed*3.6);$('bar').style.setProperty('--s',Math.min(100,speed*2.15)+'%')
+ TEXT('num',Math.round(speed*3.6));$('bar').style.setProperty('--s',Math.min(100,speed*2.15)+'%')
  let place,nearestPlace=Infinity
  for(let [i,p]of starts.slice(places,extras+5).entries()){
   const d=marinaDistance(p[1],p[2])

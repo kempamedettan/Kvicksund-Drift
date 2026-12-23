@@ -2513,7 +2513,15 @@ export function prepare(D,{wet}){
  ]
  // Isaks tomt: gräsmattan mellan staketet mot vägen och berget
  const isak=[[-1203,-1364],[-1177,-1313],[-1136,-1316],[-1126,-1350],[-1150,-1371],[-1186,-1377]]
- D.noTree=(x,z)=>D.bankfri?.(x,z)||GLANTOR.some(p=>pip(x,z,p))||pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||clear.some(([cx,cz,a,w,d])=>{const dx=x-cx,dz=z-cz;return abs(dx*cos(a)+dz*sin(a))<w/2&&abs(dz*cos(a)-dx*sin(a))<d/2})
+ // Kevin 0.193: gläntorna ligger i ett rutnät om 40 m. Förut provades alla gläntor för varje träd, och det var halva laddningstiden.
+ let gRutor=null,gAntal=-1
+ const iGlanta=(x,z)=>{
+  if(gAntal!==GLANTOR.length){gAntal=GLANTOR.length;gRutor=new Map()
+   for(const p of GLANTOR){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const [u,v] of p){a=min(a,u);b=min(b,v);c=max(c,u);d=max(d,v)}
+    for(let i=floor(a/40);i<=floor(c/40);i++)for(let j=floor(b/40);j<=floor(d/40);j++){const k=i*100000+j;let l=gRutor.get(k);if(!l)gRutor.set(k,l=[]);l.push(p)}}}
+  const l=gRutor.get(floor(x/40)*100000+floor(z/40));return !!l&&l.some(p=>pip(x,z,p))}
+ const klara=clear.map(([cx,cz,a,w,d])=>[cx,cz,cos(a),sin(a),w/2,d/2,hypot(w,d)/2])
+ D.noTree=(x,z)=>D.bankfri?.(x,z)||iGlanta(x,z)||pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||klara.some(([cx,cz,c,s,w,d,r])=>{const dx=x-cx,dz=z-cz;return abs(dx)<=r&&abs(dz)<=r&&abs(dx*c+dz*s)<w&&abs(dz*c-dx*s)<d})
  D.trees=D.trees.filter(([x,z])=>!D.noTree(x,z))
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
  D.pads=(x,z,ground)=>{if(globalThis.KVS?.on(x,z))return KVS.DECK;   // Kevin 0.64: däcket på Coral Ivory
@@ -2786,7 +2794,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
    const m=new T.InstancedMesh(cube,mat(),A.length),o=new T.Object3D(),c=new T.Color()
    A.forEach((q,i)=>{const [x,y,z,w,h,d]=q;o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,q[A===gw?7:6],0);o.updateMatrix();m.setMatrixAt(i,o.matrix);if(A===gw)m.setColorAt(i,c.set(q[6]))})
    if(A===gs)m.renderOrder=2;scene.add(m)}
-  Z.m=scene.children.slice(n0);Z.L=null
+  Z.m=scene.children.slice(n0);Z.L=null;for(const o of Z.m)o.userData.zon=true   // Kevin 0.193: packa() i world.js rör dem inte
  }
  // en enda lampa som flyttar till närmaste rum (många lampor gör hela spelet långsamt)
  const lamp=new T.PointLight(0xffdcae,0,13,1.6);scene.add(lamp);globalThis.PL.lamp=lamp
