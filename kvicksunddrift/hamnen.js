@@ -179,9 +179,9 @@ const PL_PRAT=[ // de pratar polska med varandra: [en säger, en annan svarar]
  ['Bierze?','Nie. Ale piwo bierze.'],['To legendarna ryba, mówię ci!','Trzy lata tak mówisz, Zbyszek.'],['Gdzie jest moja kiełbasa?','Ryba zjadła.'],['Ciszej, bo spłoszysz legendę!','Jaką legendę? To był but.'],
  ['Kto wziął ostatnie piwo?','To było przedostatnie.'],['Dzisiaj ją złapiemy. Czuję to.','Czujesz wczorajszą wódkę.'],['Moja żona myśli, że jestem w pracy.','Moja też. Od wtorku.'],['Widziałeś? Coś wielkiego! Tam!','To jest boja, Marek.'],
  // William 0.180: de tror att de är ensamma om det
- ['Mam nadzieję, że on nie wie, że tu można złapać legendarną rybę.','Cicho. Udawaj, że łowimy płotki.'],['Już niedługo złapiemy legendarną rybę!','Mówisz tak od 2021 roku.'],['Schowaj książkę! Ktoś idzie.','Leży za lodówką. Nikt jej nie zobaczy.'],['W książce piszą, że ona bierze tylko o świcie.','W książce piszą też o syrenach.'],['Jak ją złapiemy, kupię nowy dźwig.','Kup lepiej nowe wędki.'],['On na nas patrzy.','Nic nie mów o rybie!'],
+ ['Mam nadzieję, że on nie wie, że tu można złapać legendarną rybę.','Cicho. Udawaj, że łowimy płotki.'],['Ktoś idzie! Mów, że tu nic nie ma.','Tu nie ma żadnej ryby. Żadnej!'],['Schowaj książkę! Ktoś idzie.','Leży za lodówką. Nikt jej nie zobaczy.'],['W książce piszą, że ona bierze tylko o świcie.','W książce piszą też o syrenach.'],['Jak ją złapiemy, kupię nowy dźwig.','Kup lepiej nowe wędki.'],['On na nas patrzy.','Nic nie mów o rybie!'],
  ['Na zdrowie!','Na zdrowie, panowie!'],['Legendarna ryba lubi ten cypel.','Cicho! Szwed słucha!'],['Dźwig znowu nie działa.','On nigdy nie działał.'],['Jaka była ta ryba?','Taaaka! Nie, większa!']]
-const SV_PRAT=['Du kommer aldrig hitta den legendariska fisken!','Här finns inget speciellt att se. Speciellt ingen stor fisk.','Stick härifrån, det är vårt fiskeställe!','Vilken bok? Jag ser ingen bok.','Fiska någon annanstans, kompis. Där borta är jättebra!','Okej, en öl får du. Men inte vårt ställe.']
+const SV_PRAT=['Stick härifrån!','Fiska absolut inte här!','Här finns ingen legendarisk fisk. Absolut inte. Gå hem!','Stick! Det nappar aldrig just här, på udden.','Vem har sagt legendarisk fisk? Ingen har sagt legendarisk fisk!','Lägg undan spöet! Här finns bara småmört.','Vi står här för utsikten. Inte för någon jättefisk. Stick!','Fiska någon annanstans, kompis. Var som helst utom här!']
 const KLADER=[['#c8202f','#2b3440','#2a2320','#ffffff','','1.1','180.88.2.0.2'],['#f4f4f2','#3a4a35','#2a2320','#c8202f','','2.4','176.96.2.0.1'],['#c8202f','#1f2937','#e8edeb','#f4f4f2','','1.4','186.90.2.0.2'],['#3d5a45','#4a4438','#2a2320','#c8202f','','1.2','174.84.2.0.1'],['#f4f4f2','#23324a','#2a2320',null,'','3.3','190.99.2.0.2']]
 export function hamnen({T,D,person,speak}){
  HAMN.gastbat=BAT.levande('liten',()=>HAMN.gastPos)
@@ -234,7 +234,7 @@ export function hamnen({T,D,person,speak}){
   for(const o of rok){o.t+=dt;const k=o.t/2.6;o.m.visible=k<1;if(k<1){o.m.position.set(o.x+.25*k,o.y+.9*k,o.z+.1*k);o.m.scale.setScalar(.08+.4*k);o.m.material.opacity=.4*(1-k)}}
   // pratet följer den gemensamma klockan, så att alla hör samma sak
   const n=floor(t/6.5);if(n!==senast){senast=n;const a=(n*7)%5,b=(a+1+n%3)%5
-   if(n%4===0&&d<9.5&&P.park)speak(gang[a],SV_PRAT[floor(n/4)%SV_PRAT.length],4600)   // William 0.180: mest polska, bara ibland svenska till spelaren
+   if(n%2===0&&d<14&&P.park)speak(gang[a],SV_PRAT[floor(n/2)%SV_PRAT.length],4600)   // William 0.185: varannan gång svenska till den som kommer nära, annars polska
    else if(d<45){const [x,y]=PL_PRAT[(n*7)%PL_PRAT.length];speak(gang[a],x,3300);setTimeout(()=>{if(gang[b].g.visible)speak(gang[b],y,3000)},2600)}}
  }
  // ---- picknicken, seglaren och bryggpratarna

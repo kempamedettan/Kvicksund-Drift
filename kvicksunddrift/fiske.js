@@ -42,8 +42,8 @@ export const LEG={
  gammel:{n:'Gammelgäddan',kr:500,kg:[24,29],v:5,t:[.6,1.4],amp:.7,led:'De polska fiskarna har försökt få upp den här i åratal.'},
  gammelgos:{n:'Gammelgösen',kr:500,kg:[13,18],v:4.4,t:[.55,1.3],amp:.72,led:'Den simmar fram och tillbaka under fötterna på dem som ska ut till en ö.'},
  baver:{n:'Bävern',kr:500,kg:[18,31],v:5.2,t:[.55,1.4],amp:.75,led:'Många, många golfare pratar om den här fisken.'}}
-// var de legendariska finns: [fisk, är jag där?]. V är vattnet som flötet ligger i
-const LEGPLATS=[['baver',V=>V==='damm'],['gammelgos',()=>paGos()],['gammel',()=>hypot(flote.x-ZON.x,flote.z-ZON.z)<ZON.r]]
+// var de legendariska finns: [fisk, är jag där?, chansen per napp om den inte är LEGCHANS]. V är vattnet som flötet ligger i
+const LEGPLATS=[['baver',V=>V==='damm'],['gammelgos',()=>paGos()],['gammel',()=>!A.bat()&&P.x>UDDE[0]&&P.x<UDDE[1]&&P.z>UDDE[2]&&P.z<UDDE[3],.5]]
 granska({ARTER,LEG,VAR,LEGPLATS,bild:harBild})   // en fisk som bryter mot reglerna tas bort här
 export const NIVA=['Nybörjarspö','Brett flöte och Luktdeg','Sportspö. Och Lindström börjar prata om sådant han inte berättar för alla','Gulddrag och Lugn jigg','Mälarproffset, det bästa spöet']
 export const SPON=[null,
@@ -57,7 +57,7 @@ export const BETEN=[null,
  {id:'bete4',n:'Lugn jigg',i:'🔵',kr:700,lv:4,om:'Fisken rycker mindre',lugn:.65}]
 const BEHOV=[0,10,12,15,25]   // så många fiskar behövs för att gå från level 1, 2, 3 och 4
 const VACKER=[[.80,.15,.04,.01],[.25,.20,.22,.33]]   // chansen för brons, silver, guld och platina med sämst och bäst utrustning
-const ZON={x:-79,z:-227,r:20}   // Småbåtshamnens yttersta udde
+const UDDE=[-100,-68,-226,-201]   // William 0.185: man ska stå här (x från, till, z från, till), sedan spelar det ingen roll vart man kastar
 const LEGCHANS=.23                // en legendarisk fisk: ungefär vart fjärde napp på rätt plats, från level 3
 const HALL=5.4                    // så många sekunder ska fisken vara i fältet
 
@@ -96,10 +96,10 @@ const iAvan=(x,z)=>z>-4300&&(x>-2070&&x<1060&&z<-2950||x>-1700&&x<1060&&z<-2760|
 const vattnet=(x,z)=>A.damm(x,z)?'damm':iAvan(x,z)?'avan':A.bat()?'oppet':z>-480?'syd':'nord'
 const GOS=[[-759.27,-779.06],[-848.83,-695.34]]   // Gösholmsbron
 const paGos=()=>{if(A.bat())return false;const [[a,b],[c,e]]=GOS,u=c-a,v=e-b,l=hypot(u,v),t=((P.x-a)*u+(P.z-b)*v)/l;return t>0&&t<l&&Math.abs((P.x-a)*v-(P.z-b)*u)/l<2.2}
-const legend=V=>F.lv<3?null:LEGPLATS.find(([a,har])=>LEG[a]&&har(V))?.[0]||null
+const legend=V=>F.lv<3?null:LEGPLATS.find(([a,har])=>LEG[a]&&har(V))||null
 function dra(){   // vilken fisk och hur fin? null = ingenting
  const L=tur(),v=VACKER[0].map((a,i)=>a+(VACKER[1][i]-a)*L);let r=random(),q=0;while(q<3&&r>v[q])r-=v[q++]
- const V=vattnet(flote.x,flote.z),l=legend(V);if(l&&random()<LEGCHANS)return {a:l,q:3}
+ const V=vattnet(flote.x,flote.z),l=legend(V);if(l&&random()<(l[2]||LEGCHANS))return {a:l[0],q:3}
  if(V==='damm')return null
  const vikt=Object.entries(ARTER).filter(([a,o])=>o.var[0]==='allt'||o.var.includes(V)).map(([a,o])=>[a,o.vanlig*(o.vanlig<14?1+L*1.2:1)]);let s=random()*vikt.reduce((n,o)=>n+o[1],0)
  for(const [a,w] of vikt)if((s-=w)<0)return {a,q}
@@ -107,9 +107,11 @@ function dra(){   // vilken fisk och hur fin? null = ingenting
 function ljud(f0,f1,t,typ='sine',v=.12){const S=A.ljud();if(!S?.ac||!S.out)return;const n=S.ac.currentTime,o=S.ac.createOscillator(),g=S.ac.createGain();o.type=typ;o.frequency.setValueAtTime(f0,n);o.frequency.exponentialRampToValueAtTime(f1,n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(S.out);o.start(n);o.stop(n+t+.02)}
 function kasta(){
  if(P.camA){P.a+=P.camA;P.camA=0}
- max1=kraft>.93;const d=2.5+(SPON[spo].rackvidd-2.5)*kraft,x=P.x+cos(P.a)*d,z=P.z+sin(P.a)*d
+ max1=kraft>.93;const R=SPON[spo].rackvidd,ok=(x,z)=>A.vatten(x,z)&&!A.batDack(x,z);let d=2.5+(R-2.5)*kraft,x=P.x+cos(P.a)*d,z=P.z+sin(P.a)*d
+ // William 0.185: ett för kort kast når ändå fram till vattnet, om det finns vatten framför inom spöets räckvidd
+ while(!ok(x,z)&&d+.5<=R){d+=.5;x=P.x+cos(P.a)*d;z=P.z+sin(P.a)*d}
  ljud(900,260,.28,'triangle',.07)
- if(!A.vatten(x,z)||A.batDack(x,z)){lage='vila';return A.notify('Linan landade på land · vänd dig mot vattnet och kasta igen')}
+ if(!ok(x,z)){lage='vila';return A.notify('Linan landade på land · vänd dig mot vattnet och kasta igen')}
  flote={x,z,fx:P.x,fz:P.z,k:0};lage='kast';t0=0;rorelse=stod()
  if(max1)A.notify('Perfekt kast! Lite större chans på en fin fisk',1.8)}
 function napp(){
