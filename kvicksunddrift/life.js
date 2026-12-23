@@ -1474,7 +1474,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    // Kevin 0.49: emote – avbryts när man går eller hoppar
    if(P.emote&&!(P.knock>0)&&(v>.4||P.jumpY>(P.roofY||0)+.02))P.emote=null
    if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000)
-   else phone(player,!!globalThis.KVP?.isOpen)
+   else phone(player,!!globalThis.KVP?.isOpen&&!globalThis.KVFISKE?.hand())   // Kevin 0.195: spöet först
    // Andersson 0.63: slag och träff
    if(P.punch)punch(player,P.punch.side,(performance.now()-P.punch.t0)/1000)
    if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen

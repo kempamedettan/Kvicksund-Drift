@@ -49,6 +49,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `tjansteplatser.js` – taxistationen och Olles åkeri: husen, skyltarna, startplatserna, släpens platser (William 0.169)
 - `dekor.js` – dekalerna till Pilen RS (från 0.152): ny dekal är en rad sist i `DEKOR` och en funktion i `RITA`
 - `mekaniker.js` – Micke som kör fram den personliga bilen (från 0.154). `P.lost`: false = bilen är ute, `hemma` = den står i garaget, true = snodd. Garaget byggs av `garaget` i `platser.js` och öppnas av `iGaraget` i `game.js`.
+- `skrot.js` – bilskroten vid Heidelberg: hallen inuti, portarna, kranen och pressen (från 0.195). Väggarna ritas i `world.js` (`o.skrot`)
 - `icagarage.js` – garaget i ICAs baksida: rummet, rullportarna, Micke och bilkameran där inne (William 0.163)
 - `fiskbild.js` – målar bilderna på fiskarna i inventoryt (William 0.162)
 - `fiske.js` – fisket: spön, beten, arter, fiskbaren, levels, inventoryt (I) och Lindströms meny. Alla siffror står överst (William 0.160) **Läs `FISKEREGLER.md` innan du lägger till en fisk.** `fiskregler.js` kontrollerar alla fiskar när spelet startar (0.182)

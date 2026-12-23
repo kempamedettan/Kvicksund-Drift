@@ -11,6 +11,7 @@ import {stall} from './parkerade.js'   // William 0.149
 import {GOTE} from './gote.js'
 import {OLLEB} from './ollebat.js'   // Oskar 0.194
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
+import {bygg as skrotHall} from './skrot.js'   // Kevin 0.195: bilskroten
 import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget i ICAs baksida
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
 import {akeri,taxistation,gata} from './tjansteplatser.js'   // William 0.169
@@ -2498,7 +2499,7 @@ export function prepare(D,{wet}){
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
  ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
- D.realBumps=[];D.realSigns=[];D.paint=[];sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
+ D.realBumps=[];D.realSigns=[];D.paint=[];skrotHall(D,{site,zon,heightAt});sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
  {const K={site,zon,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K)}   // William 0.160
@@ -2541,7 +2542,7 @@ export function prepare(D,{wet}){
   iDorr(o,x,z){const c=cos(o.th),s=sin(o.th),dx=x-o.x,dz=z-o.z,u=dx*c+dz*s,v=dz*c-dx*s,w=abs(o.w);return (o.w>0?u>-.1&&u<w+.1:u<.1&&u>-w-.1)&&abs(v)<.32},
   last(o,P){return !!o.las&&!!P&&globalThis.KVBOSTAD?.last(o.las)!==false&&!PL.inside(P.x,P.z)&&!PL.iDorr(o,P.x,P.z)},
   blocked(x,z){
-   if(VAN.stopp(x,z)||KVHAMN.stopp(x,z)||KVICAGAR.stopp(x,z))return true   // Kevin 1.43, William 0.160: porten hos Lindström
+   if(VAN.stopp(x,z)||KVHAMN.stopp(x,z)||KVICAGAR.stopp(x,z)||KVSKROT.stopp(x,z))return true   // Kevin 1.43, William 0.160: porten hos Lindström
    // Kevin 0.61: casinots vipport stoppar när den är stängd
    if(CAS.door&&CAS.door.open<.8){const {x:cx,z:cz,a}=casSite,dx=x-cx,dz=z-cz,f=dx*cos(a)+dz*sin(a),r=dz*cos(a)-dx*sin(a);if(abs(f-CAS.door.f)<.3&&abs(r)<CAS.door.gw/2+.1)return true}
    // Isak 0.54: ICA:s skjutdörrar stoppar bara när de är stängda

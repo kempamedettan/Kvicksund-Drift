@@ -163,7 +163,8 @@ export const BERG=globalThis.KVBERGID=4997   // Kevin 0.161: numret på en lastb
 // William 0.147: varje rutt har en klass. 'stor' = 56:an och E20, 'lv' = Tumbovägen, väg 939 och väg 940 (lastbilar får köra där),
 // 'mellan' = Nyckelövägen, Stensjövägen och Södra Kvicksundsvägen, 'liten' = småvägarna. Fyrhjulingar och golfbilar kör bara på småvägarna.
 export const KLASS=['stor','stor','mellan','mellan','liten','liten','liten','liten','mellan','lv','mellan','mellan']
-export const farKora=(kind,klass)=>kind==='truck'||kind==='bus'?klass==='stor'||klass==='lv':kind==='quad'||kind==='golf'?klass==='liten':kind==='moped'?klass!=='stor':true
+// Kevin 0.195: Tumbovägen (rutt 16 och 17) tar slut vid ICA, där lastbilarna blev stående i kö. De kör inte där längre. index = ruttens nummer
+export const farKora=(kind,klass,index)=>kind==='truck'&&(index===16||index===17)?false:kind==='truck'||kind==='bus'?klass==='stor'||klass==='lv':kind==='quad'||kind==='golf'?klass==='liten':kind==='moped'?klass!=='stor':true
 const kindOf=(n,klass)=>{
  if(klass==='stor'){const k=n%10;return k===5||k===6?'pickup':k===7?'van':k===8||k===9?'truck':'car'}
  if(klass==='lv')return ['car','truck','car','pickup','car','van','truck','car'][n%8]
@@ -216,7 +217,7 @@ export function fleet(D){
   let origin=0
   if(index<2)origin=way.reduce((a,b)=>Math.hypot(a.x,a.z+220)<Math.hypot(b.x,b.z+220)?a:b).s
   for(let i=0;i<n;i++){
-   const klass=KLASS[index]||(KLASS[index]='liten'),kind=index===16&&!i?'truck':kindOf(antal[klass]=(antal[klass]??-1)+1,klass)   // 16 = Tumbovägen: där syns alltid en lastbil
+   const klass=KLASS[index]||(KLASS[index]='liten'),sort=index===16&&!i?'van':kindOf(antal[klass]=(antal[klass]??-1)+1,klass),kind=farKora(sort,klass,index)?sort:'van'   // Kevin 0.195: skåpbil i stället för lastbil på Tumbovägen
    const K=KINDS[kind]
    let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
     kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+TRAIL.mid+TRAIL.L-K.L:0),vmax:K.vmax}

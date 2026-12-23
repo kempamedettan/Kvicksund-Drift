@@ -7,7 +7,7 @@
 // Alla siffror för fisket (priser, vikter, chanser, level) står här uppe. OBS: ekonomin i hela spelet är tillfällig och ska göras om.
 import {fiskbild,harBild} from './fiskbild.js'
 import {granska} from './fiskregler.js'   // William 0.182: läs FISKEREGLER.md innan du lägger till en fisk
-import {ritaPedia,nivaText,stallning,PEDIACSS} from './fiskopedia.js'   // William 0.180
+import {ritaPedia,pediaLive,nivaText,stallning,PEDIACSS} from './fiskopedia.js'   // William 0.180
 import {spelbild} from './fiskspel.js'
 import * as T from './three.js'
 const {cos,sin,hypot,PI,max,min,random}=Math
@@ -130,6 +130,7 @@ function klar(){
  c.hidden=false;clearTimeout(c.t);c.t=setTimeout(()=>c.hidden=true,upp?6000:4200)
  if(k.a==='gammel')globalThis.KVach?.('gammel')
  if(stallning(PEDIA).klar)globalThis.KVach?.('fiskopedia')
+ const app=document.querySelector('#kvp .page.on .pedia');if(app)pediaLive(app,PEDIA,k.a)   // Kevin 0.195: är Fiskopedia framme syns fisken där direkt
 }
 const PEDIA={F,ARTER,LEG,KVAL,NIVA,BEHOV,VAR}
 const borta=()=>!P.park||P.sits>0||P.swim||P.craft||P.ship||P.rag||P.knock>0||P.passenger||P.bus||P.jet||P.boj||P.shop||P.casino||A.home()||P.junDown
@@ -206,7 +207,7 @@ const stal=()=>lage==='vila'?1:lage==='kraft'?2:lage==='napp'||lage==='kamp'?4:3
 function egetSpo(){   // i förstaperson syns bara spöet
  if(!spo||!(P.eye||P.closeCam)||P.aerial)return
  Object.assign(FP,{x:P.x,z:P.z,a:P.a,y:A.hojd()});satt(FP,spo,stal(),flote?.x||0,flote?.z||0,flote?flote.k:1)}
-const egen=b=>{if(spo&&!(P.eye||P.closeCam)&&!P.emote&&!P.punch&&!globalThis.KVP?.isOpen)satt(b,spo,stal(),flote?.x||0,flote?.z||0,flote?flote.k:1)}
+const egen=b=>{if(spo&&!(P.eye||P.closeCam)&&!P.emote&&!P.punch&&!globalThis.KVselfie?.())satt(b,spo,stal(),flote?.x||0,flote?.z||0,flote?flote.k:1)}
 const annan=(b,s)=>{if(s.fi&&s.f&&!s.em&&!s.pu&&!s.ph&&!s.sw)satt(b,s.fi[0],s.fi[1],s.fi[2],s.fi[3])}
 const net=()=>spo?[spo,stal(),Math.round((flote?.x||0)*100)/100,Math.round((flote?.z||0)*100)/100]:0
 const tvatta=v=>Array.isArray(v)&&v.length===4&&v.every(q=>Number.isFinite(+q))&&SPON[+v[0]]&&+v[1]>=1&&+v[1]<=4?[+v[0],Math.round(+v[1]),max(-2e4,min(2e4,+v[2])),max(-2e4,min(2e4,+v[3]))]:0
@@ -289,6 +290,7 @@ export const FISKE=globalThis.KVFISKE={
   for(const n of ['pointerup','pointercancel','blur'])addEventListener(n,()=>ned=false,true)},
  harSpo:()=>[1,2,3].some(i=>har(SPON[i].id)),lana(){if(!spo)valjSpo(1)},   // Filip 0.176
  tick,egen,annan,byggSpo,net,tvatta,vaska,ritaVaska,lind,nara,
+ hand:()=>spo>0&&!globalThis.KVselfie?.(),   // Kevin 0.195: spöet är i handen, så telefonen visas inte där (utom vid selfie och FaceTime)
  klick:()=>spo>0,                                    // musklicket hör till spöet, inte till ett slag
  las:()=>lage==='kamp'||lage==='napp'||lage==='kraft',  // står still medan man kastar och drar upp fisken
  vald:id=>!!spo&&SPON[spo].id===id||!!F.bete&&BETEN[F.bete].id===id,

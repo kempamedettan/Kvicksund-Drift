@@ -31,6 +31,11 @@ export function ritaPedia(list,q){
  list.onclick=e=>{if(e.target.closest('[data-h]')){hjalp=!hjalp;return ritaPedia(list,q)}
   const k=e.target.closest('.fpk');vald=k&&k.dataset.a!==vald?k.dataset.a:'';for(const c of list.querySelectorAll('.fpk'))c.classList.toggle('vald',c.dataset.a===vald);visa(vald)}
  visa(vald)}
+// Kevin 0.195: ritar om appen när en fisk fångas, rullar till fiskens ruta och låter den lysa till
+export function pediaLive(list,q,a){
+ const y=list.scrollTop;ritaPedia(list,q);list.scrollTop=y
+ const k=list.querySelector('.fpk[data-a="'+a+'"]');if(!k)return
+ k.classList.add('nyss');k.scrollIntoView({block:'center',behavior:'smooth'})}
 export const varText=(o,VAR)=>o.var[0]==='allt'?'Fångas i alla vatten.':'Fångas '+o.var.map(z=>VAR[z].om).join(' eller ')+'.'
 export const PEDIACSS=`
 #kvp .pedia{background:#0e2a38;color:#eaf6ff;padding:0 8px 10px;position:relative}#kvp .fptop{padding:9px 2px 4px}
@@ -45,5 +50,6 @@ export const PEDIACSS=`
 #kvp .fps{position:absolute;width:15px;height:15px;font-style:normal}#kvp .fps svg{width:15px;height:15px;fill:#454c54;stroke:#0008;stroke-width:1;display:block}#kvp .fps.on svg{fill:var(--c);filter:drop-shadow(0 0 3px var(--c))}
 #kvp .s0{left:3px;top:3px}#kvp .s1{right:3px;top:3px}#kvp .s2{left:3px;bottom:3px}#kvp .s3{right:3px;bottom:3px}#kvp .fps.leg{left:calc(50% - 8px)}#kvp .fps.leg.on{--c:#ff9df5}
 #kvp .fpk.full{border-color:transparent;background:linear-gradient(#1d4a5e,#1d4a5e) padding-box,conic-gradient(from var(--v,0deg),#ffcf3a,#fff6c9,#8ff0ff,#ffcf3a,#e08a00,#fff6c9,#ffcf3a) border-box;box-shadow:0 0 11px #ffcf3a88;animation:fpram 5s linear infinite}#kvp .fpk.full b{color:#ffdf73}
+#kvp .fpk.nyss{animation:fpnyss .8s ease-in-out 4}@keyframes fpnyss{50%{box-shadow:0 0 0 3px #d6ff36,0 0 18px #d6ff36}}
 @property --v{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes fpram{to{--v:360deg}}
 #kvp .fpinfo{position:sticky;bottom:0;margin-top:9px;padding:8px 10px;border-radius:10px;background:#06161fF2;border:1px solid #8fd2ee77;font-size:10.5px;line-height:1.35;color:#cfe4ee;z-index:3}#kvp .fpinfo b{display:block;font-size:12.5px;color:#fff}#kvp .fpinfo em{font-style:normal;color:#d6ff36}#kvp .fpinfo small{display:block;margin-top:3px}#kvp .fpinfo u{text-decoration:none}#kvp .fpinfo[hidden]{display:none}`
