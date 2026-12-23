@@ -358,7 +358,7 @@ function use(l){
 function stopp(x,z){if(!grip?.pa||grip.kor)return false;const [a,b,v]=GRIP.bil,dx=x-a,dz=z-b;return abs(dx*cos(v)+dz*sin(v))<2.6&&abs(dz*cos(v)-dx*sin(v))<1.15}
 const nere=()=>!!A&&!A.home()&&inne(P.x,P.z),fest=()=>!!A&&!A.home()&&hosT(P.x,P.z)
 // minikartan och avståndet till bilen räknas från dörren
-const vid=()=>LAGENHET.iLag(P.x,P.z)?LAGENHET.utan():iLok(P.x,P.z)?(([x,z])=>({x,z}))(lokUte(1)):({x:DORR[0]+DORRUT[0]*1.9,z:DORR[1]+DORRUT[1]*1.9})
+const vid=()=>LAGENHET.iLag(P.x,P.z)?(({x,z})=>({x,z}))(LAGENHET.utan()):iLok(P.x,P.z)?(([x,z])=>({x,z}))(lokUte(1)):({x:DORR[0]+DORRUT[0]*1.9,z:DORR[1]+DORRUT[1]*1.9})
 function karta(rita){if(!nere())return rita();const {x,z}=P;Object.assign(P,vid());try{rita()}finally{P.x=x;P.z=z}}
 function tick(){
  if(!A||!globalThis.KVrider||!globalThis.KVscene)return
