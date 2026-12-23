@@ -215,6 +215,9 @@ function plats(D,{addPad,inside,height}){Y=height;addPad(KX,KZ,0,18,14,Y);inside
  for(let n=1;n<=LAGENHET.ANTAL;n++){const [x,z]=LAGENHET.PLATS(n);addPad(x,z,0,18,14,Y);inside.push({x,z,c:1,s:0,w:9,d:7})}}
 function walk(x,z){if(LAGENHET.iLag(P.x,P.z))return LAGENHET.walk(x,z);return (iLok(x,z)?friL(x-LX,z-LZ):fri(x-KX,z-KZ))?{x,z,roadId:-1,level:0,under:false}:null}
 const duk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+// Oskar 0.193: sidorna är olika ljusa, så att man ser hörn och dörröppningar fast lampan lyser lika överallt
+const skugga=g=>{const n=g.attributes.normal,c=new Float32Array(n.count*3);for(let i=0;i<n.count;i++){const x=n.getX(i),z=n.getZ(i),k=x>.5?.8:x<-.5?.88:z<-.5?.94:1;c.fill(k,i*3,i*3+3)}g.setAttribute('color',new T.BufferAttribute(c,3));return g}
+const SKUGGAD=skugga(new T.BoxGeometry(1,1,1))
 // lägenhetens skal efter planritningen. tom = med Tommens möbler, annars bara det som sitter fast. vg = väggarna för sig, de sänks när man inreder
 function skal(X,Z,tom){
  const g=new T.Group(),vg=new T.Group(),lg=new T.Group();g.add(vg,lg);g.position.set(X,Y,Z);globalThis.KVscene.add(g)
@@ -246,7 +249,7 @@ function skal(X,Z,tom){
  {const [a,b]=px(1000,781),[c,d]=px(1261,942);box((a+c)/2,1.05,b+.012,c-a,2.1,.015,0xe4e9ea);box(c-.012,1.05,(b+d)/2,.015,2.1,d-b,0xe4e9ea)}
  {const [a,b]=px(540,640),[,d]=px(540,900);box(a+.003,1.18,(b+d)/2,.012,.55,d-b,0xdfe7e4)}
  if(tom)for(const [x,y,w,c] of [[700,553.5,.9,0x7a9cb8],[640,553.5,.4,0xd99a4a]]){const [a,b]=px(x,y);box(a,1.55,b,w,.6,.03,0x2a2d33);box(a,1.55,b-.006,w-.08,.52,.03,c)}
- for(const [l,till] of [[lador,g],[vaggar,vg]]){const mesh=new T.InstancedMesh(LADA,new T.MeshLambertMaterial(),l.length);l.forEach(([u,h,v,w,t,d,c,ry],i)=>{o.position.set(u,h,v);o.scale.set(w,t,d);o.rotation.set(0,ry,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,col.set(c))});mesh.frustumCulled=false;till.add(mesh)}
+ for(const [l,till] of [[lador,g],[vaggar,vg]]){const mesh=new T.InstancedMesh(SKUGGAD,new T.MeshLambertMaterial({vertexColors:true}),l.length);l.forEach(([u,h,v,w,t,d,c,ry],i)=>{o.position.set(u,h,v);o.scale.set(w,t,d);o.rotation.set(0,ry,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,col.set(c))});mesh.frustumCulled=false;till.add(mesh)}
  const dv=new T.Mesh(new T.BoxGeometry(.02,2,95/SK),new T.MeshLambertMaterial({color:0xbfe0ea,transparent:true,opacity:.28,depthWrite:false}));{const [a,b]=px(1196,832);dv.position.set(a,1,b)}vg.add(dv)
  // lampor i taket, discokulan och ljusprickarna den kastar
  const ljus=new T.MeshBasicMaterial({color:0xfff3d6});for(const [x,y] of [[415,380],[700,755],[930,700],[1127,330],[1110,870],[1165,650]]){const [a,b]=px(x,y),q=new T.Mesh(CYL,ljus);q.scale.set(.34,.07,.34);q.position.set(a,HOJD-.05,b);lg.add(q)}
@@ -361,4 +364,4 @@ function tick(){
  if(!A||!globalThis.KVrider||!globalThis.KVscene)return
  const n=nu(),dt=min(.1,(n-(T0||n))/1000),t=klocka()%1e5;T0=n
  fona(dt,t);gripa(dt,t);tommen(dt,t);rum(t);lokal();LAGENHET.tick()}
-export const HANDELSER=globalThis.KVHANDELSER={init(a){A=a;P=a.P;LAGENHET.init(a,{skal,px,RUM,inuti,fri,FAST,FH:FHIND,IN,tona,flytta,namnskylt})},plats,walk,inne,nere,fest,vid,stopp,label,use,tick,karta,light,prov,TOM,FON,GRIP,HEM,VAG,HELA,DORR,fri,friL,px,klocka,lokUte,get fon(){return fon},get grip(){return grip}}
+export const HANDELSER=globalThis.KVHANDELSER={init(a){A=a;P=a.P;LAGENHET.init(a,{skal,skugga,px,RUM,inuti,fri,FAST,FH:FHIND,IN,tona,flytta,namnskylt})},plats,walk,inne,nere,fest,vid,stopp,label,use,tick,karta,light,prov,TOM,FON,GRIP,HEM,VAG,HELA,DORR,fri,friL,px,klocka,lokUte,get fon(){return fon},get grip(){return grip}}

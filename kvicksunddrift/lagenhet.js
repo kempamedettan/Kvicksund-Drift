@@ -158,8 +158,8 @@ const LADA=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(.5,.5,1,18),TEX=n
 function duk(nyckel,w,h,f){let m=TEX.get(nyckel);if(!m){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h,()=>{m.map.needsUpdate=true});const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;m=new T.MeshLambertMaterial({map:t,transparent:!nyckel.startsWith('typ')});TEX.set(nyckel,m)}return m}
 const emoji=id=>duk('ik'+id,96,96,(c,w,h,klar)=>{const i=ikon(id);if(String(i).includes('<svg')){const b=new Image();b.onload=()=>{const k=min(92/(b.width||92),92/(b.height||60));c.drawImage(b,48-b.width*k/2,48-b.height*k/2,b.width*k,b.height*k);klar()};let s=String(i);if(!s.includes('xmlns'))s=s.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');b.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)}else{c.font='76px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(i,48,54)}})
 function nat3(){   // en grupp som kan ritas om: tre instansnät (lådor, runda, lysande) och bilder
- const g=new T.Group(),N=[1500,500,120],mk=(geo,mat,n)=>{const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.count=0;m.raycast=()=>{};g.add(m);return m},bild=new T.Group();g.add(bild)
- const nt=[mk(LADA,new T.MeshLambertMaterial(),N[0]),mk(CYL,new T.MeshLambertMaterial(),N[1]),mk(CYL,new T.MeshBasicMaterial(),N[2]),mk(LADA,new T.MeshBasicMaterial(),40)],o=new T.Object3D(),c=new T.Color();N.push(40)
+ B.skugga(LADA);const g=new T.Group(),N=[1500,500,120],mk=(geo,mat,n)=>{const m=new T.InstancedMesh(geo,mat,n);m.frustumCulled=false;m.count=0;m.raycast=()=>{};g.add(m);return m},bild=new T.Group();g.add(bild)
+ const nt=[mk(LADA,new T.MeshLambertMaterial({vertexColors:true}),N[0]),mk(CYL,new T.MeshLambertMaterial(),N[1]),mk(CYL,new T.MeshBasicMaterial(),N[2]),mk(LADA,new T.MeshBasicMaterial(),40)],o=new T.Object3D(),c=new T.Color();N.push(40)
  return {g,rita(l,h){const n=[0,0,0,0];while(bild.children.length)bild.remove(bild.children[0])
   const lagg=(del,A_,x,y,z,r)=>{for(const [u,v,w,d,h0,h1,f,form] of del){const k=form==='c'?1:form==='g'?2:form==='k'?3:0;if(n[k]>=N[k])continue;const [a,b]=rot(r,u,v);o.position.set(x+a,y+(h0+h1)/2,z+b);o.rotation.set(0,r*PI/12,0);o.scale.set(w,h1-h0,d);o.updateMatrix();nt[k].setMatrixAt(n[k],o.matrix);nt[k].setColorAt(n[k]++,c.setHex(f==='A'?A_:f))}}
   const plan=(mat,w,hh,x,y,z,r,u,hy,v)=>{const m=new T.Mesh(PLAN,mat),[a,b]=rot(r,u,v);m.scale.set(w,hh,1);m.position.set(x+a,y+hy,z+b);m.rotation.y=r*PI/12;m.raycast=()=>{};bild.add(m)}
@@ -262,9 +262,24 @@ addEventListener('keydown',e=>{if(!med||e.ctrlKey||e.metaKey||e.altKey||/^F\d/.t
  if(e.code==='Escape'||e.code==='KeyE'&&!e.repeat&&med.typ==='hylla'){if(med.har)slapp();else ga();return}
  if(e.code==='KeyR')verk('vrid');if(e.repeat)return
  if(e.code==='KeyC')verk('farg');if(/^(KeyX|Delete|Backspace)$/.test(e.code))verk('bort');if(e.code==='Enter'||e.code==='Space')verk('stall')},true)
+// följkameran inne i lägenheten (C byter mellan den och förstaperson). Den glider mjukt närmare när en vägg är i vägen
+const F={d:2,t:0,nara:false,inne:0,eye:false,hoga:null};try{F.eye=localStorage.getItem('kvd.lagvy')==='e'}catch{}
+function vyval(n){   // samma vy nästa gång man går in
+ if(!n){F.inne=0;return}if(globalThis.PL?.eye===null)return
+ if(!F.inne){F.inne=n;P.eye=F.eye;if(!F.sagt){F.sagt=true;A.notify('C byter kamera inne i lägenheten',4)}return}
+ if(!!P.eye!==F.eye&&!P.emote){F.eye=!!P.eye;try{localStorage.setItem('kvd.lagvy',F.eye?'e':'f')}catch{}}}
+function folj(cam){
+ const n=inneN();F.nara=false;if(!n||P.eye||P.aerial||P.junDown||!R||globalThis.KVM?.watchAt?.()){F.t=0;return}
+ const t=nu(),dt=F.t?min(.1,(t-F.t)/1000):1,[cx,cz]=PLATS(n),v=P.a+(P.camA||0),c=cos(v),s=sin(v),d=vy(n),px=cam.position.x+c*P.chase-cx,pz=cam.position.z+s*P.chase-cz;F.t=t
+ const lut=max(-.35,min(.95,.2+P.look*.75)),hoga=F.hoga||=B.FAST.filter(q=>q[5]>1.25).map(([a,b,e,f])=>[...B.px(a,b),...B.px(e,f)]),fri=(x,z)=>B.fri(x,z,.13,hoga)&&!(d?.m||[]).some(m=>TYP[m[0]].h>1.3&&tatt(m)&&inI(m,x,z,.1))
+ let sida=.3;while(sida>.01&&!fri(px-s*sida,pz+c*sida))sida-=.1;sida=max(0,sida)
+ const ax=px-s*sida,az=pz+c*sida;let l=.25;while(l<2.3&&fri(ax-c*(l+.1),az-s*(l+.1)))l+=.1
+ F.d+=(l-F.d)*(1-exp(-dt*(l<F.d?16:4)));F.s=(F.s??sida)+(sida-(F.s??sida))*(1-exp(-dt*10));F.nara=F.d<.8
+ const y=R.g.position.y,h=min(2.38,max(.35,1.6+sin(lut)*F.d)),x=cx+px-s*F.s,z=cz+pz+c*F.s
+ cam.fov=70;cam.near=.05;cam.position.set(x-c*F.d,y+h,z-s*F.d);cam.up.set(0,1,0);cam.lookAt(x-c*F.d+c*3,y+h-3*Math.tan(lut),z-s*F.d+s*3);cam.updateProjectionMatrix();cam.updateMatrixWorld()}
 // kameran: rakt ovanifrån med lite lutning, väggarna är låga så länge. Anropas i world.js när kameran är satt
 function kamera(cam){
- if(med?.typ!=='inred'){kamN=null;return}
+ if(med?.typ!=='inred'){kamN=null;folj(cam);return}
  if(P.junDown||A.home()||inneN()!==S.n){ga();return}
  const tn=Math.tan(22.5*PI/180),bas=max(10.6/(2*tn)/.74,12.6/(2*tn*cam.aspect)),D=med.dist=bas/med.zoom,l=.2,y=R?R.g.position.y:0,mz=med.cz+med.z+D*.1,mx=med.cx+med.x
  cam.fov=45;cam.near=.1;cam.far=80;cam.position.set(mx,y+D*cos(l),mz+D*sin(l));cam.up.set(0,1,0);cam.lookAt(mx,y,mz);cam.updateProjectionMatrix();cam.updateMatrixWorld();kamN=cam
@@ -337,5 +352,5 @@ let T0=0,nT=0
 function tick(){
  if(!A||!globalThis.KVscene)return;const n=nu(),dt=min(.1,(n-(T0||n))/1000);T0=n
  if(n>nT){nT=n+250;nat();if(hypot(P.x,P.z+410)<200)siffror()}
- vivica(dt);rum()}
-export const LAGENHET=globalThis.KVLAG={init(a,b){A=a;P=a.P;B=b;las()},tick,label,use,walk,iLag,kamera,PLATS,ANTAL,DORRAR,utan:()=>utan(iLag(P.x,P.z)),get inreder(){return !!med},_t:{S,V,AG,TYP,TI,far,till,stall,oppna,ga,spara,RUNDA,mal,paRunda,agare,get med(){return med},get R(){return R},kop,START,koda,avkoda}}
+ vivica(dt);rum();vyval(inneN())}
+export const LAGENHET=globalThis.KVLAG={init(a,b){A=a;P=a.P;B=b;las()},tick,label,use,walk,iLag,kamera,PLATS,ANTAL,DORRAR,utan:()=>utan(iLag(P.x,P.z)),get nara(){return F.nara},get inreder(){return !!med},_t:{S,V,AG,TYP,TI,far,till,stall,oppna,ga,spara,RUNDA,mal,paRunda,agare,get med(){return med},get R(){return R},kop,START,koda,avkoda}}
