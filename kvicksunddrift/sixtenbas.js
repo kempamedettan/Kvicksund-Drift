@@ -23,7 +23,8 @@ export function marke(c,i,x,y,r,farg,tj=.13){
  c.restore()}
 
 // ---------------------------------------------------------------- ljuden
-export const lj=()=>{const s=A.pa()&&A.ljud();return s?.ac&&s.out?s:null}
+export const UT={o:null}   // fyrens rum och minnen har en egen väg ut (fyr.js)
+export const lj=()=>{const s=A.pa()&&A.ljud();return s?.ac&&s.out?(UT.o?{ac:s.ac,out:UT.o}:s):null}
 export function pling(f,t=.05,v=.12){const s=lj();if(!s)return;const n=s.ac.currentTime,o=s.ac.createOscillator(),g=s.ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(s.out);o.start();o.stop(n+t+.02)}
 export function dunk(){const s=lj();if(!s)return;const n=s.ac.currentTime,o=s.ac.createOscillator(),g=s.ac.createGain();o.frequency.setValueAtTime(120,n);o.frequency.exponentialRampToValueAtTime(38,n+.4);g.gain.setValueAtTime(.5,n);g.gain.exponentialRampToValueAtTime(.0001,n+.7);o.connect(g).connect(s.out);o.start();o.stop(n+.75)}
 export function bing(lang=1,x=37.4,z=-241.2){const s=lj();if(!s)return;const d=hypot(P.x-x,P.z-z),v=.32/(1+(d/22)**2);if(v<.004)return;const n=s.ac.currentTime,T_=.5+3.2*lang;for(const [f,a,k] of [[523,1,1],[1046,.55,.7],[1254,.5,.6],[1568,.32,.45],[2093,.25,.3],[2794,.14,.2]]){const o=s.ac.createOscillator(),g=s.ac.createGain();o.frequency.value=f*(1+(random()-.5)*.002);g.gain.setValueAtTime(v*a,n);g.gain.exponentialRampToValueAtTime(.0001,n+T_*k);o.connect(g).connect(s.out);o.start();o.stop(n+T_*k+.05)}}

@@ -67,6 +67,13 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `sixtenplatser.js` – platserna i mysteriet, med koordinaterna överst (spoilers)
 - `sixtenbas.js` – det som filerna ovan delar: läget, ljuden och små byggklossar
 - `sixtenmusik.js` – musiken och ljudmiljöerna till mysteriet, helt utan ljudfiler. `slinga('sorg')` spelar ett stycke, noterna står överst i `LAT`
+- `fyr.js` – berättelsen Fyren på Kattskär (från 0.202): platserna ute i världen (`DORR`), ledtrådarna, belöningen (`BELONING`, tillfällig) och sparningen (`kvd.fyr`, bara lokalt). **Hela berättelsen står i `fyr*.js`**, så läs dem inte om du vill uppleva den själv. Medan man är i ett rum är `KVFYR.minne` sant: då ritas inte världen, men nätet går som vanligt. Det enda som skickas till andra är `ly` i läget (saken i handen)
+- `fyrspel.js` – kör rummen och minnena i rätt ordning. Den och resten av `fyr*.js` hämtas först när man öppnar en dörr
+- `fyrkor.js`, `fyrbas.js`, `fyrljud.js`, `fyrtyp.js`, `fyrintro.js` – motorn som rummen och minnena delar på: bilden, kameran, knapparna, ljuden, handstilarna (inbakade typsnitt) och de svarta skärmarna
+- `fyrrum.js`, `fyrsaker.js`, `fyrkap.js` – det man går runt i: samtal, saker man vrider på, papper man läser, väggar och möbler
+- `fyrstat.js`, `fyrmanus.js`, `fyrjournal.js` – stegen, all text och journalen (spoilers)
+- `fyrkaj.js`, `fyrverkstad.js`, `fyrmuseum.js`, `fyrbathus.js`, `fyrkontor.js`, `fyrarkiv.js`, `fyrrum12.js`, `fyrkatt.js`, `fyrslut.js` – rummen, ett per kapitel (spoilers)
+- `fyrrask.js`, `fyrtora.js`, `fyrjosef.js`, `fyrsterner.js`, `fyrnotarie.js`, `fyringrid.js`, `fyrelof.js` – minnena (spoilers). `kust.js` är Kvicksunds kust ur `karta.json`, förenklad
 - `bjregler.js` – blackjackreglerna (från 0.158): insatser, vems tur, dealern och utbetalningen. Värden i rummet kör den
 - `parkerade.js` – parkerade bilar som går att köra (från 0.149): `stall(x,z,a)` ställer ut en, resten kommer från de målade rutorna. Nummer från 5000.
 - `npcbilar.js` – trafikens sedan, halvkombi, kombi, SUV, pickup, skåpbil och hjul från Blender (från 0.166). Ändras i Kevins `build_npcbilar.py`, inte för hand. Används av `trafikbilar.js`

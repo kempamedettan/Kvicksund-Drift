@@ -12,10 +12,10 @@ export const VISAN=['A4','C5','E5','D5','B4','A4']   // Vega-visan: speldosan, o
 // ---------------------------------------------------------------- rummet: en efterklang som räknas fram
 const rum=new WeakMap()
 function buss(c,ut){
- let r=rum.get(c);if(r)return r
+ let r=rum.get(ut);if(r)return r
  const n=c.sampleRate*2.6|0,b=c.createBuffer(2,n,c.sampleRate);for(let k=0;k<2;k++){const d=b.getChannelData(k);let lp=0;for(let i=0;i<n;i++){const t=i/c.sampleRate;lp+=((random()*2-1)-lp)*(.55-.4*min(1,t/2.2));d[i]=lp*exp(-t*2.3)*(t<.012?t/.012:1)}}
  const k=c.createConvolver(),s=c.createGain(),m=c.createGain(),q=c.createDynamicsCompressor();k.buffer=b;s.gain.value=.55;m.gain.value=1;q.threshold.value=-14;q.ratio.value=3;q.attack.value=.02;q.release.value=.3
- k.connect(s).connect(m);m.connect(q).connect(ut);r={klang:k,torr:m};rum.set(c,r);return r}
+ k.connect(s).connect(m);m.connect(q).connect(ut);r={klang:k,torr:m};rum.set(ut,r);return r}
 
 // ---------------------------------------------------------------- instrumenten: (c, ut, frekvens, tid, längd, volym)
 const env=(c,ut,t,a,d,v,slapp)=>{const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);if(slapp){g.gain.setValueAtTime(v,t+max(a,d));g.gain.linearRampToValueAtTime(.0001,t+max(a,d)+slapp)}else g.gain.exponentialRampToValueAtTime(.0001,t+a+d);g.connect(ut);return g}
@@ -94,4 +94,4 @@ export function stamning(namn){   // anropas ofta, byter mjukt
  if(!brusB||brusB.sampleRate!==c.sampleRate)brus(c,c.currentTime,c.currentTime+.01,env(c,g,c.currentTime,.001,.005,.0001))
  const o=c.createBufferSource(),l=filt(c,namn==='bunker'||namn==='djup'?'lowpass':'bandpass',f,.7,g),vg=c.createGain(),lf=c.createOscillator(),lg=c.createGain();o.buffer=brusB;o.loop=true;vg.gain.value=v;lf.frequency.value=.13;lg.gain.value=v*.6;lf.connect(lg).connect(vg.gain);lf.start();o.connect(vg).connect(l);o.start()
  st={namn,c,g,k,b:{stop(){o.stop();lf.stop()}},i:0};st.h=setInterval(()=>{if(!st||!lj())return;st.i++;SLAG[namn]?.(c,g,k)},1000)}
-export const _LAT=LAT,_stycke=stycke
+export const _LAT=LAT,_stycke=stycke,_INS=INS,_buss=buss

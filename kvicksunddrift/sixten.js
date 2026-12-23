@@ -294,7 +294,7 @@ function bygg(scene){
  {const t=new T.CanvasTexture(Q.foto(6));t.colorSpace=T.SRGBColorSpace;skylt(V.rum2,t,.56,.43,-1.4,1.7,-RUM2.v+.02,0)}banan()}
 let sistR=-1,sistS=-1,ringer=0,halsat=0,slutfilm=0
 function frame(dt){
- if(!G||!P)return
+ if(!G||!P||globalThis.KVFYR?.minne)return
  dt=min(dt,.1);klocka=med()?klocka??nu():nu();Q.vakta()
  const n=performance.now()/1000,d2=(x,z)=>hypot(P.x-x,P.z-z),i=nere(),b=ibunk(),svart=!!V.svartrum
  V.rum.visible=(b||!!V.visarum)&&!svart;V.vagggevar.visible=!fran('duell')&&!V.visarum;V.rum2.visible=i&&!b;V.svartlada.visible=svart;if(V.bunklampa)V.bunklampa.material.color.setHex(fran('radio')||V.strompa?0xfff1c2:0x2a2620)
@@ -360,7 +360,7 @@ function annan(w,s){const g=s.ub;if(!g||!V||!s.f)return false
  const c=cos(L.a),q=sin(L.a);w.ubf=(w.ubf??g[0])+(g[0]-(w.ubf??g[0]))*.18;w.ubr=(w.ubr??g[1])+(g[1]-(w.ubr??g[1]))*.18
  w.g.position.set(L.x+c*w.ubf-q*w.ubr,hojd(w.ubf,w.ubr),L.z+q*w.ubf+c*w.ubr);w.g.rotation.y=PI/2-(L.a+g[2]);const ph=performance.now()/1000*7;for(const [h,kn,k] of w.legs){h.rotation.x=g[3]?k*.4*sin(ph):0;kn.rotation.x=g[3]?.15+.5*max(0,k*cos(ph)):0}return true}
 function hudkarta(rita){if(!nere())return rita();const {x,z}=P;[P.x,P.z]=ibunk()?LUCKA:STUGA;try{rita()}finally{P.x=x;P.z=z}}
-const SIXTEN=globalThis.KVSIXTEN={init(a){satt({A:a})},plats:W.plats,gallra:W.gallra,bygg,frame,light,label,use,walk,inne,nere,tur,av,annan,kamera,bok:()=>Q.bok(),gote:()=>[],karta:hudkarta,vid:()=>ibunk()?{x:LUCKA[0],z:LUCKA[1]}:{x:STUGA[0],z:STUGA[1]},get hur(){return hur()},get steg(){return S.s},filmar,
+const SIXTEN=globalThis.KVSIXTEN={init(a){satt({A:a})},plats:W.plats,gallra:W.gallra,bygg,frame,light,label,use,walk,inne,nere,gom:()=>flytta(RX+2.9,RZ+.5,PI),tur,av,annan,kamera,bok:()=>Q.bok(),gote:()=>[],karta:hudkarta,vid:()=>ibunk()?{x:LUCKA[0],z:LUCKA[1]}:{x:STUGA[0],z:STUGA[1]},get hur(){return hur()},get steg(){return S.s},filmar,
  net:()=>med()?[round(lok.f*100)/100,round(lok.r*100)/100,round(vinkel(P.a-batA)*100)/100,lok.ga]:0,
  tvatta:v=>Array.isArray(v)&&v.length===4&&v.every(q=>Number.isFinite(+q))?[klam(+v[0],-4.4,.5),klam(+v[1],-.7,.7),klam(+v[2],-4,4),v[3]?1:0]:0,
  pack:()=>[round(st.t0),round(st.t1),round(st.td)],

@@ -2689,7 +2689,7 @@ export function prepare(D,{wet}){
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
    if(PL.jun)PL.jun(P,dt)
-   SIXTEN.frame(dt);GOTE.frame(dt);OLLEB.frame(dt)   // Filip 0.176, Oskar 0.194
+   SIXTEN.frame(dt);globalThis.KVFYR?.frame(dt);GOTE.frame(dt);OLLEB.frame(dt)   // Filip 0.176, Oskar 0.194
    for(const Z of ZONER){const v=hypot(P.x-Z.x,P.z-Z.z)<Z.R;if(v!==Z.v){Z.v=v;for(const m of Z.m)m.visible=v}}   // Isak 1.35
    // Kevin 0.61: vipporten fäller ut och upp, och stänger sig själv när man har gått därifrån. Roulettehjulet snurrar sakta.
    if(CAS.door){const o=CAS.door
@@ -2767,7 +2767,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   GLASS.forEach(([x,y,z,w,h,d,r],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,r,0);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
   m.renderOrder=2;scene.add(m)
  }
- SIXTEN.bygg(scene);GOTE.bygg(T,scene);OLLEB.bygg(scene)   // Filip 0.176, Oskar 0.194
+ SIXTEN.bygg(scene);globalThis.KVFYR?.bygg(scene);GOTE.bygg(T,scene);OLLEB.bygg(scene)   // Filip 0.176, Oskar 0.194
  // dörrarna
  if(casSite)casinoBuild(T,scene,cube,cyl)
  for(const o of doors){
