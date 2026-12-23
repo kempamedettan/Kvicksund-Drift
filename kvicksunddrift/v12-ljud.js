@@ -11,6 +11,17 @@ class Biquad{
  go(x){const y=this.b0*x+this.b1*this.x1+this.b2*this.x2-this.a1*this.y1-this.a2*this.y2;this.x2=this.x1;this.x1=x;this.y2=this.y1;this.y1=y;return y}
 }
 const TAIL=[1423,1867,2269,2741]
+// Varvstoppet (Filip 0.190): tändningen bryts i 75 ms, varvet faller, tar fart igen och slår i på nytt, ungefär sju gånger i sekunden.
+// Samma studs som i Filips Unreal-spel. läge 1 = sladd (smäller de flesta gångerna), 2 = W + S (smäller hårdare, varje gång). Räknas här så att det går jämnt även om spelet hackar.
+class Varvstopp{
+ constructor(){this.red=this.lage=this.rpm=this.t=this.hoppat=0;this.pa=false}
+ varv(m,rpm,load,n){
+  if(!this.lage||load<.5||rpm<this.red*.88&&!this.pa){this.pa=false;this.t=0;this.rpm=rpm;return rpm}
+  const dt=n/sampleRate;this.pa=true
+  if(this.t>0){this.t-=dt;this.rpm-=7600*dt}
+  else{this.rpm+=9000*dt;if(this.rpm>this.red-40){this.t=.075;const r=Math.random();if(this.lage>1||++this.hoppat>=2||r>.55){this.hoppat=0;m.stopp(this.lage>1?1.15+.6*r:.75+.6*r);if(this.lage>1&&r>.35)m.eftersmall(.5+.5*r)}else m.stopp(0)}}
+  return this.rpm=Math.min(this.red,Math.max(this.red-700,this.rpm))}
+}
 class V12 extends AudioWorkletProcessor{
  static get parameterDescriptors(){return [{name:'rpm',defaultValue:1000,minValue:0,maxValue:12000,automationRate:'k-rate'},{name:'load',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},{name:'on',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'}]}
  constructor(){
@@ -24,9 +35,12 @@ class V12 extends AudioWorkletProcessor{
   this.nb=BAND.map(f=>new Biquad().band(f,4.32));this.nrm=BAND.map(f=>1/Math.sqrt(1/3*1.5707963*f/4.32/(SR*.5)))
   const two=f=>[f(0),f(1)];this.hp=two(()=>new Biquad().high(42,.7));this.lo=two(()=>new Biquad().low(9500,.65));this.nl=two(c=>new Biquad().low(4300,c?1.1:.55));this.pl=new Biquad().low(5200,.7)
   this.buf=new Float32Array(4096);this.tail=TAIL.map(n=>new Float32Array(n));this.q=Array.from({length:16},()=>({at:-1}));this.S=SR/1000
-  this.port.onmessage=e=>{if(e.data.gear)this.shift(e.data.gear,e.data.force??1)}
+  this.v=new Varvstopp()
+  this.port.onmessage=e=>{if(e.data.gear)this.shift(e.data.gear,e.data.force??1);if(e.data.lage!=null){this.v.lage=e.data.lage;this.v.red=e.data.red}}
  }
  rnd(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1}
+ stopp(a){this.cutT=0;this.cutLen=.055;if(a>0)this.pop(.012,a*.8,(this.sm=!this.sm)?0:1)}   // Filip 0.190: varannan smäll är vass, varannan dov
+ eftersmall(a){this.pop(.052,a*.8,2)}
  shift(g,force){
   if(g===this.gear)return
   const down=g<this.gear,s=c01((this.rpm-2200)/3800);this.gear=g
@@ -72,7 +86,7 @@ class V12 extends AudioWorkletProcessor{
  }
  process(_,[out],P){
   if(P.on[0]<.5)return true   // ingen Tjuren igång: kostar ingenting
-  const L=out[0],R=out[1]||L,dt=1/SR,wantRpm=P.rpm[0],wantLoad=P.load[0],{A,dA,G,dG,nb,pc,ps,buf,tail,ti,tl,dl,e,o,l,S}=this
+  const L=out[0],R=out[1]||L,dt=1/SR,wantLoad=P.load[0],wantRpm=this.v.varv(this,P.rpm[0],wantLoad,L.length),{A,dA,G,dG,nb,pc,ps,buf,tail,ti,tl,dl,e,o,l,S}=this
   for(let n0=0;n0<L.length;n0++){
    this.now+=dt;this.blipT+=dt;this.cutT+=dt;this.barkT+=dt
    let tRpm=wantRpm,tLoad=wantLoad,bl=0,roar=0,over=0

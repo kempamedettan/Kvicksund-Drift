@@ -2,7 +2,8 @@
 // Går ljudmotorn inte att starta (gammal webbläsare) spelas spelets vanliga motorljud i stället, med siffrorna i ENGINES.
 // use = E.v12 i ENGINES: true är Tjurens V12, 'rb26' är Horisontens raka sexa. S.motorer = de ljud som har startats, S.v12 = det som låter nu.
 const SORT={v12:['v12-ljud.js','tjuren-v12',.48,.9],rb26:['rb26-ljud.js','horisont-rb26',.24,1.2]}   // fil, namn, volym, extra volym på tomgång
-export function v12(S,use,rpm,load,gear,vol){
+// stopp: 0 = inget, 1 = sladd, 2 = W + S (burnout). Då slår motorn i varvstoppet (red) och smäller
+export function v12(S,use,rpm,load,gear,vol,stopp=0,red=8000){
  const T=S.ac.currentTime,typ=use===true?'v12':use
  if(use&&S.v12?.typ!==typ){
   if(S.v12?.node)stilla(S.v12,T)   // bytte bil: den förra motorn tystnar
@@ -14,7 +15,8 @@ export function v12(S,use,rpm,load,gear,vol){
  }
  const V=S.v12;if(!V?.node)return !!use&&!!V&&!V.fel   // Filip 0.161: tyst medan ljudet laddas, i stället för det vanliga motorljudet
  const p=V.node.parameters,[,,VOL,TOM]=SORT[V.typ]
- if(use){p.get('rpm').setTargetAtTime(rpm,T,.012);p.get('load').setTargetAtTime(load,T,.01);if(gear!==V.gear){V.node.port.postMessage({gear,force:load>.5?.8:1});V.gear=gear}}
+ if(use){p.get('rpm').setTargetAtTime(rpm,T,.012);p.get('load').setTargetAtTime(load,T,.01);if(gear!==V.gear){V.node.port.postMessage({gear,force:load>.5?.8:1});V.gear=gear}
+  if(stopp)V.stT=T+.18;const lage=stopp||(T<(V.stT||0)?V.lage||0:0);if(lage!==V.lage){V.node.port.postMessage({lage,red});V.lage=lage}}   // en kort stund kvar, så att det inte hackar när däcken får fäste ett ögonblick
  V.gain.gain.setTargetAtTime(use?vol*VOL*(1+TOM*Math.max(0,Math.min(1,(2500-rpm)/1500))):0,T,.04)
  // stängs av helt en stund efter att man klivit ur, så att det inte kostar något i de andra bilarna
  if(use&&vol>0)V.off=T+1;const on=T<(V.off||0)?1:0;if(on!==V.on){p.get('on').setValueAtTime(on,T);V.on=on}

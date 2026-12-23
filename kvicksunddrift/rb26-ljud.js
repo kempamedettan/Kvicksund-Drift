@@ -71,6 +71,7 @@ export class RB26{
  rnd(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1}
  bang(delay,a){for(const b of this.q)if(b.at<0){b.at=this.now+delay;b.a=a;b.l1=b.l2=b.ph=0;b.b=this.rnd()>0?1:0;return}}
  stopp(a){this.cutT=0;if(a>0)this.bang(.012,a*TB[4]*.62)}   // varvstoppet: tändningen bryts, och ibland smäller det
+ eftersmall(a){this.bang(.052,a*TB[4]*.62)}
  shift(g,force=1){
   if(g===this.gear)return;const down=g<this.gear&&g>0,up=g>this.gear&&this.gear>0;this.gear=g
   if(down&&this.rpm>2300){this.blipT=0;this.blipA=.3+.7*force;const h=min(1,this.rpm/5600)*force*TB[4];if(force>.45&&this.now-this.lastB>.8){this.lastB=this.now;const d=.22+.04*this.rnd();this.bang(d,h*(.85+.2*this.rnd()))}}
@@ -125,8 +126,19 @@ export class RB26{
    L[n0]=tanh(l*1.1);R[n0]=tanh(r*1.1)}
  }
 }
+// Varvstoppet (Filip 0.190): tändningen bryts i 75 ms, varvet faller, tar fart igen och slår i på nytt, ungefär sju gånger i sekunden.
+// Samma studs som i Filips Unreal-spel. läge 1 = sladd (smäller de flesta gångerna), 2 = W + S (smäller hårdare, varje gång). Räknas här så att det går jämnt även om spelet hackar.
+class Varvstopp{
+ constructor(){this.red=this.lage=this.rpm=this.t=this.hoppat=0;this.pa=false}
+ varv(m,rpm,load,n){
+  if(!this.lage||load<.5||rpm<this.red*.88&&!this.pa){this.pa=false;this.t=0;this.rpm=rpm;return rpm}
+  const dt=n/sampleRate;this.pa=true
+  if(this.t>0){this.t-=dt;this.rpm-=7600*dt}
+  else{this.rpm+=9000*dt;if(this.rpm>this.red-40){this.t=.075;const r=Math.random();if(this.lage>1||++this.hoppat>=2||r>.55){this.hoppat=0;m.stopp(this.lage>1?1.15+.6*r:.75+.6*r);if(this.lage>1&&r>.35)m.eftersmall(.5+.5*r)}else m.stopp(0)}}
+  return this.rpm=Math.min(this.red,Math.max(this.red-700,this.rpm))}
+}
 registerProcessor('horisont-rb26',class extends AudioWorkletProcessor{
  static get parameterDescriptors(){return [['rpm',900,12000],['load',0,1],['on',0,1]].map(([name,defaultValue,maxValue])=>({name,defaultValue,minValue:0,maxValue,automationRate:'k-rate'}))}
- constructor(){super();this.m=new RB26();this.port.onmessage=e=>{if(e.data.gear)this.m.shift(e.data.gear,e.data.force??1);if(e.data.stopp!=null)this.m.stopp(e.data.stopp)}}
- process(_,[out],P){if(P.on[0]>=.5)this.m.kor(out[0],out[1]||out[0],P.rpm[0],P.load[0]);return true}   // ingen Horisont igång: kostar ingenting
+ constructor(){super();this.m=new RB26();this.v=new Varvstopp();this.port.onmessage=e=>{if(e.data.gear)this.m.shift(e.data.gear,e.data.force??1);if(e.data.lage!=null){this.v.lage=e.data.lage;this.v.red=e.data.red}}}
+ process(_,[out],P){if(P.on[0]>=.5)this.m.kor(out[0],out[1]||out[0],this.v.varv(this.m,P.rpm[0],P.load[0],out[0].length),P.load[0]);return true}   // ingen Horisont igång: kostar ingenting
 })

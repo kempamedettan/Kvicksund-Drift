@@ -4898,6 +4898,7 @@ const KVM=(()=>{
   if(!E.ev&&s.g&&k===0&&v<top*G[0]*.6)want=Math.max(want,E.idle+(E.red*.5-E.idle)*(.6+.4*Math.min(1,v/4)))
   if(!E.ev&&s.g&&s.sl)want=Math.min(E.red,want+E.red*.16)
   if(s.burnout)want=E.red*.91
+  const stopp=E.v12&&s.g?(s.burnout?2:s.sl?1:0):0;if(stopp)want=E.red   // Filip 0.190: varvstoppet hörs för alla
   e.rpm+=(want-e.rpm)*(1-Math.exp(-dt*(want>e.rpm?(s.g?6:3):4)))
   // dopplereffekt: bilens fart mot/från kameran
   const dx=cam.position.x-g.position.x,dz=cam.position.z-g.position.z,dist=Math.hypot(dx,dz)||1
@@ -4911,7 +4912,7 @@ const KVM=(()=>{
   const vol=E.vol*1.4*(.55+.45*load)*(.8+.4*e.rpm/E.red)*(E.ev?Math.min(1,.15+v/12):1)
   // Kevin 0.156: Tjurens V12 låter som V12 för alla (förut hörde bara föraren den)
   if(E.v12&&!e.v)e.v={ac,cabin:e.pan}
-  const v12=!!e.v&&globalThis.KVv12?.(e.v,live&&dist<250&&E.v12,e.rpm,s.g?1:0,k+1,live?1.4:0)
+  const v12=!!e.v&&globalThis.KVv12?.(e.v,live&&dist<250&&E.v12,e.rpm,s.g?1:0,k+1,live?1.4:0,stopp,E.red)
   e.gain.gain.setTargetAtTime(live&&!v12?vol:0,T0,.06)
   e.gTyre.gain.setTargetAtTime(live&&(s.sl||s.burnout)&&!s.f?(s.burnout ? .08 : Math.min(.09,v*.005)):0,T0,.06)
   const p=e.pan

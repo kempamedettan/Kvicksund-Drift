@@ -3910,10 +3910,11 @@ function audio(s=0){if(!sound)return
  if(!E.ev&&gas&&g===0&&v<top*G[0]*.6)want=Math.max(want,E.idle+(E.red*.5-E.idle)*(.6+.4*Math.min(1,v/4)))
  if(gas&&P.slip&&!E.ev)want=Math.min(E.red,want+E.red*.16)
  if(P.burnout&&gas)want=E.red*.91
+ const stopp=E.v12&&gas?(P.burnout?2:P.slip?1:0):0;if(stopp)want=E.red   // Filip 0.190: Tjuren och Horisont GT går upp i varvstoppet när man bränner däck eller sladdar
  if(P.splash)want=E.idle*.6
  S.rpm+=(want-S.rpm)*(1-Math.exp(-dt*(want>S.rpm?(gas?6:3):4)))
  if(S.shift>0)S.shift-=dt
- P.rpm=S.rpm;P.rpmMax=E.red
+ P.rpm=stopp&&S.rpm>E.red*.9?E.red*(.93+.07*Math.abs(Math.sin(T*22))):S.rpm;P.rpmMax=E.red
  let d=P.dmg,dmg=d?Math.min(1,(d.front+d.rear+d.left+d.right)/2.2):0
  if(dmg>.4&&Math.random()<dt*dmg*5)S.miss=.07
  if(S.miss>0)S.miss-=dt
@@ -3926,7 +3927,7 @@ function audio(s=0){if(!sound)return
  if(P.park||P.golf||P.shop)vol=0
  else if(P.foot){let r=Math.hypot(P.foot.x-P.x,P.foot.z-P.z);vol*=1.4/(1+r*r*.06)}
  // Filip 1.42: Tjuren V12 har en egen ljudmotor (v12.js). Då tystnar det vanliga motorljudet och de vanliga smällarna.
- const own=(E.v12||S.v12)&&v12(S,E.v12,S.rpm,gas?1:0,g+1,live?vol/E.vol/(.55+.45*load)/(.8+.4*S.rpm/E.red):0)
+ const own=(E.v12||S.v12)&&v12(S,E.v12,S.rpm,gas?1:0,g+1,live?vol/E.vol/(.55+.45*load)/(.8+.4*S.rpm/E.red):0,stopp,E.red)
  S.eng.gain.setTargetAtTime(live&&!own?vol:0,T,.04)
  S.cabin.frequency.setTargetAtTime(cab?1250:foot?3000:16000,T,.1)
  // Släpper man gasen på högt varv kommer ibland 1–3 dova smällar som klingar av mjukt (inga hårda klick)
