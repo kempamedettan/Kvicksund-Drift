@@ -67,7 +67,7 @@ export class RB26{
   this.wh1=B(1900,.8);this.wh2=B(3800,1);this.bov1=B(1900,.8);this.bov2=B(4200,.9);this.fl1=B(900,.9)
   this.q=Array.from({length:8},()=>({at:-1,a:0,l1:0,l2:0,ph:0,b:0}));this.blipA=1;this.lastB=-9;this.blipT=this.cutT=9;this.wasLoad=this.heat=0;this.modT=0
   this.echo=new Float64Array(4096);this.elp=0;this.ei=0;this.ip=[0,1.3,2.1,4.2];this.ia=[1,1,1,1];this.hunt=0;this.tick=0;this.gear=1
-  this.boost=this.shaft=this.wp1=this.wp2=this.bovA=this.flA=this.flP=this.peak=this.lastLoad=0;this.bovT=this.flT=9;this.tom=new Tomgang();this.tomOff=9}
+  this.lage=0;this.dyk=1;this.boost=this.shaft=this.wp1=this.wp2=this.bovA=this.flA=this.flP=this.peak=this.lastLoad=0;this.bovT=this.flT=9;this.tom=new Tomgang();this.tomOff=9}
  rnd(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1}
  bang(delay,a){for(const b of this.q)if(b.at<0){b.at=this.now+delay;b.a=a;b.l1=b.l2=b.ph=0;b.b=this.rnd()>0?1:0;return}}
  stopp(a){this.cutT=0;if(a>0)this.bang(.012,a*TB[4]*.62)}   // varvstoppet: tändningen bryts, och ibland smäller det
@@ -117,7 +117,9 @@ export class RB26{
    if(this.flT<.55){this.flP+=(17+9*this.flT)*dt;const ph=this.flP-floor(this.flP),e=exp(-this.flT/.2)*this.flA*(ph<.45?sin(ph/.45*3.14159265):0);flu=(this.fl1.go(n)*1.3+w1*.6)*e*TB[3]}
    const g=(.34+.28*load+.14*hi)*(1-.4*(1-idle)*(1-min(1,load*2.2))),tu=whis+whoosh+bov+flu;let l=v0*g+howl*.3+mech+tu,r=v1*g+howl*.3+mech+tu*.96
    const duck=1-.35*min(1,abs(g0)+abs(g1)),es=this.echo[this.ei];this.elp+=(es-this.elp)*.1;this.echo[this.ei]=q0+q1;this.ei=(this.ei+1)%3300
-   l=l*duck+q0*.6+q1*.5+this.elp*.1;r=r*duck+q1*.6+q0*.5+this.elp*.13
+   // Filip 0.191: i varvstoppet dyker motorn medan tändningen är bruten, så att smällen hörs ensam
+   const mal=this.lage?this.cutT<.075?.10:.8:1;this.dyk+=(mal-this.dyk)*(mal<this.dyk?.012:.006);const sma=this.lage?2:1
+   l=l*duck*this.dyk+(q0*.6+q1*.5+this.elp*.1)*sma;r=r*duck*this.dyk+(q1*.6+q0*.5+this.elp*.13)*sma
    if(idle>.01){let z=0;for(let k=0;k<4;k++){ip[k]+=PI2*[1.5,3,4.5,6][k]*hz*dt;if(ip[k]>PI2)ip[k]-=PI2;ia[k]+=(1+rnd()*9-ia[k])*.0006;z+=sin(ip[k])*[.8,.85,.55,.45][k]*max(.2,ia[k])}
     this.tick*=.9965;const iz=(z*.03+nn*this.tick*.026+this.nb2.go(n)*(.25+this.tick)*.085+this.hiss*.003)*idle*(1+.8*load);l+=iz;r+=iz*.94}
    rnd()
@@ -140,5 +142,5 @@ class Varvstopp{
 registerProcessor('horisont-rb26',class extends AudioWorkletProcessor{
  static get parameterDescriptors(){return [['rpm',900,12000],['load',0,1],['on',0,1]].map(([name,defaultValue,maxValue])=>({name,defaultValue,minValue:0,maxValue,automationRate:'k-rate'}))}
  constructor(){super();this.m=new RB26();this.v=new Varvstopp();this.port.onmessage=e=>{if(e.data.gear)this.m.shift(e.data.gear,e.data.force??1);if(e.data.lage!=null){this.v.lage=e.data.lage;this.v.red=e.data.red}}}
- process(_,[out],P){if(P.on[0]>=.5)this.m.kor(out[0],out[1]||out[0],this.v.varv(this.m,P.rpm[0],P.load[0],out[0].length),P.load[0]);return true}   // ingen Horisont igång: kostar ingenting
+ process(_,[out],P){if(P.on[0]>=.5){const varv=this.v.varv(this.m,P.rpm[0],P.load[0],out[0].length);this.m.lage=this.v.pa?this.v.lage:0;this.m.kor(out[0],out[1]||out[0],varv,P.load[0])}return true}   // ingen Horisont igång: kostar ingenting
 })

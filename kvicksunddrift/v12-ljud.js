@@ -35,7 +35,7 @@ class V12 extends AudioWorkletProcessor{
   this.nb=BAND.map(f=>new Biquad().band(f,4.32));this.nrm=BAND.map(f=>1/Math.sqrt(1/3*1.5707963*f/4.32/(SR*.5)))
   const two=f=>[f(0),f(1)];this.hp=two(()=>new Biquad().high(42,.7));this.lo=two(()=>new Biquad().low(9500,.65));this.nl=two(c=>new Biquad().low(4300,c?1.1:.55));this.pl=new Biquad().low(5200,.7)
   this.buf=new Float32Array(4096);this.tail=TAIL.map(n=>new Float32Array(n));this.q=Array.from({length:16},()=>({at:-1}));this.S=SR/1000
-  this.v=new Varvstopp()
+  this.v=new Varvstopp();this.dyk=1
   this.port.onmessage=e=>{if(e.data.gear)this.shift(e.data.gear,e.data.force??1);if(e.data.lage!=null){this.v.lage=e.data.lage;this.v.red=e.data.red}}
  }
  rnd(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/2147483648-1}
@@ -114,7 +114,9 @@ class V12 extends AudioWorkletProcessor{
    n=this.nl[1].go(this.nl[0].go(n))
    let v=h*this.fire+n
    if(this.barkT<.3){const q=min(1,this.barkT/.012)*exp(-this.barkT/.075);this.bark1+=(this.rnd()*(.35+this.gasS)-this.bark1)*.075;this.bark2+=(this.bark1-this.bark2)*.075;v+=(this.bark1-this.bark2*.55)*q*this.barkA*1.05}
-   v+=this.pops(dt);v=Math.tanh(v*1.25)/1.25
+   // Filip 0.191: i varvstoppet dyker motorn medan tändningen är bruten, så att smällen hörs ensam
+   const mal=this.v.pa?this.cutT<.075?.10:this.v.lage>1?.62:.8:1;this.dyk+=(mal-this.dyk)*(mal<this.dyk?.012:.006);v*=this.dyk
+   v+=this.pops(dt)*(this.v.pa?1.7:1);v=Math.tanh(v*1.25)/1.25
    // ljudets vägar till örat: rakt, via marken, två väggar och en kort efterklang
    const bi=this.bi;buf[bi]=v;this.lfo+=dt
    if(--this.lc<=0){this.lc=32;const f=this.lfo,t0=[1.15+.4*sin(f*1.3)+.2*sin(f*3.1),1.45+.45*sin(f*1.1+1)+.2*sin(f*2.7+2),5.3+1.1*sin(f*.43+2),7.1+1.3*sin(f*.37+.5),17+1.5*sin(f*.29),22+1.8*sin(f*.23+3)];for(let i=0;i<6;i++)dl[i]+=(t0[i]*S-dl[i])*(dl[i]===0?1:.05)}
