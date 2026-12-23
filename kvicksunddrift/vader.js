@@ -10,20 +10,20 @@
 import * as T from './three.js'
 
 const LAT=59.45,LON=16.33   // Kvicksund
-const MODES=[['real','Riktigt väder','📡'],['sol','Sol','☀️'],['mulet','Mulet','☁️'],['regn','Regn','🌧️'],['sno','Snö','❄️']]
+const MODES=[['real','Riktigt väder','📡'],['sol','Sol','☀️'],['mulet','Mulet','☁️'],['regn','Regn','🌧️'],['sno','Snö','❄️'],['storm','Storm','⛈️']]   // Oskar: storm
 let mode='real';try{const v=localStorage.getItem('kvd.vader');if(MODES.some(m=>m[0]===v))mode=v}catch(e){}
 let real=null,realAt=0,realErr=''   // real = {temp,code,rain,snow,cloud,wind,depth}
 // det som faktiskt visas, glider mjukt mot målet
-const now={rain:0,snow:0,cloud:0,cover:0}
+const now={rain:0,snow:0,cloud:0,cover:0,vind:.05,rikt:.35}   // Oskar: vind 0-1 (1 = 22 m/s), rikt = åt vilket håll det blåser. Styr vågorna (sjogang.js)
 let pts=null,dome=null,mats=new WeakMap(),geos=new WeakMap(),scanT=0,coverDone=-1,lights=new Map(),fogBase=null,aquaT=0
 
 async function fetchReal(){
  realAt=Date.now()
  try{
-  const u='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m&hourly=snow_depth&forecast_days=1&timezone=Europe%2FStockholm'
+  const u='https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,precipitation,rain,showers,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m&hourly=snow_depth&forecast_days=1&timezone=Europe%2FStockholm'
   const r=await fetch(u);if(!r.ok)throw 0
   const d=await r.json(),c=d.current||{},h=new Date().getHours()
-  real={temp:c.temperature_2m,code:c.weather_code|0,rain:(c.rain||0)+(c.showers||0),snow:c.snowfall||0,cloud:c.cloud_cover??0,wind:c.wind_speed_10m||0,depth:d.hourly?.snow_depth?.[h]||0}
+  real={temp:c.temperature_2m,code:c.weather_code|0,rain:(c.rain||0)+(c.showers||0),snow:c.snowfall||0,cloud:c.cloud_cover??0,wind:c.wind_speed_10m||0,fran:c.wind_direction_10m??250,depth:d.hourly?.snow_depth?.[h]||0}
   realErr=''
  }catch(e){realErr='Kunde inte hämta vädret just nu'}
  if(page)draw(page)
@@ -38,19 +38,26 @@ function onX(d){
  if(!guest()){mode=m[0];if(mode==='real')fetchReal()}else if(host)host.mode=m[0]   // värden byter, gästerna visar valet tills världen kommer
  if(page?.offsetParent)draw(page)
 }
-function pack(){const t=target();return [mode,...['rain','snow','cloud','cover'].map(k=>Math.round(t[k]*100)/100)]}
+function pack(){const t=target();return [mode,...['rain','snow','cloud','cover','vind','rikt'].map(k=>Math.round(t[k]*100)/100)]}
 function unpack(a){
  if(!Array.isArray(a)||!MODES.some(m=>m[0]===a[0]))return
  const n=i=>Math.max(0,Math.min(1,+a[i]||0)),old=host?.mode
- host={mode:a[0],t:{rain:n(1),snow:n(2),cloud:n(3),cover:n(4)}}
+ host={mode:a[0],t:{rain:n(1),snow:n(2),cloud:n(3),cover:n(4),vind:a[5]===undefined?.05+.3*Math.max(n(1),n(2)):n(5),rikt:Number.isFinite(+a[6])?Math.max(-7,Math.min(7,+a[6])):.35}}
+ if(!old&&globalThis.KVSJO){KVSJO.snabb=4;now.vind=host.t.vind;now.rikt=host.t.rikt}   // Oskar: den som kommer in får sjön som den är
  if(old!==host.mode&&page?.offsetParent)draw(page)
 }
 // målet för det som ska visas
+const VIND={sol:.04,mulet:.25,regn:.42,sno:.34,storm:.92}   // Oskar: vinden i de valda vädren
 function target(){
  if(guest()&&host)return host.t
+ const t=mal();t.vind=mode==='real'?Math.min(1,(real?.wind||0)/3.6/22):VIND[mode]??.05;t.rikt=mode==='real'&&real?(real.fran+90)*Math.PI/180:.35   // vädret säger varifrån det blåser, 0 = norr
+ if(t.rikt>Math.PI)t.rikt-=2*Math.PI
+ return t}
+function mal(){
  if(mode==='sol')return {rain:0,snow:0,cloud:0,cover:0}
  if(mode==='mulet')return {rain:0,snow:0,cloud:.85,cover:0}
  if(mode==='regn')return {rain:1,snow:0,cloud:.95,cover:0}
+ if(mode==='storm')return {rain:1,snow:0,cloud:1,cover:0}
  if(mode==='sno')return {rain:0,snow:1,cloud:.8,cover:1}
  if(!real)return {rain:0,snow:0,cloud:0,cover:0}
  const c=real.code,snowing=real.snow>0||(c>=71&&c<=77)||c===85||c===86,raining=!snowing&&(real.rain>0||(c>=51&&c<=67)||(c>=80&&c<=82)||c>=95)
@@ -114,6 +121,7 @@ function tick(cam,scene,dt,menu){
  const t=target(),ease=1-Math.exp(-dt*.5)
  for(const k of ['rain','snow','cloud'])now[k]+=(t[k]-now[k])*ease
  now.cover+=(t.cover-now.cover)*(1-Math.exp(-dt*.08))
+ now.vind+=(t.vind-now.vind)*(1-Math.exp(-dt*.25));now.rikt+=Math.atan2(Math.sin(t.rikt-now.rikt),Math.cos(t.rikt-now.rikt))*(1-Math.exp(-dt*.15))
  // partiklarna
  const P=globalThis.KVPLAYER,inside=menu||P?.shop||P?.golf||P?.casino||cam.position.y<-20||Math.abs(cam.position.z)>5000
  const wet=Math.max(now.rain,now.snow),on=!inside&&wet>.03
@@ -131,7 +139,7 @@ function tick(cam,scene,dt,menu){
   M.instanceMatrix.needsUpdate=true
  }
  // grå himmel och svagare sol
- dome.position.copy(cam.position);dome.material.opacity=menu?0:now.cloud*.78;dome.visible=dome.material.opacity>.01
+ dome.position.copy(cam.position);dome.material.opacity=menu?0:now.cloud*.78;dome.visible=dome.material.opacity>.01&&!globalThis.KVNATUR   /* Oskar: den kantiga himlen gör sig grå själv */
  // Kevin 0.193: solen och himmelsljuset ligger direkt i scenen. Förut letades hela världen igenom varje bildruta (en femtedel av tiden)
  if(!ljus.length)ljus=scene.children.filter(o=>o.isDirectionalLight||o.isHemisphereLight)
  ljus.forEach(o=>{
@@ -141,7 +149,7 @@ function tick(cam,scene,dt,menu){
  if(scene.fog){const f=scene.fog   // grundfärgen och tätheten sätts av spelet; vi minns dem så att det inte blir grått för alltid
   if(!fogBase)fogBase={c:f.color.clone(),set:f.color.clone(),d:f.density,dset:f.density}
   if(!f.color.equals(fogBase.set))fogBase.c.copy(f.color);if(f.density!==fogBase.dset)fogBase.d=f.density
-  f.color.copy(fogBase.c);if(!menu)f.color.lerp(new T.Color(now.snow>now.rain?0xdfe5ea:0x9aa3ab),now.cloud*.7);fogBase.set.copy(f.color)
+  f.color.copy(fogBase.c);if(!menu)f.color.lerp(new T.Color(now.snow>now.rain?0xdfe5ea:0x9aa3ab),now.cloud*.7).multiplyScalar(1-.25*now.cloud*Math.min(1,Math.max(0,(now.vind-.5)/.35)));fogBase.set.copy(f.color)
   f.density=fogBase.d*(menu?1:1+now.cloud*.6+wet*.9);fogBase.dset=f.density}
  // snön på marken: uppdatera när mängden ändrats, och då och då för nya delar av kartan
  scanT-=dt;const ck=Math.round(now.cover*20)/20
@@ -164,7 +172,7 @@ function draw(box){
  const las=guest(),vald=las?host?.mode||'real':mode
  let h=real?row('🌡️','#3a7bd5',Math.round(real.temp)+' °C · '+DESC(real.code),'Kvicksund just nu · moln '+Math.round(real.cloud)+' % · vind '+Math.round(real.wind/3.6)+' m/s'+(real.depth>.01?' · '+Math.round(real.depth*100)+' cm snö':''),'style="cursor:default"')
   :row('🌡️','#3a7bd5','Kvicksund',realErr||'Hämtar vädret …','style="cursor:default"')
- for(const [k,n,ico] of MODES)h+=row(ico,k===vald?'#0a84ff':'#c7c7cc',n+(k===vald?' ✓':''),k==='real'?'Samma väder som i Kvicksund nu':k==='sno'?'Snö faller och lägger sig, halt':k==='regn'?'Blött, sämre grepp, vattenplaning i hög fart':k==='mulet'?'Grå himmel':'Klart och torrt','data-vader="'+k+'"')   // Andersson 1.28: inte grått för gäster, alla kan välja
+ for(const [k,n,ico] of MODES)h+=row(ico,k===vald?'#0a84ff':'#c7c7cc',n+(k===vald?' ✓':''),k==='real'?'Samma väder som i Kvicksund nu':k==='sno'?'Snö faller och lägger sig, halt':k==='storm'?'Hård vind, höga vågor och ösregn':k==='regn'?'Blött, sämre grepp, vattenplaning i hög fart':k==='mulet'?'Grå himmel':'Klart och torrt','data-vader="'+k+'"')   // Andersson 1.28: inte grått för gäster, alla kan välja
  h+='<div class="l" style="padding:8px 12px 0;font-size:10.5px;color:#777">'+(las||globalThis.KVM?.x?.me?'Alla i rummet kan ändra vädret. Det är samma för alla.':'')   // Andersson 1.28+'</div>'
  h+='<div class="l" style="padding:8px 12px;font-size:10px;color:#999">Väderdata: Open-Meteo.com</div>'
  box.innerHTML=h

@@ -1600,7 +1600,7 @@ function walkTick(dt){
  }
  if(next){
   const fore=heightAt(D,x,z)+(P.level||0)+(P.jumpY||0),sam=P.swim
-  Object.assign(P,next);if(next.overbord){delete P.overbord;CORAL.av()}P.strand=!!next.strand;P.djupt=!!next.djupt;P.yta=P.strand?D.yta(P.x,P.z):0;P.dack=next.dack||null
+  Object.assign(P,next);if(next.overbord){delete P.overbord;CORAL.av()}P.strand=!!next.strand;P.djupt=!!next.djupt;P.yta=P.strand?D.yta(P.x,P.z)||globalThis.KVSJO?.hojd(P.x,P.z)||0:0;P.dack=next.dack||null
   // William 0.157: utför en brygga eller kaj faller man ner i vattnet i stället för att hoppa dit direkt
   const nh=heightAt(D,P.x,P.z)+(P.level||0);if(P.strand&&!sam&&fore-nh-(P.jumpY||0)>.45)P.jumpY=fore-nh
   P.swim=P.strand&&P.djupt&&(P.jumpY||0)<.65

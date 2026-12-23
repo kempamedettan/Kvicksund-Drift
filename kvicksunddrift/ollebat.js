@@ -35,13 +35,15 @@ function bana(p0,l,p1,fart,tid){   // en etapp: läget var tiondels sekund
  return u}
 let tab2=null
 function banor(){tab=bana(KAJ,BANA1,BK,FART1,T1);tab2=bana(BK,BANA2,KAJ,FART2,TUR-T2)}
+const SJ={}
 const LAGE={x:0,z:0,a:0,v:0,w:0,y:0,rull:0,stamp:0}
 function lage(t,L=LAGE,vag=true){   // var båten är t sekunder efter avgång
  if(t>0&&t<T1||t>T2&&t<TUR){const b=t<T1?tab:tab2,k=(t<T1?t:t-T2)*10,j=min(b.length-2,floor(k)),f=k-j,p=b[j],q=b[j+1];L.x=p.x+(q.x-p.x)*f;L.z=p.z+(q.z-p.z)*f;L.a=p.h+vinkel(q.h-p.h)*f;L.v=p.v+(q.v-p.v)*f;L.w=p.w+(q.w-p.w)*f}
  else{[L.x,L.z,L.a]=t>=T1&&t<=T2?BK:KAJ;L.v=L.w=0}
  const D=inom(DANS,t),d=D?min(1,(t-D[0])/2,(D[1]-t)/2):0;if(d)L.a+=.05*d*sin((t-D[0])*.9)   // ingen håller i ratten
  if(vag){const s=A.nu()/1000%1e5,k=min(1,L.v/12),ute=t>0&&t<TUR?1:.45
-  L.y=ute*(.04*sin(s*1.25)+.025*sin(s*2.1+1))+k*(.05+.05*abs(sin(s*2.3)));L.rull=ute*.02*sin(s*.95)-klam(L.w*L.v/10,-1,1)*.11+d*.03*sin(t*5.5);L.stamp=ute*.012*sin(s*.8+2)+k*(.035+.02*sin(s*2.3))}
+  L.y=ute*(.04*sin(s*1.25)+.025*sin(s*2.1+1))+k*(.05+.05*abs(sin(s*2.3)));L.rull=ute*.02*sin(s*.95)-klam(L.w*L.v/10,-1,1)*.11+d*.03*sin(t*5.5);L.stamp=ute*.012*sin(s*.8+2)+k*(.035+.02*sin(s*2.3))
+  const S=globalThis.KVSJO;if(S?.pa){const q=S.flyt(L.x,L.z,L.a,9.6,3.2,SJ),u=S.gung();L.y=L.y*u+q.y;L.rull=L.rull*(k>.2?1:u)+q.rull;L.stamp=L.stamp*(k>.2?1:u)+q.stamp}}   // Oskar: följer vågorna (sjogang.js)
  return L}
 
 // ---------------------------------------------------------------- vem bestämmer: värden har t0, de andra ber om det
@@ -291,7 +293,7 @@ function motorn(t,L,d){
  const n=S.ac.currentTime,k=min(1,L.v/14),z=32+52*k+(k<.1?2*sin(t*9):0);mot.g.gain.setTargetAtTime(vol,n,.15);mot.a.frequency.setTargetAtTime(z,n,.1);mot.b.frequency.setTargetAtTime(z*.5,n,.1);mot.f.frequency.setTargetAtTime(230+600*k,n,.1)}
 const SV={}
 function svallet(t){
- const m=V.svall;m.visible=ute(t);if(!m.visible)return
+ const m=V.svall;m.visible=ute(t)&&!globalThis.KVSJO?.pa;if(!m.visible)return
  const p=m.geometry.attributes.position,c=m.geometry.attributes.color
  for(let i=0;i<V.N;i++){const tt=t-i*.18,L=lage(max(.01,tt),SV,false),q=cos(L.a),s=sin(L.a),b=1.1+i*.12,al=tt<0?0:.55*min(1,L.v/8)*(1-i/V.N)**1.3,x=L.x-q*4.9,z=L.z-s*4.9
   for(let j=0;j<3;j++){const w=(j-1)*b;p.setXYZ(i*3+j,x-s*w,.05,z+q*w);c.setXYZW(i*3+j,1,1,1,j===1?al:0)}}
@@ -309,7 +311,7 @@ function frame(dt){
  const t=t0?(nu-t0)/1000:-1e6,L=lage(t),d=hypot(P.x-L.x,P.z-L.z);panel(t);motorn(t,L,d);tjejerna(t,L);
  const ga=globalThis.KVlang,gar=!!ga?.on&&ga.body.g.visible&&ga.cigg.visible;if(gar)rokTick(dt,ga.cigg);G.visible=d<900
  if(!G.visible){V.svall.visible=false;if(!gar)for(const q of V.rok)q.m.visible=false;sistT=t;return}
- G.position.set(L.x,L.y,L.z);G.rotation.set(L.rull,-L.a,L.stamp);G.updateMatrixWorld();svallet(t)
+ G.position.set(L.x,L.y,L.z);globalThis.KVSJO?.bat(L.x,L.z,L.a,9.6,3.2,L.v);G.rotation.set(L.rull,-L.a,L.stamp);G.updateMatrixWorld();svallet(t)
  if(d<55&&sistT>-1e5&&t>sistT&&t-sistT<2)for(const [k,s] of REPLIKER)if(sistT<k&&t>=k)sag(s)
  sistT=t;if(d>170){if(V.gub)V.gub.g.visible=V.bad.g.visible=false;V.namn.visible=false;if(!gar)for(const q of V.rok)q.m.visible=false;return}
  gubben();olle(t,L,dt,gar)

@@ -200,7 +200,7 @@ function satt(b,nr,st,x,z,k=1){
   if(g.spo.parent!==fore){fore.add(g.spo);g.spo.position.set(0,-.35,.02);g.spo.rotation.set(2.55,0,0)}}
  if(st<3){g.lina.visible=g.boj.visible=false;return}
  g.spo.updateWorldMatrix(true,true);g.spo.barn.topp.getWorldPosition(TIP)
- const Y=globalThis.KVkarta.yta(x,z),vag=Y+.03+.025*sin(s*2.1+x);if(k<1)linan(g,TIP.x+(x-TIP.x)*k,TIP.z+(z-TIP.z)*k,TIP.y+(Y-TIP.y)*k+sin(k*PI)*1.6,false)
+ const Y=globalThis.KVkarta.yta(x,z),vag=Y+(Y?0:globalThis.KVSJO?.hojd(x,z)||0)+.03+.025*sin(s*2.1+x);if(k<1)linan(g,TIP.x+(x-TIP.x)*k,TIP.z+(z-TIP.z)*k,TIP.y+(Y-TIP.y)*k+sin(k*PI)*1.6,false)
  else linan(g,st===4?x+sin(s*5)*.35:x,st===4?z+cos(s*4)*.35:z,st===4?Y-.06+.05*sin(s*14):vag,st===4)}
 const FP={fp:true}
 const stal=()=>lage==='vila'?1:lage==='kraft'?2:lage==='napp'||lage==='kamp'?4:3

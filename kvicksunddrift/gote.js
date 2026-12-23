@@ -46,6 +46,7 @@ function banor(){
  for(let i=0;i<40;i++)hem[i].h=ankar.a+vinkel(hem[i].h-ankar.a)*mjuk(i/40)
  for(let i=0;i<=45;i++){const q=hem[n-45+i];q.h+=vinkel(KAJ[2]-q.h)*mjuk(i/42)}   // lägger till med en handbromssväng
 }
+const SJ={}
 const LAGE={x:0,z:0,a:0,v:0,w:0,y:0,rull:0,stamp:0}
 function lage(t,L=LAGE,vag=true){   // var båten är t sekunder efter avgång
  const tab=t>0&&t<UT?ut:t>UT+FISKA&&t<TUR?hem:null
@@ -53,7 +54,8 @@ function lage(t,L=LAGE,vag=true){   // var båten är t sekunder efter avgång
  else if(t>=UT&&t<=UT+FISKA){const k=mjuk(min(t-UT,UT+FISKA-t)/12);L.x=ankar.x;L.z=ankar.z;L.a=ankar.a+k*.09*sin((t-UT)*.07);L.v=L.w=0}
  else{L.x=KAJ[0];L.z=KAJ[1];L.a=KAJ[2];L.v=L.w=0}
  if(vag){const s=A.nu()/1000%1e5,k=min(1,L.v/10),ute=t>0&&t<TUR?1:.45
-  L.y=ute*(.045*sin(s*1.25)+.03*sin(s*2.1+1))+k*(.05+.10*abs(sin(s*2.3)));L.rull=ute*.028*sin(s*.95)-klam(L.w*L.v/10,-1,1)*.17;L.stamp=ute*.018*sin(s*.8+2)+k*(.055+.045*sin(s*2.3))}
+  L.y=ute*(.045*sin(s*1.25)+.03*sin(s*2.1+1))+k*(.05+.10*abs(sin(s*2.3)));L.rull=ute*.028*sin(s*.95)-klam(L.w*L.v/10,-1,1)*.17;L.stamp=ute*.018*sin(s*.8+2)+k*(.055+.045*sin(s*2.3))
+  const S=globalThis.KVSJO;if(S?.pa){const q=S.flyt(L.x,L.z,L.a,7.4,2.6,SJ),u=S.gung();L.y=L.y*u+q.y;L.rull=L.rull*(k>.2?1:u)+q.rull;L.stamp=L.stamp*(k>.2?1:u)+q.stamp}}   // Oskar: följer vågorna (sjogang.js)
  return L
 }
 
@@ -261,7 +263,7 @@ function frame(dt){
  dt=min(dt,.1);const nu=med()&&klocka!=null?klocka:A.nu();klocka=null
  const t=t0?(nu-t0)/1000:-1e6,L=lage(t),d=hypot(P.x-L.x,P.z-L.z);V.T=t
  panel(t);G.visible=d<900;if(!G.visible){V.svall.visible=false;for(const q of V.rok)q.m.visible=false;motorn(t,L,d);return}
- G.position.set(L.x,L.y,L.z);G.rotation.set(L.rull,-L.a,L.stamp);G.updateMatrixWorld()
+ G.position.set(L.x,L.y,L.z);globalThis.KVSJO?.bat(L.x,L.z,L.a,7.4,2.6,L.v);G.rotation.set(L.rull,-L.a,L.stamp);G.updateMatrixWorld()
  motorn(t,L,d);svallet(t)
  // repliker
  if(d<55&&sistT>-1e5&&t>sistT&&t-sistT<2)for(const [k,s] of REPLIKER)if(sistT<k&&t>=k)sag(s)
@@ -290,7 +292,7 @@ function goteRor(t,L,dt){
  V.mugg.visible=k>.5
 }
 function svallet(t){
- const m=V.svall,ar=ute(t)&&(t<UT+3||t>UT+FISKA);m.visible=ar;if(!ar)return
+ const m=V.svall,ar=ute(t)&&(t<UT+3||t>UT+FISKA);m.visible=ar&&!globalThis.KVSJO?.pa;if(!m.visible)return
  const p=m.geometry.attributes.position,c=m.geometry.attributes.color,start=t<UT+FISKA?0:UT+FISKA
  for(let i=0;i<V.N;i++){
   const tt=max(start+.01,t-i*.16),L=lage(min(tt,start?TUR-.01:UT-.01),SV,false),ca=cos(L.a),sa=sin(L.a),b=(i===0?.75:.95)+i*.10,al=t-i*.16<start?0:.62*min(1,L.v/7)*(1-i/V.N)**1.3,x=L.x-ca*3.5,z=L.z-sa*3.5

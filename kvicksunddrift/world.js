@@ -22,6 +22,9 @@ import {soft} from './soft.js'
 import * as T from './three.js'
 import {v70} from './polisbil.js'   // Andersson 1.41: polisbilen
 import {life} from './life.js'
+import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natur.js'   // Oskar: kantig himmel, vatten med vågor och gräs
+import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
+import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
 import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
 export function world(view,D){
 let layer=-1
@@ -99,7 +102,7 @@ const sunVector=new T.Vector3()
 scene.userData.sun=sunVector
 // Andersson 1.27: himlen ligger i himmel.js. Den gamla här under ritas av reserven utan grafikkort (soft), som inte kan rita
 // den nya, och med #utanhimmel.
-const himlen=ren.cpu||/utanhimmel/i.test(location.hash)?null:himmel(scene)
+const himlen=ren.cpu||/utanhimmel/i.test(location.hash)?null:(/gammalnatur/i.test(location.hash)?himmel:polyhimmel)(scene)
 const sky=himlen?null:new T.Mesh(new T.SphereGeometry(1100,48,32),new T.ShaderMaterial({uniforms:{sunDir:{value:sunVector},night:{value:0}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;uniform vec3 sunDir;uniform float night;
 void main(){
 vec3 d=normalize(dir);float h=max(d.y,0.);
@@ -401,9 +404,10 @@ for(let [p,c,h] of D.plots)area(p,h,c)
 for(let p of D.sand)area(p,.037,0xe7c884)
 for(let p of D.parks)if(!p.race)area(p,.026,0x66696b)
 flush(false)
-let water=new T.Mesh(new T.PlaneGeometry(12500,12500),new T.MeshBasicMaterial({color:0x338ba1}));water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);globalThis.KVwater=water
+const nat=ren.cpu||/gammalnatur/i.test(location.hash)?null:natur(scene,ren)   // Oskar: natur.js
+let water=nat?{material:nat.damm}:new T.Mesh(new T.PlaneGeometry(12500,12500),new T.MeshBasicMaterial({color:0x338ba1}));if(!nat){water.rotation.x=-Math.PI/2;water.position.y=0;scene.add(water);globalThis.KVwater=water}
 for(const q of D.dammar){const m=new T.Mesh(new T.ShapeGeometry(new T.Shape(q.p.map(([x,z])=>new T.Vector2(x,-z)))),water.material);m.rotation.x=-Math.PI/2;m.position.y=q.Y;scene.add(m)}   // William 0.180: golfdammarna
-for(let i=0;i<(ren.cpu?240:1600);i++)box((rnd()-.5)*1400,.022,-280+(rnd()-.5)*365,1+rnd()*14,.01,.1+rnd()*.6,rnd()<.6?0x5ab1bc:0x9bdeda)
+for(let i=0;i<(ren.cpu?240:1600);i++){const q=[(rnd()-.5)*1400,.022,-280+(rnd()-.5)*365,1+rnd()*14,.01,.1+rnd()*.6,rnd()<.6?0x5ab1bc:0x9bdeda];if(!nat)box(...q)}
 flush(false)
 function point(x,z,a,f,r){return [x+Math.cos(a)*f-Math.sin(a)*r,z+Math.sin(a)*f+Math.cos(a)*r]}
 function strip(x,z,a,l,w,r,y,c){let A=point(x,z,a,0,r-w/2),B=point(x,z,a,l,r-w/2),C=point(x,z,a,l,r+w/2),E=point(x,z,a,0,r+w/2);drape([A,E,C,B],y,c)}
@@ -1163,7 +1167,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    }else{S.u+=S.dir*S.v*dt}
    if(KB.ship)KB.target=1
    const [x,z,a]=at(S.u);S.x=x;S.z=z;g.visible=true;g.position.set(x,0,z);g.rotation.y=-(S.dir>0?a:a+Math.PI)
-   wake.material.opacity=Math.min(.55,S.v*.09)},
+   wake.material.opacity=Math.min(.55,S.v*.09);wake.visible=!globalThis.KVSJO?.pa},   // Oskar: skum och stora svallvågor (sjogang.js)
  // Kevin 0.64: krockyta och däck. pose = var båten är och åt vilket håll fören pekar, local = plats på båten (f framåt, r åt sidan)
   DECK,FREE,
   pose(){const [x,z,a]=at(S.u);return {x,z,a:S.dir>0?a:a+Math.PI}},
@@ -1250,14 +1254,15 @@ surface();flush()
 const tiles=new Map()
 function put(o){
  if(o.length<=4&&D.noTree?.(o[0],o[1]))return
- if(o.length<=4)globalThis.KVtree?.(o[0],o[1])   // trädstammen går inte att köra igenom
+ if(o.length<=4&&!SKOG.inom(o[0],o[1]))globalThis.KVtree?.(o[0],o[1])   // trädstammen går inte att köra igenom
  let id=Math.floor(o[0]/144)*1000+Math.floor(o[1]/144)
  if(!tiles.has(id))tiles.set(id,[]);tiles.get(id).push(o)}
 for(let [[x,z],[X,Z],id,kind] of D.rails)if(kind!==1)put([x,z,X,Z,id,kind,'rail'])
 for(let [[x,z],[X,Z],wood] of D.fences)put([x,z,X,Z,wood,0,'fence'])
 for(let [x,z,a] of D.patios)put([x,z,a,0,0,0,'deck'])
 for(let [x,z,a] of D.pools)put([x,z,a,0,0,0,'pool'])
-for(let o of D.trees)if(!inRange(o[0],o[1],3))put(o)
+for(let o of D.trees)if(!inRange(o[0],o[1],3))put(o);for(const o of SKOG.skog())if(!D.noTree?.(o[0],o[1])){put(o);if(o[3]!==4)globalThis.KVtree?.(o[0],o[1])}
+for(const o of OSM.lista())if(!D.noTree?.(o[0],o[1])){put(o);OSM.fast(o)}
 // Nyckelövägen. The same oriented parts drive rendering, the map and collisions.
 // Roof triangles are authored once in unit space and batched per streaming cell.
 function nyGeometry(vertices){
@@ -1649,7 +1654,7 @@ function scenery(x,z){
  seed=1234567+id*13
  let start=scene.children.length
  for(let o of A){
- if(typeof o[6]==='string'){
+ if(typeof o[6]==='string'){if(o[6]==='skog'){SKOG.rita(o,obj,cube,H);continue}if(o[6]==='osm'){OSM.rita(o,obj,cube,H);continue}
  let [x,z,X,Z,j,k,type]=o
  // Render the visible 144 m tiles only. Keep the centre line free of decoration.
  if(type==='stones'){
@@ -1714,7 +1719,7 @@ function scenery(x,z){
  }}
  continue}
  if(o.length<=4){
- let [x,z,h,dense]=o,k=rnd(),b=H(x,z)
+ let [x,z,h,dense]=o,k=rnd(),b=H(x,z);if(SKOG.inom(x,z))continue   // utbytt mot icaskog.js
  let size=Math.min(9.4,h*(dense?.51:.53))
  box(x,b+h*.19-.3,z,.43,h*.44+.72,.43,0x624532)
  if(k<(dense?.83:.63)){
@@ -4874,7 +4879,7 @@ const KVM=(()=>{
     if(s.bu&&globalThis.KVBUS){const b=KVBUS.list().find(q=>q.id===s.bu[0]),q=KVBUS.SEATS[s.bu[1]];if(b&&q){fx=b.x+Math.cos(b.a)*q[0]-Math.sin(b.a)*q[1];fz=b.z+Math.sin(b.a)*q[0]+Math.cos(b.a)*q[1];fa=Math.PI/2-b.a;W.position.x=fx;W.position.z=fz;W.rotation.y=fa}}   // Kevin 0.156: sitter på samma säte i bussen hos alla
     // William 0.180: på en båt: platsen på däcket, så att gubben inte släpar efter när båten rör sig
     o.boV=0;if(s.bo&&globalThis.KVBAT&&!s.ra){const m=o.boL&&o.boL[0]===s.bo[0]?o.boL:o.boL=[...s.bo],k=1-Math.exp(-dt*10),a=m[1],b=m[2];for(const i of [1,2,5])m[i]+=(s.bo[i]-m[i])*k;m[3]=s.bo[3];m[4]+=Math.atan2(Math.sin(s.bo[4]-m[4]),Math.cos(s.bo[4]-m[4]))*k;o.boV=Math.hypot(m[1]-a,m[2]-b)/Math.max(dt,1e-3)
-     const q=KVBAT.varld(m);if(q){[fx,fz,fy,fa]=q;if(s.bo[3])fy-=.39;W.position.set(fx,fy,fz);W.rotation.y=fa}}else o.boL=null
+     const q=KVBAT.varld(m);if(q){[fx,fz,fy,fa]=q;if(s.bo[3])fy-=.39;W.position.set(fx,fy,fz);W.rotation.y=fa;o.lut=s.bo[3]?KVBAT.lutning(m):null}}else o.boL=o.lut=null
     // William 0.145: ragdoll. Fallet räknas ut här från samma fart, och kroppen dras mjukt till där den andra säger att den är.
     if(s.ra&&o.raT!==s.ra[0]&&globalThis.KVRAG&&o.w.life){o.raT=s.ra[0];o.emDy=o.emTurn=0;W.visible=true;W.position.set(fx,fy,fz);W.rotation.set(0,fa,0);o.rag=KVRAG.start(o.w,{vx:s.ra[1],vy:s.ra[2],vz:s.ra[3],hit:!!s.ra[4]})}
     if(o.rag){const R=o.rag,k2=1-Math.exp(-dt*4),lag=Math.min(age,.3);R.step(dt,{ground:(x,z,y)=>globalThis.KVfoot?.(x,z,y)??heightAt(D,x,z),solid:(x,z,y)=>!!globalThis.KVsolid?.(x,z,y)})
@@ -4882,7 +4887,7 @@ const KVM=(()=>{
      if(!s.ra&&R.t>.4){o.up=R.end();o.rag=null;W.position.set(fx,fy,fz);W.rotation.set(0,fa,0)}
      else{R.apply();o.tag.position.set(R.x,R.y+1.6,R.z);continue}}
     if(!W.visible||o.fresh){W.position.set(fx,fy,fz);W.rotation.y=fa;W.visible=true}
-    W.position.y-=o.emDy||0;W.rotation.y-=o.emTurn||0;o.emDy=o.emTurn=0;W.rotation.x=W.rotation.z=0
+    W.position.y-=o.emDy||0;W.rotation.y-=o.emTurn||0;o.emDy=o.emTurn=0;W.rotation.x=W.rotation.z=0;if(o.lut){W.rotation.order='YXZ';W.rotation.x=o.lut[0];W.rotation.z=o.lut[1]}
     const jet=globalThis.KVJET?.sitter(id);if(jet){const J=KVJET.J;[fx,fy,fz]=[J.x,J.y+2,J.z];W.position.set(fx,fy,fz)}   // Kevin 0.178: namnet följer med planet, gubben sitter i det
     W.scale.setScalar(jet?.001:1.035*(s.kr||1))   // Kevin 0.156: krympt av drinken på IBIS.   Kevin 1.11: tillplattad visas som att man ramlar (emote 10)
     const ox=W.position.x,oz=W.position.z
@@ -6776,6 +6781,7 @@ else if(menu){
  if(!menu)globalThis.KVJET?.kamera(cam,scene)   // Kevin 0.178
  if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
  cam.updateProjectionMatrix();if(sky)sky.position.copy(cam.position)
+ if(nat)nat.tick(cam,P,sunVector,KVT.night,himlen,menu,dt)   // Oskar: natur.js
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27
  sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  // Kevin 1.11: ljuspelare där lastbilsjobbet ska (globalThis.KVJOBMARK = {x,z} från game.js). Syns långt bort och pulserar.

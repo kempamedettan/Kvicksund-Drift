@@ -832,16 +832,17 @@ export function life(T,scene,D,cube,ball,heightAt){
   rack.visible=hull.visible=Math.hypot(P.x-r.x,P.z-r.z)<265
   hull.position.copy(rack.position);hull.position.y+=.68;hull.rotation.copy(rack.rotation)
   const [sx,sz,sa]=D.marina.ski
-  ski.position.set(sx,.05*Math.sin(t*2),sz);ski.rotation.set(0,Math.PI/2-sa,0)
+  const SJ=globalThis.KVSJO,sj=SJ?.pa?SJ.flyt(sx,sz,sa,3.3,1.3):{y:0,stamp:0,rull:0};ski.position.set(sx,.05*Math.sin(t*2)*(SJ?.gung()??1)+sj.y,sz);ski.rotation.set(-sj.stamp,Math.PI/2-sa,sj.rull,'YXZ')
   ski.visible=Math.hypot(P.x-sx,P.z-sz)<265
   wash.visible=wet&&sp>.6&&!P.footMenu
   sailor.g.visible=wet&&!P.footMenu
   if(!wet)return
   const m=jet?ski:hull
-  let yaw=Math.PI/2-P.a,heave=.07*Math.sin(t*(3+sp*.37))+.005*sp
+  let yaw=Math.PI/2-P.a,u=SJ?.gung()??1,q=SJ?.pa?SJ.flyt(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3):sj,heave=.07*u*Math.sin(t*(3+sp*.37))+.005*sp+q.y   // Oskar: följer vågorna (sjogang.js)
+  SJ?.bat(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3,sp)
   m.visible=true
   m.position.set(P.x,heave,P.z)
-  m.rotation.set(-.013*Math.min(9,sp)+.022*Math.sin(t*4.5),yaw,-P.lean,'YXZ')
+  m.rotation.set(-.013*Math.min(9,sp)+.022*u*Math.sin(t*4.5)-q.stamp,yaw,-P.lean+q.rull,'YXZ')
   if(P.launch||P.winch){
    let t=P.launch||P.winch,blend=t*t*(3-2*t)
    m.position.lerp(rack.position,blend);m.position.y+=.68*blend
@@ -854,7 +855,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   g.rotateX(jet?.22:.06)
   for(let [hip,knee,k]of sailor.legs){hip.rotation.x=-1.24;hip.rotation.z=k*.34;knee.rotation.x=1.42}
   for(let [arm,k,e]of sailor.arms){arm.rotation.x=-1.06;arm.rotation.z=.16*k;e.rotation.x=-.42}
-  wash.position.set(P.x,.05,P.z);wash.rotation.y=yaw
+  wash.position.set(P.x,.05+q.y,P.z);wash.rotation.y=yaw
   wash.children.forEach((v,i)=>{
    let a=(t*1.48+i*.117)%1,side=i%2?1:-1,f=Math.min(1,sp/12)
    v.position.set(side*((jet?.4:.96)+a*(1+2*f)),.09+Math.sin(a*3.14)*f*(i%3?.26:.86),-(jet?1.13:2.17)-a*(2+sp*.54))
@@ -875,8 +876,9 @@ export function life(T,scene,D,cube,ball,heightAt){
      if(s.cr!==1){B.position.copy(R.position);B.position.y+=.68;B.rotation.copy(R.rotation);B.visible=true}}
     if(!s.cr)return null
     const m=s.cr===2?J:B,sp=Math.hypot(s.vx,s.vz),jet=s.cr===2
-    m.visible=true;m.position.set(s.px,.07*Math.sin(t*(3+sp*.37))+.005*sp,s.pz)
-    m.rotation.set(-.013*Math.min(9,sp)+.022*Math.sin(t*4.5),Math.PI/2-s.a,0,'YXZ')
+    const SJ=globalThis.KVSJO,q=SJ?.pa?SJ.flyt(s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3):{y:0,stamp:0,rull:0},u=SJ?.gung()??1;SJ?.bat(s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp)
+    m.visible=true;m.position.set(s.px,.07*u*Math.sin(t*(3+sp*.37))+.005*sp+q.y,s.pz)
+    m.rotation.set(-.013*Math.min(9,sp)+.022*u*Math.sin(t*4.5)-q.stamp,Math.PI/2-s.a,q.rull,'YXZ')
     if(sea){const g=sea.g;sea.sits=true;sea.dress(s.ou);g.visible=true;g.position.copy(m.position);g.rotation.copy(m.rotation)
      g.translateX(jet?0:.46);g.translateY(jet?-.13:.154);g.translateZ(jet?-.23:-.16);g.rotateX(jet?.22:.06)
      for(let [hip,knee,k]of sea.legs){hip.rotation.x=-1.24;hip.rotation.z=k*.34;knee.rotation.x=1.42}
@@ -1468,7 +1470,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     for(const [hip,knee,k] of player.legs){hip.rotation.x=.25*Math.sin(ph*2.6+(k>0?Math.PI:0));knee.rotation.x=.15}
     player.head.rotation.x=-.9}
    if(Math.abs(player.g.scale.y-1.035)>.01)player.g.scale.setScalar(1.035)   // Kevin 1.11: ingen tillplattning längre (man ramlar i stället, emote 10)
-   if(P.dack&&P.sits){const g=player.g;g.position.y-=.39;g.rotation.set(0,Math.PI/2-KVBAT.sate(),0,'YXZ');for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=P.sits===1?-1.05:-.35;e.rotation.x=P.sits===1?-.4:-.6}}   // William 0.180: sitter i båten
+   if(P.dack&&P.sits){const g=player.g;g.position.y-=.39;{const v=KVBAT.sate(),[a,b]=KVBAT.lut(v);g.rotation.set(a,Math.PI/2-v,b,'YXZ')};for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=P.sits===1?-1.05:-.35;e.rotation.x=P.sits===1?-.4:-.6}}   // William 0.180: sitter i båten
    if(P.bus){const g=player.g;g.position.y+=.36-.9*((player.langd||1)-1);for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    // Kevin 0.49: emote – avbryts när man går eller hoppar
@@ -1591,8 +1593,10 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(!(g.visible=Math.hypot(x-P.x,z-P.z)<540))continue
    let [u,v]=r.at(d-dir*4),[m,n]=r.at(d+dir*4)
    if(q.bat)q.pos={x,z,a:Math.atan2(n-v,m-u)}
-   g.position.set(x,.065+.042*Math.sin(time*4+i),z)
-   g.rotation.set(.03*Math.sin(time*3),-Math.atan2(n-v,m-u)-Math.PI/2,.055*Math.sin(time*2.7),'YXZ')
+   const SJ=globalThis.KVSJO,A=Math.atan2(n-v,m-u),s=SJ?.pa?SJ.flyt(x,z,A,q.bat?7:3.3,q.bat?2.4:1.3):{y:0,stamp:0,rull:0},w=SJ?.gung()??1   // Oskar: följer vågorna
+   SJ?.bat(x,z,A,q.bat?7:3.3,q.bat?2.4:1.3,i%2?16:9)
+   g.position.set(x,.065+.042*w*Math.sin(time*4+i)+s.y,z)
+   g.rotation.set(.03*w*Math.sin(time*3)+s.stamp,-A-Math.PI/2,.055*w*Math.sin(time*2.7)-s.rull,'YXZ')
   }
   for(let {g,wings,i} of birds){
    let a=t*.076+i*1.618,r=65+7*(i%8)

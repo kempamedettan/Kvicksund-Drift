@@ -23,7 +23,11 @@ const klocka=()=>globalThis.KVM?.now?.()??Date.now(),r3=v=>Math.round(v*1000)/10
 const vrid=v=>atan2(sin(v),cos(v))
 const lokal=(b,x,z)=>{const dx=x-b.x,dz=z-b.z,c=cos(b.a),s=sin(b.a);return [dx*c+dz*s,dz*c-dx*s]}
 const varld=(b,f,r)=>[b.x+cos(b.a)*f-sin(b.a)*r,b.z+sin(b.a)*f+cos(b.a)*r]
-const gung=b=>.02+.028*sin(klocka()/1000%6283*1.3+b.id*1.7)+min(.12,abs(b.v)*.008)
+const SJ=()=>globalThis.KVSJO
+// Oskar: båten följer vågorna (sjogang.js): b.sj = {y,stamp,rull} mäts under skrovet
+const flyt=b=>SJ()?.pa?SJ().flyt(b.x,b.z,b.a,b.t.L,b.t.W,b.sj||={}):b.sj||={y:0,stamp:0,rull:0}
+const gung=b=>.02+.028*sin(klocka()/1000%6283*1.3+b.id*1.7)*(SJ()?.gung()??1)+min(.12,abs(b.v)*.008)+flyt(b).y
+const dack=(b,f,r)=>b.t.dh+gung(b)+f*sin(b.sj.stamp)-r*sin(b.sj.rull)   // däckets höjd på en plats i båten
 const finns=b=>!b.lever||!!b.agare
 // en båt till. lever: funktion som ger läget {x,z,a} så länge en gubbe själv kör den (annars null)
 function ny(typ,x,z,a,rygg,lever){const b={id:lista.length,typ,t:TYP[typ],x,z,a,v:0,w:0,rygg,lever,agare:null,kor:null,ts:0,mal:null,hem:[x,z,a]};lista.push(b);return b}
@@ -46,7 +50,7 @@ function sitt(b,i){
  Object.assign(P,{strand:true,djupt:false,swim:false,simOff:0,roadId:-1,under:false,jumpY:0,jumpV:0,walkV:0,sideV:0,vx:0,vz:0,kbx:0,kbz:0,emote:null,roofY:0,look:0,camA:0});P.a=b.a+(i?b.t.plats[i][2]:0);stall()
  if(!i)A.notify(b.t.namn+' · W och S gasar · A och D styr · F reser dig upp',3.4)}
 // spelaren hamnar på sin plats, eller står på däcket i rätt höjd
-function stall(){const b=P.dack;if(!b)return;if(P.sits){const [f,r]=b.t.plats[P.sits-1];[P.x,P.z]=varld(b,f,r)}[P.df,P.dr]=lokal(b,P.x,P.z);P.level=b.t.dh+gung(b)-A.mark(P.x,P.z);P.roadId=-1;P.strand=true;P.djupt=P.swim=false}
+function stall(){const b=P.dack;if(!b)return;if(P.sits){const [f,r]=b.t.plats[P.sits-1];[P.x,P.z]=varld(b,f,r)}[P.df,P.dr]=lokal(b,P.x,P.z);P.level=dack(b,P.df,P.dr)-A.mark(P.x,P.z);P.roadId=-1;P.strand=true;P.djupt=P.swim=false}
 function kor(b,dt){
  const t=b.t,styr=b.kor==='mig'&&P.dack===b&&P.sits===1,k=styr&&A.fri()?A.keys():{}
  const fram=k.KeyW||k.ArrowUp,bak=k.KeyS||k.ArrowDown,sv=Number(!!(k.KeyD||k.ArrowRight))-Number(!!(k.KeyA||k.ArrowLeft)),lugn=k.ShiftLeft||k.ShiftRight
@@ -80,7 +84,7 @@ export const BAT=globalThis.KVBAT={lista,TYP,
  // ett steg ut över relingen från punkten
  ut(b,x,z){const [f,r]=lokal(b,x,z),h=halv(b.t,f),t=b.t;return f<-t.L/2+.3?varld(b,-t.L/2-.75,r):h-abs(r)<.35||h<0?varld(b,f+(f>t.L*.3?.3:0),(r<0?-1:1)*(max(0,h)+.6)):null},
  hojd:b=>b.t.dh+gung(b),
- golv:(x,z)=>{const b=BAT.dack(x,z);return b?{b,h:BAT.hojd(b)}:null},
+ golv:(x,z)=>{const b=BAT.dack(x,z);return b?{b,h:dack(b,...lokal(b,x,z))}:null},
  tick(dt){
   if(P.dack&&hypot(P.x-P.dack.x,P.z-P.dack.z)>12){av();P.level=0;P.strand=false}   // flyttad någon annanstans
   const b=P.dack,o=b&&[b.x,b.z,b.a]
@@ -111,6 +115,9 @@ export const BAT=globalThis.KVBAT={lista,TYP,
   return false},
  LABELS:['Ta båten','Kliv ombord','Kör båten','Sätt dig i båten','Lämna rodret','Res dig upp','Båten är full',...Object.values(JET)],
  av,hemma(){for(const b of lista)hemma(b)},
+ // Oskar: hur den som sitter lutar med båten: rotation.x och rotation.z när man är vänd åt v
+ lut(v,b=P.dack){if(!b?.sj)return [0,0];const d=v-b.a,c=cos(d),s=sin(d);return [-(b.sj.stamp*c-b.sj.rull*s),b.sj.rull*c+b.sj.stamp*s]},
+ lutning:q=>BAT.lut(lista[q[0]].a+q[4],lista[q[0]]),
  sate(){const b=P.dack;return b&&P.sits?b.a+b.t.plats[P.sits-1][2]:0},
  // ---- nätet
  net:()=>{const l=lista.filter(b=>b.agare==='mig').sort((a,b)=>b.ts-a.ts);for(const b of l.slice(6))if(P.dack!==b)hemma(b);return l.length?l.slice(0,6).map(b=>[b.id,r3(b.x),r3(b.z),r3(b.a),r3(b.v),r3(b.w),Math.round(b.ts),b.kor==='mig'?1:0]):0},
@@ -126,7 +133,7 @@ export const BAT=globalThis.KVBAT={lista,TYP,
    b.ts=ts;b.kor=k?id:null;b.mal={x,z,a,v,w,at:s.ts||klocka()}}
   for(const b of lista)if(b.agare===id&&!har.has(b))slapp(b)},
  bort(id){folk.delete(id);for(const b of lista)if(b.agare===id)slapp(b)},
- varld(q){const b=lista[q[0]];if(!b)return null;return [...varld(b,q[1],q[2]),b.t.dh+gung(b)+q[5],PI/2-b.a-q[4]]},
+ varld(q){const b=lista[q[0]];if(!b)return null;return [...varld(b,q[1],q[2]),dack(b,q[1],q[2])+q[5],PI/2-b.a-q[4]]},
  rita}
 // ägaren är borta: är jag ombord tar jag över båten där den är, annars åker den hem
 function slapp(b){if(P.dack===b){tag(b);b.kor=P.sits===1?'mig':null}else hemma(b)}
@@ -190,15 +197,15 @@ function rita(T,scen,dt){
   R.o.rotation.order='YXZ'}
  const nara=lista.some(b=>finns(b)&&hypot(b.x-P.x,b.z-P.z)<700);R.pa=nara
  for(const g of [...R.grupp,...R.seg,R.lin])g.m.visible=nara;R.vag.visible=nara;if(!nara){R.klar=0;return ljud(dt)}
- const O=R.o,lagg=(b,m,i)=>{O.position.set(b.x,gung(b),b.z);const g=klocka()/1000%6283;O.rotation.set(.012*sin(g*1.1+b.id)+(b.styr||b.w)*-.07*min(1,abs(b.v)/8),-b.a,min(.07,abs(b.v)*.005)+.008*sin(g*1.4+b.id*2),'YXZ');O.scale.setScalar(1);O.updateMatrix();m.setMatrixAt(i,O.matrix)}
+ const O=R.o,lagg=(b,m,i)=>{O.position.set(b.x,gung(b),b.z);const g=klocka()/1000%6283;const u=SJ()?.gung()??1;O.rotation.set(b.sj.rull+.012*u*sin(g*1.1+b.id)+(b.styr||b.w)*-.07*min(1,abs(b.v)/8),-b.a,b.sj.stamp+min(.07,abs(b.v)*.005)+.008*u*sin(g*1.4+b.id*2),'YXZ');O.scale.setScalar(1);O.updateMatrix();m.setMatrixAt(i,O.matrix);}
  // båtar långt bort som ligger still behöver inte räknas om varje bildruta
  const alla=!R.klar||(R.n=(R.n||0)+1)%240===0;R.klar=1
- const ror=b=>alla||b.agare||b.var||hypot(b.x-P.x,b.z-P.z)<90
- for(const {l,m} of R.grupp){let andr=false;l.forEach((b,i)=>{if(!ror(b))return;andr=true;finns(b)?lagg(b,m,i):m.setMatrixAt(i,R.noll)});if(andr)m.instanceMatrix.needsUpdate=true}
+ const ror=b=>alla||b.agare||b.var||hypot(b.x-P.x,b.z-P.z)<170
+ for(const {l,m} of R.grupp){let andr=false;l.forEach((b,i)=>{if(!ror(b))return;andr=true;if(finns(b))SJ()?.bat(b.x,b.z,b.a,b.t.L,b.t.W,b.v);finns(b)?lagg(b,m,i):m.setMatrixAt(i,R.noll)});if(andr)m.instanceMatrix.needsUpdate=true}
  for(const {l,m,ute} of R.seg){l.forEach((b,i)=>{if(!ror(b))return;const u=!!b.agare&&(!!b.kor||abs(b.v)>.5);u===ute&&finns(b)?lagg(b,m,i):m.setMatrixAt(i,R.noll)});m.instanceMatrix.needsUpdate=true}
  {const m=R.lin.m;R.lin.l.forEach((b,i)=>{if(!ror(b))return;for(const s of [0,1]){if(b.agare){m.setMatrixAt(i*2+s,R.noll);continue}
    const k=b.rygg,r=s?1:-1,p=[...varld(b,k*(b.t.L/2-.35),r*.3*(k<0?b.t.W*.35/.3:1))],q=varld(b,k*(b.t.L/2+.75),r*1.05),h0=b.t.H*(k>0?1.2:1)+gung(b),h1=.66,dx=q[0]-p[0],dz=q[1]-p[1],l=hypot(dx,dz);O.position.set((p[0]+q[0])/2,(h0+h1)/2,(p[1]+q[1])/2);O.rotation.set(0,-atan2(dz,dx),atan2(h1-h0,l),'YXZ');O.scale.set(hypot(l,h1-h0),1,1);O.updateMatrix();m.setMatrixAt(i*2+s,O.matrix)}});m.instanceMatrix.needsUpdate=true}
- {let n=0;for(const b of lista)if(b.agare&&abs(b.v)>1){const t=b.t,k=min(1,abs(b.v)/12);O.position.set(b.x+cos(b.a)*t.L*.2,.06,b.z+sin(b.a)*t.L*.2);O.rotation.set(0,-b.a+(b.v<0?PI:0),0,'YXZ');O.scale.set(t.L*(.9+1.5*k),1,t.W*(.8+1.1*k));O.updateMatrix();R.vag.setMatrixAt(n++,O.matrix)}R.vag.count=n;R.vag.instanceMatrix.needsUpdate=true}
+ {let n=0;for(const b of lista)if(b.agare&&abs(b.v)>1){const t=b.t,k=min(1,abs(b.v)/12);O.position.set(b.x+cos(b.a)*t.L*.2,.06,b.z+sin(b.a)*t.L*.2);O.rotation.set(0,-b.a+(b.v<0?PI:0),0,'YXZ');O.scale.set(t.L*(.9+1.5*k),1,t.W*(.8+1.1*k));O.updateMatrix();R.vag.setMatrixAt(n++,O.matrix)}R.vag.count=SJ()?.pa?0:n;R.vag.instanceMatrix.needsUpdate=true}
  for(const b of lista)b.var=!!b.agare
  ljud(dt)}
 // motorljudet från den närmaste båten som är i gång (segelbåten hörs inte)
