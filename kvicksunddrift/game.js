@@ -2348,6 +2348,7 @@ const SAKER={
  bulle:{n:'Kanelbulle',k:'Bulle',i:'🥐',v:'Ät'},
  godis:{n:'Lösgodis',i:'🍬',v:'Ät'},
  prulle:{n:'P-rulle',i:'🎞️',v:'Titta på',behall:true,use:()=>{notify('Hampus filmer · lämna dem till honom vid Stensjöpärlan');message=2.6}},   // Oskar 0.192
+ sixnyckel:{n:'Rostig nyckel',k:'Nyckel',i:'🗝️',v:'Titta på',behall:true,use:()=>notify('En rostig nyckel. På brickan står det: E')},   // Filip 0.200
  sixbok:{n:'Sixtens anteckningsbok',k:'Bok',i:'📓',v:'Läs',behall:true,use:()=>SIXTEN.bok()},   // Filip 0.197
  nummer:{n:'Telefonnummer',k:'Nummer',i:'📝',v:'Läs',behall:true,use:()=>{notify('Ett telefonnummer · ge det till Hampus vid Stensjöpärlan');message=2.6}},
  raket:{n:'Kvicksundsraketen',k:'Raket',i:'🍹',v:'Drick',use:drinkRaket},
@@ -4205,7 +4206,8 @@ const ACH=[
  {id:'icalast',i:'🚚',n:'Åkarn',get how(){return 'Kör '+10+' leveranser med lastbilen. Du har kört '+Math.min(10,globalThis.KVleveranser?.()||0)+'.'},gives:'ICA-lacken till lastbilen'},
  {id:'gammel',i:'🐟',n:'Du fångade den',how:'Något stort sägs simma runt i Kvicksund. Fråga dem som fiskar.',gives:'Något hemligt till Pilen RS i garaget'},   // William 0.160
  {id:'fiskopedia',i:'🐠',n:'Fiskopedia',how:'Klara ut hela Fiskopedia i mobilen: alla stjärnor på alla fiskar.',gives:'Något hemligt i garaget'},   // William 0.180
- {id:'sixten',i:'👁️',n:'Den som gick under bron',get how(){return SIXTEN.hur},gives:'Något som kommer när man ringer'},   // Filip 0.197: texten är alltid den senaste ledtråden
+ {id:'sixten',i:'👁️',n:'Den som gick under bron',get how(){return SIXTEN.hur},gives:'En rostig nyckel'},
+ {id:'sixten2',i:'🕯️',n:'Tolv över tre',get how(){return (KVachHas('sixten')||SIXTEN.steg?'':'Fortsätter där Den som gick under bron slutar.<br>')+SIXTEN.hur},gives:'Något som kommer när man ringer'},   // Filip 0.197: texten är alltid den senaste ledtråden
  {id:'jump',i:'🪂',n:'Parkbänkshoppet',how:'Hoppa från bordet på Piren och landa på gräset vid Stensjöpärlan inom fem sekunder.',gives:'20 % snabbare springfart, för alltid'},
 ]
 let achDone=[];try{const a=JSON.parse(localStorage.getItem('kvd.ach')||'[]');if(Array.isArray(a))achDone=a.filter(id=>ACH.some(q=>q.id===id))}catch{}

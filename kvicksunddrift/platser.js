@@ -2528,6 +2528,7 @@ export function prepare(D,{wet}){
   const l=gRutor.get(floor(x/40)*100000+floor(z/40));return !!l&&l.some(p=>pip(x,z,p))}
  const klara=clear.map(([cx,cz,a,w,d])=>[cx,cz,cos(a),sin(a),w/2,d/2,hypot(w,d)/2])
  D.noTree=(x,z)=>D.bankfri?.(x,z)||iGlanta(x,z)||pip(x,z,isak)||hypot(x-KULLE[0],z-KULLE[1])<KR+4||klara.some(([cx,cz,c,s,w,d,r])=>{const dx=x-cx,dz=z-cz;return abs(dx)<=r&&abs(dz)<=r&&abs(dx*c+dz*s)<w&&abs(dz*c-dx*s)<d})
+ SIXTEN.gallra()   // Filip 0.200
  D.trees=D.trees.filter(([x,z])=>!D.noTree(x,z))
  // golv, bryggor och trappor, och Stora Kullen som ligger ovanpå marken
  D.pads=(x,z,ground)=>{if(globalThis.KVS?.on(x,z))return KVS.DECK;   // Kevin 0.64: däcket på Coral Ivory

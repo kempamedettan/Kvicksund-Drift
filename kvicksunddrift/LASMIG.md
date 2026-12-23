@@ -60,7 +60,12 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `sittare.js` – folk som sitter och äter (från 0.150): platserna läggs in med `satt(...)`, gubbarna byggs när man kommer nära.
 - `bjbord.js` – blackjackbordet i casinot (från 0.158): bordet, dealern, korten, kameran och din kassa. Byggs i `casinoBuild` i `platser.js`
 - `gote.js` – Götes fiskebåt vid Gösholmen (från 0.176): båten, Göte, rutten, avgiften och tiderna. Siffrorna står överst
-- `sixten.js` – ett mysterium i flera steg (från 0.197). **Hela lösningen står i filen**, så läs den inte om du vill lösa det själv. Siffror och platser står överst. Var och en har sina egna steg (`kvd.sixten`), det gemensamma skickas i `sx` (världen) och `ub` (spelaren)
+- `sixten.js` – mysteriet: stegen, ledtrådarna, folket och turen (från 0.197, ombyggt i 0.200). **Lösningen står i alla `sixten*.js`**, så läs dem inte om du vill lösa det själv. Var och en har sina egna steg (`kvd.sixten3`), det gemensamma skickas i `sx` (världen) och `ub` (spelaren)
+- `sixtenfilm.js` – filmscenerna: kameran, skådespelarna, undertexterna och musiken. `spela({klipp:[...]})` kan användas till andra filmscener också
+- `sixtenmanus.js` – allt som sägs och händer i filmscenerna (spoilers)
+- `sixtenpussel.js` – pusslen och anteckningsboken (spoilers)
+- `sixtenplatser.js` – platserna i mysteriet, med koordinaterna överst (spoilers)
+- `sixtenbas.js` – det som filerna ovan delar: läget, ljuden och små byggklossar
 - `bjregler.js` – blackjackreglerna (från 0.158): insatser, vems tur, dealern och utbetalningen. Värden i rummet kör den
 - `parkerade.js` – parkerade bilar som går att köra (från 0.149): `stall(x,z,a)` ställer ut en, resten kommer från de målade rutorna. Nummer från 5000.
 - `npcbilar.js` – trafikens sedan, halvkombi, kombi, SUV, pickup, skåpbil och hjul från Blender (från 0.166). Ändras i Kevins `build_npcbilar.py`, inte för hand. Används av `trafikbilar.js`

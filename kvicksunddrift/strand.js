@@ -36,8 +36,8 @@ export const STRAND=globalThis.KVSTRAND={DJUP,kanter,
  // bottens höjd ute i vattnet
  botten(x,z){
   if(D.damm(x,z))return groundAt(D,x,z)   // William 0.180
-  let y=-1.9
-  if(finmark(x,z)){const g=groundAt(D,x,z);if(g<1.2)y=Math.max(y,g)}
+  let y=-1.9   // Filip 0.200: utanför räcket vid Piren låg en osynlig ås i vattnet, där gäller bara strandkanten
+  if(finmark(x,z)&&!(x>21&&x<52&&z<-236)){const g=groundAt(D,x,z);if(g<1.2)y=Math.max(y,g)}
   for(const e of rutor.get(key(Math.floor(x/C),Math.floor(z/C)))||[]){
    const t=klamp(((x-e.ax)*e.ux+(z-e.az)*e.uz)/(e.ux*e.ux+e.uz*e.uz),0,1),d=Math.hypot(x-e.ax-t*e.ux,z-e.az-t*e.uz);if(d>NA)continue
    const g=e.g0+(e.g1-e.g0)*t,w=bredd(g,e.kan),h=d<w?g+(-.1-g)*d/w:-.1-(d-w)*.17

@@ -6772,6 +6772,7 @@ else if(menu){
  if(!menu)globalThis.KVBJ?.kamera(cam)   // Filip 0.158: glider ner till blackjackbordet
  if(!menu){globalThis.KVBILJ?.kamera(cam);globalThis.KVLAG?.kamera(cam)}   // Oskar 0.192: biljarden, 0.193: när man inreder
  if(!menu)globalThis.KVJET?.kamera(cam,scene)   // Kevin 0.178
+ if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
  cam.updateProjectionMatrix();if(sky)sky.position.copy(cam.position)
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27
  sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
