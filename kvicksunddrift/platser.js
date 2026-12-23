@@ -14,6 +14,7 @@ import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
 import {akeri,taxistation,gata} from './tjansteplatser.js'   // William 0.169
 import {ramsjo} from './ramsjo.js'   // William 0.175
+import {stensjo,OLLES_PORT} from './stensjo.js'   // Oskar 0.188
 import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
@@ -802,7 +803,7 @@ const FRIENDS=[
  ['Tims hus','Rasholmsvägen 28','TIM',59.4614026,16.3265789],
  ['Williams hus','Backastigen 4','WILLIAM',null,null,-474,-1400],
  ['Willes hus','Sandbadsstigen 8','WILLE',59.4666863,16.2947662],
- ['Olles lägenhet','Kvicksundsstigen 6','OLLE',null,null,0,0,[6.74,-448.97,.9919,14.75,-6]],   // porten mitt på södra huset i Stensjöpärlan
+ ['Olles lägenhet','Kvicksundsstigen 6','OLLE',null,null,0,0,OLLES_PORT],   // porten mitt på södra huset i Stensjöpärlan
  ['Anderssons hus','Sundbyviksvägen 19','ANDERSSON',59.4493144,16.3399888],
  ['Kevins hus','Laxvägen 7','KEVIN',59.4441114,16.3190689],
  ['Markus hus','Paradisvägen 18','MARKUS',59.4641279,16.3020532]]
@@ -2697,7 +2698,7 @@ export function prepare(D,{wet}){
 }
 
 // Oskar 0.181: körs efter sodrahus och byggHus, så att husens form och färger finns (D.ny)
-export function hemHus(D){hemhus(D,{site,span,pt})}
+export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt})}
 
 // ---------------------------------------------------------------- körs från world.js
 // Mark: innan spelet gör om marken till ytor.

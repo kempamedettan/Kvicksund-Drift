@@ -1,3 +1,4 @@
+import {HEMNET} from './hemhus.js'   // Oskar 0.188
 import {OLLESLAP} from './tjansteplatser.js'
 import {tjanstebil} from './tjanstebilar.js'   // William 0.169
 import {golfView} from './golf.js'
@@ -1997,7 +1998,7 @@ function premises(x,z,w,d,a,type){
   for(let i=0;i<6;i++)beam(x,z,a,35,2.71+i*.32,.56-i*.11,3.24,.15,.365,0xb2b1ab)
  }
  // Five red-roofed apartment blocks with dormers, solar panels and balconies.
- for(let [x,z,w,d,a,type]of D.houses){
+ for(let [x,z,w,d,a,type]of D.houses.filter(o=>!o.hem)){   // Oskar 0.188: Stensjöpärlan ritas i stensjo.js
   if(type!==40)continue
   let m=frame(x,z,a),wall=0xf0d4b0
   if(x===18.48)d=14.75
@@ -2026,7 +2027,7 @@ function premises(x,z,w,d,a,type){
   m.b(0,0,1.07,18,3.34,5.97,0xaa5944);m.gable(18,6,2.73,1.1,ivory,0x6a5650)
   for(let k=-2;k<=2;k++)m.b(k*3.48,-3.04,1.31,3.17,2.53,.1,ivory)
  }
- for(let [x,z]of [[-4,-427],[1,-407],[7,-398],[45,-421],[42,-386],[-36,-388],[-8,-367]]){
+ for(let [x,z]of [[45,-421],[42,-386],[-36,-388],[-8,-367]]){
   tree(x,z,6.45,2)
  }
  jetty([[49,-384],[71,-386.3],[89,-387.71],[85,-435.16],[58,-431]],1.83)
@@ -2429,7 +2430,7 @@ function premises(x,z,w,d,a,type){
    }
   }
   // Roof vents, services and ground-level doors along Södra Kvicksundsvägen.
-  for(let [x,z,w,d,a,type] of D.houses){
+  for(let [x,z,w,d,a,type] of D.houses.filter(o=>!o.hem)){
    if(![11,20,21,40].includes(type))continue
    if(type===11){w=15;d=14;a=-.48}
    let m=frame(x,z,a,H(x,z)+(type===11?D.junLift:0)),top=type===11?6.54:type===20?4.12:type===21?6.42:6.1
@@ -5699,7 +5700,7 @@ const KVP=(()=>{
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
    <div class="app" data-go="mail"><div class="ico" style="background:linear-gradient(#6ac8ff,#1b6fd8)">✉️</div>Mailkorg<div class="badge" data-b="mail"></div></div>
-   <div class="app" data-go="hemnet"><div class="ico" style="background:linear-gradient(#4fc27a,#1f7a3d)">🏠</div>Hemnet</div>
+   ${HEMNET?'<div class="app" data-go="hemnet"><div class="ico" style="background:linear-gradient(#4fc27a,#1f7a3d)">🏠</div>Hemnet</div>':''}
    <div class="app" data-go="jobb"><div class="ico" style="background:linear-gradient(#5b8def,#2a4fb0)">💼</div>Jobb</div>
    <div class="app" data-go="ach"><div class="ico" style="background:linear-gradient(#ffd34a,#e08a00)">🏆</div>Achievements</div>
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>

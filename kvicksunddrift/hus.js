@@ -6,7 +6,7 @@
 // Oskar 0.180: husköp. Adresserna räknas fram ur kartan: närmaste
 // gata och ett nummer efter ordningen längs gatan (udda på ena sidan, jämna på andra). Hemma kan man vila. Sparas i kvd.hus.
 import * as T from './three.js'
-import {HEM} from './hemhus.js'
+import {HEM,HEMNET} from './hemhus.js'
 
 const SALJ=.8                                   // så stor del av priset får man tillbaka när man säljer
 const KR_KVM=22,MINST=1500,MEST=9000            // priset går efter husets yta
@@ -98,7 +98,7 @@ function agarTick(){
  ;(globalThis.PL?.doors||[]).forEach((o,i)=>{if(o.las&&o.target&&!alla.some(q=>Math.hypot(q[0]-o.cx,q[1]-o.cz)<7))globalThis.PL.setDoor(i,false)})
 }
 const last=namn=>{const h=hus?.find(q=>q.namn===namn);return !h||!ager(h)}
-function knacka(namn){const h=hus?.find(q=>q.namn===namn),n=h&&annan(h);A.notify(n?'Låst · '+n+' äger '+namn:'Låst · '+namn+' säljs på auktion i Hemnet',3)}
+function knacka(namn){const h=hus?.find(q=>q.namn===namn),n=h&&annan(h);A.notify(n?'Låst · '+n+' äger '+namn:'Låst · '+namn+(HEMNET?' säljs på auktion i Hemnet':' är inte till salu just nu'),3)}
 // platsen man börjar och vaknar på: utanför dörren, eller vid vägen om huset inte går att gå in i
 function start(){
  if(!hus)bygg()
@@ -147,7 +147,7 @@ function lage(a,t){
  if(q){if(q.b>=a.tak||q.b>=b&&t-q.t<SVAR){b=q.b;vem=q}else b=Math.max(b,q.b+STEG)}
  return {b,vem,jag:vem?.id===budId,oppen:t>=a.start&&t<a.slut-STOPP&&!annan(a.h)}
 }
-function nasta(){const t=nu();let r=Math.floor(t/TIMME);for(let i=0;i<3;i++,r++){const a=auktion(r);if(a&&t<a.slut)return a}return null}
+function nasta(){if(!HEMNET)return null;const t=nu();let r=Math.floor(t/TIMME);for(let i=0;i<3;i++,r++){const a=auktion(r);if(a&&t<a.slut)return a}return null}
 const pagar=()=>{const a=nasta();return a&&nu()>=a.start?a:null}
 const skicka=()=>{if(mitt&&globalThis.KVM?.x?.me)globalThis.KVM.x.send('*','husbud',JSON.stringify([mitt.r,mitt.b,mitt.t,budId]))}
 function bjud(a,plus){
@@ -158,7 +158,7 @@ function bjud(a,plus){
  A.notify('Du bjöd '+kr(b)+' på '+a.h.namn,3);rita()
 }
 function fickBud(d){
- if(d.k!=='husbud'||!hus)return
+ if(!HEMNET||d.k!=='husbud'||!hus)return
  let m;try{m=JSON.parse(d.text)}catch{return}
  if(!Array.isArray(m))return
  const [r,b,t0,id]=m;if(![r,b,t0].every(Number.isInteger)||typeof id!=='string'||!/^[a-z0-9]{8}$/.test(id)||id===budId)return
@@ -168,6 +168,7 @@ function fickBud(d){
  if(battre(p,topp)){topp=p;sparaBud();rita()}
 }
 function auktionTick(){
+ if(!HEMNET)return   // Oskar 0.188: pausat i hemhus.js
  const t=nu()
  if(mitt){const a=auktion(mitt.r)
   if(!a){mitt=null;sparaBud()}

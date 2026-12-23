@@ -8,6 +8,8 @@ const {cos,sin,abs,max,min,hypot,PI,round,ceil}=Math
 // få lås, ägarnamn på kartan, startplats och bilruta. Ändra inte platsen på ett hus som är publicerat (se FLYTTADE i hus.js).
 // garage:true = kartan har märkt huset som garage, ta det ändå.
 // En egen byggfunktion (eget) måste själv sätta las=h.namn på alla ytterdörrar och D.hem[h.namn] = startplatsen.
+// Oskar 0.188: hela Hemnet är pausat. true = appen i telefonen, auktionerna, notiserna och skyltarna är tillbaka.
+export const HEMNET=false
 export const HEM=[
  {namn:'Nyckelövägen 13',x:-1778,z:-2729.5,mark:[-1775,-2730],yta:150,eget:nyckelo13},   // Oskar 0.187: det röda huset, efter mäklarens ritning och flygbild
  {namn:'Nyckelövägen 32',x:-1690,z:-2514,yta:118,rum:5},
