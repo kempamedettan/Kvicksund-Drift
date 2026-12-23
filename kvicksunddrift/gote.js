@@ -140,6 +140,7 @@ function prata(){
  const spo=A.harSpo()
  A.val('Göte',VISDOM[vis++%VISDOM.length],[
   ...(spo?[]:[{t:'Låna ett spö',h:'🎣',go:()=>{A.stang();V.lanat=true;A.tagSpo();sag('Här, ta mitt gamla. Det har tur i sig.')}}]),
+  ...(globalThis.KVSIXTEN?.gote()||[]),   // Filip 0.197
   {t:'Hur fiskar jag?',h:'❓',go:()=>A.val('Göte','"Håll in vänster musknapp och släpp, så flyger draget. Vänta på napp. Håll sedan in knappen så går det gröna fältet upp, släpp så går det ner. Håll fisken i fältet tills mätaren är full. Fisken säljer du till Lindström."',[{t:'Tillbaka',h:'',go:prata}])},
   {t:'Vad nappar här?',h:'🐟',go:()=>A.val('Göte','"Det här är öppet vatten. Asp, öring, gös och lake, och har du tur en lax. Samma fisk som om du tar en egen båt, men här slipper du köra."',[{t:'Tillbaka',h:'',go:prata}])},
   {t:'När åker vi hem?',h:'⏱',go:()=>{const t=T_();A.val('Göte',t<UT+FISKA?'"Om '+tid(UT+FISKA-t)+' ungefär. Ingen stress."':'"Vi är ju på väg! Håll i dig."',[{t:'Tillbaka',h:'',go:prata}])}}])

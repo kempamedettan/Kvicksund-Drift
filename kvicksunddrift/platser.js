@@ -9,6 +9,7 @@
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
 import {GOTE} from './gote.js'
+import {SIXTEN} from './sixten.js'   // Filip 0.197
 import {OLLEB} from './ollebat.js'   // Oskar 0.194
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
 import {bygg as skrotHall} from './skrot.js'   // Kevin 0.195: bilskroten
@@ -2203,6 +2204,7 @@ function skjul(D){
  const S=site(x,z,a,y0,D),{b,cyl,solid,pad,wall,door,room,light,roof,glow,ground}=S
  skjSite={x,z,a,y0,L,W,FL}
  KLUBB.plats(D,{addPad,inside,skjul:skjSite,height:y0})
+ SIXTEN.plats(D,{addPad,inside,height:y0})   // Filip 0.197
  HANDELSER.plats(D,{addPad,inside,height:y0})   // Oskar 0.192
  const RED=0x8e2a20,WHITE=0xece6da,WOOD=0x8a6a4a,DARK=0x1b1a1a
  // grund, golv och trappsteg
@@ -2686,7 +2688,7 @@ export function prepare(D,{wet}){
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
    if(PL.jun)PL.jun(P,dt)
-   GOTE.frame(dt);OLLEB.frame(dt)   // Filip 0.176, Oskar 0.194
+   SIXTEN.frame(dt);GOTE.frame(dt);OLLEB.frame(dt)   // Filip 0.176, Oskar 0.194
    for(const Z of ZONER){const v=hypot(P.x-Z.x,P.z-Z.z)<Z.R;if(v!==Z.v){Z.v=v;for(const m of Z.m)m.visible=v}}   // Isak 1.35
    // Kevin 0.61: vipporten fäller ut och upp, och stänger sig själv när man har gått därifrån. Roulettehjulet snurrar sakta.
    if(CAS.door){const o=CAS.door
@@ -2764,7 +2766,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   GLASS.forEach(([x,y,z,w,h,d,r],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,r,0);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
   m.renderOrder=2;scene.add(m)
  }
- GOTE.bygg(T,scene);OLLEB.bygg(scene)   // Filip 0.176, Oskar 0.194
+ SIXTEN.bygg(scene);GOTE.bygg(T,scene);OLLEB.bygg(scene)   // Filip 0.176, Oskar 0.194
  // dörrarna
  if(casSite)casinoBuild(T,scene,cube,cyl)
  for(const o of doors){

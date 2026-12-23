@@ -3612,7 +3612,6 @@ const mjuk=(v,a,b)=>{const k=Math.max(0,Math.min(1,(v-a)/(b-a)));return k*k*(3-2
 function flakStall(M,u){const f=M(bargFlak),s=M(bargSlade);if(!f||!s)return;s.position.z=FLAKUT*mjuk(u,0,.62);f.rotation.x=FLAKLUT*mjuk(u,.38,1)
  const on=u>0&&performance.now()%560<280;for(const b of bargBlink){const c=M(b);if(c)c.material.color.set(u>0?on?0xffb43a:0x6b3206:0xd9821a)}}
 // lastens läge i bilens egna mått: [höjd, bakåt, lutning]
-globalThis.KVlastLage=lastLage   // Kevin 0.197: mekaniker.js
 function lastLage(u,w){
  const lut=FLAKLUT*mjuk(u,.38,1),b=1.05-3.3+FLAKUT*mjuk(u,0,.62)+5.4*w,k=mjuk(b,2.35,4.75),c=Math.cos(lut),s=Math.sin(lut)
  return [BARGSK*Math.max(0,(1-b*s+.10*c)*(1-k)),BARGSK*(3.3+(b<=3.55?b*c+.10*s:3.55*c+b-3.55+.10*s*(1-k))),lut*(1-k)]}
@@ -4451,10 +4450,10 @@ const KVM=(()=>{
    ri:P.park?P.park.roadId??-1:P.roadId??-1,ln:lent?P.loan.id|0:-1,ai:P.airTime&&!P.park?[r3(P.vertical||0)]:0,   // Kevin 1.16: vägen jag är på (broar), och trafikbilen jag har tagit
    bt:lent&&P.loan.id===globalThis.KVBERGID?r3(globalThis.KVBERG?.rel()||0):0,   // Kevin 0.161: hur Berglunds släp är vridet
    tx:lent&&globalThis.KVPASS?.bil===P.loan.id?[KVPASS.n,KVPASS.fro,KVPASS.spy]:0,th:globalThis.KVTAXIH?.net()||0,pk:globalThis.KVparkNet?.ut()||[],   // Kevin 0.156: taxikunderna i bilen
+   ub:walk&&globalThis.KVSIXTEN?.net()||0,   // Filip 0.197
    ob:walk&&globalThis.KVOLLEB?.net()||0,gb:walk&&globalThis.KVGOTE?.net()||0,   // Filip 0.176: var på Götes båt jag står
    ba:globalThis.KVBAT?.net()||0,bo:walk&&globalThis.KVBAT?.min()||0,   // William 0.180: båtarna jag har tagit, och var på en båt jag är
    fi:walk&&globalThis.KVFISKE?.net()||0,   // William 0.160: fiskespöet (spö, läge, flötets plats)
-   mx:globalThis.KVMEK?.xl()||0,   // Kevin 0.197: Mickes Mälaren XL
    mk:globalThis.KVMEK?.lage()||0,   // Kevin 0.156: mekanikern som kör fram min bil
    dm:lent?0:dmNet(P.dmg),sp:P.splash&&!walk?r3(Math.min(9,P.splash)):0,sw:walk&&P.swim?r3(P.swimPh||0)||.001:0,bu:P.bus&&P.park?[P.bus.id,P.bus.seat]:0,kr:walk&&(P.krymp??1)<1?r3(P.krymp):1,   // Kevin 0.156: bucklor, plask, simning, bussen och krympt
    sk:globalThis.KVSKROT?.net()||0,   // Kevin 0.195: det jag skrotar just nu
@@ -4484,7 +4483,7 @@ const KVM=(()=>{
   const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,(globalThis.KVVEH?.length||10)-1)),
    /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF,tvattaFlak(c[10]),dmTvatt(c[11]),num(+c[12],-2.2,2.2),agTvatt(c[13])]):[]
   const pk=Array.isArray(s.pk)?s.pk.slice(0,12).filter(q=>Array.isArray(q)&&q.length===5&&q.every(v=>Number.isFinite(+v))).map(q=>[Math.round(num(+q[0],0,1e4)),num(+q[1],-2e4,2e4),num(+q[2],-2e4,2e4),num(+q[3],-1e3,1e3),num(+q[4],0,1e14)]):[]
-  return {lc,pk,mx:globalThis.KVMEK?.xlTvatta(s.mx)||0,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),+s.tx[2]?1:0]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
+  return {lc,pk,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ub:globalThis.KVSIXTEN?.tvatta(s.ub)||0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),+s.tx[2]?1:0]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
    ri:Math.round(n('ri',-1e4,1e4,-1)),ln:Math.round(n('ln',-1,1e4,-1)),ai:Array.isArray(s.ai)&&Number.isFinite(+s.ai[0])?[num(+s.ai[0],-60,60)]:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',tj:Array.isArray(s.tj)&&s.tj.length===3?s.tj.map((v,i)=>num(+v||0,0,[15,30,5][i])|0):0,lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,11)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,ag:agTvatt(s.ag),
@@ -4542,7 +4541,6 @@ const KVM=(()=>{
  function stralar(){
   const l=[];for(const o of others.values())if(o.r?.lit>0&&o.r.g.visible)l.push([o.r.g.position.distanceToSquared(cam.position),o.r])
    else if(o.lq?.stral&&o.lm.visible&&KVT.lyse>0)l.push([o.lm.position.distanceToSquared(cam.position),{g:o.lm,lit:KVT.lyse,ljusfarg:0xfff0d0,stral:o.lq.stral}])   // Kevin 0.174: åkeriets lastbilar
-  for(const r of mxar.values())if(r.lit>0)l.push([r.g.position.distanceToSquared(cam.position),r])   // Kevin 0.197: Micke
   l.sort((a,b)=>a[0]-b[0])
   STRALAR.forEach((b,i)=>{const r=l[i]?.[1];if(!r){b.intensity=0;return}
    r.g.updateMatrixWorld();b.intensity=r.lit*190;b.color.set(r.ljusfarg);r.g.localToWorld(b.position.set(0,r.stral?.[1]??.75,r.stral?.[2]??-2.35));r.g.localToWorld(b.target.position.set(0,-1.6,-18))})
@@ -4597,23 +4595,6 @@ const KVM=(()=>{
   }
   for(const [id,L] of lastRigs)if(!sett.has(id)){scene.remove(L.g);lastRigs.delete(id)}
   flakLista.length=0
- }
- // Kevin 0.197: Mickes Mälaren XL (mx från mekaniker.js). Samma ritning för min och de andras, så att alla ser samma sak.
- // bil = bilen som står på flaket (min egen eller den andra spelarens)
- const mxar=new Map()
- function mxRita(id,m,age,dt,bil){
-  let r=mxar.get(id);if(!m){if(r){scene.remove(r.g);mxar.delete(id)}return}
-  if(!r){r=nyBil();r.stral=[0,.95,-4.7];mxar.set(id,r)}
-  look(r,{m:5,c:'#e08a1e',r:'MICKE',k:KVKIT.DEF});const sp=globalThis.KVVEH?.[5];if(sp)r.g.scale.set(sp[10],sp[9],sp[8])
-  r.dp?.dress(globalThis.KVMEK.KLADER);if(r.driver)r.driver.visible=!!(m[6]&2);r.glow.visible=false;const ne=r.M(KVKIT.neon);if(ne)ne.material.opacity=0
-  const nx=m[0]+Math.cos(m[2])*m[3]*age,nz=m[1]+Math.sin(m[2])*m[3]*age,q=r.mx,mj=id==='jag'||!q||Math.hypot(q[0]-nx,q[1]-nz)>9?1:1-Math.exp(-dt*12)
-  if(!q)r.mx=[nx,nz,m[2],m[4],m[5]];else{q[0]+=(nx-q[0])*mj;q[1]+=(nz-q[1])*mj;q[2]+=Math.atan2(Math.sin(m[2]-q[2]),Math.cos(m[2]-q[2]))*mj;q[3]+=(m[4]-q[3])*mj;q[4]+=(m[5]-q[4])*mj}
-  const [x,z,a,u,w]=r.mx,c=Math.cos(a),s=Math.sin(a),h=f=>roadHeight(D,m[7],x+c*f,z+s*f)
-  r.g.position.set(x,(h(2.7)+h(-2.7))/2+.104,z);r.g.rotation.set(Math.atan2(h(2.7)-h(-2.7),5.4),-a-Math.PI/2,0,'YXZ')
-  r.lit=Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35))
-  for(const o of bargWheels){const b=r.M(o);if(b)b.rotation.x-=m[3]*dt/(.45*BARGSK)}
-  flakStall(r.M,u)
-  if(m[6]&1&&bil){const [y,zz,lut]=lastLage(u,w);fv.set(0,y,zz).applyQuaternion(r.g.quaternion).add(r.g.position);bil.position.copy(fv);bil.quaternion.copy(r.g.quaternion).multiply(fr.setFromAxisAngle(sideX,lut))}
  }
  // Kevin 0.156: bucklorna på de andras bilar och på bilar som står kvar. dm = [fram,bak,vänster,höger], 0 = hel
  const KROPP=()=>({0:sundBody,1:pilenBody,2:vikenBody,3:gnistanBody,4:sidvindBody,6:wrBody,9:tjurBody,10:skapBody,11:horBody}),LYKTA=()=>({0:sundHead,1:pilenHead,3:gnistanHead,4:sidvindHead,6:wrHead,9:tjurHead,10:skapHead,11:horHead})
@@ -4690,7 +4671,7 @@ const KVM=(()=>{
   vem(o.name,true)
   for(const v of globalThis.PL?.rides||[])if(v.remote===id)v.remote=null
   if(o.plask)scene.remove(o.plask.g)
-  if(o.mek)scene.remove(o.mek.g);mxRita(id,0)
+  if(o.mek)scene.remove(o.mek.g)
   if(o.ride)scene.remove(o.ride)
   if(o.rider)o.rider.g.removeFromParent()
   o.boat?.remove();if(o.gb)scene.remove(o.gb)
@@ -4805,7 +4786,7 @@ const KVM=(()=>{
    tq.multiply(pq.setFromAxisAngle(sideX,tilt(s,g.position.x,g.position.z,s.a+(o.yr||0)*Math.min(age,.6))))
    if(o.fresh)g.quaternion.copy(tq);else g.quaternion.slerp(tq,1-Math.exp(-dt*24))
    g.scale.set(s.sx,s.sy,s.sz)
-   globalThis.KVMEK?.visa(o,s.mk,g.position,dt);mxRita(id,s.mx,Math.min(age,.6),dt,g)
+   globalThis.KVMEK?.visa(o,s.mk,g.position,dt)
    look(o.r,s);skador(o.r,s.m,s.dm)
    // framlysen när det är mörkt
    {const on=Math.max(0,Math.min(1,((globalThis.KVT?.night||0)-.25)/.35)),lit=s.f||s.v?0:on
@@ -4915,7 +4896,7 @@ const KVM=(()=>{
     if(o.up){o.up.t+=dt;const k3=Math.min(1,o.up.t/.85),px=W.position.x,pz=W.position.z;o.up.blend(k3);if(k3>=1)o.up=null;else W.position.x=px,W.position.z=pz}
     globalThis.KVFISKE?.annan(o.w,s)   // William 0.160
     globalThis.KVPOLIS?.annan(o.name+s.r,o.w,s);globalThis.KVWATZ?.annan(o.w,s);globalThis.KVCORAL?.annan(o.w,s)   // Andersson 1.41, Oskar 0.192
-    globalThis.KVOLLEB?.annan(o.w,s);globalThis.KVGOTE?.annan(o.w,s)   // Filip 0.176
+    globalThis.KVSIXTEN?.annan(o.w,s);globalThis.KVOLLEB?.annan(o.w,s);globalThis.KVGOTE?.annan(o.w,s)   // Filip 0.176
     if(globalThis.KVBJ?.sitt(o.w,id))o.bjWas=true;else if(o.bjWas){o.bjWas=false;o.w.head[0].rotation.set(0,0,0);for(const [hip] of o.w.legs)hip.rotation.y=hip.rotation.z=0}   // Filip 0.158: sitter vid blackjackbordet
     o.tag.position.set(W.position.x,W.position.y+2.35,W.position.z)
    }else if(o.ride){
@@ -5104,6 +5085,7 @@ const KVM=(()=>{
    c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet(),
    dr:globalThis.PL?.packDoors?.()||'',   // Kevin 0.64: dörrarnas läge
    va:globalThis.KVVADER?.pack()||0,   // Kevin 1.15: vädret, samma för alla i rummet
+   sx:globalThis.KVSIXTEN?.pack()||0,   // Filip 0.197
    ot:globalThis.KVOLLEB?.pack()||0,gt:globalThis.KVGOTE?.pack()||0,   // Filip 0.176: när Göte åkte från bryggan
    bj:globalThis.KVBJ?.pack()||0,   // Filip 0.158: blackjackbordet (korten, insatserna och vems tur)
    bl:globalThis.KVBILJ?.pack()||0,   // Oskar 0.192: biljardbordet i lokalen
@@ -5121,7 +5103,7 @@ const KVM=(()=>{
   if(world&&w.ts<world.ts)return
   world=w;world.at=performance.now()
  globalThis.KVVADER?.unpack(d.va)   // Kevin 1.15
- globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVBJ?.unpack(d.bj);globalThis.KVBILJ?.unpack(d.bl);globalThis.KVGOTE?.unpack(d.gt);globalThis.KVOLLEB?.unpack(d.ot);globalThis.KVCASINO?.unpack(d.ca);if(Array.isArray(d.ib))globalThis.KVTR?.bortaIn(d.ib.slice(0,40).map(v=>num(+v,0,1e4)|0))   // Kevin 0.61: samma hjul för alla
+ globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVBJ?.unpack(d.bj);globalThis.KVBILJ?.unpack(d.bl);globalThis.KVGOTE?.unpack(d.gt);globalThis.KVSIXTEN?.unpack(d.sx);globalThis.KVOLLEB?.unpack(d.ot);globalThis.KVCASINO?.unpack(d.ca);if(Array.isArray(d.ib))globalThis.KVTR?.bortaIn(d.ib.slice(0,40).map(v=>num(+v,0,1e4)|0))   // Kevin 0.61: samma hjul för alla
   if(d.set&&typeof d.set==='object'){lockSettings(true);applySet({tr:d.set.tr?1:0,hu:d.set.hu?1:0,dm:d.set.dm?1:0,li:String(d.set.li||''),ev:d.set.ev==null?null:d.set.ev?1:0},setSeen);setSeen=true}
  }
  const wAge=()=>world?num((clock()-world.ts)/1000,0,1):0
@@ -5568,6 +5550,7 @@ const KVM=(()=>{
  return {ach(id){achRad(myName||'Du',id);send('*','ach',id)},now:clock,buddyOf:()=>myBud,carOf:who=>{const o=others.get(who);return o?.r&&o.s&&!o.s.f?o.r:null},   // Kevin 1.11: passagerare
   get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,!!o.s?.f&&!o.s.bu])}return l},
   get olleRiders(){const l=[];for(const [id,o] of others)if(o.s?.ob&&o.s.f)l.push([id,o.s.ob[0],o.s.ob[1]]);return l},   // Oskar 0.194
+  get sixRiders(){const l=[];for(const [id,o] of others)if(o.s?.ub&&o.s.f)l.push([id,o.s.ub[0],o.s.ub[1]]);return l},   // Filip 0.197
   get goteRiders(){const l=[];for(const [id,o] of others)if(o.s?.gb&&o.s.f)l.push([id,o.s.gb[0],o.s.gb[1]]);return l},   // Filip 0.176
   get busRiders(){const l=[];for(const o of others.values())if(o.s?.bu)l.push(o.s.bu);return l},   // Kevin 0.156: upptagna säten på bussen
   // prickarna på kartorna: var de andra är, vad de heter och åt vilket håll de kör
@@ -5579,9 +5562,7 @@ const KVM=(()=>{
   last:lastRita,
   lanade:()=>[...others.values()].map(o=>o.s?.ln).filter(n=>n>=5000),   // William 0.149: parkerade bilar som andra kör
   harLan:id=>[...others.values()].some(o=>o.s?.ln===id),   // Kevin 1.37: kör någon annan den här tagna bilen?
-  mxRita,get mxar(){return [...others.values()].map(o=>o.s?.mx).filter(Boolean)},   // Kevin 0.197
   get rides(){const l=[],e=new T.Euler();for(const [who,o] of others){const s=o.s;if(!o.r||!s||s.cr||!(o.r.g.visible||o.lm?.visible))continue
-   if(s.mx&&s.mx[6]&1)continue   // Kevin 0.197: bilen står på Mickes flak
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const bg=s.ln===globalThis.KVBERGID,tj=globalThis.KVTJANST?.lastbil(s.ln),big=s.m===8&&!(s.ln>=0)||bg||tj,barg=s.m===5&&!(s.ln>=0)
    if(bg)l.push({...globalThis.KVBERG.lada(g.position.x,g.position.z,-e.y-Math.PI/2,o.bt||0),vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,trailer:true})   // Kevin 0.161: Berglunds släp
    l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:barg?4.58:big?3.3:2.2,W:barg?1.3:big?1.25:.95,h:barg?2.6:big?3.15:1.45,k:s.k,bl:s.bl,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
@@ -6540,6 +6521,7 @@ sunVector.set(Math.cos(bearing)*Math.cos(altitude),Math.sin(altitude),Math.sin(b
 sun.intensity=1.18+Math.max(0,sunVector.y)*1.95
 if(!P.golf)KVT.apply()
 globalThis.KLUBB?.light(sun,hemi,scene,cam,P)   // Isak 1.09: klubbens ljus
+globalThis.KVSIXTEN?.light(sun,hemi,scene,cam)   // Filip 0.197
 globalThis.KVHANDELSER?.light(sun,hemi,scene,cam)   // Oskar 0.192
 const personX=x,personZ=z,personA=a,personHeight=P.park?(P.swim?(P.yta||0)-1.2:heightAt(D,x,z)+(P.level||0)+(P.jumpY||0))+(P.simOff||0):H(x,z)   // William 1.03: simmar i ytan
 const parked=menu&&P.park?.gone?{x:53.9,z:-158.7,a:-1.89,roadId:-1,level:0}:P.park||P.dock   // William 0.154: står bilen i garaget visas den ändå i startmenyn
@@ -6598,7 +6580,7 @@ globalThis.PL?.frame(P,dt)
 KVD.frame(P,menu||P.park||P.dock||P.craft||P.golf||P.shop||P.loan?0:far,dt,menu,t)
 if(P.park||P.dock||P.craft||P.golf||P.loan)KVD.parts.driver.g.visible=false
 towTrailer(P,menu,dt)
-KVM.left((globalThis.KVCARS||[]).concat(globalThis.KVhusbil?.()||[],globalThis.KVPARK?.()||[]),P);KVM.mxRita('jag',menu?0:globalThis.KVMEK?.xl(),0,dt,car);KVM.frame(P,dt,menu);KVM.last(P)
+KVM.left((globalThis.KVCARS||[]).concat(globalThis.KVhusbil?.()||[],globalThis.KVPARK?.()||[]),P);KVM.frame(P,dt,menu);KVM.last(P)
 npcRit(P,dt)   // Kevin 1.40: bilarna på racingbanan
 if(P.model===1&&!menu&&!parked&&!P.loan&&!P.craft&&!P.dock&&!P.airTime&&Math.hypot(vx,vz)<1)idleSmoke(car,performance.now()/1000)   // Kevin 1.17
 idleFrame(performance.now()/1000)
