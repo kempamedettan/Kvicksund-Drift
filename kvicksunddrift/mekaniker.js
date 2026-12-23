@@ -2,7 +2,7 @@
 // närmaste väg, kliver ur och går därifrån. Vilken bil det är väljer man i garaget (platser.js bygger det, game.js öppnar det).
 // P.lost: false = bilen står ute någonstans, 'hemma' = den står i garaget, true = någon har snott den (kostar A.pris).
 const FART=15,KLADER=['#e08a1e','#27405e','#22262a','#1c3f7a',null,'0.1','181.86.1.1.0']
-// Kevin 0.197: Micke kommer med bilen på flaket på en Mälaren XL (k.xl), lastar av den och kör hem igen. Är bilen själv en Mälaren XL
+// Kevin 0.198: Micke kommer med bilen på flaket på en Mälaren XL (k.xl), lastar av den och kör hem igen. Är bilen själv en Mälaren XL
 // eller en lastbil får den inte plats på flaket, och då kör Micke den som förut. Lastbilen skickas som mx, och world.js ritar den (mxRita)
 const EGNA=[5,8],BAK=11.34
 let A=null,P=null,k=null,fig=null   // k: leveransen {pts,s,hela,v,steg,t}
@@ -55,7 +55,7 @@ function ring(){
  if(k.xl){k.b=stall(0);k.bil.flak=true;paFlaket()}
  return ny?'Jag har fixat fram en ny åt dig. Kommer om en stund!':k.xl?'Självklart! Jag tar den på flaket på Mälaren XL. Stanna där du är.':'Självklart! Jag hämtar bilen och kör fram den. Stanna där du är.'
 }
-// ---------- Kevin 0.197: Mälaren XL
+// ---------- Kevin 0.198: Mälaren XL
 const bakom=(b,d)=>({x:b.x-Math.cos(b.a)*d,z:b.z-Math.sin(b.a)*d,a:b.a})
 // var på vägen lastbilen ska stanna: så nära mig som möjligt, men så att bilen hamnar fritt på vägen bakom flaket
 function platsAv(){

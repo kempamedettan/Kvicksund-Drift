@@ -84,7 +84,7 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
 
  // ------------------------------------------------------------------ kliva i och ur
  const dorr=()=>{const a=riktning();return [J.x+cos(a)*3+sin(a)*1.9,J.z+sin(a)*3-cos(a)*1.9]}   // vänster sida av cockpit
- const nara=()=>!!P.park&&!P.jet&&!J.vem&&!P.foot&&!P.loan?.ride&&!P.swim&&!(P.knock>0)&&J.v.lengthSq()<4&&J.mark&&hypot(P.x-dorr()[0],P.z-dorr()[1])<4.2&&abs(heightAt(D,P.x,P.z)-J.y)<4
+ const nara=()=>!J.flak&&!!P.park&&!P.jet&&!J.vem&&!P.foot&&!P.loan?.ride&&!P.swim&&!(P.knock>0)&&J.v.lengthSq()<4&&J.mark&&hypot(P.x-dorr()[0],P.z-dorr()[1])<4.2&&abs(heightAt(D,P.x,P.z)-J.y)<4
  const LABEL='Kliv i planet'
  function kliv(){if(!nara())return
   P.jet=true;J.vem='jag';J.jag=true;J.ts=Math.round(clock());J.gas=J.eb=0;J.v.set(0,0,0);auto=false;kamNy=true;paket=null
@@ -151,7 +151,7 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
   if(!D3)bygg(scene)
   const {m,del,eld}=D3,nar=hypot(P.x-J.x,P.z-J.z)<9||narAnnan>performance.now(),h=J.y-heightAt(D,J.x,J.z)
   m.position.set(J.x,J.y,J.z);m.quaternion.copy(J.q);m.visible=true
-  J.huv+=((!J.vem&&J.mark&&nar?1:0)-J.huv)*(1-exp(-dt*3));J.hjul+=((h<(J.v.y>0?12:45)?1:0)-J.hjul)*(1-exp(-dt*2.6))
+  J.huv+=((!J.vem&&!J.flak&&J.mark&&nar?1:0)-J.huv)*(1-exp(-dt*3));J.hjul+=((h<(J.v.y>0?12:45)?1:0)-J.hjul)*(1-exp(-dt*2.6))
   const w=J.hjul>.97?1:J.hjul,[n,ru,g]=J.r
   del.huv.rotation.x=J.huv*.75
   for(const [k,s] of [['v',-1],['h',1]]){del['nosvinge_'+k].rotation.x=n*.22;for(const d of ['inre','yttre'])del['roder_'+d+'_'+k].rotation.x=klamp(-n*.2-s*ru*.11,-.5,.5);del['stall_'+k].rotation.x=(1-w)*1.4}
@@ -208,14 +208,28 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
  let kamDt=.016,paus=false   // paus: piloten är i menyn och planet står still
  function frame(menu,dt,scene){
   dt=min(dt,.1);kamDt=dt;fp=!!P.jet&&!!P.eye;paus=!!menu
-  if(P.jet&&!menu){for(let t=dt;t>1e-5&&P.jet;t-=1/60)flyg(min(t,1/60));folj()}else if(!J.jag)annans(dt)
+  if(P.jet&&!menu){for(let t=dt;t>1e-5&&P.jet;t-=1/60)flyg(min(t,1/60));folj()}else if(!J.jag&&!J.flak)annans(dt)
   rita(dt,scene);smallTick(dt,scene);lat(menu)
   if(hud&&(menu||!P.jet)){hud.hidden=true;hud.style.display='none'}
  }
+ // Kevin 0.198: planet på en Mälaren XL. Det är samma plan, det följer bara flaket (lastRita i world.js räknar ut var det är).
+ // HJUL = hur långt framför planets mitt hjulens mitt är. flak(null) = inget flak har planet längre
+ const HJUL=1.05;let flakTs=0
+ function flak(p,q){
+  if(!p){if(!J.flak)return;J.flak=false;if(J.ts===flakTs){J.ts++;J.jag=true;ner(riktning())}return}
+  if(J.vem)return   // någon hann sätta sig i det
+  if(!J.flak){J.flak=true;flakTs=J.ts}else if(J.ts!==flakTs)flakTs=J.ts
+  t1.set(0,0,HJUL).applyQuaternion(q).add(p);J.x=t1.x;J.y=t1.y;J.z=t1.z;J.q.copy(q);J.v.set(0,0,0);J.gas=J.eb=0;J.r=[0,0,0];J.mark=true
+  if(D3){D3.m.position.copy(t1);D3.m.quaternion.copy(q)}
+ }
+ function ner(a){J.v.set(0,0,0);J.gas=J.eb=0;J.r=[0,0,0];J.mark=true;J.hjul=1;J.y=golv(J.x,J.z,heightAt(D,J.x,J.z)+1)+.06;staller(a,1)}
+ // ställ ner planet på marken med hjulens mitt i x,z
+ function stall(x,z,a){J.flak=false;J.x=x-cos(a)*HJUL;J.z=z-sin(a)*HJUL;ner(a);J.vem=null;J.jag=true;J.ts=flakTs=Math.round(max(clock(),J.ts+1))}
  // de andras lägen, en gång per spelare och bildruta. f = var gubben står (för huven), ou = kläderna
  const annan=(l,alder,id,f,ou)=>{in_(l,alder,id);if(J.vem===id)klader=ou;if(f&&hypot(f[0]-J.x,f[2]-J.z)<9)narAnnan=performance.now()+400}
  return {J,LABEL,label:()=>P.jet?(J.mark&&J.v.length()<4?'Kliv ur planet':''):nara()?LABEL:'',kliv,ur,folj,trafikP,net,tvatta,annan,frame,kamera,sitter:id=>J.vem===id,
-  lada:()=>J.vem||J.y-heightAt(D,J.x,J.z)>2?null:{x:J.x,z:J.z,a:riktning(),L:6.3,W:.85,h:3,vx:0,vz:0}}
+  flak,stall,kan:()=>J.vem||J.flak||!J.mark||J.v.lengthSq()>1?null:{x:J.x+cos(riktning())*HJUL,z:J.z+sin(riktning())*HJUL,a:riktning()},
+  lada:()=>J.vem||J.flak||J.y-heightAt(D,J.x,J.z)>2?null:{x:J.x,z:J.z,a:riktning(),L:6.3,W:.85,h:3,vx:0,vz:0}}
 }
 
 // ------------------------------------------------------------------ Kevin 0.178: jetmotorns ljud i lager
