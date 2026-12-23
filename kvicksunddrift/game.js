@@ -2324,6 +2324,7 @@ const SAKER={
  cola:{n:'Coca-Cola',k:'Cola',i:'🥤',v:'Drick'},
  energi:{n:'Energidryck',k:'Energi',i:'⚡',v:'Drick',use:()=>{P.energi=45;notify('Energikick! Du går och springer 50 % fortare i 45 sekunder');message=2.6}},   // Isak 1.31: från kylen på ICA
  pizza:{n:'Fryspizza',i:'🍕',v:'Ät'},
+ kex:{n:'Kexchoklad',k:'Kex',i:'🍫',v:'Ät'},   // Oskar 0.193: från hyllan med snacks på ICA
  bulle:{n:'Kanelbulle',k:'Bulle',i:'🥐',v:'Ät'},
  godis:{n:'Lösgodis',i:'🍬',v:'Ät'},
  prulle:{n:'P-rulle',i:'🎞️',v:'Titta på',behall:true,use:()=>{notify('Hampus filmer · lämna dem till honom vid Stensjöpärlan');message=2.6}},   // Oskar 0.192
@@ -2399,7 +2400,7 @@ drawHotbar()
 // Isak 0.58: paket kommer bara när man har beställt något i telefonens shop (MERCH längre ner). Ollkens Åkeri levererar
 // efter 1–2 minuter, telefonen plingar, och man hämtar paketet vid paketdisken. Då tar man på sig plagget direkt.
 // ICAV: pris och hur varan heter i knappen. Namn och ikon finns i SAKER.
-const ICAV={cola:[15,'en Coca-Cola'],energi:[15,'en energidryck'],pizza:[45,'en fryspizza'],bulle:[12,'en kanelbulle'],godis:[25,'lösgodis']}
+const ICAV={cola:[15,'en Coca-Cola'],energi:[15,'en energidryck'],pizza:[45,'en fryspizza'],bulle:[12,'en kanelbulle'],godis:[25,'lösgodis'],kex:[12,'en kexchoklad']}
 // t: egen speltid i sekunder (P.day följer värdens klocka online och kan hoppa). orders: beställt men inte framme,
 // parcels: framme på ICA och väntar på att hämtas. Varje paket: {id (i MERCH), color (i fabrics), due, code}
 const ica={korg:[],orders:[],parcels:[],t:0,last:0,was:false}
@@ -2581,7 +2582,7 @@ BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segm
 CORAL.init({P,...JOBB.hampus,home:()=>home,mark:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,tom:()=>{keys={}},ragdoll:o=>startRag(o),slagljud:()=>punchSound(true),larm:()=>punchSound(false),
  upp:()=>(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),gar:(x,z)=>!!walkSurface(x,z,true),golv:(x,z)=>{const h=heightAt(D,x,z);return D.pads?.(x,z,h)??h},knack:()=>punchSound(true,.5),stall:(x,z,a)=>{keys={};tillFots(x,z,a,P.park)},har:id=>hotbar.some(s=>s?.id===id),ge:id=>{const i=giveItem(id);saveWallet();return i},ta(id){hotbar.forEach((s,i)=>{if(s?.id===id)hotbar[i]=null});drawHotbar();saveWallet()},
  traffad:(namn,x,z,side)=>gotHit(namn,x,z,side),bilBorta(){if(P.loan)originalCar();P.park=borta();P.lost||='hemma'}})
-HANDELSER.init({P,las:()=>unlockMouse(),home:()=>home,golv:(x,z)=>{const h=heightAt(D,x,z);return D.pads?.(x,z,h)??h},knack:()=>punchSound(true,.3),stanna(){keys={};P.vx=P.vz=P.walkV=P.sideV=0;cursorState()}})
+HANDELSER.init({P,las:()=>unlockMouse(),hotbar,SAKER,ge:giveItem,sparaSaker(){drawHotbar();saveWallet()},kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},val:talkVal,stang:talkClose,notify:(t,s=2.6)=>{notify(t);message=s},home:()=>home,golv:(x,z)=>{const h=heightAt(D,x,z);return D.pads?.(x,z,h)??h},knack:()=>punchSound(true,.3),stanna(){keys={};P.vx=P.vz=P.walkV=P.sideV=0;cursorState()}})
 WATZ.init({P,...JOBB.watz,ljud:()=>sound,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
 JOBB.init({P,nav,civil:id=>id>=0&&id!==HUSBIL&&id!==POLISBIL&&id!==BERG&&(id>=5000||!!cars[id]&&(!cars[id].kind||cars[id].kind==='car')),home:()=>home,starts:()=>starts,nearest:(x,z)=>nearest(x,z),gar:(x,z)=>!!walkSurface(x,z,true),hojd:(x,z)=>heightAt(D,x,z),
  zon:()=>PL.ica(P)?.zone,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},xp:giveXP,notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,
@@ -4187,7 +4188,7 @@ globalThis.KVach=id=>{
 globalThis.KVachHas=achHas
 // William 0.160: enklare lista. Det man har kvar står överst, ett tryck visar hur man gör och vad man får.
 let achOppen=''
-globalThis.KVACH={namn:id=>ACH.find(a=>a.id===id)?.n,draw(list){
+globalThis.KVACH={namn:id=>ACH.find(a=>a.id===id)?.n,ikon:id=>ACH.find(a=>a.id===id)?.i,klara:()=>[...achDone],draw(list){
  const rad=a=>{const ok=achHas(a.id);return '<div class="mrow ach'+(ok?' ok':'')+(achOppen===a.id?' on':'')+'" data-id="'+a.id+'"><div class="mico" style="background:'+(ok?'#ffe27a':'#e4e4ea')+'">'+(ok?a.i:'🔒')+'</div><div class="minfo"><div class="n">'+a.n+'</div><div class="s">'+(ok?'✓ Klar':'Tryck för att se hur')+'</div></div><div class="pil">›</div><div class="mer"><b>Så här gör du</b>'+a.how+'<b>'+(ok?'Du fick':'Du får')+'</b>'+a.gives+'</div></div>'}
  const kvar=ACH.filter(a=>!achHas(a.id)),klara=ACH.filter(a=>achHas(a.id))
  list.innerHTML='<div class="mtop"><b>'+klara.length+' av '+ACH.length+'</b> klarade<div class="achbar"><i style="width:'+klara.length/ACH.length*100+'%"></i></div></div>'+(kvar.length?'<div class="achdel">Kvar att klara</div>'+kvar.map(rad).join(''):'')+(klara.length?'<div class="achdel">Klara</div>'+klara.map(rad).join(''):'')
@@ -4442,7 +4443,7 @@ function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:p
 window.onkeydown=e=>{
  if(!carBox.hidden){if(e.code==='Escape')carBox.hidden=true;return}   // Kevin 1.17
  if(P.golf)return golfUI.key(e,true)
- if(P.casino&&(globalThis.KVBJ?.sitter||globalThis.KVBILJ?.sitter))return   // Filip 0.158: bjbord.js tar tangenterna
+ if(P.casino&&(globalThis.KVBJ?.sitter||globalThis.KVBILJ?.sitter||globalThis.KVLAG?.inreder))return   // Filip 0.158: bjbord.js tar tangenterna
  if(P.casino){if(e.code==='Escape')KVCASINO.close();return}   // Kevin 0.61
  if(P.salon){if(e.code==='Escape')salon(false);return}   // Andersson 1.33: Esc går ut från Azitas (förut stängdes bara Navet)
  if(P.shop){

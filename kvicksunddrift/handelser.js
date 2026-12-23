@@ -9,6 +9,7 @@ import * as T from './three.js'
 import {v70,blink} from './polisbil.js'
 import {LOKAL} from './stensjo.js'
 import {BILJARD} from './biljard.js'
+import {LAGENHET} from './lagenhet.js'   // Oskar 0.193: lägenheterna man kan köpa
 const {cos,sin,atan2,hypot,PI,min,max,abs,exp,floor,round,random}=Math
 
 // ---------------------------------------------------------------- siffrorna: varv = sekunder mellan lottningarna, chans, langd = så länge syns det
@@ -201,23 +202,27 @@ const MOBLER=[
  [1123,564,1207,591,1.7,1.73,VIT,1],[1207,564,1234,772,1.7,1.73,VIT],[1123,717,1207,772,.0,.9,VIT],[1126,566,1205,588,.7,1.6,0x596c8a,1],[1209,600,1232,650,.6,1.6,0xb0503f,1],[1209,655,1232,710,.6,1.6,0x3f4a3a,1],[1123,717,1207,772,1.7,1.73,VIT,1],
  // badrummet: tvättmaskin, toalett, handfat, duschvägg
  [1009,781,1063,834,0,.86,VIT],[1024,834,1048,836,.32,.62,MORK,1],[1087,781,1111,798,.38,.82,VIT],[1085,798,1113,838,0,.42,VIT],[1134,781,1183,820,.72,.86,VIT],[1138,781,1179,784,1.15,1.8,0xbcd3dc,1],[1254,800,1260,835,.95,2,GRA,1]]
-const HINDER=MOBLER.filter(m=>!m[7]&&m[4]<1).map(([a,b,c,d])=>[...px(a,b),...px(c,d)]).concat([[...px(1194,785),...px(1198,880)]])
+const hind=l=>l.filter(m=>!m[7]&&m[4]<1).map(([a,b,c,d])=>[...px(a,b),...px(c,d)]).concat([[...px(1194,785),...px(1198,880)]]),HINDER=hind(MOBLER)
+// Oskar 0.193: det som sitter fast och finns i alla lägenheter: köket, skåpen, klädkammarens hyllor och badrummet
+const FAST=MOBLER.filter(([x,y,,,,,c])=>x<594&&y>560||x===1000&&y===745||x===1207&&y===502||x>=1120&&y>=564&&y<780&&![0x596c8a,0xb0503f,0x3f4a3a].includes(c)||x>=1009&&y>=781),FHIND=hind(FAST)
 const IN=px(918,900),DANS=px(745,320)
-const hosT=(x,z)=>abs(x-KX)<9&&abs(z-KZ)<7,iLok=(x,z)=>abs(x-LX)<7&&abs(z-LZ)<6,inne=(x,z)=>hosT(x,z)||iLok(x,z)   // hos Tommen, i lokalen
-function fri(u,v,r=.2){
+const hosT=(x,z)=>abs(x-KX)<9&&abs(z-KZ)<7,iLok=(x,z)=>abs(x-LX)<7&&abs(z-LZ)<6,inne=(x,z)=>hosT(x,z)||iLok(x,z)||!!LAGENHET.iLag(x,z)   // hos Tommen, i lokalen
+function fri(u,v,r=.2,H=HINDER){
  for(let i=0;i<8;i++){const a=u+r*cos(i*PI/4),b=v+r*sin(i*PI/4);if(!RUM.some(p=>inuti(a,b,p)))return false}
- return !HINDER.some(([a,b,c,d])=>u>a-r&&u<c+r&&v>b-r&&v<d+r)}
+ return !H.some(([a,b,c,d])=>u>a-r&&u<c+r&&v>b-r&&v<d+r)}
 let Y=0,L=null
-function plats(D,{addPad,inside,height}){Y=height;addPad(KX,KZ,0,18,14,Y);inside.push({x:KX,z:KZ,c:1,s:0,w:9,d:7});addPad(LX,LZ,0,14,12,Y);inside.push({x:LX,z:LZ,c:1,s:0,w:7,d:6})}
-function walk(x,z){return (iLok(x,z)?friL(x-LX,z-LZ):fri(x-KX,z-KZ))?{x,z,roadId:-1,level:0,under:false}:null}
-function bygg(){
- const g=new T.Group();g.position.set(KX,Y,KZ);globalThis.KVscene.add(g);L={g}
- const lador=[],o=new T.Object3D(),col=new T.Color(),box=(u,h,v,w,t,d,c,ry=0)=>lador.push([u,h,v,w,t,d,c,ry])
- const duk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+function plats(D,{addPad,inside,height}){Y=height;addPad(KX,KZ,0,18,14,Y);inside.push({x:KX,z:KZ,c:1,s:0,w:9,d:7});addPad(LX,LZ,0,14,12,Y);inside.push({x:LX,z:LZ,c:1,s:0,w:7,d:6})
+ for(let n=1;n<=LAGENHET.ANTAL;n++){const [x,z]=LAGENHET.PLATS(n);addPad(x,z,0,18,14,Y);inside.push({x,z,c:1,s:0,w:9,d:7})}}
+function walk(x,z){if(LAGENHET.iLag(P.x,P.z))return LAGENHET.walk(x,z);return (iLok(x,z)?friL(x-LX,z-LZ):fri(x-KX,z-KZ))?{x,z,roadId:-1,level:0,under:false}:null}
+const duk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t}
+// lägenhetens skal efter planritningen. tom = med Tommens möbler, annars bara det som sitter fast. vg = väggarna för sig, de sänks när man inreder
+function skal(X,Z,tom){
+ const g=new T.Group(),vg=new T.Group(),lg=new T.Group();g.add(vg,lg);g.position.set(X,Y,Z);globalThis.KVscene.add(g)
+ const lador=[],vaggar=[],o=new T.Object3D(),col=new T.Color();let mal=lador;const box=(u,h,v,w,t,d,c,ry=0)=>mal.push([u,h,v,w,t,d,c,ry])
  // golvet: ekparkett, och klinker i badrummet
  const parkett=duk(512,512,(c,w,h)=>{for(let r=0;r<8;r++)for(let i=-1;i<3;i++){const l=58+random()*9;c.fillStyle='hsl('+(30+random()*5)+' 42% '+l+'%)';c.fillRect(i*256+(r%3)*85+1,r*64+1,254,62);c.strokeStyle='rgba(90,55,25,.13)';for(let q=0;q<5;q++){c.beginPath();const y=r*64+8+random()*48;c.moveTo(i*256+(r%3)*85+4,y);c.lineTo(i*256+(r%3)*85+250,y+random()*6-3);c.stroke()}}}),klinker=duk(128,128,(c)=>{c.fillStyle='#b9b7b2';c.fillRect(0,0,128,128);for(const i of [0,1])for(const j of [0,1]){c.fillStyle=(i+j)%2?'#8f918f':'#999b99';c.fillRect(i*64+2,j*64+2,60,60)}})
  const plan=(x0,y0,x1,y1,h,tex,rep,ned)=>{const [a,b]=px(x0,y0),[c,d]=px(x1,y1),t=tex?.clone();if(t){t.repeat.set((c-a)/rep,(d-b)/rep);t.needsUpdate=true}const m=new T.Mesh(new T.PlaneGeometry(c-a,d-b),new T.MeshLambertMaterial(t?{map:t}:{color:0xffffff}));m.position.set((a+c)/2,h,(b+d)/2);m.rotation.x=ned?PI/2:-PI/2;g.add(m);return m}
- plan(262,106,1290,970,.002,parkett,1.9);plan(1000,781,1261,942,.008,klinker,.8);plan(262,106,1290,970,HOJD,null,1,true)
+ plan(262,106,1290,572,.002,parkett,1.9);plan(505,572,1290,970,.002,parkett,1.9);plan(1000,781,1261,942,.008,klinker,.8);plan(262,106,1290,970,HOJD,null,1,true)
  // väggarna: hål = [från, till längs väggen i bildpunkter, höjd från, höjd till, sort]
  const glas=new T.MeshBasicMaterial({map:duk(64,128,(c,w,h)=>{const f=c.createLinearGradient(0,0,0,h);f.addColorStop(0,'#9ec7e6');f.addColorStop(.52,'#dcebf2');f.addColorStop(.56,'#7f9c6a');f.addColorStop(1,'#5f8a4a');c.fillStyle=f;c.fillRect(0,0,w,h)})})
  const vagg=(x0,y0,x1,y1,t,hal=[],c=0xf1eee7)=>{
@@ -225,25 +230,29 @@ function bygg(){
   const del=(s0,s1,h0,h1,tj=t,f=c)=>s1-s0>.01&&h1-h0>.01&&box(a+ux*(s0+s1)/2,(h0+h1)/2,b+uz*(s0+s1)/2,s1-s0,h1-h0,tj,f,ry)
   let s=0;for(const [p,q,h0,h1,typ] of hal){const m=p/lpx*l,n=q/lpx*l;del(s,m,0,HOJD);del(m,n,0,h0);del(m,n,h1,HOJD);s=n
    for(const k of [m,n])del(k-.035,k+.035,h0,h1,t+.05,VIT);del(m,n,h1-.03,h1+.04,t+.05,VIT)
-   if(typ==='fonster'||typ==='altan'){const r=new T.Mesh(new T.PlaneGeometry(n-m,h1-h0),glas);r.material.side=T.DoubleSide;r.position.set(a+ux*(m+n)/2,(h0+h1)/2,b+uz*(m+n)/2);r.rotation.y=ry;g.add(r);del((m+n)/2-.025,(m+n)/2+.025,h0,h1,.08,VIT);if(typ==='fonster')del(m-.05,n+.05,h0-.04,h0,t+.16,VIT);else{del(m,n,0,.5,.08,VIT);del(m,n,.95,1.02,.08,VIT)}}
+   if(typ==='fonster'||typ==='altan'){const r=new T.Mesh(new T.PlaneGeometry(n-m,h1-h0),glas);r.material.side=T.DoubleSide;r.position.set(a+ux*(m+n)/2,(h0+h1)/2,b+uz*(m+n)/2);r.rotation.y=ry;vg.add(r);del((m+n)/2-.025,(m+n)/2+.025,h0,h1,.08,VIT);if(typ==='fonster')del(m-.05,n+.05,h0-.04,h0,t+.16,VIT);else{del(m,n,0,.5,.08,VIT);del(m,n,.95,1.02,.08,VIT)}}
    if(typ==='ytter'){del(m,n,h0,h1,.07,0x5b7bb0);del(n-.16,n-.05,1,1.05,.2,0xc9ccd0)}}
   del(s,l,0,HOJD)}
- const F='fonster'
+ const F='fonster';mal=vaggar
  vagg(512,120.5,1288,120.5,.32,[[88,259,.8,2.1,F],[347,433,.02,2.1,'altan'],[557,678,.8,2.1,F]]);vagg(1274.5,107,1274.5,969,.32);vagg(512,955.5,1288,955.5,.32,[[117,297,.95,2.1,F],[365,446,0,2.08,'ytter'],[584,648,1.35,2,F]])
  vagg(525,540,525,969,.32);vagg(525,107,525,197,.32);vagg(263,208.5,525,184,.29,[[76,194,.8,2.1,F]]);vagg(277,195,310.5,574,.32);vagg(297,561,525,540,.32)
  vagg(538,559.5,1261,559.5,.1,[[338,437,0,2.12,'oppen'],[474,546,0,2.05,'dorr']]);vagg(989,134,989,564,.1);vagg(862.5,564,862.5,942,.1,[[76,148,0,2.05,'dorr']]);vagg(1118.5,564,1118.5,777,.1,[[68,140,0,2.05,'dorr']]);vagg(991,776.5,1261,776.5,.1);vagg(995.5,772,995.5,942,.1,[[83,155,0,2.05,'dorr']]);vagg(1248,564,1248,777,.32)
  // dörrbladen står öppna som på ritningen
  const blad=(x0,y0,x1,y1)=>{const [a,b]=px(x0,y0),[c,d]=px(x1,y1);box((a+c)/2,1.01,(b+d)/2,hypot(c-a,d-b),2.02,.045,0xf7f6f2,-atan2(d-b,c-a));box(a+(c-a)*.9,1,b+(d-b)*.9,.09,.03,.16,0xb9bdc2,-atan2(d-b,c-a))}
  blad(858,640,786,640);blad(1012,555,1012,484);blad(1114,704,1042,704);blad(991,927,920,927)
- for(const [x0,y0,x1,y1,h0,h1,c] of MOBLER){const [a,b]=px(x0,y0),[d,e]=px(x1,y1);box((a+d)/2,(h0+h1)/2,(b+e)/2,d-a,h1-h0,e-b,c)}
+ mal=lador;for(const [x0,y0,x1,y1,h0,h1,c] of tom?MOBLER:FAST){const [a,b]=px(x0,y0),[d,e]=px(x1,y1);box((a+d)/2,(h0+h1)/2,(b+e)/2,d-a,h1-h0,e-b,c)}
  // kakel i badrummet och över diskbänken, tavlor
+ mal=vaggar
  {const [a,b]=px(1000,781),[c,d]=px(1261,942);box((a+c)/2,1.05,b+.012,c-a,2.1,.015,0xe4e9ea);box(c-.012,1.05,(b+d)/2,.015,2.1,d-b,0xe4e9ea)}
  {const [a,b]=px(540,640),[,d]=px(540,900);box(a+.003,1.18,(b+d)/2,.012,.55,d-b,0xdfe7e4)}
- for(const [x,y,w,c] of [[700,553.5,.9,0x7a9cb8],[640,553.5,.4,0xd99a4a]]){const [a,b]=px(x,y);box(a,1.55,b,w,.6,.03,0x2a2d33);box(a,1.55,b-.006,w-.08,.52,.03,c)}
- const mesh=new T.InstancedMesh(LADA,new T.MeshLambertMaterial(),lador.length);lador.forEach(([u,h,v,w,t,d,c,ry],i)=>{o.position.set(u,h,v);o.scale.set(w,t,d);o.rotation.set(0,ry,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,col.set(c))});mesh.frustumCulled=false;g.add(mesh)
- const dv=new T.Mesh(new T.BoxGeometry(.02,2,95/SK),new T.MeshLambertMaterial({color:0xbfe0ea,transparent:true,opacity:.28,depthWrite:false}));{const [a,b]=px(1196,832);dv.position.set(a,1,b)}g.add(dv)
+ if(tom)for(const [x,y,w,c] of [[700,553.5,.9,0x7a9cb8],[640,553.5,.4,0xd99a4a]]){const [a,b]=px(x,y);box(a,1.55,b,w,.6,.03,0x2a2d33);box(a,1.55,b-.006,w-.08,.52,.03,c)}
+ for(const [l,till] of [[lador,g],[vaggar,vg]]){const mesh=new T.InstancedMesh(LADA,new T.MeshLambertMaterial(),l.length);l.forEach(([u,h,v,w,t,d,c,ry],i)=>{o.position.set(u,h,v);o.scale.set(w,t,d);o.rotation.set(0,ry,0);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,col.set(c))});mesh.frustumCulled=false;till.add(mesh)}
+ const dv=new T.Mesh(new T.BoxGeometry(.02,2,95/SK),new T.MeshLambertMaterial({color:0xbfe0ea,transparent:true,opacity:.28,depthWrite:false}));{const [a,b]=px(1196,832);dv.position.set(a,1,b)}vg.add(dv)
  // lampor i taket, discokulan och ljusprickarna den kastar
- const ljus=new T.MeshBasicMaterial({color:0xfff3d6});for(const [x,y] of [[415,380],[700,755],[930,700],[1127,330],[1110,870],[1165,650]]){const [a,b]=px(x,y),q=new T.Mesh(CYL,ljus);q.scale.set(.34,.07,.34);q.position.set(a,HOJD-.05,b);g.add(q)}
+ const ljus=new T.MeshBasicMaterial({color:0xfff3d6});for(const [x,y] of [[415,380],[700,755],[930,700],[1127,330],[1110,870],[1165,650]]){const [a,b]=px(x,y),q=new T.Mesh(CYL,ljus);q.scale.set(.34,.07,.34);q.position.set(a,HOJD-.05,b);lg.add(q)}
+ g.traverse(q=>{q.raycast=()=>{}});return {g,vg,lg}}
+function bygg(){
+ const {g}=skal(KX,KZ,true);L={g}
  const kula=L.kula=new T.Mesh(new T.IcosahedronGeometry(.2,2),new T.MeshLambertMaterial({color:0xe8ecff,emissive:0x555870,flatShading:true}));kula.position.set(DANS[0],HOJD-.38,DANS[1]);g.add(kula);const tr=new T.Mesh(LADA,lam(0x999999));tr.scale.set(.012,.2,.012);tr.position.set(DANS[0],HOJD-.1,DANS[1]);g.add(tr)
  const N=70,pos=L.pos=new Float32Array(N*3),rikt=L.rikt=[];for(let i=0;i<N;i++){const y=-.97+1.35*i/N;rikt.push([i*2.39996,y,Math.sqrt(1-y*y)])}
  const pg=L.pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));const pr=L.pr=new T.Points(pg,new T.PointsMaterial({map:duk(32,32,c=>{const f=c.createRadialGradient(16,16,0,16,16,16);f.addColorStop(0,'#fff');f.addColorStop(1,'#000');c.fillStyle=f;c.fillRect(0,0,32,32)}),size:.2,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false}));pr.frustumCulled=false;g.add(pr)
@@ -262,6 +271,7 @@ function rum(t){
 // ljuset i lägenheten: jämnt lampljus, med lite färg i vardagsrummet. Anropas från world.js efter klubbens ljus
 function light(sun,hemi,scene,cam){
  if(!P?.park||!inne(P.x,P.z))return
+ if(LAGENHET.iLag(P.x,P.z)){cam.far=80;sun.intensity=0;hemi.intensity=2.5;hemi.color.setHSL(.11,.3,.9);hemi.groundColor.setHSL(.09,.2,.78);scene.fog.color.setHex(0x20242a);return}
  if(iLok(P.x,P.z)){cam.far=60;sun.intensity=0;hemi.intensity=3;hemi.color.setHSL(.12,.25,.9);hemi.groundColor.setHSL(.09,.2,.72);scene.fog.color.setHex(0x20242a);return}
  const [a]=px(538,0),[c]=px(985,0),u=P.x-KX,v=P.z-KZ,fest=u<c&&v<0?1:.25,t=nu()/1000
  cam.far=60;sun.intensity=0;hemi.intensity=3.1;hemi.color.setHSL((t*.1)%1,.5*fest,.86);hemi.groundColor.setHSL(.1,.2,.8);scene.fog.color.setHex(0x20242a)}
@@ -314,6 +324,9 @@ function lokal(){const har=!!P.park&&!A.home()&&iLok(P.x,P.z);if(!LOK){if(!har)r
 const LUT=[-sin(LOKAL.a),cos(LOKAL.a)],lokUte=r=>[LOKAL.x+cos(LOKAL.a)*LOKAL.dorr+LUT[0]*(LOKAL.ut+r),LOKAL.z+sin(LOKAL.a)*LOKAL.dorr+LUT[1]*(LOKAL.ut+r)]
 
 // ---------------------------------------------------------------- dörren
+function namnskylt(t,h=2.15){
+ const c=document.createElement('canvas');c.width=512;c.height=80;const x=c.getContext('2d');x.font='bold 40px Arial';const w=x.measureText(t).width+60;x.fillStyle='#0a1a30d9';x.beginPath();x.roundRect(256-w/2,8,w,64,18);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(t,256,42)
+ const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(2.2,.34,1);s.position.y=h;s.raycast=()=>{};return s}
 let svart=null
 function tona(nar){
  if(gar)return;gar=1;A.stanna()
@@ -324,11 +337,13 @@ function flytta(x,z,a){Object.assign(P,{x,z,a,roadId:-1,level:0,under:false,jump
 function label(){
  if(!A||!P.park||P.casino||gar||P.talk||P.ship||P.dack)return ''
  if(iLok(P.x,P.z))return hypot(P.x-LX-LIN[0],P.z-LZ-LIN[1])<1.2?'Gå ut från lokalen':BILJARD.label()
+ {const l=LAGENHET.label();if(l||LAGENHET.iLag(P.x,P.z))return l}
  if(avst(...lokUte(.6))<1.3)return 'Gå in i lokalen'
  if(inne(P.x,P.z))return hypot(P.x-KX-IN[0],P.z-KZ-IN[1])<1.1?'Gå ut från Tommen':''
  return TOM.pa&&TOM.bjud&&avst(DORR[0]+DORRUT[0]*.8,DORR[1]+DORRUT[1]*.8)<1.7?'Gå in till Tommen':''}
 function use(l){
  if(!l||l!==label())return false
+ if(LAGENHET.label())return LAGENHET.use(l)
  if(iLok(P.x,P.z)&&l!=='Gå ut från lokalen')return BILJARD.satt()
  A.knack?.()
  if(l==='Gå in till Tommen')tona(()=>flytta(KX+IN[0],KZ+IN[1],-PI/2))
@@ -340,10 +355,10 @@ function use(l){
 function stopp(x,z){if(!grip?.pa||grip.kor)return false;const [a,b,v]=GRIP.bil,dx=x-a,dz=z-b;return abs(dx*cos(v)+dz*sin(v))<2.6&&abs(dz*cos(v)-dx*sin(v))<1.15}
 const nere=()=>!!A&&!A.home()&&inne(P.x,P.z),fest=()=>!!A&&!A.home()&&hosT(P.x,P.z)
 // minikartan och avståndet till bilen räknas från dörren
-const vid=()=>iLok(P.x,P.z)?(([x,z])=>({x,z}))(lokUte(1)):({x:DORR[0]+DORRUT[0]*1.9,z:DORR[1]+DORRUT[1]*1.9})
+const vid=()=>LAGENHET.iLag(P.x,P.z)?LAGENHET.utan():iLok(P.x,P.z)?(([x,z])=>({x,z}))(lokUte(1)):({x:DORR[0]+DORRUT[0]*1.9,z:DORR[1]+DORRUT[1]*1.9})
 function karta(rita){if(!nere())return rita();const {x,z}=P;Object.assign(P,vid());try{rita()}finally{P.x=x;P.z=z}}
 function tick(){
  if(!A||!globalThis.KVrider||!globalThis.KVscene)return
  const n=nu(),dt=min(.1,(n-(T0||n))/1000),t=klocka()%1e5;T0=n
- fona(dt,t);gripa(dt,t);tommen(dt,t);rum(t);lokal()}
-export const HANDELSER=globalThis.KVHANDELSER={init(a){A=a;P=a.P},plats,walk,inne,nere,fest,vid,stopp,label,use,tick,karta,light,prov,TOM,FON,GRIP,HEM,VAG,HELA,DORR,fri,friL,px,klocka,lokUte,get fon(){return fon},get grip(){return grip}}
+ fona(dt,t);gripa(dt,t);tommen(dt,t);rum(t);lokal();LAGENHET.tick()}
+export const HANDELSER=globalThis.KVHANDELSER={init(a){A=a;P=a.P;LAGENHET.init(a,{skal,px,RUM,inuti,fri,FAST,FH:FHIND,IN,tona,flytta,namnskylt})},plats,walk,inne,nere,fest,vid,stopp,label,use,tick,karta,light,prov,TOM,FON,GRIP,HEM,VAG,HELA,DORR,fri,friL,px,klocka,lokUte,get fon(){return fon},get grip(){return grip}}

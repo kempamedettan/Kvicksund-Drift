@@ -6734,7 +6734,7 @@ else if(menu){
   cam.fov=Math.max(18,Math.min(138,cam.fov*(1+k*(.36+.07*n)*Math.sin(q)+k*.03*n*Math.sin(q*2.7))))}
  if(P.vrid&&!menu&&!P.aerial&&!P.golf&&!P.splash)cam.rotateZ(P.vrid)   // Isak 1.09: mystisk drink, upp och ner
  if(!menu)globalThis.KVBJ?.kamera(cam)   // Filip 0.158: glider ner till blackjackbordet
- if(!menu)globalThis.KVBILJ?.kamera(cam)   // Oskar 0.192: biljarden
+ if(!menu){globalThis.KVBILJ?.kamera(cam);globalThis.KVLAG?.kamera(cam)}   // Oskar 0.192: biljarden, 0.193: när man inreder
  if(!menu)globalThis.KVJET?.kamera(cam,scene)   // Kevin 0.178
  cam.updateProjectionMatrix();if(sky)sky.position.copy(cam.position)
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27

@@ -1700,6 +1700,7 @@ function ica(D){
   solid(fc,r,L+.1,1.02);twoSigns(skylt,fc,r,2.86,2.3,.42,...farg)}
  rad(-12.2,-5,-8.1,1.9,'brod','mat','Bröd & kakor','#8b5a2b','#ffffff')
  rad(-3.4,3,-8.1,1.9,'chips','mat','Chips & snacks',...ROD)
+ b(-.2,-8.66,FL+1.02,1.5,.3,.1,0xd8121f);for(let i=0;i<9;i++)b(-.8+i*.15,-8.72,FL+1.05,.11,.2,.03,i%2?0xd8121f:0xf4f4f0);sign('Kexchoklad 12:-',-.2,-8.73,FL+.72,1.5,.24,2,'#d8121f','#ffffff')   // Oskar 0.193
  rad(-12.2,-5,-5.6,1.9,'mat','mat','Skafferi',...ROD)
  rad(-3.4,3,-5.6,1.9,'mat','mat','Kaffe & frukost','#5a3a22','#ffffff')
  rad(-12.2,-5,-3.1,1.9,'mat','mat','Konserver',...ROD)
@@ -2584,6 +2585,7 @@ export function prepare(D,{wet}){
    else if(r>-4.8&&f>-3.8&&f<=8.1)zone='cola'
    else if(f<-12.6&&r>-10.2&&r<-1.6)zone='pizza'
    else if(f>-12.4&&f<-4.6&&r>-10.4&&r<-8.5)zone='bulle'
+   else if(f>-3.6&&f<3.2&&r>-9.8&&r<-8.55)zone='kex'   // Oskar 0.193
    else if(f>.9&&f<5.3&&r>-11.7&&r<-9.8)zone='godis'
    else if(f>4.4&&f<6.2&&r>=-9.8&&r<-5.6)zone='kassa'
    else if(f>10.8&&f<14.8&&r>-11.4&&r<-9.6)zone='paket'

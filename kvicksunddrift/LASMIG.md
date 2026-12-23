@@ -94,6 +94,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `stensjo.js` – Stensjöpärlan (från 0.188): husen, gården och häcken mot parkeringen. Husdelarna står i `HUS`, alla byggs av `langa`.
 - Hemnet är pausat från 0.188: `HEMNET` i `hemhus.js` (false gömmer appen, auktionerna, notiserna och skylten).
 - `hemhus.js` – sålda hus man kan gå in i (från 0.184). Nytt hus: en rad i `HEM` (räcker för auktion, lås, ägare, startplats och bilruta). `eget` = en egen byggfunktion, som `nyckelo13`, `nyckelo78` och `strand1b` (efter mäklarens bilder). `garage:true` behövs om kartan har märkt huset som garage. `utan=true` på en tomt i `D.yards` ger ingen häck runt om (`tomter.js`). `oppen=true` på en uppfart i `D.entries` ger en öppning i häcken (`tomter.js`).
+- `lagenhet.js` – Vivica Ljung och lägenheterna man kan köpa på Stensjöpärlan (från 0.193): priset, dörrarna, möblerna (nya möbler läggs SIST i `TYP`), hyllan och nätet. Väggarna byggs i `handelser.js`
 - `biljard.js` – biljardbordet i lokalen på Stensjöpärlan (från 0.192): bordet, kön, kameran, rutan och pengarna
 - `biljardregler.js` – kulornas fysik och reglerna för åtta-boll. Värden i rummet kör bordet, som med blackjack
 - `handelser.js` – händelserna på Stensjöpärlan som ibland inträffar, lägenheten som hör till och lokalen mot bron (huset och masten byggs i `stensjo.js`) (från 0.192). Hur ofta de händer står överst. `KVHANDELSER.prov.fon`, `.grip` och `.hem` = `KVHANDELSER.klocka()` startar dem direkt i test.
