@@ -60,8 +60,9 @@ function lage(t,L=LAGE,vag=true){   // var båten är t sekunder efter avgång
 // ---------------------------------------------------------------- vem bestämmer: värden har t0, de andra ber om det
 let t0=0,gammal=true,kopplad=false,sistT=-1,klocka=null
 const X=()=>globalThis.KVM?.x,jag=()=>X()?.me||'jag',vard=()=>!globalThis.KVM?.isGuest||gammal
+const med=()=>P?.gote===lok   // Oskar 0.194: P.gote kan också vara Olles båt (ollebat.js)
 const T_=()=>t0?(A.nu()-t0)/1000:-1e6,ute=t=>t>0&&t<TUR
-const andra=()=>globalThis.KVM?.goteRiders||[],ombord=()=>andra().length+(P.gote?1:0)
+const andra=()=>globalThis.KVM?.goteRiders||[],ombord=()=>andra().length+(med()?1:0)
 function onskan(vad){const n=A.nu(),t=T_();if(ute(t))return;if(vad==='nu')t0=n+1200;else if(!t0||t>=TUR)t0=n+VANTA*1000}
 function be(vad){if(vard())onskan(vad);else X().send(X().host,'gote',vad)}
 function puls(){
@@ -69,10 +70,10 @@ function puls(){
  const x=X();if(!kopplad&&x?.on){kopplad=true;x.on(d=>{if(d.k==='gote'&&vard()&&d.to===x.me&&(d.text==='nu'||d.text==='vanta'))onskan(d.text)})}
  if(vard()&&t0){const t=T_();if(t>=TUR+1||t>-.6&&t<.6&&!ombord()&&t<0)t0=0}
  // turen är slut: nästa kostar igen. Står man kvar ombord när den åker betalar man, annars får man kliva av
- {const t=T_();if(betalt&&(!P.gote&&ute(t)||t>=TUR||nyss>0&&t<-1e5))betalt=false;nyss=t
-  if(P.gote&&!betalt&&t>-2&&t<UT){if(t<0){if(!betala())av()}else if(A.kr()<PRIS)betalt=true;else betala()}}
+ {const t=T_();if(betalt&&(!med()&&ute(t)||t>=TUR||nyss>0&&t<-1e5))betalt=false;nyss=t
+  if(med()&&!betalt&&t>-2&&t<UT){if(t<0){if(!betala())av()}else if(A.kr()<PRIS)betalt=true;else betala()}}
  // blev fler än fyra ombord samtidigt får den som var sist kliva av
- if(P.gote&&!ute(T_())&&ombord()>PLATSER&&[jag(),...andra().map(q=>q[0])].sort().indexOf(jag())>=PLATSER){av();A.notify('Båten är full, den tar fyra personer')}
+ if(med()&&!ute(T_())&&ombord()>PLATSER&&[jag(),...andra().map(q=>q[0])].sort().indexOf(jag())>=PLATSER){av();A.notify('Båten är full, den tar fyra personer')}
 }
 setInterval(puls,250)
 
@@ -94,7 +95,7 @@ function ga(){
  else sag('Kliv på, kliv på! Det finns plats.')
 }
 function av(){
- if(!P.gote)return
+ if(!med())return
  if(ute(T_()))return A.notify('Vänta tills Göte lägger till vid bryggan')
  if(betalt&&T_()<0){A.pengar(PRIS);A.notify('Du fick tillbaka dina '+PRIS+' kr')}
  betalt=false;P.gote=null;V.lanat=false;A.stall(BRYGGA[0]+(Math.random()-.5),BRYGGA[1]+(Math.random()-.5));A.ljud2('duns')
@@ -117,7 +118,7 @@ const nara=()=>hypot(lok.f-(gote.sitter?-.6:.95),lok.r)<(gote.sitter?1.7:2.1)
 function label(bil){
  if(!P?.park||!G)return ''
  const t=T_()
- if(P.gote){
+ if(med()){
   if(ute(t))return bil?'':nara()?'Prata med Göte':''
   return bil?'Kliv av båten':t<0&&t>-1e5?'Kör nu!':'Åk ut och fiska · '+PRIS+' kr'}
  if(bil||hypot(P.x-BRYGGA[0],P.z-BRYGGA[1])>2.6||P.swim||P.level>2)return ''
@@ -229,6 +230,9 @@ function gubben(){
  V.mugg=l(0,-.36,.09,.075,.09,.075,0xc23a2a,f.arms.find(a=>a[1]<0)[2]);V.mugg.visible=false
  mun.g=f.head
  // varje kroppsdel blir en enda sak att rita, med färgerna i hörnen
+ slaIhop(f)
+}
+export function slaIhop(f){   // Oskar 0.194: egen funktion, Olle använder den också
  const mat=new T.MeshLambertMaterial({vertexColors:true}),grupper=[];f.g.traverse(o=>{if(!o.isMesh)grupper.push(o)})
  for(const p of grupper){const l=p.children.filter(o=>o.isMesh&&o.visible&&!o.children.length&&!o.material.map&&!o.material.transparent);if(l.length<2)continue
   const P_=[],N_=[],C_=[];for(const o of l){o.updateMatrix();const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrix),c=o.material.color;P_.push(...g.attributes.position.array);N_.push(...g.attributes.normal.array);for(let i=0;i<g.attributes.position.count;i++)C_.push(c.r,c.g,c.b);p.remove(o)}
@@ -253,7 +257,7 @@ let hud=null,halsat=0,W0=new T.Vector3()
 const SV={}
 function frame(dt){
  if(!G)return
- dt=min(dt,.1);const nu=P.gote&&klocka!=null?klocka:A.nu();klocka=null
+ dt=min(dt,.1);const nu=med()&&klocka!=null?klocka:A.nu();klocka=null
  const t=t0?(nu-t0)/1000:-1e6,L=lage(t),d=hypot(P.x-L.x,P.z-L.z);V.T=t
  panel(t);G.visible=d<900;if(!G.visible){V.svall.visible=false;for(const q of V.rok)q.m.visible=false;motorn(t,L,d);return}
  G.position.set(L.x,L.y,L.z);G.rotation.set(L.rull,-L.a,L.stamp);G.updateMatrixWorld()
@@ -267,7 +271,7 @@ function frame(dt){
  V.ratt.rotation.z=-klam(L.w,-1,1)*2.6
  const gar=!(t>UT+1&&t<UT+FISKA-3);for(const q of V.rok){q.t+=dt*(gar?.55+L.v*.05:.4);if(q.t>1){q.t-=1;q.pa=gar;W0.set(.86,2.95,-.52);G.localToWorld(W0);q.x=W0.x;q.y=W0.y;q.z=W0.z}
   q.m.visible=!!q.pa;q.m.position.set(q.x+q.t*.3,q.y+q.t*1.1,q.z+q.t*.15);q.m.scale.setScalar(.6+q.t*2.4);q.m.material.opacity=.45*(1-q.t)}
- if(!P.gote&&!ute(t)&&hypot(P.x-BRYGGA[0],P.z-BRYGGA[1])<11&&performance.now()-halsat>26000){halsat=performance.now();sag(['Tjabba! Ska du med ut och fiska?','Hallå där! Det finns plats i båten.','Fint väder för en sväng, va?','Tjena! Fem minuter, sen är vi hemma igen.'][Math.random()*4|0])}
+ if(!med()&&!ute(t)&&hypot(P.x-BRYGGA[0],P.z-BRYGGA[1])<11&&performance.now()-halsat>26000){halsat=performance.now();sag(['Tjabba! Ska du med ut och fiska?','Hallå där! Det finns plats i båten.','Fint väder för en sväng, va?','Tjena! Fem minuter, sen är vi hemma igen.'][Math.random()*4|0])}
 }
 function goteRor(t,L,dt){
  const f=V.gub;if(!f)return
@@ -281,7 +285,7 @@ function goteRor(t,L,dt){
  for(const [arm,q,e] of f.arms){
   if(fiskar){const hoger=q<0;arm.rotation.set(hoger?-.55-.75*klunk:-.55,0,-q*.08);e.rotation.set(hoger?-.95-1.05*klunk:-.75,0,hoger?.25*klunk:0)}
   else if(korr){const v=klam(L.w,-1,1)*.35,slapp=koll&&q>0;arm.rotation.set(slapp?-2.4+.35*sin(s*9):-1.12+v*q,0,-q*.10);e.rotation.set(slapp?-.4:-.38,0,0)}   // vinkar gärna med ena handen
-  else{const vink=q<0&&hypot(P.x-BRYGGA[0],P.z-BRYGGA[1])<11&&!P.gote&&s%9<2;arm.rotation.set(vink?-2.6:-.12,0,vink?.2+.25*sin(s*8):-q*.09);e.rotation.set(vink?-.35:-.25,0,0)}}
+  else{const vink=q<0&&hypot(P.x-BRYGGA[0],P.z-BRYGGA[1])<11&&!med()&&s%9<2;arm.rotation.set(vink?-2.6:-.12,0,vink?.2+.25*sin(s*8):-q*.09);e.rotation.set(vink?-.35:-.25,0,0)}}
  V.mugg.visible=k>.5
 }
 function svallet(t){
@@ -294,7 +298,7 @@ function svallet(t){
 }
 function panel(t){
  if(!hud){const st=document.createElement('style');st.textContent='#gote{position:fixed;left:50%;top:max(21vh,218px);transform:translateX(-50%);padding:7px 16px;border-radius:16px;background:#0a1c2ed9;color:#fff;font:600 15px Arial;white-space:nowrap;z-index:6;pointer-events:none}#gote b{color:#d6ff36;font:italic 21px Race,Arial;margin:0 6px}#gote.snart{outline:2px solid #ffb52e}#gote[hidden]{display:none}';document.head.append(st);hud=document.createElement('div');hud.id='gote';hud.hidden=true;document.body.append(hud)}
- const vis=!!P.gote&&!A.home();if(hud.hidden===vis)hud.hidden=!vis;if(!vis)return
+ const vis=!!med()&&!A.home();if(hud.hidden===vis)hud.hidden=!vis;if(!vis)return
  const h=t<-1e5||t>=TUR?'⚓ '+(t>=TUR?'Framme! ':'')+'E åker ut igen ('+PRIS+' kr) · F kliver av':t<0?'⚓ Göte åker om<b>'+Math.ceil(-t)+' s</b>E kör nu · F kliver av':t<UT?'🌊 Ut mot fiskeplatsen<b>'+tid(UT-t)+'</b>':t<UT+FISKA?'🎣 Fiska! Göte åker hem om<b>'+tid(UT+FISKA-t)+'</b>'+(A.harSpo()?'':'Låna spö av Göte (E)'):'🌊 På väg hem<b>'+tid(TUR-t)+'</b>'
  if(V.txt!==h){V.txt=h;hud.innerHTML=h;hud.classList.toggle('snart',t>UT+FISKA-20&&t<UT+FISKA)}
 }
@@ -308,10 +312,10 @@ function annan(w,s){   // world.js: ställer kompisens gubbe på båten i ställ
  return true}
 export const GOTE=globalThis.KVGOTE={
  init(a){A=a;P=a.P;banor()},bygg,frame,tur,label,use,av,annan,
- net:()=>P?.gote?[round(lok.f*100)/100,round(lok.r*100)/100,round(vinkel(P.a-batA)*100)/100,lok.ga]:0,
+ net:()=>med()?[round(lok.f*100)/100,round(lok.r*100)/100,round(vinkel(P.a-batA)*100)/100,lok.ga]:0,
  tvatta:v=>Array.isArray(v)&&v.length===4&&v.every(q=>Number.isFinite(+q))?[klam(+v[0],-3.3,.4),klam(+v[1],-1.1,1.1),klam(+v[2],-4,4),v[3]?1:0]:0,
  pack:()=>round(t0),unpack(d){gammal=d===undefined;if(!gammal){const v=+d;t0=Number.isFinite(v)&&v>0&&v<1e14?v:0}},
  // står båten stilla på fiskeplatsen eller vid bryggan, eller kör den?
- get kor(){const t=T_();return !!P?.gote&&ute(t)&&!(t>UT-.2&&t<UT+FISKA)},get lanat(){return !!V?.lanat},
+ get kor(){const t=T_();return med()&&ute(t)&&!(t>UT-.2&&t<UT+FISKA)},get lanat(){return !!V?.lanat},
  inne(x,z){if(!G)return false;const L=LAGE,dx=x-L.x,dz=z-L.z,f=dx*cos(L.a)+dz*sin(L.a),r=dz*cos(L.a)-dx*sin(L.a);return f>-3.9&&f<4.3&&abs(r)<1.5},
  BRYGGA,_:{lage,satt:t=>{t0=A.nu()-t*1000},get t(){return T_()},get ut(){return ut},get hem(){return hem},get G(){return G},get V(){return V},lok}}

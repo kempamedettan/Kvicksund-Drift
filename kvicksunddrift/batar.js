@@ -3,6 +3,7 @@
 // Den som senast tog en båt äger dess läge och skickar det (ba i myState). Slutar ägaren spela åker båten hem till sin plats,
 // om ingen annan är ombord. bo = var på båten man är, så att de andra ritar en på rätt ställe även när båten rör sig.
 // Egna koordinater på båten: f framåt, h upp från vattnet, r åt höger.
+import {BATPLATS} from './stensjostrand.js'
 const {cos,sin,atan2,hypot,PI,min,max,abs,exp}=Math
 const TYP={
  liten:{namn:'Liten motorbåt',L:6.4,W:2.5,H:.9,dh:.44,top:19,acc:6.5,sv:1.15,hz:[46,120],
@@ -67,6 +68,7 @@ export const BAT=globalThis.KVBAT={lista,TYP,
   for(const [x,z,n,typ] of a.hamn)vidBrygga(typ,x,z,n,1.35,false)
   for(let j=0;j<3;j++){const w=.173,f=5*j-5,x=146+cos(w)*f+sin(w)*1.2,z=-243+sin(w)*f-cos(w)*1.2;vidBrygga(['liten','stor','liten'][j],x,z,w-PI/2,.35,true)}
   BAT.jet=ny('jetski',80.75,-457.3,1.26,0)   // Oskar 0.192: sist, så att de andras nummer inte ändras
+  for(const [typ,x,z,n] of BATPLATS)vidBrygga(typ,x,z,n,1.4,false)   // Oskar 0.194: båtarna vid Stensjöpärlans bryggor, sist av samma skäl
   BAT.fasta=lista.length},
  ta:b=>sitt(b,0),hem:b=>hemma(b),upptagen:b=>antal(b)>0,
  levande:(typ,fn)=>ny(typ,0,0,0,0,fn),

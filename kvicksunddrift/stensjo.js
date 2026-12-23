@@ -2,17 +2,19 @@
 // Fem hus i gult tegel runt ringvägen. In mot gården: loftgångar, blå dörrar och rött plåttak över loftgången.
 // Utåt: inglasade balkonger i två plan, röda takkupor och solceller. Alla byggs av samma funktion (langa), en gång per husdel.
 import {heightAt} from './terrain.js'
+import {strand} from './stensjostrand.js'   // Oskar 0.194: stranden, kajen och bryggorna
 const {cos,sin,abs,max,min,hypot,PI,atan2,ceil,round}=Math
-const TEGEL=0xe3c690,RAND=0xa8573f,TAK=0x6f4c3e,PLAT=0xb4483c,PLAT2=0x93382f,SOCKEL=0x9b9a96,VIT=0xf4f3ee,PLATT=0xc6cbd0,RAFF=0xa9b0b7,STAL=0x7d8890,BLA=0x5b7bb0,GLAS=0x4f6b7a,SOL=0x25344f,SOL2=0x8397ad,BUSK=0x4f7a37,BUSK2=0x7f8f3a
+const TEGEL=0xd8b176,RAND=0xa8573f,TAK=0x5f443a,PLAT=0xb4483c,PLAT2=0x93382f,SOCKEL=0xaca89f,VIT=0xf4f3ee,PLATT=0xc6cbd0,RAFF=0xa9b0b7,STAL=0x7d8890,BLA=0x5b7bb0,GLAS=0x4f6b7a,SOL=0x25344f,SOL2=0x8397ad,BUSK=0x4f7a37,BUSK2=0x7f8f3a
 
 // Husdelarna i husets eget läge (f längs huset, r in mot gården): framkanten från [f,r] till [f,r], hur långt delen går in i grannen
-// i varje ände, balkongens bredd. Siffran framför är husets plats i D.houses.
+// i varje ände, balkongens bredd. Siffran framför är husets plats i D.houses. HOGA: de två husen mot vattnet har en våning till (0.194).
 const HUS=[
  [92,[6.74,-448.97,.9919],[[-17.5,8],[0,7],0,.7,10.4],[[0,7],[17.8,8.1],.7,0,10.4]],
  [93,[26.4,-410.44,1.2703],[[-18.1,8.2],[0,7.4],0,.7,10.6],[[0,7.4],[18.1,8.2],.7,0,10]],
  [94,[18.48,-369.77,2.6553],[[-12.1,11.3],[-3,4.1],0,4.5,6.2],[[-3,4.1],[3.7,5],3.5,3.5,9],[[3.7,5],[8.8,11.3],4.5,0,5.8]],
  [95,[-15.48,-390.21,-1.9211],[[-18.6,8.5],[2,7.6],0,.7,11],[[2,7.6],[20.1,8.6],.7,0,10.4]],
  [96,[-25.19,-435.95,-1.7027],[[-18,7],[0,6.2],0,.7,10.6],[[0,6.2],[17.6,7],.7,0,11]]]
+const HOGA=new Set([92,93])
 const ut=([x,z,a],f,r)=>[x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r]
 // en husdels läge: mitten av hela framkanten, riktningen, längden, och den synliga framkantens mitt och halva längd
 const del=(H,[A,B,e0,e1])=>{const p=ut(H,...A),q=ut(H,...B),l=hypot(q[0]-p[0],q[1]-p[1]),a=atan2(q[1]-p[1],q[0]-p[0]),L=l+e0+e1,m=(l+e1-e0)/2
@@ -28,20 +30,20 @@ export function stensjo(D,K){
   const h=D.houses[i];if(!h||h[5]!==40)continue
   h.gone=h.hem=true
   let forra=-9
-  for(const q of delar){const d=del(H,q);forra=langa(D,K,d,q[4],forra)}
+  for(const q of delar){const d=del(H,q);forra=langa(D,K,d,q[4],forra,HOGA.has(i)?1:0)}
  }
- garden(D,K);lokal(D,K)
+ garden(D,K);lokal(D,K);strand(D,K)
 }
 
-function langa(D,K,{x,z,a,L,c,hl},bal,forra){
- const DJ=11.2,G=1.7,W2=2.72,TF=5.3,RI=3.4,RM=-5.65,HB=6.2,mitt=K.pt(x,z,a,0,-DJ/2)
+function langa(D,K,{x,z,a,L,c,hl},bal,forra,vo=0){
+ const DJ=11.2,G=1.7,W2=2.72,E=W2*vo,VAN=vo?[0,W2+.1,W2*2+.1]:[0,W2+.1],TF=5.3+E,RI=3.4,RM=-5.65,HB=6.2,mitt=K.pt(x,z,a,0,-DJ/2)
  const [lo,hi]=K.span(D,...mitt,a,L,DJ+3);let y0=hi+.08;if(abs(y0-forra)<.3)y0=forra+.32
  const S=K.site(x,z,a,y0,D),{b,s,cyl,glass,win,quad,roof,ground}=S,B=lo-y0-.4
  const fast=(f,r,w,d,h=9)=>{const [u,v]=S.P(f,r);D.fixtures.push([u,v,w,d,a,h])}
  const tak=r=>TF+RI*(1-abs(r-RM)/HB)
  // ---- stommen: sockel, gult tegel, röda ränder, tak
  b(0,-DJ/2,B/2,L,-B,DJ,SOCKEL);b(0,-G/2,-.03,L-.04,.08,G-.06,0xb98e78);S.pad(0,-G/2,L,G,.02)
- b(0,-(DJ+G)/2,2.75,L,5.5,DJ-G,TEGEL);b(0,-G-.12,5.9,L-.1,1.1,.24,TEGEL);fast(0,-(DJ+G)/2,L,DJ-G)
+ b(0,-(DJ+G)/2,2.75+E/2,L,5.5+E,DJ-G,TEGEL);b(0,-G-.12,5.9+E,L-.1,1.1,.24,TEGEL);fast(0,-(DJ+G)/2,L,DJ-G)
  for(const y of [2.55,2.8]){b(0,-DJ-.01,y,L+.03,.07,.04,RAND);for(const k of [-1,1])b(k*(L/2+.01),-(DJ+G)/2,y,.04,.07,DJ-G,RAND)}
  roof(0,RM,TF,L+.5,HB*2,RI,0,0,TAK,TEGEL)
  for(const k of [-1,1])for(const e of [-1,1]){const f=k*(L/2+.27);quad([[f,RM+e*HB,TF-.26],[f,RM+e*HB,TF+.06],[f,RM,TF+RI+.06],[f,RM,TF+RI-.26]],PLAT2);quad([[f-k*.35,RM+e*HB,TF+.06],[f,RM+e*HB,TF+.06],[f,RM,TF+RI+.06],[f-k*.35,RM,TF+RI+.06]],PLAT)}
@@ -59,26 +61,26 @@ function langa(D,K,{x,z,a,L,c,hl},bal,forra){
  b(c+.2,RM-.9,TF+RI+.1,.9,.9,.8,0x8b9196);b(c+.2,RM-.9,TF+RI+.6,1.15,.14,1.05,0xa9afb4);cyl(c-hl*.6,RM+.6,TF+RI+.3,.09,1,0x8b9196)
 
  // ---- gårdssidan: trapphuset i mitten, loftgång på båda sidor
- b(c,-G/2-.05,2.75,3.2,5.5,G-.1,TEGEL);fast(c,-G/2-.05,3.2,G-.1)
+ b(c,-G/2-.05,2.75+E/2,3.2,5.5+E,G-.1,TEGEL);fast(c,-G/2-.05,3.2,G-.1)
  for(const y of [2.55,2.8])b(c,-.09,y,3.22,.07,.04,RAND)
  b(c,-.07,1.1,1.75,2.2,.08,VIT);for(const k of [-1,1]){b(c+k*.42,-.03,1.2,.68,1.8,.05,GLAS);b(c+k*.08,0,1.05,.04,.4,.05,STAL)}
- win(false,-.1,c,3.55,4.85,1.3,1)
+ win(false,-.1,c,3.55,4.85,1.3,1);if(vo)win(false,-.1,c,3.55+W2,4.85+W2,1.3,1)
  quad([[c-1.35,-.1,3.05],[c+1.35,-.1,3.05],[c+1.35,1.2,2.62],[c-1.35,1.2,2.62]],PLAT);for(let f=-1.35;f<1.4;f+=.54)quad([[c+f-.03,-.1,3.09],[c+f+.03,-.1,3.09],[c+f+.03,1.2,2.66],[c+f-.03,1.2,2.66]],PLAT2)
  b(c,1.2,2.58,2.75,.14,.07,VIT);for(const k of [-1,1])b(c+k*1.25,.5,2.62,.07,.07,1.3,VIT,.32);s(c+1.45,.02,2.25,.26,.26,.26,0xfff3d8)
  {const g=min(-.05,ground(c,.9)),n=ceil(-g/.17);if(n>1){S.pad(c,.45,.9,1.9,0,g,PI/2);for(let i=0;i<n;i++)b(c,.9*(i+.5)/n,g*(i+.5)/n-.1,1.9,.2,.9/n+.02,0x9d9a94)}}
- const plan=(k,f,w)=>{for(const y of [0,W2+.1]){   // en dörr eller ett fönster på varje plan
+ const plan=(k,f,w)=>{for(const y of VAN){   // en dörr eller ett fönster på varje plan
   if(w==='dorr'){b(c+k*f,-G+.03,y+1.03,1.12,2.14,.08,VIT);b(c+k*f,-G+.07,y+1.02,.94,2.02,.07,BLA);cyl(c+k*f,-G+.1,y+1.55,.2,.05,VIT,PI/2);cyl(c+k*f,-G+.12,y+1.55,.14,.05,0x2c3a44,PI/2);b(c+k*(f-.36),-G+.13,y+1,.05,.05,.1,0xc9ccd0)}
   else win(false,-G,c+k*f,y+.85,y+2.05,w,1)}}
  for(const k of [-1,1]){
   plan(k,2.55,'dorr');if(hl>4.9)plan(k,3.95,1.15);if(hl>7){plan(k,5.75,1.5);plan(k,hl-1,'dorr')}
   // loftgångens golv, räcke i korrugerad plåt, vit överliggare
-  const i0=1.6,l=hl-i0,m=c+k*(i0+l/2);b(m,-G/2,W2-.02,l,.2,G,PLATT);b(m,-.02,W2-.02,l,.26,.08,VIT)
+  const i0=1.6,l=hl-i0,m=c+k*(i0+l/2);for(let vv=0;vv<=vo;vv++){const W2=2.72*(vv+1);b(m,-G/2,W2-.02,l,.2,G,PLATT);b(m,-.02,W2-.02,l,.26,.08,VIT)
   const ute=hl>7?3.2:0,l1=l-ute,m1=c+k*(i0+l1/2);b(m1,-.05,W2+.62,l1,1.02,.04,PLATT);for(let f=i0+.12;f<i0+l1;f+=.3)b(c+k*f,-.02,W2+.62,.07,1.02,.05,RAFF);b(m1,-.05,W2+1.2,l1,.07,.09,VIT)
   if(ute){const u=c+k*(hl-ute/2);   // utbyggd balkong längst ut, vita spjälor och mörkt tyg
    b(u,.32,W2-.02,ute,.2,.8,PLATT);for(let f=0;f<=ute;f+=.16)b(c+k*(hl-ute+f),.7,W2+.55,.035,1.15,.035,VIT);b(u,.7,W2+1.14,ute,.07,.08,VIT);b(u,.7,W2,ute,.07,.08,VIT)
    if(k>0)b(u,.64,W2+.58,ute-.4,.9,.02,0x5d5a68)
    for(const f of [hl-ute,hl])for(let r=.1;r<.7;r+=.16)b(c+k*f,r,W2+.55,.035,1.15,.035,VIT);for(const f of [hl-ute,hl])b(c+k*f,.35,W2+1.14,.08,.07,.75,VIT)}
-  b(c+k*(hl-.03),-G/2,W2+.62,.04,1.02,G,PLATT);b(c+k*(hl-.03),-G/2,W2+1.2,.09,.07,G,VIT)
+  b(c+k*(hl-.03),-G/2,W2+.62,.04,1.02,G,PLATT);b(c+k*(hl-.03),-G/2,W2+1.2,.09,.07,G,VIT)}
   for(const f of [i0+.12,i0+l*.48,hl-.1]){b(c+k*f,-.12,(TF+.15+B)/2,.11,TF+.15-B,.11,STAL);fast(c+k*f,-.12,.2,.2,5)}
   // tjocka vita stuprör, snett in från hängrännan
   for(const f of [i0+.3,hl-.35]){cyl(c+k*f,.27,TF-.55,.07,1.15,VIT,.62);cyl(c+k*f,-.06,(TF-1+B)/2,.07,TF-1-B,VIT)}
@@ -88,10 +90,10 @@ function langa(D,K,{x,z,a,L,c,hl},bal,forra){
  }
 
  // ---- utsidan: inglasade balkonger i två plan under ett rött plåttak, takkupa ovanför
- const b2=bal/2,R0=-DJ,R1=-DJ-3,T0=-9.9,hs=r=>6.44+(r-T0)*.296
- b(c,(R0+R1)/2,(B-.05)/2,bal,-B,3,SOCKEL);b(c,(R0+R1)/2,0,bal,.14,3,PLATT);b(c,(R0+R1)/2,W2,bal,.22,3,VIT);fast(c,(R0+R1)/2,bal,3,6.5)
+ const b2=bal/2,R0=-DJ,R1=-DJ-3,T0=-9.9,hs=r=>6.44+E+(r-T0)*.296
+ b(c,(R0+R1)/2,(B-.05)/2,bal,-B,3,SOCKEL);b(c,(R0+R1)/2,0,bal,.14,3,PLATT);b(c,(R0+R1)/2,W2,bal,.22,3,VIT);fast(c,(R0+R1)/2,bal,3,6.5+E);if(vo)b(c,(R0+R1)/2,W2*2,bal,.22,3,VIT)
  const n=max(4,round(bal/1.3))
- for(const [y,top] of [[.05,2.62],[W2+.1,5.1]]){
+ for(const [y,top] of vo?[[.05,2.62],[W2+.1,W2*2-.1],[W2*2+.1,5.1+W2]]:[[.05,2.62],[W2+.1,5.1]]){
   b(c,R1+.03,y+.45,bal,.9,.05,VIT);b(c,R1+.03,top,bal,.14,.12,VIT);b(c,R1+.03,y+.93,bal,.06,.1,VIT);b(c,R1-.05,top-.12,bal-.2,.2,.03,0xd9cfae)
   glass(c,R1+.05,(y+.95+top)/2,bal-.1,top-y-.95,.03)
   for(let i=0;i<=n;i++){b(c-b2+bal*i/n,R1+.03,(y+top)/2,.08,top-y,.09,VIT);if(i<n&&(i*5+(y>1?2:0))%4===1)b(c-b2+bal*(i+.5)/n,R1-.01,y+.47,bal/n-.16,.74,.03,0xaab4b8)}
@@ -101,12 +103,26 @@ function langa(D,K,{x,z,a,L,c,hl},bal,forra){
  {const e=.35,r1=R1-.45;quad([[c-b2-e,T0,hs(T0)],[c+b2+e,T0,hs(T0)],[c+b2+e,r1,hs(r1)],[c-b2-e,r1,hs(r1)]],PLAT)
   for(let f=-b2-e;f<=b2+e+.01;f+=.6)quad([[c+f-.03,T0,hs(T0)+.05],[c+f+.03,T0,hs(T0)+.05],[c+f+.03,r1,hs(r1)+.05],[c+f-.03,r1,hs(r1)+.05]],PLAT2)
   b(c,r1-.05,hs(r1)-.06,bal+2*e,.13,.13,VIT)
-  for(const k of [-1,1]){const f=c+k*(b2-.02);quad([[f,R0,5.1],[f,R1,5.1],[f,R1,hs(R1)-.02],[f,R0,hs(R0)-.02]],VIT);b(c+k*(b2+e),(T0+r1)/2,(hs(T0)+hs(r1))/2-.1,.06,.2,hypot(r1-T0,hs(T0)-hs(r1)),PLAT2,-atan2(.296,1));cyl(c+k*(b2+.12),R1-.1,(5+B)/2,.06,5-B,VIT);cyl(c+k*(b2-.6),R1-.13,(5+B)/2,.05,5-B,VIT)}}
- {const u=bal>8?1.55:1.2,r=-9.95,t=7.95;b(c,(r-7)/2,7.05,u*2,1.9,-7-r,PLAT2);roof(c,(r-6.2)/2-.1,t,-6-r+.2,u*2+.4,.78,0,0,PLAT,PLAT2,PI/2)
-  for(let f=-u+.3;f<u;f+=.5)b(c+f,r-.02,7.05,.05,1.9,.03,PLAT);for(const k of [-1,1])win(false,r,c+k*u*.46,6.75,7.85,u*.68,-1)}
+  for(const k of [-1,1]){const f=c+k*(b2-.02);quad([[f,R0,5.1+E],[f,R1,5.1+E],[f,R1,hs(R1)-.02],[f,R0,hs(R0)-.02]],VIT);b(c+k*(b2+e),(T0+r1)/2,(hs(T0)+hs(r1))/2-.1,.06,.2,hypot(r1-T0,hs(T0)-hs(r1)),PLAT2,-atan2(.296,1));cyl(c+k*(b2+.12),R1-.1,(5+E+B)/2,.06,5+E-B,VIT);cyl(c+k*(b2-.6),R1-.13,(5+E)/2,.05,5+E,VIT)}}
+ {const u=bal>8?1.55:1.2,r=-9.95,t=7.95+E;b(c,(r-7)/2,7.05+E,u*2,1.9,-7-r,PLAT2);roof(c,(r-6.2)/2-.1,t,-6-r+.2,u*2+.4,.78,0,0,PLAT,PLAT2,PI/2)
+  for(let f=-u+.3;f<u;f+=.5)b(c+f,r-.02,7.05+E,.05,1.9,.03,PLAT);for(const k of [-1,1])win(false,r,c+k*u*.46,6.75+E,7.85+E,u*.68,-1)}
  // fönster bredvid balkongerna och på gavlarna
- for(const k of [-1,1]){const f=c+k*(b2+(hl-b2)/2+.1);if(hl-b2>1.9&&abs(f)<L/2-.7)for(const y of [.95,W2+1])win(false,-DJ,f,y,y+1.3,1.15,-1)
-  if((k<0?-L/2-c+hl:c+hl-L/2)>-.05){win(true,k*L/2,-3.7,W2+1,W2+2.25,1.15,k);win(true,k*L/2,-8,1,2.25,1.15,k);b(k*(L/2+.03),-6,7.3,.04,.32,.32,0xb7c2ba)}}
+ for(const k of [-1,1]){const f=c+k*(b2+(hl-b2)/2+.1);if(hl-b2>1.9&&abs(f)<L/2-.7)for(const y of VAN.map(v=>v+.93))win(false,-DJ,f,y,y+1.3,1.15,-1)
+  if((k<0?-L/2-c+hl:c+hl-L/2)>-.05){for(const v of VAN.slice(1))win(true,k*L/2,-3.7,v+.9,v+2.15,1.15,k);win(true,k*L/2,-8,1,2.25,1.15,k);b(k*(L/2+.03),-6,7.3+E,.04,.32,.32,0xb7c2ba)}}
+ // Oskar 0.194: bottenvåningen mot gräsmattan, där marken ligger lägre än gården: ljusgrått tegel, fönster, och ett vitt uterum med rött plåttak under balkongerna
+ {const g=f=>ground(f,-DJ-1.2),RS=-DJ-3
+  for(let y=-.3;y>B;y-=.3)b(0,-DJ-.004,y,L,.025,.02,0x938f87)
+  for(const k of [-1,1])for(const f of [c+k*(b2+(hl-b2)/2+.1)]){const h=max(-1.95,g(f)+.55);if(hl-b2>1.9&&abs(f)<L/2-.7&&h<-1.2)win(false,-DJ,f,h,-.6,1.15,-1)}
+  const gm=max(ground(c-b2,RS-1.6),ground(c+b2,RS-1.6),ground(c,RS-1.6));if(gm<-1.75){const lo=min(ground(c-b2,RS-1.8),ground(c+b2,RS-1.8))-.3,T1=-.62,ru=RS-1.7
+   b(c,(RS+ru)/2,(T1+lo)/2,bal,T1-lo,1.7,VIT);fast(c,(RS+ru)/2,bal,1.7,3)
+   quad([[c-b2-.3,RS+.05,.06],[c+b2+.3,RS+.05,.06],[c+b2+.3,ru-.4,-.66],[c-b2-.3,ru-.4,-.66]],PLAT);for(let f=-b2-.3;f<=b2+.31;f+=.6)quad([[c+f-.03,RS+.05,.1],[c+f+.03,RS+.05,.1],[c+f+.03,ru-.4,-.62],[c+f-.03,ru-.4,-.62]],PLAT2)
+   b(c,ru-.42,-.72,bal+.6,.13,.1,VIT);for(const k of [-1,1])quad([[c+k*b2,RS,T1],[c+k*b2,ru,T1],[c+k*b2,RS,0],[c+k*b2,RS,0]],VIT)
+   const n=max(3,round(bal/1.7));for(let i=0;i<n;i++){const f=c-b2+bal*(i+.5)/n,h=gm+.45;if(i%3===1){b(f,ru-.03,(gm+.1-.75)/2,1,-.85-gm,.05,GLAS);b(f,ru-.05,(gm+.1-.75)/2,.06,-.85-gm,.04,VIT)}else if(-.8-h>.5)win(false,ru,f,h,-.8,bal/n-.45,-1)}
+   // häckar runt uteplatserna
+   for(const k of [-1,1])for(let i=0;i<3;i++){const f=c+k*(b2-.4-i*1.1),r=ru-2.3,q=ground(f,r);s(f,r,q+.4,1.35,1.05,1.1,i%2?BUSK:0x46632f)}}}
+ // små balkonger högst upp på gavlarna mellan de två höga husen
+ if(vo)for(const k of [-1,1])if((k<0?-L/2-c+hl:c+hl-L/2)>-.05){const f=k*(L/2+.6),y=W2*2+.05;b(f,-6,y,1.2,.16,2.6,0x8a6a4a);b(k*(L/2+.03),-6,y+1.1,.05,2.1,1,VIT);b(k*(L/2+.06),-6,y+1.15,.04,1.75,.74,GLAS)
+  for(let r=-7.25;r<-4.7;r+=.2)b(k*(L/2+1.17),r,y+.55,.035,1,.12,0x8a6a4a);for(const r of [-7.27,-4.73])b(f,r,y+.55,1.2,1,.05,0x8a6a4a);b(k*(L/2+1.17),-6,y+1.08,.08,.07,2.6,0x6f543a)}
  return y0
 }
 

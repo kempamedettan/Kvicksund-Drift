@@ -1114,7 +1114,8 @@ export function life(T,scene,D,cube,ball,heightAt){
    return [q[0]+dz/l*off,q[1]-dx/l*off]})
   const R=(i,k=0)=>D.roads[i]?.[k]||[],C=i=>D.cycles[i]?.[0]||[]
   const r34=R(34),i0=r34.findLastIndex(q=>q[1]>-440)+1,stig=r34.slice(i0)   // västra delen av slingan, ner till korsningen
-  const out=[D2(home,-.8,6.9),D2(home,-.8,9.6),...side(stig,-2.9),...side(R(33).slice().reverse(),-2.9).slice(1),
+  // Oskar 0.194: han går från sin båt (ollebat.js) längs strandstigen, i stället för från sin port
+  const out=[[72.4,-383.9],[72.3,-386.5],[62.6,-385.7],[56.1,-385.2],[49,-385.4],[49.8,-396],[51.4,-409],[51,-418],[48,-431],[44.6,-442],[40.5,-451.5],[36,-457],[31,-459],[25.1,-464],[18,-469.5],[11,-472.7],[-1.6,-476],[-12,-473.6],[-18.5,-470],...side(R(33).slice().reverse(),-2.9).slice(1),
    ...C(8),...C(28).slice(1),...C(29).slice(1),...C(2).slice(1),...C(4).slice(1),...C(31).slice().reverse().slice(1),...C(10).slice(0,1),
    ...side(R(176).filter(q=>q[1]<-150&&q[1]>-186).reverse(),-4.2),[78,-153.5],[66,-150.5],D2(ica,-5.9,-19.6),D2(ica,-3.2,-17.4)]
   const shop=[D2(ica,-3.2,-17.4),D2(ica,-3.2,-14.8),D2(ica,-3.2,-13.1),D2(ica,.5,-13.1),D2(ica,.4,-9.7),D2(ica,-5.2,-9.7),D2(ica,-5.3,-7.9)]
@@ -1122,7 +1123,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const ut=p=>route([p,D2(ica,-5.3,-10.4),D2(ica,-6.3,-11.3),D2(ica,-6.3,-13.1),D2(ica,-3.2,-13.1),D2(ica,-3.2,-17.4)])
   // William 0.95: Olle går in varje gång. Ena gången går han till kassan och pratar med ICA-Jocke, andra gången tar han
   // en dubbelnougat vid det röda stället bredvid kassan.
-  const grabAt=D2(ica,-5.1,-7),stand=D2(ica,-4.3,-6.9),inside=route(shop),other=route([...shop.slice(0,6),grabAt]),V=1.3,WAIT=45,BUY=11,GRAB=6
+  const grabAt=D2(ica,-5.1,-7),stand=D2(ica,-4.3,-6.9),inside=route(shop),other=route([...shop.slice(0,6),grabAt]),V=1.3,WAIT=1200,BUY=11,GRAB=6
   const way=route(out),legs=[]
   const add=(n,o)=>{legs.push({...o,t0:legs.length?legs.at(-1).t1:0,t1:(legs.length?legs.at(-1).t1:0)+n})}
   for(const buy of [true,false]){
@@ -1143,6 +1144,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const hand=body.arms.find(a=>a[1]<0)[2],bar=new T.Group();hand.add(bar);bar.position.set(0,-.33,.05)
   const wrap=piece(bar,0,0,-.05,.075,.045,.2,0xd8202a),band=piece(bar,0,.002,-.05,.078,.048,.04,0xf5c518),choc=piece(bar,0,0,.08,.068,.04,.07,0x4a2a17)
   bar.visible=false;body.g.visible=false
+  const cigg=new T.Group();body.head.add(cigg);cigg.position.set(.04,-.09,.22);piece(cigg,0,0,0,.02,.02,.09,0xf4f1e8);piece(cigg,0,0,-.055,.021,.021,.035,0xc98a4a);piece(cigg,0,0,.05,.022,.022,.015,0xff6a1e)   // Oskar 0.194
   // William 0.95: namnskylt och pratbubblor
   const label=(text,w,bg,fg)=>{const cv=document.createElement('canvas');cv.width=w;cv.height=72;const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false,depthWrite:false,transparent:true}));sp.renderOrder=9;sp.raycast=()=>{}   // kamerans siktlinje ska inte träffa skylten
    sp.set=t=>{if(sp.text===t)return;sp.text=t;const c=cv.getContext('2d');c.clearRect(0,0,w,72);c.font='bold 30px Arial';const tw=Math.min(w-8,c.measureText(t).width+34)
@@ -1152,7 +1154,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const say=label('',900,'#ffffffee','#14202a');say.position.y=2.34;say.visible=false;body.g.add(say)
   const jocke=D2(ica,-7.55,-7.9),jsay=label('',900,'#ffffffee','#e3000f');jsay.visible=false;scene.add(jsay)
   const pos={x:0,z:0,on:false,legs,cycle,len:way.length}   // legs/cycle: för test
-  globalThis.KVlang=pos;Object.defineProperty(pos,'body',{value:body})
+  globalThis.KVlang=pos;Object.defineProperty(pos,'body',{value:body});Object.defineProperty(pos,'cigg',{value:cigg})
   return {legs,cycle,body,bar,wrap,choc,band,pos,ica,way,inside,other,stand,say,jsay,jocke}
  })()
  function tallTick(P){
@@ -1161,10 +1163,10 @@ export function life(T,scene,D,cube,ball,heightAt){
   const V=globalThis.KVOLLE,vn=performance.now(),vdt=Math.min(.5,(vn-(m.vt||vn))/1000);m.vt=vn
   if(V==='borta'){m.slip=0;m.body.g.visible=m.say.visible=m.jsay.visible=false;m.pos.on=false;return}
   if(V==='vinkar')m.slip=(m.slip||0)+vdt
-  const now=(globalThis.KVM?.now?.()??Date.now())/1000-(m.slip||0),t=(now%m.cycle+m.cycle)%m.cycle
+  const now=((globalThis.KVM?.now?.()??Date.now())-(globalThis.KVOLLEB?.skift||0))/1000-(m.slip||0),t=(now%m.cycle+m.cycle)%m.cycle
   const leg=m.legs.find(l=>t<l.t1)||m.legs.at(-1),u=t-leg.t0,{body,bar}=m
   m.say.visible=m.jsay.visible=false
-  if(leg.home){body.g.visible=false;m.pos.on=false;return}
+  if(leg.home||globalThis.KVOLLEB?.aktiv){body.g.visible=false;m.pos.on=false;return}   // Oskar 0.194: då är han vid båten eller ute med den
   let d,L,moving=false
   if(leg.stand){L=leg.stand;d=leg.at}
   else{L=leg.line;const s=Math.min(L.length,u*1.3);d=leg.back?L.length-s:s;moving=true}
@@ -1183,7 +1185,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(hit==='gone'){body.g.visible=false;return}
   const px=x+m.pin.ox,pz=z+m.pin.oz
   const ph=(leg.back?(L.length-d):d)*4.68/1.14
-  pose(body,px,pz,heightAt(D,px,pz),yaw,moving&&!hit?ph:0,moving&&!hit?1:0,0)
+  // Oskar 0.194: bryggan ligger högre än marken under den, och relingen kliver han över
+  const vagd=leg.line===m.way?d:99,py=px>56&&pz>-388.5&&pz<-383?Math.max(heightAt(D,px,pz),.62)+(vagd<2.6?.6*Math.sin(Math.PI*vagd/2.6):0):heightAt(D,px,pz)
+  m.pos.cigg.visible=leg.line===m.way&&!hit
+  if(m.pos.cigg.visible&&Math.hypot(P.x-x,P.z-z)<14){const i=Math.floor(now/15);if(i%2===0&&now%15<4.5){const l=globalThis.KVOLLEB?.MUTTER;if(l){m.say.set(l[(i/2)%l.length]);m.say.visible=true}}}
+  pose(body,px,pz,py,yaw,moving&&!hit?ph:0,moving&&!hit?1:0,0)
   pinPose(m,body.g)
   if(V==='vinkar'&&!hit){m.say.set('Taxi! Kan du köra mig till Isak?');m.say.visible=true;const [arm,,el]=body.arms.find(a=>a[1]>0);arm.rotation.x=-2.8;arm.rotation.z=.25*Math.sin(vn/140);el.rotation.x=-.2}
   if(leg.talk&&!hit){

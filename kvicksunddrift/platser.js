@@ -9,6 +9,7 @@
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
 import {GOTE} from './gote.js'
+import {OLLEB} from './ollebat.js'   // Oskar 0.194
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
 import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget i ICAs baksida
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
@@ -496,6 +497,7 @@ function piers(D,wet){
   const p=pier[1];if(!p||p.length<2)continue
   // Kevin: ledverket under Kvicksundsbron ritas redan nere vid vattnet i world.js – här gick det upp över bron
   if(Math.abs(p[0][0]+2.28)<.1&&Math.abs(p[0][1]+327)<.1)continue
+  if(p[0][0]===42.89||p[0][0]===56.12)continue   // Oskar 0.194: bryggorna vid Stensjöpärlan byggs i stensjostrand.js
   let len=0;for(let i=1;i<p.length;i++)len+=hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])
   const width=len>60?2.2:1.5
   for(let i=1;i<p.length;i++){
@@ -2683,7 +2685,7 @@ export function prepare(D,{wet}){
     if(o.panes)o.panes.forEach((m,i)=>{const k=i?1:-1,off=k*(o.w/4+o.open*o.w/2*.9);m.position.set(o.x+cos(o.a)*off,o.y+o.h/2,o.z+sin(o.a)*off)})
    }
    if(PL.jun)PL.jun(P,dt)
-   GOTE.frame(dt)   // Filip 0.176
+   GOTE.frame(dt);OLLEB.frame(dt)   // Filip 0.176, Oskar 0.194
    for(const Z of ZONER){const v=hypot(P.x-Z.x,P.z-Z.z)<Z.R;if(v!==Z.v){Z.v=v;for(const m of Z.m)m.visible=v}}   // Isak 1.35
    // Kevin 0.61: vipporten fäller ut och upp, och stänger sig själv när man har gått därifrån. Roulettehjulet snurrar sakta.
    if(CAS.door){const o=CAS.door
@@ -2711,7 +2713,7 @@ export function prepare(D,{wet}){
 }
 
 // Oskar 0.181: körs efter sodrahus och byggHus, så att husens form och färger finns (D.ny)
-export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt})}
+export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt,area,zon,addPolyPad})}
 
 // ---------------------------------------------------------------- körs från world.js
 // Mark: innan spelet gör om marken till ytor.
@@ -2761,7 +2763,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   GLASS.forEach(([x,y,z,w,h,d,r],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,r,0);o.updateMatrix();m.setMatrixAt(i,o.matrix)})
   m.renderOrder=2;scene.add(m)
  }
- GOTE.bygg(T,scene)   // Filip 0.176
+ GOTE.bygg(T,scene);OLLEB.bygg(scene)   // Filip 0.176, Oskar 0.194
  // dörrarna
  if(casSite)casinoBuild(T,scene,cube,cyl)
  for(const o of doors){

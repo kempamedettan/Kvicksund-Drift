@@ -143,8 +143,8 @@ function tick(dt){
  const vis=spo&&!P.aerial&&!P.vaska
  ui.tips.hidden=!vis||lage!=='vila'&&lage!=='vantar';ui.kraft.hidden=!vis||lage!=='kraft';ui.bar.hidden=lage!=='kamp';ui.napp.hidden=lage!=='napp'
  if(!spo){egetSpo(null);return}
- if(lage!=='vila'&&globalThis.KVGOTE?.kor){stopp();A.notify('Göte åker, så linan vevades in',1.6)}
- if(lage==='vila'){ui.tips.textContent='Håll in vänster musknapp och släpp för att kasta';if(globalThis.KVGOTE?.kor)ui.tips.textContent='Vänta med att kasta tills Göte har stannat';else if(ned&&A.kan()&&!P.talk){lage='kraft';kt=0}}
+ const akare=globalThis.KVGOTE?.kor?'Göte':globalThis.KVOLLEB?.kor?'Olle':'';if(lage!=='vila'&&akare){stopp();A.notify(akare+' åker, så linan vevades in',1.6)}
+ if(lage==='vila'){ui.tips.textContent='Håll in vänster musknapp och släpp för att kasta';if(akare)ui.tips.textContent='Vänta med att kasta tills '+akare+' har stannat';else if(ned&&A.kan()&&!P.talk){lage='kraft';kt=0}}
  else if(lage==='kraft'){kt+=dt;kraft=(1-cos(kt*2.6))/2;ui.kraft.firstChild.style.height=kraft*100+'%';ui.kraft.classList.toggle('full',kraft>.93);if(!ned)kasta()}
  else{
   if(lage!=='kamp'&&hypot(stod()[0]-rorelse[0],stod()[1]-rorelse[1])>1.2){stopp();A.notify('Du gick iväg och vevade in linan',1.6);return}

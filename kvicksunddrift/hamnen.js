@@ -5,6 +5,7 @@
 //
 // lindstrom(D,K) och smabat(D,K) körs i platser.js och lägger ut allt som står still. hamnen(api) körs i life.js: folket, porten och
 // besöksbåten. K är byggverktygen från platser.js.
+import {HINDER} from './stensjostrand.js'
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'
 import {BAT} from './batar.js'
@@ -89,11 +90,13 @@ const langsmed=(ute,t)=>{let i=0;while(i<ute.length-2&&t>hypot(ute[i+1][0]-ute[i
 export const hamnPlatser=()=>{const ute=utelinje();return PLATS.map(([t,typ])=>[...langsmed(ute,t),typ])}
 export const KAJ=[[-80.4,-217],[-75,-200],[-70,-185],[-64,-172],[-60,-166],[-55,-160],[-47,-153.2]]
 const GANG=[],POSER=[],BRYGGOR=[]   // fiskegänget, andra som är i hamnen, bryggorna att krocka med
+const nara=([x,z,X,Z,w],u,v,r)=>{const a=X-x,b=Z-z,t=max(0,min(1,((u-x)*a+(v-z)*b)/(a*a+b*b)));return hypot(u-x-a*t,v-z-b*t)<w+r}
 const HAMN=globalThis.KVHAMN={
  // William 0.180: bryggorna i småbåtshamnen och vid båtuthyrningen stoppar båtarna
- brygga(u,v,r){if(!BRYGGOR.length){const q=utelinje();for(let i=1;i<q.length;i++)BRYGGOR.push([...q[i-1].slice(0,2),...q[i].slice(0,2),1]);BRYGGOR.push([-88,-168.6,-113,-169.6,.9],[138.1,-244.4,153.9,-241.6,1.18],[142,-222,145.8,-243.6,1.2]);for(const x of [-100,-106,-112.2]){const z=-169.1-(x+94.5)*-.038;BRYGGOR.push([x,z-3.6,x,z+3.6,.55])}}
+ brygga(u,v,r){if(u>40&&u<93&&v>-470&&v<-382)return HINDER.some(q=>nara(q,u,v,r))   // Oskar 0.194: Stensjöpärlan
+  if(!BRYGGOR.length){const q=utelinje();for(let i=1;i<q.length;i++)BRYGGOR.push([...q[i-1].slice(0,2),...q[i].slice(0,2),1]);BRYGGOR.push([-88,-168.6,-113,-169.6,.9],[138.1,-244.4,153.9,-241.6,1.18],[142,-222,145.8,-243.6,1.2]);for(const x of [-100,-106,-112.2]){const z=-169.1-(x+94.5)*-.038;BRYGGOR.push([x,z-3.6,x,z+3.6,.55])}}
   if(!(u>-130&&u<-20&&v>-235&&v<-140||u>130&&u<162&&v>-256&&v<-215))return false
-  return BRYGGOR.some(([x,z,X,Z,w])=>{const a=X-x,b=Z-z,t=max(0,min(1,((u-x)*a+(v-z)*b)/(a*a+b*b)));return hypot(u-x-a*t,v-z-b*t)<w+r})},
+  return BRYGGOR.some(q=>nara(q,u,v,r))},
  stopp:(x,z)=>porten.o<.75&&LF.x!=null&&(()=>{const dx=x-LF.x,dz=z-LF.z,f=dx*cos(LF.a)+dz*sin(LF.a),r=dz*cos(LF.a)-dx*sin(LF.a);return abs(f-LF.L/2)<.28&&r>LF.port[0]-.1&&r<LF.port[1]+.1})()}
 const porten={o:0}
 export function smabat(D,K){
