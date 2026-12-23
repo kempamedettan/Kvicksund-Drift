@@ -85,7 +85,7 @@ export const GARAGE={
    p.blad.forEach((m,k)=>{const h=RUM.hojd/7,s=(k+.5)*h+p.o*(RUM.hojd+.05),o=s-RUM.hojd;m.position.y=o<=0?s:RUM.hojd+.1;m.position.z=RUM.r1-.12-(o<=0?0:min(o,3.6));m.rotation.x=o<=0?0:PI/2})})
   // Micke. Kör hen ut en bil åt mig står hen inte här
   if(!micke){micke=globalThis.KVrider?.();if(!micke)return;micke.dress(KLADER);mun.g=micke.g;const [u,v]=ut(3,RUM.r0+2);micke.g.position.set(u,globalThis.KVfoot?.(u,v)??G.y,v);micke.hem=-G.a}
-  const g=micke.g;g.visible=d<90&&!globalThis.KVMEK?.pa;if(!g.visible)return
+  const g=micke.g;g.visible=d<90&&!globalThis.KVMEK?.ute;if(!g.visible)return
   const t=performance.now()/1000,mot=d<12?atan2(P.x-g.position.x,P.z-g.position.z):micke.hem
   g.rotation.y+=atan2(sin(mot-g.rotation.y),cos(mot-g.rotation.y))*min(1,dt*4);g.position.y=(globalThis.KVfoot?.(g.position.x,g.position.z)??G.y)+.02
   const vifta=max(0,sin(t*1.7))*max(0,sin(t*.37));for(const [arm,q] of micke.arms)arm.rotation.x=q>0?-.15-.9*vifta:-.1-.05*sin(t*1.1)

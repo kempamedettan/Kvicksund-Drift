@@ -1083,6 +1083,7 @@ function rideBoxes(){
  const l=[]
  if(traffic)for(const o of cars){if(Math.abs(o.x-P.x)>40||Math.abs(o.z-P.z)>40||o.hideUntil>performance.now())continue;for(const u of units(o))l.push(u)}
  for(const r of globalThis.KVM?.rides||[])if(Math.abs(r.x-P.x)<40&&Math.abs(r.z-P.z)<40)l.push(r)
+ for(const b of globalThis.KVMEK?.lador()||[])if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push(b)   // Kevin 0.197: Mickes Mälaren XL
  if(KVNPC.near)for(const o of KVNPC.cars)if(Math.abs(o.x-P.x)<40&&Math.abs(o.z-P.z)<40)l.push(o)   // Kevin 1.40: NPC-bilarna på racingbanan
  for(const b of KVBUS.list())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push({x:b.x,z:b.z,a:b.a,L:6.1,W:1.28,h:3.2,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z)})   // William 0.86: länsbussen
  for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
@@ -1100,7 +1101,7 @@ function walkBoxes(){
  const l=[]
  for(const u of rideBoxes())l.push({...u,level:u.o?deck(D,trafficRoad(u.o),u.x,u.z):u.left?u.left.level||0:u.bus!=null?u.bus:null})
  if(P.loan&&!P.loan.stolen&&!P.loan.ride)l.push({...P.loan.park,L:2.3,W:1.0,h:1.45*P.loan.spec[9]})
- if(P.park&&!P.loan?.ride&&!P.small)l.push({...P.park,L:2.13*P.spec[8]+.05,W:.95*P.spec[10],h:P.model===8&&!P.loan?3.1:1.4*P.spec[9]})
+ if(P.park&&!P.park.flak&&!P.loan?.ride&&!P.small)l.push({...P.park,L:2.13*P.spec[8]+.05,W:.95*P.spec[10],h:P.model===8&&!P.loan?3.1:1.4*P.spec[9]})
  if(P.park&&KVBERG.kor())l.push({...KVBERG.lada(P.park.x,P.park.z,P.park.a,KVBERG.rel()),level:P.park.level})   // Kevin 0.161
  // Kevin 1.11: lastbilens släp (kopplat eller parkerat) går inte att gå igenom, och man kan stå på det
  {const S=globalThis.KVSLAP;if(S){const add=(x,z,b,o)=>{const m=o?TRAIL.mid:S.mid??4.8;l.push({x:x-cos(b)*m,z:z-sin(b)*m,a:b,L:o?TRAIL.L:S.half??5.8,W:1.3,h:3.9,level:null})}
@@ -1116,7 +1117,7 @@ function inBody(x,z,b,w,d){
  return Math.abs(dx*cos(b.a)+dz*sin(b.a))<d&&Math.abs(dz*cos(b.a)-dx*sin(b.a))<w
 }
 function nearDoor(){
- if(!P.park||parkedDistance()>(KVBERG.kor()||KVTJANST.lastbil(P.loan?.id)?4.6:P.model===5&&!P.loan&&!P.small?5:3.8)||Math.abs(P.level-P.park.level)>1.1)return false
+ if(!P.park||P.park.flak||parkedDistance()>(KVBERG.kor()||KVTJANST.lastbil(P.loan?.id)?4.6:P.model===5&&!P.loan&&!P.small?5:3.8)||Math.abs(P.level-P.park.level)>1.1)return false
  return true
 }
 // William 0.96: när tågbrons klaff är uppfälld är den en vägg (förut körde och gick man rakt igenom den och ramlade ner).
@@ -1209,7 +1210,7 @@ function walkSurface(x,z,exit=false){
  {const q=TORN.walk(x,z,P,heightAt(D,P.x,P.z)+(P.level||0),KM.wet);if(q!==undefined)return q}   // Isak 1.13
  if(P.ship){
   if(!globalThis.KVS?.active)return null
-  if(P.park&&inBody(x,z,P.park,1.04*P.spec[10]+.28,2.38*P.spec[8]+.25))return null
+  if(P.park&&!P.park.flak&&inBody(x,z,P.park,1.04*P.spec[10]+.28,2.38*P.spec[8]+.25))return null
   return CORAL.walk(x,z)   // Oskar 0.192
  }
  const paTak=walkUp>1.2&&takOver(x,z,heightAt(D,x,z)+walkUp,.75)!=null   // William 0.146: går på ett hustak
@@ -4394,7 +4395,8 @@ function tillGaraget(){const G=GAR();if(G&&!JOBB.gps({name:'Garaget',x:G.utanfor
 SKROT.init({T,P,notify:(t,s=3)=>{notify(t);message=s},namn:lastNamn,flak:()=>1.24,ljud:()=>sound,
  far:b=>b[0]===2||b[0]===1&&b[1]!==HUSBIL&&b[1]!==POLISBIL&&!KVTJANST.ar(b[1]),bort:pa=>{if(pa)tagLast(null);else tillSkroten()}})
 GARAGE.init({T});MEK.init({P,nav,pris:CAR_COST,ute:()=>KVCARS.some(minBil),kr:()=>junCash,garage:()=>tillGaraget(),sparad:()=>saveCars(),
- vag:(x,z)=>nearest(x,z,bilVagar??=segments.filter(s=>!s.cycle&&!s.bridge)),level:b=>deck(D,b.roadId,b.x,b.z),hojd:b=>roadHeight(D,b.roadId,b.x,b.z),
+ vag:(x,z)=>nearest(x,z,bilVagar??=segments.filter(s=>!s.cycle&&!s.bridge)),hinder:q=>[3.4,0,-3.4].some(f=>solidAt(q.x+cos(q.a)*f,q.z+sin(q.a)*f,1))||KVCARS.concat(remoteLeft(),globalThis.KVM?.rides||[]).some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4.4),   // Kevin 0.197
+ level:b=>deck(D,b.roadId,b.x,b.z),hojd:b=>roadHeight(D,b.roadId,b.x,b.z),
  upptagen:()=>P.boj||P.cell?'Du sitter ju hos polisen. Ring när du är ute.':P.craft||P.swim||P.ship||P.dack?'Jag kan inte köra bil på vattnet!':P.passenger||P.bus||P.jet||P.gote?'Kliv av först, så kommer jag.':P.under||P.casino||P.shop?'Gå ut först, så att jag hittar dig.':'',
  hamta:pris=>{if(pris){junCash-=pris;saveWallet()}slappBil();P.lost=false;ingenKopia();repair()},notify:(t,s=2.6)=>{notify(t);message=s}})
 $('done').addEventListener('click',()=>{if(!P.loan)ingenKopia();if(garUte){garUte=false;menu(false)}})   // Kevin 1.24   // William 0.84
