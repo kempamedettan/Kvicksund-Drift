@@ -11,7 +11,7 @@ export const duk=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.
 export let A=null,P=null,G=null,D=null,Y=0
 export const V={natt:[],lys:0},S={s:0,kod:null,sek:0,tot:0,karta:null,mott:{},f:{}}
 export const satt=o=>{if(o.A){A=o.A;P=A.P}if(o.G)G=o.G;if(o.D)D=o.D;if(o.Y!=null)Y=o.Y}
-export const spara=()=>{try{localStorage.setItem('kvd.sixten3',JSON.stringify(S))}catch{}}
+export const spara=()=>{try{localStorage.setItem('kvd.sixten4',JSON.stringify({...S,n:S.namn?.(S.s)}))}catch{}}   // stegets namn sparas, så att nya steg kan läggas in
 export const rita=(c,w,h,f)=>{c.width=w;c.height=h;f(c.getContext('2d'),w,h);return c}
 // ---------------------------------------------------------------- de fyra märkena
 export function marke(c,i,x,y,r,farg,tj=.13){

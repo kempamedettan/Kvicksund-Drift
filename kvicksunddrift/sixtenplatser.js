@@ -15,6 +15,8 @@ export const STIG=[[-1181,741],[-1214,766],[-1255,790],[-1295,801],[-1336,815],[
 export const SAG=[-1392,924],STUGA=[-1433,861,.06],BRUNN=[-1421,873],CYKEL=[-1427.2,866.6],VEGA=[-1478,838,.45],RING=[-1478,1112]
 export const SAGVAG=[[-1405,855],[-1401,880],[-1396,905],[-1395,916]],KULLVAG=[[-1398,932],[-1414,957],[-1434,1000],[-1458,1058],[-1476,1102]],BATVAG=[[-1424,853],[-1443,849],[-1460,844],[-1474,841]]
 export const SMA={torn:[-1296,780],bil:[-1352,846],hund:[-1448,874],mila:[-1418,975]}
+export const VINSCH=[51.4,-245.6,-2.2]                                             // sågens gamla vinsch, i hörnet av betongen vid Piren
+export const DJUP={x:720,z:6420}                                                  // under vattnet, bara i filmerna
 export let WALL=null
 export const RUM1={x:RX,z:RZ,u:RU,v:RV,h:RH,hind:[[-RU,-.2,-RV,-RV+.85],[2.1,RU,-RV,-RV+1.0],[RU-1.1,RU,1.2,RV],[-RU,-RU+1.0,.9,RV]]}
 const nara=(x,z,l,r)=>{for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,d]=l[i],u=c-a,v=d-b,t=klam(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1);if(hypot(x-a-t*u,z-b-t*v)<r)return true}return false}
@@ -24,8 +26,8 @@ export function gallra(){
  const forr=D.noTree;D.noTree=(x,z)=>!!forr?.(x,z)||vid(x,z,LUCKA,3.3)||vid(x,z,KIOSK,2.5)||x<-1165&&x>-1515&&z>720&&z<1140&&(nara(x,z,STIG,5)||nara(x,z,SAGVAG,4.6)||nara(x,z,KULLVAG,3.9)||nara(x,z,BATVAG,4.2)||vid(x,z,SAG,19)||vid(x,z,[SAG[0]+2,SAG[1]+10],17)||vid(x,z,STUGA,17)||vid(x,z,VEGA,13)||vid(x,z,RING,21)||GLANTOR.some(q=>vid(x,z,q[0],10))||Object.values(SMA).some(q=>vid(x,z,q,7)))||vid(x,z,POST,8)||vid(x,z,MOPPE,6)}
 export function plats(D_,{addPad,inside,height}){
  satt({D:D_,Y:height});for(const q of [RUM1,RUM2]){addPad(q.x,q.z,0,q.u*2+2,q.v*2+2,height);inside.push({x:q.x,z:q.z,c:1,s:0,w:q.u+1,d:q.v+1})}
- D.fixtures.push([...GRAV,1.1,.3,0,1.6],[...GRAV2,.9,.3,0,1.4],[...SCHACK,.8,.8,0,1],[KIOSK[0],KIOSK[1],.95,.95,KIOSK[2],2.4],[...KLOCKA,.35,.35,0,5],[LADA[0],LADA[1],.3,.3,0,1.2],[BANK[0],BANK[1],1.7,.5,-BANK[2],.8],
-  [STUGA[0],STUGA[1],8.4,6.6,STUGA[2],4],[...BRUNN,1.7,1.7,0,1.4],[VEGA[0],VEGA[1],5.8,2.2,VEGA[2],2],[SAG[0]+4.6,SAG[1]+1.9,1.2,1.2,0,5],[SAG[0],SAG[1]-3.6,13,.7,0,1.2],[SAG[0]-6.3,SAG[1],.7,7,0,1.2],[SAG[0]+6.3,SAG[1],.7,7,0,1.2],[SMA.bil[0],SMA.bil[1],4.1,1.7,.5,1.4],[...SMA.mila,3.4,3.4,0,1.5],
+ D.fixtures.push([...GRAV,1.1,.3,0,1.6],[...GRAV2,.9,.3,0,1.4],[...SCHACK,.8,.8,0,1],[KIOSK[0],KIOSK[1],.95,.95,KIOSK[2],2.4],[...KLOCKA,.35,.35,0,5],[LADA[0],LADA[1],.3,.3,0,1.2],[BANK[0],BANK[1],1.7,.5,-BANK[2],.8],[VINSCH[0],VINSCH[1],1.7,1.2,VINSCH[2],4.2],...VISARE.map(q=>[q[0],q[1],.25,.25,0,2.2]),
+  [STUGA[0],STUGA[1],8.4,6.6,STUGA[2],4],[...BRUNN,1.7,1.7,0,1.4],[VEGA[0],VEGA[1],5.8,2.2,VEGA[2],2],[SAG[0]+4.6,SAG[1]+1.9,1.2,1.2,0,5],[SAG[0]-5.8,SAG[1]-3.6,1.6,.7,0,1.2],[SAG[0]+2.8,SAG[1]-3.6,7.4,.7,0,1.2],[SAG[0]-6.3,SAG[1],.7,7,0,1.2],[SAG[0]+6.3,SAG[1],.7,7,0,1.2],[SMA.bil[0],SMA.bil[1],4.1,1.7,.5,1.4],[...SMA.mila,3.4,3.4,0,1.5],
   ...STENAR.map(([x,z,h])=>[RING[0]+x,RING[1]+z,.9,.9,0,h]),...GLANTOR.flatMap((q,i)=>q[1].map((_,j)=>{const [x,z]=djurplats(i,j);return [x,z,.7,.7,0,1.4]})))
  if(D.wings?.[0]){const [x,z,w,,a]=D.wings[0],k=a+PI/2,wx=x-cos(a)*w/2,wz=z-sin(a)*w/2,f=-1.15,r=.17;WALL={x:wx+cos(k)*f-sin(k)*r,z:wz+sin(k)*f+cos(k)*r,nx:-cos(a),nz:-sin(a),bx:x,bz:z}}}
 // ================================================================ skogen i väster: stigen, sågen, stugan, båten och stenarna
@@ -49,8 +51,12 @@ export const DJURNAMN={rav:'räven',uggla:'ugglan',hare:'haren',alg:'älgen',bjo
 // fyra gläntor längs stigen: [plats, åt vilket håll man går, djuren från vänster till höger, vilket som är rätt]
 export const GLANTOR=[[[-1232,778],['igel','rav','gris'],1],[[-1282,798],['bjorn','snigel','uggla'],2],[[-1326,812],['hare','igel','snigel'],0],[[-1367,836],['bjorn','ekorre','alg'],2]]
 export const djurplats=(g,i)=>{const [[x,z]]=GLANTOR[g],a=.33+(g===3?.25:0),fx=-cos(a),fz=sin(a),r=(i-1)*3.1;return [x+fx*2.2-fz*r*-1,z+fz*2.2+fx*r*-1,atan2(-fx,-fz)]}
+// vägvisarna i skogen: [x, z, [[text, riktning (0 = öster, PI/2 = söder)]…]]
+export const VISARE=[[-1402.6,850.6,[['STUGAN',PI],['SÅGEN',PI/2]]],[-1400.6,930.6,[['KULLEN',2.0],['STUGAN',-PI/2]]],[-1420.6,850.6,[['DALEN',PI],['SÅGEN',.35]]],[-1470.4,1099,[['SÅGEN',-1.28]]],[-1177.6,744.6,[['SÅGEN',2.55],['BYN',0]]]]
+function vagvisare(g){for(const [x,z,l] of VISARE){const y=A.mark(x,z),n=nat();n.lada(x,y+1.05,z,.13,2.3,.13,0x5a4630);n.geo(new T.ConeGeometry(.11,.16,4),x,y+2.27,z,0x4a3826,0,PI/4);g.add(n.klar())
+  l.forEach(([t,a],i)=>{const h=y+1.95-i*.34,q=new T.Group();q.position.set(x,h,z);q.rotation.y=-a;const b=new T.Shape();b.moveTo(-.18,-.13);b.lineTo(.78,-.13);b.lineTo(.95,0);b.lineTo(.78,.13);b.lineTo(-.18,.13);const m=new T.Mesh(new T.ExtrudeGeometry(b,{depth:.045,bevelEnabled:false}),new T.MeshLambertMaterial({color:0x8a6a44}));m.position.z=-.022+.075;q.add(m);const m2=m.clone();m2.position.z=-.022-.075;q.add(m2);for(const k of [0,PI])skylt(q,duk(256,64,(c,W,H)=>{c.fillStyle='#f4ead0';c.font='bold 44px Georgia';c.textAlign='center';c.fillText(t,W/2,48)}),.82,.205,.33,0,k?-.101:.101,k);g.add(q)})}}
 function skogen(scene){
- V.skog=new T.Group();G.add(V.skog);const g=V.skog
+ V.skog=new T.Group();G.add(V.skog);const g=V.skog;vagvisare(g)
  for(const [l,b] of [[STIG,.95],[SAGVAG,.8],[KULLVAG,.7],[BATVAG,.7]]){const [m,q]=vag(l,b);g.add(m);if(l===STIG)V.stig=q}
  // skylten och bommen där stigen börjar
  {const [x,z]=[-1184,739],y=A.mark(x,z),n=nat();n.lada(x-.10,y+.8,z-.03,.12,1.6,.12,0x5a4630);n.lada(x-.02,y+1.35,z,.08,.42,1.3,0x6d5438,0,.35,.04);g.add(n.klar());skylt(g,duk(384,128,(c,W,H)=>{c.fillStyle='#e8dcc0';c.font='bold 44px Georgia';c.textAlign='center';c.fillText('SÅGEN  1 km',W/2,56);c.font='italic 28px Georgia';c.fillText('avstängd 1979',W/2,100)}),1.2,.4,x+.05,y+1.35,z+.02,PI/2+.35)}
@@ -67,7 +73,7 @@ export const tand=(L,pa)=>{L.pa=pa;L.ljus[1].visible=pa;L.ljus[0].material.color
 function sagen(g){
  const [X,Z]=SAG,y=max(...[[-6,-4],[6,-4],[-6,4],[6,4]].map(([a,b])=>A.mark(X+a,Z+b)))+.15,R=V.sagruin=new T.Group(),H=V.saghel=new T.Group();V.sagY=y;for(const q of [R,H]){q.position.set(X,y,Z);g.add(q)}H.visible=false
  const n=nat(),S=0x6d6b64,K=0x1d1916,K2=0x2b2420;let fro=3;const sl=()=>(fro=fro*16807%2147483647)/2147483647
- for(const [x,z,w,d] of [[0,-3.6,13,.6],[0,3.6,13,.6],[-6.3,0,.6,7],[6.3,0,.6,7]]){const N=round(max(w,d)/.9);for(let i=0;i<N;i++){const k=(i+.5)/N-.5,h=.5+.5*sl();n.lada(x+(w>d?k*w:0),h/2-.9,z+(w>d?0:k*d),w>d?w/N*.96:.62,h+1.4,w>d?.62:d/N*.96,[S,0x5d5b55,0x787569][i%3],0,(sl()-.5)*.1)}}
+ for(const [x,z,w,d] of [[0,-3.6,13,.6],[0,3.6,13,.6],[-6.3,0,.6,7],[6.3,0,.6,7]]){const N=round(max(w,d)/.9);for(let i=0;i<N;i++){const k=(i+.5)/N-.5,h=.5+.5*sl();if(z===-3.6&&w>d&&k*w>-5.1&&k*w<-.8)continue;n.lada(x+(w>d?k*w:0),h/2-.9,z+(w>d?0:k*d),w>d?w/N*.96:.62,h+1.4,w>d?.62:d/N*.96,[S,0x5d5b55,0x787569][i%3],0,(sl()-.5)*.1)}}
  n.lada(0,-.06,0,12.2,.12,6.8,0x2c2722)
  for(let i=0;i<26;i++)n.geo(new T.SphereGeometry(.16+.3*sl(),6,4).scale(1.4,.4,1),(sl()-.5)*11,.02,(sl()-.5)*6,[0x3a342e,0x211d1a,0x4a443c][i%3])
  for(const [x,z,h,l] of [[-5.6,-3.1,2.6,.1],[-5.6,3.1,1.5,-.12],[-1.8,-3.1,3.1,.05],[2.2,-3.1,1.9,-.2],[5.6,-3.1,2.9,.08],[5.6,3.1,1.1,.2],[1.6,3.1,2.3,-.06]])n.lada(x,h/2,z,.26,h,.26,K,l,sl(),l*.7)
@@ -220,7 +226,7 @@ export function bygg(scene){
   const [u,v]=SCHACK,q=A.mark(u,v),s=nat();s.ror(u,q+.33,v,.14,.7,0x74766f);s.ror(u,q+.70,v,.42,.07,0x83857c,0,0,0,.42,20);for(let i=0;i<8;i++)for(let j=0;j<8;j++)s.lada(u-.245+i*.07,q+.74,v-.245+j*.07,.07,.012,.07,(i+j)%2?0x4a3826:0xe0d0ac);for(const [i,j,c,h] of [[7,0,0,.10],[6,0,0,.07],[6,1,0,.05],[7,1,0,.05],[2,2,0,.09],[6,3,1,.07],[4,6,1,.09],[5,7,1,.10],[5,6,1,.05],[6,6,1,.05],[7,6,1,.05]])s.ror(u-.245+i*.07,q+.745+h/2,v-.245+j*.07,.022,h,c?0xf0e6cc:0x231c16,0,0,0,.013,8);for(const k of [-1,1]){s.ror(u+k*.85,q+.22,v,.2,.46,0x6b4e33,0,0,0,.2,9)}G.add(s.klar())}
  // 10. Sivs moppe
  {const [x,z]=MOPPE,y=A.mark(x,z),g=new T.Group(),n=nat(),B=0x2f4a78;g.position.set(x,y,z);g.rotation.y=.5;for(const k of [-.62,.62]){n.geo(new T.TorusGeometry(.25,.05,7,18),k,.30,0,0x1c1c1e);n.ror(k,.30,0,.10,.08,0x9a9d9a,PI/2)}n.lada(0,.42,0,.62,.14,.2,B);n.lada(.42,.62,0,.12,.62,.3,B,0,0,.28);n.lada(-.25,.72,0,.62,.12,.26,0x2a1c14);n.lada(-.45,.55,0,.5,.3,.22,B);n.ror(.52,1.02,0,.018,.62,0x2c3032,PI/2);n.ror(.60,.86,0,.085,.06,0xf4efe0,0,0,PI/2);for(const k of [-1,1])n.lada(-.55,.62,k*.24,.42,.34,.14,0x7a5528);n.lada(-.62,.92,0,.46,.30,.42,0xe8c040);g.add(n.klar());G.add(g);for(const k of [0,PI])skylt(g,duk(128,80,(c,W,H)=>{c.fillStyle='#2f4a78';c.font='bold 44px Georgia';c.textAlign='center';c.fillText('POST',W/2,55)}),.36,.22,-.62,.92,k?-.215:.215,k)}
- bunker(scene);stugrum(scene);ubat(scene);skogen(scene)}
+ bunker(scene);stugrum(scene);ubat(scene);skogen(scene);vinschen();djupet(scene)}
 
 // ---------------------------------------------------------------- bunkern
 function bunker(scene){
@@ -236,7 +242,7 @@ function bunker(scene){
  for(const [u,v,s] of [[-4.1,1.6,.42],[-4.0,2.4,.46],[-4.15,2.9,.38],[-3.95,1.95,.36]])n.geo(new T.SphereGeometry(s,9,7).scale(1,1.15,.9),u,s*.95,v,0x9c8152);for(let i=0;i<9;i++)n.geo(new T.SphereGeometry(.06,6,5).scale(1.3,.8,1),-3.5+(i*37%10)*.05,.06,1.3+(i*53%17)*.1,0xb08a4e)
  for(const h of [.6,1.15,1.7])n.lada(RU-.24,h,2.2,.42,.04,1.9,0x6b4e30);for(const v of [1.28,3.1])n.lada(RU-.24,.95,v,.42,1.9,.05,0x6b4e30);for(let i=0;i<8;i++)n.ror(RU-.24,[.70,1.25][i%2],1.5+(i>>1)*.42,.07,.16,[0xc9ccc8,0x9d2f3c][i>3?1:0])
  for(const v of [-.42,.02])n.lada(RU-.12,RH/2,v,.05,RH,.05,0x7d8480);for(let h=.3;h<RH;h+=.32)n.lada(RU-.12,h,-.2,.04,.035,.44,0x7d8480);n.lada(RU-.45,RH-.02,-.2,.8,.04,.8,0x1c211e)
- n.lada(-RU+.06,1.75,-.9,.05,.10,1.2,0x5a4028);n.lada(-RU+.11,1.82,-1.05,.05,.05,.95,0x26282b);n.lada(-RU+.11,1.78,-.42,.06,.13,.36,0x6b4a2c);n.lada(1.4,1.45,RV-.07,.62,.8,.12,0x59625f);n.lada(1.4,1.45,RV-.14,.54,.7,.02,0x6d7774);const m=n.klar();m.castShadow=false;g.add(m)
+ n.lada(-RU+.06,1.75,-.9,.05,.10,1.2,0x5a4028);{const q=nat();q.lada(-RU+.11,1.82,-1.05,.05,.05,.95,0x26282b);q.lada(-RU+.11,1.78,-.42,.06,.13,.36,0x6b4a2c);V.vagggevar=q.klar();g.add(V.vagggevar)}for(const k of [-1.35,-.6])n.lada(-RU+.12,1.76,k,.08,.03,.03,0x2c3032);n.lada(1.4,1.45,RV-.07,.62,.8,.12,0x59625f);n.lada(1.4,1.45,RV-.14,.54,.7,.02,0x6d7774);const m=n.klar();m.castShadow=false;g.add(m)
  // lampan
  const L0=V.bunklampa=new T.Mesh(new T.SphereGeometry(.08,10,8),new T.MeshBasicMaterial({color:0xfff1c2}));L0.position.set(.2,RH-.42,0);g.add(L0);V.sladd=new T.Mesh(new T.CylinderGeometry(.008,.008,.4,5),new T.MeshBasicMaterial({color:0x141414}));V.sladd.position.set(.2,RH-.2,0);g.add(V.sladd)
  // konspirationsväggen
@@ -280,3 +286,24 @@ function ubat(scene){
  // skummet när den bryter ytan, och svallet
  V.skum=new T.Mesh(new T.RingGeometry(.72,1,40),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false}));V.skum.rotation.x=-PI/2;V.skum.renderOrder=2;scene.add(V.skum)
  {const N=V.N=22,gs=new T.BufferGeometry(),ix=[];gs.setAttribute('position',new T.BufferAttribute(new Float32Array(N*3*3),3));gs.setAttribute('color',new T.BufferAttribute(new Float32Array(N*3*4),4));for(let i=1;i<N;i++)for(let j=0;j<2;j++){const a=i*3+j,b=a-3;ix.push(b,b+1,a,b+1,a+1,a)}gs.setIndex(ix);V.svall=new T.Mesh(gs,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));V.svall.frustumCulled=false;V.svall.renderOrder=1;V.svall.visible=false;scene.add(V.svall)}}
+
+// ---------------------------------------------------------------- sågens gamla vinsch, och kedjan ner i vattnet
+function vinschen(){const [x,z,a]=VINSCH,g=new T.Group(),n=nat(),J=0x3c4244,R=0x6b3f2c,TR=0x5a4630;g.position.set(x,KY,z);g.rotation.y=-a;G.add(g)
+ for(const k of [-1,1]){n.lada(-.05,.06,k*.52,1.7,.12,.16,TR);n.lada(-.35,.62,k*.52,.14,1.15,.12,TR,0,0,-.32);n.lada(.28,.62,k*.52,.14,1.15,.12,TR,0,0,.32);n.ror(0,1.02,k*.54,.10,.10,J,PI/2)}
+ n.ror(0,1.02,0,.05,1.5,J,PI/2);for(const k of [-1,1])n.ror(0,1.02,k*.40,.40,.05,R,PI/2,0,0,.40,20);
+ {const t=new T.TorusGeometry(.44,.04,5,26);n.geo(t,0,1.02,.62,J);for(let i=0;i<20;i++){const v=i/20*2*PI;n.lada(cos(v)*.49,1.02+sin(v)*.49,.62,.07,.05,.06,J,0,0,v)}for(let i=0;i<3;i++)n.lada(0,1.02,.62,.84,.05,.04,J,0,0,i*PI/3)}
+ const m=n.klar();g.add(m);lys(m.material,0x20262a);const tr=V.trumma=new T.Group(),k=nat();k.ror(0,0,0,.24,.74,R,PI/2,0,0,.24,16);for(let i=0;i<9;i++)k.geo(new T.TorusGeometry(.265,.035,5,14),0,0,-.32+i*.08,0x7a7f80);k.lada(.26,0,-.86,.52,.05,.05,J);k.ror(.5,0,-.98,.035,.24,TR,PI/2);tr.add(k.klar());tr.position.set(0,1.02,0);g.add(tr);V.vinschg=g
+ skylt(g,duk(384,150,(c,W,H)=>{c.fillStyle='#2b2f2e';c.fillRect(0,0,W,H);c.strokeStyle='#b89a4a';c.lineWidth=6;c.strokeRect(8,8,W-16,H-16);c.fillStyle='#e6d9a8';c.textAlign='center';c.font='bold 44px Georgia';c.fillText('KVICKSUNDS SÅG',W/2,66);c.font='italic 34px Georgia';c.fillText('1921',W/2,116)}),.62,.24,-.05,.30,.595,0)
+ // kedjan från trumman över räcket och ner
+ const p=(f,h,q)=>[x+cos(a)*f-sin(a)*q,KY+h,z+sin(a)*f+cos(a)*q],l=new T.CatmullRomCurve3([p(.2,1.22,0),p(1.8,1.42,0),p(3.75,1.34,0),p(4.35,.1,0),p(4.7,-3.2,0)].map(q=>new T.Vector3(...q))),N=62,c=new T.InstancedMesh(new T.TorusGeometry(.055,.017,5,9).scale(1.45,1,1),new T.MeshLambertMaterial({color:0x6d7274}),N),o=new T.Object3D(),v=new T.Vector3(),w=new T.Vector3();for(let i=0;i<N;i++){l.getPointAt(i/(N-1),v);l.getTangentAt(i/(N-1),w);o.position.copy(v);o.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),w);o.rotateX(i%2?PI/2:0);o.updateMatrix();c.setMatrixAt(i,o.matrix)}c.frustumCulled=false;G.add(c);V.kedja=c}
+// ---------------------------------------------------------------- under vattnet: ubåten sitter fast i sågens stockkedjor
+function djupet(scene){const g=V.djup=new T.Group();g.position.set(DJUP.x,Y,DJUP.z);g.visible=false;scene.add(g);V.djupy=Y+3.2
+ const lada=new T.Mesh(new T.SphereGeometry(34,24,16),new T.MeshBasicMaterial({side:T.BackSide,fog:false,vertexColors:true}));{const q=lada.geometry.attributes.position,c=[],k=new T.Color();for(let i=0;i<q.count;i++){const h=klam((q.getY(i)+10)/40,0,1);k.setRGB(.004+.03*h,.03+.17*h*h,.055+.24*h*h);c.push(k.r,k.g,k.b)}lada.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))}g.add(lada)
+ const n=nat();let fro=9;const sl=()=>(fro=fro*16807%2147483647)/2147483647;n.geo(new T.CylinderGeometry(33,33,.4,24),0,-.4,0,0x1c2f2f);for(let i=0;i<70;i++){const v=sl()*7,q=2+sl()*18;n.geo(new T.SphereGeometry(.2+.8*sl(),6,4).scale(1.3,.5,1),cos(v)*q,-.1,sin(v)*q,[0x24393a,0x2b4242,0x1f3230][i%3])}
+ for(let i=0;i<11;i++){const v=sl()*7,q=3.5+sl()*9;n.ror(cos(v)*q,.15+.25*sl(),sin(v)*q,.28,5+3*sl(),0x3a3226,PI/2,sl()*3,.06*(sl()-.5),.24,8)}for(let i=0;i<60;i++){const v=sl()*7,q=3+sl()*14;n.geo(new T.ConeGeometry(.05,.7+1.4*sl(),3),cos(v)*q,.4,sin(v)*q,[0x2f5a3e,0x27503a][i%2],.2*sl())}g.add(n.klar())
+ // kedjorna runt skrovet
+ const kl=(pt,N)=>{const l=new T.CatmullRomCurve3(pt.map(q=>new T.Vector3(...q))),c=new T.InstancedMesh(new T.TorusGeometry(.13,.04,5,9).scale(1.45,1,1),new T.MeshLambertMaterial({color:0x56666a}),N),o=new T.Object3D(),v=new T.Vector3(),w=new T.Vector3();for(let i=0;i<N;i++){l.getPointAt(i/(N-1),v);l.getTangentAt(i/(N-1),w);o.position.copy(v);o.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),w);o.rotateX(i%2?PI/2:0);o.updateMatrix();c.setMatrixAt(i,o.matrix)}c.frustumCulled=false;g.add(c);return c}
+ V.djupked=[kl([[-7,.1,-5],[-3.2,1.2,-1.6],[-2.6,4.2,0],[-2.2,2.4,1.5],[1,.3,4],[6,.1,6]],70),kl([[8,.1,-4],[3.6,1.6,-1.5],[3.0,4.5,-.2],[2.6,2.2,1.6],[-2,.2,5],[-8,.1,4]],74),kl([[2.8,4.6,0],[5,7.5,1.5],[9,14,4],[13,24,7]],80)]
+ for(const [x,z,w,o] of [[-6,-9,3,.05],[2,-12,4,.06],[9,-7,2.4,.05],[-12,-4,3.4,.045]]){const m=new T.Mesh(new T.CylinderGeometry(w*.35,w,30,12,1,true),new T.MeshBasicMaterial({color:0x8fe0e8,transparent:true,opacity:o,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,fog:false}));m.position.set(x,13,z);m.rotation.z=.16;g.add(m)}}
+// ubåten där nere: en kopia som byggs först när den behövs
+export function djupbat(){if(V.djupsub)return V.djupsub;const b=V.djupsub=V.sub.clone(true);b.visible=true;b.traverse(o=>{if(o.isMesh)o.castShadow=false});for(const q of [...b.children])if(q.userData?.gubbe)b.remove(q);V.djup.add(b);b.position.set(0,3.1,0);b.rotation.set(.10,.35,-.08);return b}

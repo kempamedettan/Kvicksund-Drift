@@ -18,13 +18,14 @@
 // Den som står på däcket skickar var (ub i myState). Ubåtens egna mått: f framåt, r åt styrbord, y uppåt från vattnet.
 import {T,PI,sin,cos,min,max,abs,hypot,atan2,floor,round,exp,random,klam,mjuk,vinkel,A,P,G,D,Y,V,S,satt,spara,pling,dunk,bing,ringsignal,hum,tyst,sprit,lagg,skylt,LJUD} from './sixtenbas.js'
 import * as M from './sixtenfilm.js'
+import {stamning} from './sixtenmusik.js'
 import {TYP,nyFigur,hall,stallning,placera,spela,filmar,film,filmtick,kamera,kapitel,flamma,eldlaga} from './sixtenfilm.js'
 import * as Q from './sixtenpussel.js'
 import * as W from './sixtenplatser.js'
 import {SC} from './sixtenmanus.js'
 const {GRAV,GRAV2,SCHACK,KIOSK,LUCKA,KLOCKA,KY,HEMMA,LADA,KAJ,LAND,RX,RZ,DACK,POST,SAG,STUGA,BRUNN,CYKEL,VEGA,RING,RUM1,RUM2,SMA,GLANTOR,STENAR,djurplats,DJURNAMN,tand}=W
 // ---------------------------------------------------------------- siffrorna
-const TIPS_EFTER=360                                   // sekunder på samma steg innan ledtråden blir tydligare
+const TIPS_EFTER=180                                   // sekunder på samma steg innan ledtråden blir tydligare
 const PLATSER=4,UPPE=17,TUR=84                         // hur många som får plats på ubåten, sekunder tills den är uppe, turens längd
 const DYK=3.5,TROTTNAR=90                              // sekunder tills den dyker när den sista klivit av, och om ingen kliver på
 const BAN=[[33.2,-246.6],[40,-254],[38,-266],[24,-269],[10,-265],[-15.4,-256],[-45,-245],[-76,-240],[-98,-252],[-100,-272],[-84,-282],[-66,-268],[-45,-248],[-15.4,-257],[8,-262],[22,-257],[33.2,-246.6]]
@@ -37,38 +38,48 @@ const STEG=[
  ['harald','Sixten köpte en gravsten i förväg. Fråga Harald på kyrkogården i Tumbo.','Han krattar i hörnet längst bort från grinden, vid muren.'],
  ['schack','Gör Sixtens sista drag på schackbordet bredvid Harald. Vit gör matt i ett.','Kungen är instängd av sina egna. En springare kan hoppa in.'],
  ['sten','Gå runt Sixtens gravsten. Titta också på den bredvid.','Märket sitter på baksidan av Sixtens sten. Elofs sten står bredvid.'],
- ['skola','"3 av 4 sitter där barnen går in, uppe på det svarta. Ta bilen, det syns bara i ljuset."','Tegelvikens skola. Ställ bilen med lyktorna mot idrottshallens svarta gavel och kliv ut.'],
+ ['skola','"3 av 4 sitter där barnen går in, uppe på det svarta. Ta bilen, det syns bara i ljuset."','Tegelvikens skola. Ställ bilen med lyktorna mot idrottshallens svarta gavel, kliv ut och titta upp. Tryck E.'],
  ['sven','"Resten tar jag på telefon. Kiosken där det luktar pizza."','Telefonkiosken vid Grillen, norr om bron. Det står någon där.'],
  ['ring','Telefonen i kiosken ringer. Svara.','Gå fram till kiosken vid Grillen och tryck E.'],
  ['karta','Fyra foton med en karta på baksidan. Tryck på bitarna så att stigarna hänger ihop.','Vattnet ska vara runt om och krysset uppe i mitten.'],
- ['lucka','Krysset sitter på holmen dit bara en träspång går. Märkena måste inte sitta i samma ordning som du hittade dem.','Gösholmen. Ta vänstra stigen till slutet och gå 30 meter rakt in bland träden.'],
+ ['lucka','Krysset sitter på Gösholmen, holmen dit bara en träspång går. Luckan ligger i skogen. Märkena sitter i en annan ordning på luckan än i boken.','Ta vänstra stigen på Gösholmen till slutet och gå 30 meter rakt in bland träden. Siffran under varje märke står här nedanför.'],
  ['borje','Det står en man nere i bunkern på Gösholmen.','Klättra ner genom luckan och prata med honom.'],
- ['strom','Laga säkringen i bunkern.','Skåpet sitter på väggen mitt emot arbetsbänken. Vrid ledningarna från vänster till höger.'],
+ ['strom','Strömmen är borta i bunkern. Laga säkringen i skåpet.','Skåpet sitter på väggen mitt emot arbetsbänken. Led strömmen från blixten till lampan, längst ner till höger.'],
  ['radio','Lyssna på radion i bunkern. Någon sänder varje natt.','Klockan var 03.12 när det hände. Prova 3.12 på skalan. Jämför sedan med morsetavlan.'],
  ['klocka','Svara dem. Slå K på skeppsklockan vid Piren: långt, kort, långt.','Klockan sitter på en stolpe med lampa vid det blå räcket, i hörnet närmast bron.'],
  ['sixten','Kliv ombord på ubåten vid Piren. Har den dykt slår du K på klockan igen.','Gå fram till räcket och tryck E.'],
- ['handla',()=>'Det var en inköpslista. Handla på ICA: '+lista()+'. Slå sedan K på klockan vid Piren och kliv ombord.',''],
- ['brev','Ge brevet till Maj-Britt i det gula huset vid vattnet.',''],
- ['siv','Maj-Britts syster Siv bar ut posten. Hon står där skogsvägen svänger, långt i sydväst.','Kör västerut från södra Kvicksund. Hon står vid en postmoppe i skogskanten där grusvägen svänger norrut.'],
- ['stig','Först den som ljuger. Sedan den som aldrig sover. Sedan den som har bråttom. Sist den som bär skogen på huvudet.','Räven, ugglan, haren, älgen. Följ stigen in i skogen bakom Siv och tänd lyktan vid rätt djur i varje glänta.'],
- ['sag','Sågen brann ner 1979. Leta i ruinen efter det som blev kvar.','Ta av från stigen strax före stugan. Tre saker ligger kvar: vid klingan, vid skorstenen och till vänster på golvet.'],
+ ['handla',()=>'Det var en inköpslista! Köp på ICA: '+lista()+'. Slå sedan K på klockan vid Piren (långt, kort, långt), kliv ombord och prata med Sixten.','Varorna ligger på hyllorna inne på ICA. De måste ligga i din väska när du pratar med honom.'],
+ ['brev','Ge brevet till Maj-Britt i det gula huset vid vattnet, öster om Piren.','Hon står utanför på gräset, vid bänken med två kaffekoppar.'],
+ ['siv','Maj-Britts syster Siv bar ut posten till Elof. Hon står i kurvan på grusvägen söder om Sjöhammarvägen, långt i väster.','Grusvägen är ett smalt brunt streck på kartan (M). Zooma in. Hon står vid en postmoppe i skogskanten.'],
+ ['stig','Följ stigen bakom Siv. Tänd en lykta i varje glänta, vid rätt djur. Först den som ljuger. Sedan den som aldrig sover. Sedan den som har bråttom. Sist den som bär skogen på huvudet.','Räven, ugglan, haren, älgen. Tänder man fel slocknar den förra lyktan också.'],
+ ['sag',()=>'Sågen brann ner 1979. Strax före stugan går en smalare stig till vänster, den leder till ruinen. Leta efter tre saker som blev kvar. Hittat: '+['kling','etui','tag'].filter(k=>S.f['sag_'+k]).length+' av 3.','Den stora klingan, något blankt vid skorstenen och en leksak på golvet. Tryck E vid varje.'],
  ['stuga','Elofs stuga ligger där stigen tar slut. Du har nyckeln.','Lås upp och titta på fyra saker: sängen, radion, almanackan och fotot.'],
- ['dosa','Speldosan på byrån i stugan spelar om och om igen. Spela efter.','Lyssna klart först. Den lägger till några toner i taget.'],
- ['stenar','Stenarna på kullen minns vägen. Börja vid den starkaste stjärnan och följ linjen på kartan.','Följ stigen från ruinen upp på kullen. Den högsta stenen är Vega. Stjärnkartan ligger i anteckningsboken.'],
- ['vega','Ljuset från kullen pekade ner i dalen, strax väster om stugan.','Följ den lilla stigen bakom stugan. Något stort ligger under en presenning.'],
- ['siv2','Elof skrev varje jul. Vem bar ut posten?','Gå tillbaka till Siv vid skogsvägen.'],
- ['tavla','Sex personer bär på varsin sak från den natten. Vem gjorde vad? Fyll i det i anteckningsboken.','H.E. på cigarettetuiet är Harald Ek. Geväret i bunkern tillhörde disponenten. Resten har de själva berättat.'],
- ['elof','Klockan tre varje natt eldar någon i spisen. Gå till stugan.','Han står på farstubron.'],
- ['signal','Tänd signallampan högst upp i tornet på bron. Låt den säga det Sixten aldrig sa.','K: håll E länge, tryck kort, håll länge.'],
+ ['dosa','En speldosa på byrån inne i stugan har börjat spela. Öppna den och spela samma visa.','Titta vilka knappar som lyser och tryck i samma ordning när den har tystnat. Tre rundor: 1 3 5, sedan 1 3 5 4 2, sedan 1 3 5 4 2 1.'],
+ ['stenar','Stenarna på kullen bakom sågruinen minns vägen. Rör vid dem i den ordning som linjen går på stjärnkartan. Börja vid den starkaste stjärnan.','Följ skylten KULLEN från ruinen. Den högsta stenen är Vega, den är först. Fortsätt sedan till den som ligger närmast längs linjen.'],
+ ['vega','Ljuset pekade ner i dalen bakom stugan. Något stort står gömt där, under en presenning.','Gå tillbaka förbi ruinen till stugan. Följ skylten DALEN förbi husets högra sida, ungefär 50 meter.'],
+ ['siv2','Elof skrev varje jul, men breven kom aldrig fram. Fråga Siv, hon bar ut posten.','Siv står kvar vid postmoppen, där stigen börjar vid grusvägen.'],
+ ['tavla','Sex personer bär på varsin sak från natten 1979. Öppna fliken "Vem gjorde vad?" här i boken.','Harald tappade cigaretten. Maj-Britt gömde Elof. Sven pekade. Disponenten sköt. Sixten svarade inte. Siv gömde breven.'],
+ ['duell','Börje har tagit geväret och gått till den brända sågen. Stoppa honom. Visa det som inte stämmer.','Cigaretten tillhörde Harald. Elof skrev fyrtioen brev. Tåget låg där Börje blev räddad. Hålet i lyktan kom från hans fars gevär.'],
+ ['elof','Elof väntar på farstubron vid stugan i skogen. Prata med honom.','Följ skylten STUGAN från ruinen.'],
+ ['signal',()=>S.f.kljus?'Någon svarar under vattnet. Gå upp i brotornet och tänd signallampan för att lyssna.':'Tänd signallampan högst upp i det röda tornet på bron. Säg det Sixten aldrig sa: K, långt, kort, långt.','Håll E länge, tryck kort, håll länge. Svaret är SOS: tre korta, tre långa, tre korta.'],
+ ['vinsch','Sixten sitter fast på botten. Dra loss kedjan med sågens gamla vinsch, i hörnet av betongen vid Piren.','Tryck E vid vinschen. Håll E tills visaren är på grönt och släpp lite i taget.'],
  ['final',()=>S.f.sams?'Kliv ombord. Klockan är snart tolv över tre.':'Alla väntar på Piren. Slå K på skeppsklockan.','Har ubåten dykt slår du K igen.'],
  ['klar','Slå K på skeppsklockan vid Piren (långt, kort, långt), så kommer Sixten. Fyra får plats.','']]
 export const I=Object.fromEntries(STEG.map((q,i)=>[q[0],i]))
+Object.defineProperty(S,'namn',{value:i=>STEG[i]?.[0],enumerable:false})
 export const ar=n=>S.s===I[n],efter=n=>S.s>I[n],fran=n=>S.s>=I[n]
-export function steg(n){if(S.s>=I[n])return;S.s=I[n];S.sek=0;spara()}
+export function steg(n){if(S.s>=I[n])return;S.s=I[n];S.sek=0;S.tips=0;spara();setTimeout(kort,filmar()?0:2600);if(visad)setTimeout(()=>{if(!filmar()&&!nere()&&!med())visaVag()},3200)}
+let visad=0   // har man bett om vägen en gång följer kartan med till nästa ledtråd
+// ett kort med den nya ledtråden, så att man alltid vet vad som är nästa sak
+let kortet=null,kortT=0,kortS=-1
+function kort(){if(filmar()||Q.oppen||A.home()){setTimeout(kort,1500);return}if(kortS===S.s||!S.s||fran('klar')||med())return;kortS=S.s;if(!kortet){const st=document.createElement('style');st.textContent='#sixkort{position:fixed;left:50%;top:86px;transform:translate(-50%,-16px);z-index:19;box-sizing:border-box;width:min(88vw,470px);padding:13px 18px 12px;background:#efe6cf;color:#2c2417;border-radius:4px;box-shadow:0 10px 34px #0009;font:17px/1.35 Georgia,serif;opacity:0;transition:opacity .4s,transform .4s;pointer-events:none}#sixkort.pa{opacity:1;transform:translate(-50%,0)}#sixkort b{display:block;font-style:italic;color:#6b4a22;margin-bottom:3px}#sixkort small{display:block;margin-top:7px;font-size:13.5px;color:#6b4a22}';document.head.append(st);kortet=document.createElement('div');kortet.id='sixkort';kortet.setAttribute('role','status');kortet.innerHTML='<b>Ny ledtråd</b><span></span><small>Tips och karta finns i Sixtens anteckningsbok.</small>';document.body.append(kortet)}
+ const q=STEG[S.s][1];kortet.children[1].textContent=typeof q==='function'?q():q;kortet.classList.add('pa');clearTimeout(kortT);kortT=setTimeout(()=>kortet.classList.remove('pa'),9500)}
 // spelar man vidare från den gamla, kortare versionen börjar man på motsvarande steg. Den som var klar får börja om
-{let o=null;try{o=JSON.parse(localStorage.getItem('kvd.sixten3')||'null')}catch{}
- if(o&&o.s>=0&&o.s<STEG.length)Object.assign(S,{s:o.s|0,kod:o.kod,sek:+o.sek||0,tot:+o.tot||0,karta:o.karta,mott:o.mott||{},f:o.f||{},val:o.val||{}})
- else try{const g=JSON.parse(localStorage.getItem('kvd.sixten')||'null');if(g){S.kod=g.kod;S.s=[0,1,I.skola,I.sven,I.karta,I.lucka,I.borje,I.klocka,I.handla,I.brev,I.brev,0][g.s|0]||0;if(S.s>=I.karta)S.karta=S.s===I.karta?g.karta:null}}catch{}
+const V3='torn maj harald schack sten skola sven ring karta lucka borje strom radio klocka sixten handla brev siv stig sag stuga dosa stenar vega siv2 tavla elof signal final klar'.split(' ')   // stegen i 0.200
+{let o=null,g=null;try{o=JSON.parse(localStorage.getItem('kvd.sixten4')||'null')}catch{}
+ if(!o)try{o=JSON.parse(localStorage.getItem('kvd.sixten3')||'null');if(o)o.n=V3[o.s|0]}catch{}
+ if(o&&I[o.n]!=null)Object.assign(S,{s:I[o.n],kod:o.kod,sek:+o.sek||0,tot:+o.tot||0,karta:o.karta,mott:o.mott||{},f:o.f||{},val:o.val||{},tips:o.tips||0})
+ else try{g=JSON.parse(localStorage.getItem('kvd.sixten')||'null');if(g){S.kod=g.kod;S.s=[0,1,I.skola,I.sven,I.karta,I.lucka,I.borje,I.klocka,I.handla,I.brev,I.brev,0][g.s|0]||0;if(S.s>=I.karta)S.karta=S.s===I.karta?g.karta:null}}catch{}
  S.kod=Array.isArray(S.kod)&&S.kod.length===4?S.kod.map(v=>klam(v|0,1,4)):null;if(!S.kod){const l=[1,2,3,4];for(let i=3;i>0;i--){const j=random()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}S.kod=l}
  S.karta=Array.isArray(S.karta)&&S.karta.length===4?S.karta.map(v=>(v|0)&3):[1,3,2,1];if(ar('karta')&&S.karta.every(v=>!v))S.karta=[1,3,2,1]}
 const antal=(i,n=S.kod[i])=>n+' '+(n===1?['kanelbulle','fryspizza','energidryck','kexchoklad']:['kanelbullar','fryspizzor','energidrycker','kexchoklad'])[i]
@@ -77,7 +88,7 @@ export const kvar=()=>VARA.map((id,i)=>[i,S.kod[i]-A.antal(id)]).filter(q=>q[1]>
 export const ta=()=>VARA.forEach((id,i)=>A.ta(id,S.kod[i]))
 const BELONING={sixten:2000,sixten2:5000}   // kronor när kapitel 3 och hela mysteriet är klara (tillfälliga siffror)
 export function klart(id,kr=BELONING[id]){if(!globalThis.KVachHas?.(id)){A.pengar(kr);globalThis.KVach?.(id);setTimeout(()=>A.notify('+'+kr+' kr',4),5200)}}
-function hur(){const [,a,b]=STEG[S.s];return (typeof a==='function'?a():a)+(b&&S.sek>TIPS_EFTER?'<br><br><b>Fastnat?</b> '+b:'')}
+function hur(){const [,a,b]=STEG[S.s];return (typeof a==='function'?a():a)+(b&&(S.sek>TIPS_EFTER||S.tips)?'<br><br><b>Tips:</b> '+b:'')}
 
 // ---------------------------------------------------------------- anteckningsboken
 const FOLK=[['sixten','Sixten Broman','brovakt i fyrtioett år',0,()=>efter('handla')?'Hoppade efter ett ljus. Har letat efter sin bror i sex år.':efter('klocka')?'Lever. Bor i en ubåt. Är hungrig.':'Försvann sin sista natt i tornet.',['#e9e4d4','#2c3440',{keps:'#1f2a3c',har:'#b9b4a6'}]],
@@ -85,15 +96,22 @@ const FOLK=[['sixten','Sixten Broman','brovakt i fyrtioett år',0,()=>efter('han
  ['harald','Harald Ek','kyrkvaktmästare i Tumbo',I.schack,()=>efter('sag')?'Pratar inte om 1979. H.E. på ett cigarettetui.':'Pratar inte om 1979.',['#46543a','#2a2c26',{keps:'#5c6b48',har:'#b9b4a6'}]],
  ['elof','Elof Broman','Sixtens lillebror, * 1960',I.skola,()=>efter('siv2')?'Fyrvaktare på Åland. Kom hem för sex år sedan.':efter('sag')?'Sprang in i elden, inte från den.':'Försvann den 14 november 1979. Kistan var tom.',['#5d4a36','#3b4238',{keps:'#7d2f28',har:'#9a8a6a'}]],
  ['sven','Sven Lind','utkastad ur Sällskapet Öppen Bro',I.ring,()=>'Var åtta år. Pekade ut vägen.',['#c8862e','#33415a',{har:'#7a5a30'}]],
- ['borje','Börje Wahlgren','ordförande i Sällskapet Öppen Bro',I.strom,()=>efter('sag')?'Pojken i elden. Tror att en ängel från rymden bar ut honom.':'Såg en gestalt av ljus när han var nio.',['#4a4f58','#23262c',{har:'#8a8a86'}]],
+ ['borje','Börje Wahlgren','ordförande i Sällskapet Öppen Bro',I.strom,()=>efter('duell')?'Pojken i elden. Vet nu vem som bar ut honom.':efter('sag')?'Pojken i elden. Tror att en ängel från rymden bar ut honom.':'Såg en gestalt av ljus när han var nio.',['#4a4f58','#23262c',{har:'#8a8a86'}]],
  ['disponent','Disponent Wahlgren','ägde sågen, Börjes far',I.brev,()=>efter('sag')?'Kom fram när allt redan var för sent, och såg fel.':'Jagade Elof genom byn. Död sedan länge.',['#1f1e22','#1f1e22',{keps:'#2b2320'}]],
  ['siv','Siv','brevbärare, Maj-Britts syster',I.stig,()=>efter('siv2')?'Gömde fyrtioen brev. Väntade för länge.':'Har gammal post i väskan.',['#2f4a78','#25314a',{kjol:1,keps:'#2f4a78',har:'#8a8a86'}]]]
 const SAGA=[['1. Tomma tornet',[[1,'Sixten försvann sin sista natt i tornet, klockan 03.12.'],[2,'Varje natt blinkade han två gånger. En var till Maj-Britt.'],[3,'1979 begravdes hans lillebror Elof. Kistan var tom.'],[I.ring,'Sven pekade ut vart Elof sprang. Han var åtta år.']]],
  ['2. Sällskapet',[[I.borje,'Under Gösholmen väntar ett sällskap på att något ska komma tillbaka.'],[I.radio,'Börje räddades ur en eld av en gestalt av ljus.'],[I.klocka,'Någon sänder K varje natt: jag vill tala med dig.']]],
  ['3. Den som gick under bron',[[I.handla,'Det var Sixten. Märkena var en inköpslista.'],[I.brev,'1979 blinkade Elof till tornet. Sixten svarade inte. Sedan small ett skott.'],[I.siv,'Maj-Britt gömde Elof den natten. Skottet var riktat mot hennes lykta.']]],
  ['4. Skogen',[[I.sag,'Elof jagades längs stigen med facklor.'],[I.stuga,'Sågen brann av en cigarett. Elof bar ut disponentens son.'],[I.dosa,'Någon bor i stugan. Det är därifrån radion sänder.'],[I.siv2,'Elof överlevde. Han skrev varje jul.']]],
- ['5. Sex tystnader',[[I.tavla,'Siv gömde breven. "Han var aldrig arg. Han var ledsen."'],[I.elof,'Sex personer teg om varsin sak. Tillsammans sänkte de en nittonåring.'],[I.signal,'Bröderna har letat efter varandra i sex år. Den ena under vattnet, den andra i skogen.'],[I.klar,'Klockan tolv över tre gick de under bron tillsammans.']]]]
-Object.assign(Q.BOK,{led:()=>hur(),folk:()=>FOLK.filter(q=>S.s>=max(1,q[3])).map(q=>({namn:q[1],vad:q[2],text:q[4](),bild:q[5]})),bild:k=>FOLK.find(q=>q[0]===k)?.[5],
+ ['5. Sex tystnader',[[I.tavla,'Siv gömde breven. "Han var aldrig arg. Han var ledsen."'],[I.duell,'Sex personer teg om varsin sak. Tillsammans sänkte de en nittonåring.'],[I.elof,'Börje sköt sönder samma lykta som hans far. Sedan såg han vem Elof var.'],[I.signal,'Bröderna har letat efter varandra i sex år. Den ena under vattnet, den andra i skogen.'],]],
+ ['6. Tolv över tre',[[I.vinsch,'Sixten satt fast i kedjorna från den brända sågen.'],[I.final,'Hela byn drog tillsammans. Kedjan släppte.'],[I.klar,'Klockan tolv över tre gick de under bron tillsammans.']]]]
+// var nästa sak finns, till knappen på kartan
+const VAR={torn:()=>V.torn,maj:()=>HEMMA,harald:()=>SCHACK,schack:()=>SCHACK,sten:()=>GRAV,skola:()=>W.WALL&&[W.WALL.x,W.WALL.z],sven:()=>KIOSK,ring:()=>KIOSK,lucka:()=>LUCKA,borje:()=>LUCKA,strom:()=>LUCKA,radio:()=>LUCKA,klocka:()=>KLOCKA,sixten:()=>KLOCKA,handla:()=>kvar().length?[60,-146]:KLOCKA,brev:()=>HEMMA,siv:()=>POST,stig:()=>GLANTOR[min(3,S.f.djur||0)][0],sag:()=>SAG,stuga:()=>STUGA,dosa:()=>STUGA,stenar:()=>RING,vega:()=>VEGA,siv2:()=>POST,duell:()=>SAG,elof:()=>STUGA,signal:()=>V.torn,vinsch:()=>W.VINSCH,final:()=>KLOCKA}
+export const KAP=[['torn','Tomma tornet'],['borje','Sällskapet Öppen Bro'],['handla','Den som gick under bron'],['siv','Skogen'],['tavla','Sex tystnader'],['signal','Tolv över tre']]
+const kapnr=()=>{let k=0;KAP.forEach(([n],i)=>{if(fran(n))k=i});return k}
+function visaVag(){visad=1;const p=VAR[STEG[S.s][0]]?.();if(!p)return;const d=hypot(p[0]-P.x,p[1]-P.z);if(!A.visa?.({name:'Ledtråden',x:p[0],z:p[1],framme:'Här är det någonstans'}))A.notify('Kartan är upptagen av ett jobb. Avsluta det först',4);else A.notify('Vägen visas på kartan · '+(d>950?(d/1000).toFixed(1).replace('.',',')+' km':round(d/10)*10+' m'),4)}
+Object.assign(Q.BOK,{led:()=>hur(),stegtext:()=>fran('klar')?'Alla sex kapitel är klara':'Kapitel '+(kapnr()+1)+': '+KAP[kapnr()][1]+' · steg '+(S.s+1)+' av '+(STEG.length-1),kanTips:()=>!fran('klar')&&!!STEG[S.s][2]&&!S.tips&&S.sek<=TIPS_EFTER,tips(){S.tips=1;spara()},
+ kanVisa:()=>!fran('klar')&&!!VAR[STEG[S.s][0]]?.()&&!nere(),visa:visaVag,kapitel:()=>fran('klar')?KAP:null,borja(n){Object.assign(S,{s:I[n],sek:0,f:{},val:{},tips:0,karta:n==='torn'?[1,3,2,1]:null});kortS=-1;V.sagsteg=null;spara();kapitel(KAP.findIndex(q=>q[0]===n)+1,KAP.find(q=>q[0]===n)[1]);setTimeout(kort,5200)},folk:()=>FOLK.filter(q=>S.s>=max(1,q[3])).map(q=>({namn:q[1],vad:q[2],text:q[4](),bild:q[5]})),bild:k=>FOLK.find(q=>q[0]===k)?.[5],
  saga:()=>SAGA.map(([k,l])=>[k,l.filter(q=>S.s>=q[0]).map(q=>q[1])]).filter(q=>q[1].length),foton:()=>[[0,1],[1,I.skola],[2,I.sven],[3,I.karta],[4,I.radio],[7,I.stuga],[6,I.dosa],[5,I.klar]].filter(q=>S.s>=q[1]).map(q=>q[0]),
  marken:()=>S.s>=1&&S.s<=I.handla?{antal:S.s>=I.karta?4:S.s>=I.sven?3:S.s>=I.skola?2:1,siffror:S.s>=I.karta}:null,karta:()=>ar('karta')?SC.karta:ar('lucka')?1:0,stjarnor:()=>ar('stenar'),tavla:()=>S.s>=I.tavla,tavlaKlar:()=>SC.tavla()})
 
@@ -170,17 +188,17 @@ const kaj=(x,z,a)=>[x,z,a,KY],pafest=()=>ar('final'),hemma=(f,r)=>[HEMMA[0]+f,HE
 const stugpunkt=(f,r)=>{const [x,z,a]=STUGA;return [x+f*cos(a)-r*sin(a),z+f*sin(a)+r*cos(a),a,V.stugaY]}
 const dack=()=>uppe()&&redo()&&(ar('final')&&S.f.sams||fran('klar'))
 const FIG={
- maj:{hand:'kopp',pos:'hall',koll:()=>!fran('maj')?null:dack()?'d':pafest()?kaj(39.4,-240.9,-2.4):HEMMA,knapp:'Maj-Britt',hej:'Kaffe?',steg:['maj','brev'],
+ maj:{hand:'kopp',pos:'hall',koll:()=>!fran('maj')?null:dack()?'d':ar('vinsch')?kaj(49.3,-243.2,-.6):pafest()?kaj(39.4,-240.9,-2.4):HEMMA,knapp:'Maj-Britt',hej:'Kaffe?',steg:['maj','brev'],
   rad:()=>fran('klar')?['Han har diskat. Han har dåligt samvete.','Lampan är tänd ändå. Av gammal vana.']:efter('brev')?['Säg åt honom att kaffet är varmt.']:['Hittade du något?','Fråga Harald om stenen.']},
  harald:{hand:'kvast',pos:'std',koll:()=>!fran('harald')?null:pafest()?kaj(41.7,-239.2,-2.2):[SCHACK[0]+1.15,SCHACK[1]+.9,.5],knapp:'Harald',hej:'Akta blommorna.',steg:['harald'],
   rad:()=>fran('klar')?['Han har börjat om partiet. Han leder.','Jag körde bil i går. Första gången sedan 1979.']:efter('sag')?['Du har varit i skogen. Jag ser det på dig.']:ar('schack')?['Det är hans drag. Brädet står där.']:['De klagar aldrig.']},
  sven:{hand:'pizza',pos:'hall',koll:()=>!fran('sven')||ar('ring')?null:pafest()?kaj(44.6,-238.6,-2.3):[KIOSK[0]-2.2,KIOSK[1]+1.9,.3],knapp:'Sven',hej:'Mm. Salami.',steg:['sven'],
   rad:()=>fran('klar')?['Jag cyklar nu. Överallt.','Elva mot en. Och jag hade rätt om maten.']:['Vill du ha en bit?','Jag säger inget. Jag har aldrig sagt något.']},
- borje:{pos:'std',koll:()=>!fran('borje')?null:pafest()?kaj(46.4,-239.4,-2.4):fran('klar')?[KIOSK[0]-3.6,KIOSK[1]+3.0,-.6]:ibunk()?[RX-1.7,RZ+.1,0,Y]:null,knapp:'Börje',hej:'Schh! De lyssnar.',steg:['borje'],
+ borje:{pos:'std',koll:()=>!fran('borje')?null:pafest()?kaj(46.4,-239.4,-2.4):fran('klar')?[KIOSK[0]-3.6,KIOSK[1]+3.0,-.6]:ar('duell')?[SAG[0]-3,SAG[1]-5.4,-PI/2]:ibunk()?[RX-1.7,RZ+.1,0,Y]:null,knapp:'Börje',hej:'Schh! De lyssnar.',steg:['borje','duell'],
   rad:()=>fran('klar')?['Det var ingen ängel. Det var bättre.','Sven och jag har startat en ny förening. Vi äter.']:['Rör inte potatisen.','Radion. Lyssna på radion.']},
  siv:{pos:'std',koll:()=>!fran('siv')?null:pafest()?kaj(43.2,-238.7,-2.2):POST,knapp:'Siv',hej:'Skogen är stängd.',steg:['siv','siv2'],
   rad:()=>fran('klar')?['Jag bär ut allt nu. Även reklam.']:ar('stig')?['Den som ljuger. Den som aldrig sover. Den som har bråttom. Den som bär skogen på huvudet.']:['Gammal post. Bara gammal post.']},
- elof:{pos:'std',koll:()=>!fran('elof')?null:dack()?'d':pafest()?(S.f.sams?kaj(40.6,-242.6,-2.4):null):fran('klar')?hemma(-.2,1.5):stugpunkt(5.0,.7),knapp:'Elof',hej:'Akta stockarna.',steg:['elof'],
+ elof:{pos:'std',koll:()=>!fran('elof')?null:dack()?'d':ar('vinsch')?null:pafest()?(S.f.sams?kaj(40.6,-242.6,-2.4):null):fran('klar')?hemma(-.2,1.5):stugpunkt(5.0,.7),knapp:'Elof',hej:'Akta stockarna.',steg:['elof'],
   rad:()=>fran('klar')?['Han pratar i sömnen. Jag har saknat det.','Kaffet är bättre här än på Åland.']:['Tänd lampan. Då kommer jag.']},
  hemma:{typ:'sixten',pos:'std',koll:()=>fran('klar')&&!st.t0?hemma(.75,-1.0):null,knapp:'Sixten',steg:[],rad:()=>['Ssch. Jag är här för att diska.','Slå på klockan om du vill åka en sväng.']}}
 export const FIGUR=FIG
@@ -200,9 +218,9 @@ function folk(dt,n){
   if(q.hand==='kopp')f.pos=sin(n*.35+f.ph)>.72?'ata':'hall';if(q.hand==='pizza')f.pos=sin(n*.9)>.1?'ata':'hall'
   placera(f,n,dt)
   if(q.hej&&d<8&&n>(q.sagt||0)&&!P.talk&&!Q.oppen&&!filmar()&&q.steg.some(ar)){q.sagt=n+70;globalThis.KVspeak?.(f.mun,q.hej,3900)}}}
-function prata(k){const q=FIG[k];if(q.steg.some(ar))return SC[ar('siv2')&&k==='siv'?'siv2':ar('brev')&&k==='maj'?'brev':k]()
+function prata(k){const q=FIG[k];if(q.steg.some(ar))return SC[ar('siv2')&&k==='siv'?'siv2':ar('brev')&&k==='maj'?'brev':ar('duell')&&k==='borje'?'duell':k]()
  const l=q.rad();q.i=((q.i??-1)+1)%l.length;globalThis.KVspeak?.(q.f.mun,l[q.i],4200);q.f.talar=performance.now()/1000+1.6}
-export function gubben(){if(V.gub||!globalThis.KVrider)return;const f=V.gub=nyFigur('sixten');f.fast=true;V.sub.add(f.g)}
+export function gubben(){if(V.gub||!globalThis.KVrider)return;const f=V.gub=nyFigur('sixten');f.g.userData.gubbe=1;f.fast=true;V.sub.add(f.g)}
 
 // ---------------------------------------------------------------- det man kan göra (E). s = vilka steg det gäller, p = var, r = hur nära
 const rum1=(u,v)=>()=>ibunk()?[RX+u,RZ+v]:null,rum2=(u,v)=>()=>nere()&&!ibunk()?[RUM2.x+u,RUM2.z+v]:null,pa=n=>()=>ar(n),fr=n=>()=>fran(n)
@@ -215,12 +233,13 @@ const PKT=[
  [pa('ring'),()=>KIOSK,2.0,'Svara i telefonen',()=>SC.ring()],
  [pa('lucka'),()=>LUCKA,2.1,'Undersök luckan',()=>SC.lucka()],[fr('borje'),()=>LUCKA,2.1,'Klättra ner i luckan',()=>ner()],
  [fr('borje'),rum1(3.9,-.1),1.2,'Klättra upp',()=>upp()],[pa('strom'),rum1(1.4,2.5),1.5,'Öppna säkringsskåpet',()=>SC.strom()],[pa('radio'),rum1(-1.7,-2.2),1.4,'Lyssna på radion',()=>SC.radio()],
- [fr('radio'),rum1(-3.9,-.9),1.3,'Titta på geväret',()=>SC.gevar()],[fr('radio'),rum1(.95,-2.1),1.2,'Titta på väggen',()=>SC.vagg()],[fr('klocka'),rum1(-.6,-2.2),.9,'Läs papperslappen',()=>SC.lapp()],
+ [()=>fran('radio')&&!fran('duell'),rum1(-3.9,-.9),1.3,'Titta på geväret',()=>SC.gevar()],[fr('radio'),rum1(.95,-2.1),1.2,'Titta på väggen',()=>SC.vagg()],[fr('klocka'),rum1(-.6,-2.2),.9,'Läs papperslappen',()=>SC.lapp()],
  [()=>(ar('klocka')||ar('sixten')||ar('handla')||ar('final')||fran('klar'))&&!uppe()&&!st.td,()=>KLOCKA,2.4,'Slå på skeppsklockan',()=>Q.klockan(ropa)],
  [pa('sag'),()=>[SAG[0]+.2,SAG[1]-1.0],1.8,'Titta på klingan',()=>SC.sagsak('kling')],[pa('sag'),()=>[SAG[0]+3.2,SAG[1]+2.4],1.6,'Plocka upp något blankt',()=>SC.sagsak('etui')],[pa('sag'),()=>[SAG[0]-4.4,SAG[1]+1.6],1.6,'Plocka upp leksaken',()=>SC.sagsak('tag')],
  [fr('stuga'),()=>stugpunkt(5.0,-.2),1.7,()=>S.f.stugin?'Gå in i stugan':'Lås upp med nyckeln',()=>SC.stugin()],[fr('stuga'),rum2(3.2,1.2),1.1,'Gå ut',()=>stugut()],
  ...[['sang',-2.6,-1.2,'Titta på sängen'],['radio',-2.7,1.1,'Titta på radion'],['alm',-1.9,-2.0,'Titta på almanackan'],['bild',-1.2,-2.0,'Titta på fotot']].map(([k,u,v,t])=>[()=>ar('stuga')&&!S.f['st_'+k],rum2(u,v),1.35,t,()=>SC.stugsak(k)]),
  [pa('dosa'),rum2(2.5,1.7),1.3,'Öppna speldosan',()=>SC.dosa()],
+ [pa('vinsch'),()=>W.VINSCH,2.6,'Dra i vinschen',()=>SC.vinsch()],
  [pa('vega'),()=>VEGA,3.6,'Dra av presenningen',()=>SC.vega()],
  ...[['torn',SMA.torn,2.4,'Titta på jakttornet'],['bil',SMA.bil,3.2,'Titta i bilen'],['hund',SMA.hund,1.8,'Läs på korset'],['mila',SMA.mila,3.4,'Titta på kolmilan'],['cykel',CYKEL,1.6,'Titta på cykeln'],['brunn',BRUNN,2.0,'Titta ner i brunnen']].map(([k,p,r,t])=>[fr('stig'),()=>p,r,t,()=>SC.sma(k)]),
  [fr('maj'),()=>LADA,1.4,'Läs på brevlådan',()=>SC.sma('lada')]]
@@ -228,6 +247,7 @@ function ropa(){
  if(uppe())return A.notify('Sixten är redan här',3)
  be('kom');if(ar('klocka'))SC.ytan();else if(ar('final')&&!S.f.sams)SC.final();else A.notify('Klockan hörs långt under ytan. Vänta lite …',4)}
 let hittad=null
+const nog=k=>k==='borje'&&ar('duell')?8:2.3   // med geväret i handen pratar man på avstånd
 function punkt(){let b=null,bd=1e9;for(const q of PKT){if(!q[0]())continue;const p=q[1]();if(!p)continue;const d=hypot(P.x-p[0],P.z-p[1]);if(d<q[2]&&d/q[2]<bd){bd=d/q[2];b=q}}return b}
 const farAka=()=>ar('sixten')||ar('handla')||ar('final')&&S.f.sams||fran('klar')||andra().length>0
 function label(bil){
@@ -236,7 +256,7 @@ function label(bil){
  if(bil)return ''
  const {x,z}=P;if(nere()){hittad=punkt();for(const k of ['borje']){const f=FIG[k];if(f.syns&&f.d<1.9&&(!hittad||f.steg.some(ar))){hittad=null;return 'Prata med '+f.knapp}}return hittad?txt(hittad):''}
  if(redo()&&!kor()&&farAka()){const [f,r]=egna(x,z);if(hypot(max(0,abs(f)-SKROV[0]),r)<(A.vat(x,z)?3.4:7.6)&&ombord()<PLATSER)return 'Kliv ombord på ubåten'}
- for(const k in FIG){const f=FIG[k];if(f.syns&&!f.ombord&&f.d<2.3&&f.steg?.some(ar)&&!pafest())return 'Prata med '+f.knapp}   // den man letar efter går före dörrar och prylar
+ for(const k in FIG){const f=FIG[k];if(f.syns&&!f.ombord&&f.d<nog(k)&&f.steg?.some(ar)&&!pafest())return 'Prata med '+f.knapp}   // den man letar efter går före dörrar och prylar
  hittad=punkt();if(hittad)return txt(hittad)
  for(const k in FIG){const f=FIG[k];if(f.syns&&!f.ombord&&f.d<2.3&&!(pafest()&&!S.f.sams&&f.d>1.6)){return 'Prata med '+f.knapp}}
  if(ar('stig')){const j=djurvid();if(j)return 'Tänd lyktan vid '+DJURNAMN[j.namn]}
@@ -248,7 +268,7 @@ function use(l){
  if(l==='Kliv av ubåten'||l==='Gå i land'){av();return true}if(l==='Kliv ombord på ubåten'){ga();return true}
  if(l==='Prata med Sixten'&&med()){lok.pratat=1;if(ar('sixten'))SC.sixten();else if(ar('handla')){if(kvar().length){lok.klar=true;globalThis.KVspeak?.(V.gub.mun,'Det fattas '+kvar().map(([i,n])=>antal(i,n)).join(', '),4500)}else SC.mat()}else be('ak');return true}
  hittad=punkt();if(hittad&&l===txt(hittad)){hittad[4]();return true}
- for(const k in FIG){const f=FIG[k];if(f.syns&&!f.ombord&&f.d<2.7&&l==='Prata med '+f.knapp){prata(k);return true}}
+ for(const k in FIG){const f=FIG[k];if(f.syns&&!f.ombord&&f.d<nog(k)+.4&&l==='Prata med '+f.knapp){prata(k);return true}}
  if(l.startsWith('Tänd lyktan vid ')){tandDjur();return true}if(l==='Rör vid stenen'){ror();return true}
  return false}
 // stigen: rätt djur i varje glänta. Tänder man fel slocknar den man tände senast
@@ -267,7 +287,7 @@ function ror(){const i=stenvid();if(i<0)return;if(i===rorda){V.stenar[i].ljus.vi
 function bygg(scene){
  W.bygg(scene)
  V.signalljus=sprit('#fff0b0',15);V.signalljus.position.set(-7,15,-274);V.svarsljus=sprit('#ffd98a',12);V.svarsljus.position.set(-330,15,-154);V.hemljus=sprit('#ffd98a',3.4);V.hemljus.position.set(67.6,4.0,-239.9);V.subljus=sprit('#8dffb0',9);V.subljus.position.set(33.2,.3,-247)
- V.undervatten=new T.Mesh(new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({map:sprit('#8dffb0',1).material.map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));V.undervatten.rotation.x=-PI/2;V.undervatten.renderOrder=3;V.glod=sprit('#ff7a3c',.3);V.gloria=sprit('#fff2c0',4.2);V.gloria.position.set(0,1.1,0)
+ V.undervatten=new T.Mesh(new T.PlaneGeometry(9,9),new T.MeshBasicMaterial({map:sprit('#8dffb0',1).material.map,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));V.undervatten.rotation.x=-PI/2;V.undervatten.renderOrder=3;V.glod=sprit('#ff7a3c',.3);{const g=V.marklykta=W.lykta();g.rotation.set(1.35,.4,.3);g.visible=false;G.add(g);tand(g,false)}V.gloria=sprit('#fff2c0',4.2);V.gloria.position.set(0,1.1,0)
  for(const m of [V.signalljus,V.svarsljus,V.hemljus,V.subljus,V.undervatten,V.gloria,V.glod]){m.visible=false;G.add(m)}
  V.svartlada=new T.Mesh(new T.BoxGeometry(16,9,16),new T.MeshBasicMaterial({color:0x050506,side:T.BackSide,fog:false}));V.svartlada.position.set(RX,Y+3,RZ);V.svartlada.visible=false;G.add(V.svartlada)
  V.rumseld=new T.Group();for(let i=0;i<9;i++){const e=eldlaga(1.1+.5*(i%3));e.position.set(RX-4+i*1.0,Y,RZ+(i%2?-1.9:2.6));V.rumseld.add(e)}V.rumseld.visible=false;G.add(V.rumseld)
@@ -277,7 +297,7 @@ function frame(dt){
  if(!G||!P)return
  dt=min(dt,.1);klocka=med()?klocka??nu():nu();Q.vakta()
  const n=performance.now()/1000,d2=(x,z)=>hypot(P.x-x,P.z-z),i=nere(),b=ibunk(),svart=!!V.svartrum
- V.rum.visible=b&&!svart;V.rum2.visible=i&&!b;V.svartlada.visible=svart;if(V.bunklampa)V.bunklampa.material.color.setHex(fran('radio')||V.strompa?0xfff1c2:0x2a2620)
+ V.rum.visible=(b||!!V.visarum)&&!svart;V.vagggevar.visible=!fran('duell')&&!V.visarum;V.rum2.visible=i&&!b;V.svartlada.visible=svart;if(V.bunklampa)V.bunklampa.material.color.setHex(fran('radio')||V.strompa?0xfff1c2:0x2a2620)
  if(V.rumseld.visible)for(const e of V.rumseld.children)flamma(e,n);if(V.rum2.visible){flamma(V.spis,n);V.dosa.lock.rotation.x+=((efter('dosa')||V.dosoppen?-1.7:0)-V.dosa.lock.rotation.x)*(1-exp(-dt*4))}
  if(V.klocka)V.klocka.rotation.z=sin(n*1.1)*.05
  // blixten på gaveln: lyser när bilen pekar mot den, och bara för den som är på det steget
@@ -286,7 +306,7 @@ function frame(dt){
  V.lur.material.color.setHex(ar('ring')&&n%3.1<1.1&&floor(n*12)%2?0xff8a5a:0xfff0c4)
  {const k=klam(globalThis.KVT?.night??0,0,1);if(abs(k-(V.nk??9))>.01||V.natt.length!==V.nl){V.nk=k;V.nl=V.natt.length;for(const m of V.natt)m.emissiveIntensity=k*.16}}
  // skogen: bara när man är i närheten
- const s=d2(-1400,900)<620&&!i;V.skog.visible=s
+ const s=d2(-1400,900)<620&&!i;V.skog.visible=s;stamning(filmar()?(V.djup.visible?'djup':null):b?'bunker':i?'stuga':s&&!A.home()&&fran('siv')?'skog':null)
  if(s){if(V.sagsteg!==S.s){V.sagsteg=S.s;djurljus();const l=efter('stig');V.stiglyktor.forEach(q=>tand(q,l));V.vega.visible=efter('vega');V.presenning.visible=!efter('vega');tand(V.dorrlykta,fran('stuga'));V.stenar.forEach(q=>q.ljus.visible=efter('stenar'));if(efter('stenar')){[[0,1],[1,2],[2,3],[3,4],[4,5],[5,2]].forEach(([a,b],i)=>W.linje(i,a,b));V.hall.position.x=V.hallpos[0]+1.05}else{rorda=0;V.linjer.forEach(l=>l.visible=false)}}
   if(V.saghel.visible)for(const e of V.eldar)if(e.visible)flamma(e,n);V.mastljus.material.opacity=n%1.6<.8?1:.08
   for(const r of V.rok){const k=(n*.09+r.fas)%1;r.visible=fran('stuga');r.position.set(-1.6+.5*sin(k*4+r.fas*9)*k,5.8+k*4.6,.9+k*1.6);r.scale.setScalar(.5+k*2.1);r.material.opacity=.42*(1-k)*min(1,k*8)}}
@@ -329,7 +349,8 @@ function svallet(t){const m=V.svall,ar=t>1&&t<TUR;m.visible=ar;if(!ar)return
 // ljuset: rummen, och skymningen runt Piren när något är på väg upp (anropas från world.js)
 function light(sun,hemi,scene,cam){
  if(!P)return
- if(P.park&&inne(P.x,P.z)&&(!filmar()||film().o.rum!=null)){cam.far=60;const n=performance.now(),b=ibunk(),m=b&&!fran('radio')&&!V.strompa;sun.intensity=0;hemi.intensity=V.svartrum?.55+.12*sin(n/70):m?.85+.05*sin(n/300):b?3.0+.16*sin(n/90)*(sin(n/2300)>.93?1:0):2.7+.10*sin(n/110)+.06*sin(n/47);if(m||V.svartrum){hemi.color.setHSL(.09,.55,.62);hemi.groundColor.setHSL(.07,.5,.30)}else if(b){hemi.color.setHSL(.11,.36,.86);hemi.groundColor.setHSL(.09,.26,.62)}else{hemi.color.setHSL(.09,.62,.80);hemi.groundColor.setHSL(.06,.55,.55)}scene.fog.color.setHex(0x14160f);return}
+ if(V.djup?.visible){sun.intensity=.25;hemi.intensity=2.3;hemi.color.setHex(0x6fc4d8);hemi.groundColor.setHex(0x12303a);scene.fog.color.setHex(0x0a2a34);return}
+ if((P.park&&inne(P.x,P.z)||V.visarum)&&(!filmar()||film().o.rum!=null)){cam.far=60;const n=performance.now(),b=ibunk()||!!V.visarum,m=b&&!fran('radio')&&!V.strompa;sun.intensity=0;hemi.intensity=V.svartrum?.55+.12*sin(n/70):m?.85+.05*sin(n/300):b?3.0+.16*sin(n/90)*(sin(n/2300)>.93?1:0):2.7+.10*sin(n/110)+.06*sin(n/47);if(m||V.svartrum){hemi.color.setHSL(.09,.55,.62);hemi.groundColor.setHSL(.07,.5,.30)}else if(b){hemi.color.setHSL(.11,.36,.86);hemi.groundColor.setHSL(.09,.26,.62)}else{hemi.color.setHSL(.09,.62,.80);hemi.groundColor.setHSL(.06,.55,.55)}scene.fog.color.setHex(0x14160f);return}
  if(filmar()&&globalThis.KVT?.night>.8){sun.intensity=max(sun.intensity,.95);hemi.intensity=max(hemi.intensity,2.1*(film()?.o.ljus||1));hemi.color.setHex(0x8fa4d8);hemi.groundColor.setHex(0x3c4256)}   // månsken, så att man ser vad som händer i filmerna
  const u=ts();if(!st.t0||st.td||u>UPPE+3||globalThis.KVT?.night>.9)return
  const d=hypot(P.x-KAJ[0],P.z-KAJ[1]);if(d>170)return
@@ -344,5 +365,5 @@ const SIXTEN=globalThis.KVSIXTEN={init(a){satt({A:a})},plats:W.plats,gallra:W.ga
  tvatta:v=>Array.isArray(v)&&v.length===4&&v.every(q=>Number.isFinite(+q))?[klam(+v[0],-4.4,.5),klam(+v[1],-.7,.7),klam(+v[2],-4,4),v[3]?1:0]:0,
  pack:()=>[round(st.t0),round(st.t1),round(st.td)],
  unpack(d){gammal=d===undefined;if(!gammal&&Array.isArray(d)&&d.length===3&&d.every(v=>Number.isFinite(+v)&&+v>=0&&+v<1e14))st={t0:+d[0],t1:+d[1],td:+d[2]}},
- _:{S,I,STEG,SC,Q,W,M,FIG,film,till:n=>{S.s=typeof n==='string'?I[n]:n;S.sek=0;spara()},get st(){return st},satt:(u,t)=>{const n=nu();st={t0:n-u*1000,t1:t==null?0:n-t*1000,td:0}},get bana(){return bana},get V(){return V},L,TUR,UPPE}}
+ _:{S,I,STEG,SC,Q,W,M,FIG,film,till:n=>{S.tips=0;S.s=typeof n==='string'?I[n]:n;S.sek=0;spara()},get st(){return st},satt:(u,t)=>{const n=nu();st={t0:n-u*1000,t1:t==null?0:n-t*1000,td:0}},get bana(){return bana},get V(){return V},L,TUR,UPPE}}
 export {SIXTEN}
