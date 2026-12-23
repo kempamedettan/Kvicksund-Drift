@@ -57,6 +57,9 @@ const SIKT={x:0,y:0,z:0,k:0,far:1e9}
   if(o.still?d-s.radius>SIKT.far:s.radius*SIKT.k<d*(m.isMeshBasicMaterial&&!m.map?.3:.7)||m.fog===true&&d-s.radius>SIKT.far)return false
   return this.intersectsSphere(s)}}
 let jobBeam=null   // Kevin 1.11: ljuspelaren för lastbilsjobbet
+// Kevin 0.196: titta uppåt. uppLut = lutningen i förstaperson (brantare ju högre man tittar), uppVrid = hur mycket kameran bakom vrids
+// uppåt när den redan är nere vid marken, lagom = P.look för kamerans höjd, som inte ska ner under marken
+const uppLut=(l,k=1)=>l<0?Math.tan(Math.min(1.4,-l*k)):-l*k,uppVrid=(l,fran)=>Math.max(0,-l-fran)*1.25,lagom=(l,lagst)=>Math.max(l,-lagst)
 const scene=new T.Scene();globalThis.KVscene=scene;const cam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
 // Kevin 1.40: högre fps. Förut räknades läget om för alla saker i världen varje bildruta, även de osynliga (två av tre). Nu hoppas de över
 // och räknas om när de syns igen. Marken och husen står still och räknas inte om alls.
@@ -4350,13 +4353,13 @@ function footCam(cam,P,far){
  let F=P.foot,h=F.cam+P.orbit,y=F.y??roadHeight(D,F.road,F.x,F.z)
  if(far===2){
   cam.fov=72;cam.position.set(F.x+Math.cos(h)*.12,y+1.58,F.z+Math.sin(h)*.12)
-  cam.lookAt(cam.position.x+Math.cos(h)*9,cam.position.y-9*(P.look+.06),cam.position.z+Math.sin(h)*9)
+  cam.lookAt(cam.position.x+Math.cos(h)*9,cam.position.y+9*(uppLut(P.look)-.06),cam.position.z+Math.sin(h)*9)
  }else{
   let dist=far===1?8.5:4.4,alt=Math.min(1.25,Math.max(.02,.3+P.look*.7))
   let px=F.x-Math.cos(h)*dist*Math.cos(alt),pz=F.z-Math.sin(h)*dist*Math.cos(alt)
   cam.fov=far===1?55:62
   cam.position.set(px,Math.max(y+1.2+dist*Math.sin(alt),roadHeight(D,-1,px,pz)+.45),pz)
-  cam.lookAt(F.x,y+1.3,F.z)
+  cam.lookAt(F.x,y+1.3,F.z);cam.rotateX(uppVrid(P.look,.4))
  }
 }
 function eyePos(){car.updateMatrixWorld(true);return eye.getWorldPosition(tmp)}
@@ -6627,7 +6630,7 @@ else if(menu){
   if(P.winch)d+=2*P.winch
   let X=P.x-d*Math.cos(angle),Z=P.z-d*Math.sin(angle)
   cam.fov=60+sp*.62
-  cam.position.set(X,Math.max(1.33,(far?7.2:3.07)+d*P.look+P.launch*3+P.winch*3.7),Z)
+  cam.position.set(X,Math.max(1.33,(far?7.2:3.07)+d*lagom(P.look,.32)+P.launch*3+P.winch*3.7),Z)
   // Blend down before the span and remain below it until the camera is clear.
   let clearance=Math.min(Math.hypot(X+2090,Z+3580)-22,Math.hypot(X+2045,Z+3562)-18,Math.hypot(X+855,Z+3351)-21,Math.hypot(X+34,Z+299)-48)
   if(clearance<32){
@@ -6635,7 +6638,7 @@ else if(menu){
    cam.position.y=Math.min(cam.position.y,2.37+10*t*t*(3-2*t))
   }
   let focus=P.winch?P.winch*P.winch*(3-2*P.winch):0
-  cam.lookAt(P.x+(P.rig.x-P.x)*focus+Math.cos(angle)*3*(1-focus),.77,P.z+(P.rig.z-P.z)*focus+Math.sin(angle)*3*(1-focus))
+  cam.lookAt(P.x+(P.rig.x-P.x)*focus+Math.cos(angle)*3*(1-focus),.77,P.z+(P.rig.z-P.z)*focus+Math.sin(angle)*3*(1-focus));cam.rotateX(uppVrid(P.look,.3))
  }else if(P.junDown){
   // Gilliniels 0.53: Visa fallet ovanifrån även om spelaren stod i förstaperson.
   const c=Math.cos(personA),s=Math.sin(personA)
@@ -6646,23 +6649,24 @@ else if(menu){
   // Kevin 1.11: sitter bredvid någon: förstaperson från passagerarstolen, annars bakom förarens bil
   const r=globalThis.KVM.carOf(P.passenger.who),g=r.g,fw=new T.Vector3(0,0,-1).applyQuaternion(g.quaternion),yaw=Math.atan2(fw.z,fw.x)+(P.camA||0)
   if(P.eye&&r.bp&&r.cab?.visible!==false){const h=r.bp.head[0]||r.bp.g;h.getWorldPosition(cam.position);cam.position.y+=.08
-   cam.fov=73;cam.lookAt(cam.position.x+Math.cos(yaw)*9,cam.position.y-.5-P.look*9,cam.position.z+Math.sin(yaw)*9)}
+   cam.fov=73;cam.lookAt(cam.position.x+Math.cos(yaw)*9,cam.position.y-.5+uppLut(P.look)*9,cam.position.z+Math.sin(yaw)*9)}
   else{const d=g.scale.z>1.6?11:6.2,cx=g.position.x-Math.cos(yaw)*d,cz=g.position.z-Math.sin(yaw)*d
-   cam.fov=62;cam.position.set(cx,Math.max(g.position.y+2.2+P.look*3,roadHeight(D,-1,cx,cz)+1.2),cz);cam.lookAt(g.position.x+Math.cos(yaw)*3,g.position.y+1.1,g.position.z+Math.sin(yaw)*3)}
+   cam.fov=62;cam.position.set(cx,Math.max(g.position.y+2.2+lagom(P.look,.44)*3,roadHeight(D,-1,cx,cz)+1.2),cz);cam.lookAt(g.position.x+Math.cos(yaw)*3,g.position.y+1.1,g.position.z+Math.sin(yaw)*3);cam.rotateX(uppVrid(P.look,.4))}
  }else if(P.park){
   const eye=P.eye||P.closeCam,dist=eye?0:P.chase||4.75
   let c=Math.cos(personA+(P.eye||P.closeCam?0:P.camA||0)),s=Math.sin(personA+(P.eye||P.closeCam?0:P.camA||0))   // Kevin 0.38: kameran kan snurra runt gubben
   let cx=personX-c*dist,cz=personZ-s*dist
   cam.fov=eye?73:62
   const sway=eye?Math.sin(P.step*2)*.018:0
-  const y=eye?personHeight+1.6*(P.krymp||1)*(P.langd||1)+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+(P.dack&&P.sits?1.5:0)+P.look*(P.dack&&P.sits?7:2.7),(P.strand?KVSTRAND.vat(cx,cz)?0:heightAt(D,cx,cz):roadHeight(D,P.roadId,cx,cz))+1.55))-(P.ship&&P.takH&&!eye?Math.max(0,Math.max(0,P.look*2.7)-.1):0)
-  cam.position.set(cx,y,cz)
-  cam.lookAt(personX+c*2,eye?y-.11-P.look*2.2:personHeight+1.01,personZ+s*2)
+  const lk=lagom(P.look,P.dack||P.ship||P.gote||P.swim?.44:.65),lagt=P.dack||P.ship||P.gote||P.swim?1.55:1.55-Math.max(0,Math.min(1,(-P.look-.3)/.35))*.95   // Kevin 0.196: kameran går ner mot marken när man tittar upp
+  const y=eye?personHeight+1.6*(P.krymp||1)*(P.langd||1)+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+(P.dack&&P.sits?1.5:0)+lk*(P.dack&&P.sits?7:2.7),(P.strand?KVSTRAND.vat(cx,cz)?0:heightAt(D,cx,cz):roadHeight(D,P.roadId,cx,cz))+lagt))-(P.ship&&P.takH&&!eye?Math.max(0,Math.max(0,P.look*2.7)-.1):0)
+  cam.position.set(cx,!eye&&!P.under&&KVSTRAND.vat(cx,cz)?Math.max(y,.45):y,cz)
+  cam.lookAt(personX+c*2,eye?y-.11+uppLut(P.look,1.1)*2:personHeight+1.01,personZ+s*2);if(!eye)cam.rotateX(uppVrid(P.look,.4))
  }else if(far===2&&(!P.loan||lanOga(P))){
  let e=P.loan?lanOga(P):KVD.eye(),u=e.x,v=e.z,dir=a+P.orbit
  cam.position.copy(e);cam.near=.06
  cam.fov=76+Math.min(9,Math.hypot(vx,vz)*.24)
- cam.lookAt(u+Math.cos(dir)*9,cam.position.y+9*(pitch+P.dive*.4-.042-P.look),v+Math.sin(dir)*9)
+ cam.lookAt(u+Math.cos(dir)*9,cam.position.y+9*(pitch+P.dive*.4-.042+uppLut(P.look)),v+Math.sin(dir)*9)
  cam.rotateZ(-P.lean*.38)
  }else{
  let vel=Math.atan2(vz,vx),sp=Math.hypot(vx,vz)
@@ -6685,14 +6689,14 @@ else if(menu){
  // Kevin 0.64: uppe på vägen över passagen mäts kamerans höjd från vägen, aldrig från tunnelgolvet (annars dök kameran ner och upp)
  // William 0.96: över tunneln mäts kamerans höjd från tunneltaket (fast mark), så att kameran inte dyker ner när man kör över
  const CH=(u,v)=>{const g=H(u,v);if(P.ship)return Math.max(g,KVS.DECK);const top=h+air>2.5?globalThis.KVPIR?.top(u,v):null;return top!=null?Math.max(g,top):g}
- cam.position.y=air*.54+Math.max(.84,cam.position.y+P.look*dist)+CH(cam.position.x,cam.position.z)
+ cam.position.y=air*.54+Math.max(.84,cam.position.y+lagom(P.look,.32)*dist)+CH(cam.position.x,cam.position.z)
  if(P.level<.3&&[D.decks[0],D.decks[1]].some(([u,v])=>Math.hypot(x-u,z-v)<19))cam.position.y=Math.min(cam.position.y,h+3.65)
  if(P.level<.3&&h<3.5&&globalThis.KVPIR?.under(x,z))cam.position.y=Math.min(cam.position.y,h+1.95)
  // William 0.96: i luften (till exempel hopp över den öppna bron) följer kameran bilen och stannar inte kvar vid vägen
  const carY=h+air;if(free||air>.4)cam.position.y=Math.max(cam.position.y,carY+2.3-.7*rush)
  globalThis.KVSKROT?.kamera(cam.position,x,z,h);globalThis.KVICAGAR?.kamera(cam.position,x,z,h)   // William 0.163: kameran stannar inne i garaget
  let targetAhead=P.rig?.hook?-2.8:4,tx=x+Math.cos(angle)*targetAhead,tz=z+Math.sin(angle)*targetAhead
- cam.lookAt(tx,Math.max(CH(tx,tz)+air*.76+.64+.12*rush,free||air>.4?carY+.5:-1e9),tz);cam.rotateZ(-P.lean*.18+wobble*.048*Math.sin(t*46))}}
+ cam.lookAt(tx,Math.max(CH(tx,tz)+air*.76+.64+.12*rush,free||air>.4?carY+.5:-1e9),tz);cam.rotateX(uppVrid(P.look,.25));cam.rotateZ(-P.lean*.18+wobble*.048*Math.sin(t*46))}}
  cam.near=!menu&&far===2&&(!P.loan||lanOga(P))&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.aerial&&!P.splash?.06:.12
  if(!menu&&!globalThis.KVM?.watchCam(cam,dt,H)&&globalThis.KVC&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.loan)KVC.cam(cam,P,x,h,z,a,t,dt,H,scene)
  scene.userData.lakeView=!!P.craft&&!P.aerial&&!menu;scene.userData.waveTime=P.day

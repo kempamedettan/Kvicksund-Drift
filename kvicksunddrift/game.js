@@ -4082,16 +4082,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)setCtrl(fal
 // släpps Alt efter mer än några sekunder låter webbläsaren inte spelet låsa musen direkt: lås vid nästa klick i stället
 document.addEventListener('pointerlockerror',()=>{if(lockOk&&!ctrl&&canLook()&&!lockTold2){lockTold2=true;notify('Klicka i spelet så styr musen kameran igen')}})
 let lockTold2=false
+const UPP=-1.25,uppMin=()=>P.aerial?-.32:UPP   // Kevin 0.196: hur högt man kan titta (P.look), nästan rakt upp. Fågelvyn är som förut
 function lookBy(dx,dy){
  P.dragging=true;clearTimeout(lookIdle)
  lookIdle=setTimeout(()=>{if(!anchor&&!edge)P.dragging=false},900)
  // Backastigen: till fots vrider musen gubben (och kameran bakom honom)
  // Kevin 0.38: i följkameran snurrar musen bara kameran runt gubben (P.camA); i förstaperson vrids gubben som förut
  if(P.jet){P.camA=clamp((P.camA||0)+dx*.004,-3.1,3.1);P.look=clamp(P.look+dy*.0028,-.8,.8);return}   // Kevin 0.178: ser sig omkring från planet
- if(P.park&&!P.aerial&&KVLAG.iLag(P.x,P.z)){if(P.eye)P.a+=dx*.003;else P.camA=(P.camA||0)+dx*.003;P.look=clamp(P.look+dy*.0028,-1.1,1.1);return}   // Oskar 0.193: lugnare mus och mer upp och ner inne i lägenheten
- if(P.park&&!P.aerial){if(P.eye||P.closeCam)P.a+=dx*.0042;else P.camA=(P.camA||0)+dx*.0042;P.look=clamp(P.look+dy*.0028,-.44,.44);return}
+ if(P.park&&!P.aerial&&KVLAG.iLag(P.x,P.z)){if(P.eye)P.a+=dx*.003;else P.camA=(P.camA||0)+dx*.003;P.look=clamp(P.look+dy*.0028,UPP,1.1);return}   // Oskar 0.193: lugnare mus och mer upp och ner inne i lägenheten
+ if(P.park&&!P.aerial){if(P.eye||P.closeCam)P.a+=dx*.0042;else P.camA=(P.camA||0)+dx*.0042;P.look=clamp(P.look+dy*.0028,UPP,.44);return}
  P.orbit+=dx*.0042
- P.look=clamp(P.look+dy*.0028,-.32,.93)
+ P.look=clamp(P.look+dy*.0028,uppMin(),.93)
  if(!P.aerial&&!P.foot&&far===2)P.orbit=clamp(P.orbit,-1.52,1.52)
 }
 function endDrag(){
@@ -4113,9 +4114,9 @@ function dragMove(e){
  if(!canLook()&&!telTitt(e)){edge=0;return}
  if(anchor){
   if(e.pointerType==='mouse'&&!(e.buttons&1)){endDrag();return}
-  if(P.park&&!P.aerial){if(P.eye||P.closeCam)P.a+=(e.clientX-anchor[0])*.005;else P.camA=(P.camA||0)+(e.clientX-anchor[0])*.005;{const g=KVLAG.iLag(P.x,P.z)?1.1:.44;P.look=clamp(P.look+(e.clientY-anchor[1])*.003,-g,g)}anchor[0]=e.clientX;anchor[1]=e.clientY;return}
+  if(P.park&&!P.aerial){if(P.eye||P.closeCam)P.a+=(e.clientX-anchor[0])*.005;else P.camA=(P.camA||0)+(e.clientX-anchor[0])*.005;{const g=KVLAG.iLag(P.x,P.z)?1.1:.44;P.look=clamp(P.look+(e.clientY-anchor[1])*.003,UPP,g)}anchor[0]=e.clientX;anchor[1]=e.clientY;return}
   P.orbit=anchor[2]+(e.clientX-anchor[0])*.008
-  P.look=clamp(anchor[3]+(e.clientY-anchor[1])*.005,-.32,.93)
+  P.look=clamp(anchor[3]+(e.clientY-anchor[1])*.005,uppMin(),.93)
   if(!P.aerial&&!P.foot&&far===2)P.orbit=clamp(P.orbit,-1.52,1.52)
   return
  }
