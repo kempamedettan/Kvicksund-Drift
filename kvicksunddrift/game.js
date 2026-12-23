@@ -3842,7 +3842,9 @@ const ENGINES=[
  {cyl:6,idle:600,red:2600,half:.5,sub:.7,lope:.2,drive:1.6,tone:140,toneRpm:.08,ex:.1,clat:.22,vol:.14,pops:false},
  // Filip 1.42: Tjuren V12. Den egna bilen låter genom v12.js (egen ljudmotor), siffrorna här gäller andras bilar på avstånd
  // William 0.180: skåpbilen (efter Tjuren) låter som en liten diesel
- {cyl:12,idle:1000,red:8600,half:.12,sub:.16,lope:.04,drive:2.2,tone:620,toneRpm:.3,ex:.1,clat:0,vol:.11,pops:true,v12:true,G:[.2,.31,.44,.58,.72,.87,1.02]}];ENGINES.push({...ENGINES[2],idle:820,vol:ENGINES[2].vol*.8})   // G: utväxlingarna, sju växlar i stället för fem
+ {cyl:12,idle:1000,red:8600,half:.12,sub:.16,lope:.04,drive:2.2,tone:620,toneRpm:.3,ex:.1,clat:0,vol:.11,pops:true,v12:true,G:[.2,.31,.44,.58,.72,.87,1.02]}];ENGINES.push({...ENGINES[2],idle:820,vol:ENGINES[2].vol*.8},
+ {cyl:6,idle:900,red:8000,half:.2,sub:.2,lope:.05,drive:2.4,tone:420,toneRpm:.24,ex:.12,clat:0,vol:.11,pops:true,v12:'rb26',G:[.21,.34,.48,.63,.81,1.02]})   // Filip 0.189: Horisont GT, rak sexa med dubbelturbo (rb26-ljud.js)
+   // G: utväxlingarna, sju växlar i stället för fem
 // Filip 0.161: motorljudet följer fordonet man sitter i, inte bilen man äger. Förut lät en trafikbil, moppe eller traktor som ens egen bil
 // (hade man Tjuren lät allt som en V12). Samma nyckel för en själv (audio) och för de andra (engine i world.js).
 const CIVILMOTOR={cyl:4,idle:780,red:5600,half:.2,sub:.32,lope:.1,drive:1.7,tone:220,toneRpm:.11,ex:.07,clat:.03,vol:.1,pops:false}
@@ -3924,7 +3926,7 @@ function audio(s=0){if(!sound)return
  if(P.park||P.golf||P.shop)vol=0
  else if(P.foot){let r=Math.hypot(P.foot.x-P.x,P.foot.z-P.z);vol*=1.4/(1+r*r*.06)}
  // Filip 1.42: Tjuren V12 har en egen ljudmotor (v12.js). Då tystnar det vanliga motorljudet och de vanliga smällarna.
- const own=(E.v12||S.v12)&&v12(S,!!E.v12,S.rpm,gas?1:0,g+1,live?vol/E.vol/(.55+.45*load)/(.8+.4*S.rpm/E.red):0)
+ const own=(E.v12||S.v12)&&v12(S,E.v12,S.rpm,gas?1:0,g+1,live?vol/E.vol/(.55+.45*load)/(.8+.4*S.rpm/E.red):0)
  S.eng.gain.setTargetAtTime(live&&!own?vol:0,T,.04)
  S.cabin.frequency.setTargetAtTime(cab?1250:foot?3000:16000,T,.1)
  // Släpper man gasen på högt varv kommer ibland 1–3 dova smällar som klingar av mjukt (inga hårda klick)

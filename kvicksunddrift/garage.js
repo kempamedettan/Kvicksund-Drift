@@ -11,7 +11,8 @@ export const vehicles=[
  ['Bryggan V8','Pickup • stark och bakhal',12.6,184,.91,.39,.91,1.16,1.16,1.18,1.075],
  ['Lastbil','Lastbil med släp • tung och lång',6.4,92,1.12,.3,.52,1.25,2.25,1.75,1.3],
  ['Tjuren V12','Supersportbil • V12 i mitten, 290 km/h',21,290,1.02,1.45,1.06,.66,1,1,1],   // Filip 1.42: snabbare än Pilen RS på raksträckan, sämst av alla på gräs
- ['Lindströms skåpbil','Skåpbil • luktar lite fisk',10.4,158,1.04,.34,.86,1.18,1.16,1.2,1.04]   // William 0.180: fås av ett achievement
+ ['Lindströms skåpbil','Skåpbil • luktar lite fisk',10.4,158,1.04,.34,.86,1.18,1.16,1.2,1.04],   // William 0.180: fås av ett achievement
+ ['Horisont GT','Sportbil • rak sexa med dubbelturbo, fyrhjulsdrift',18.6,268,1.12,.82,1.1,.8,1,1,1]   // Filip 0.189: köps, fäster bättre än Pilen RS och Tjuren
 ]
 export function garage(P,ui){
  let palette=['#ed3925','#fab623','#c4fc37','#28c7b2','#2964d8','#a47aea','#f07db0','#f0f3f5','#37404f','#141722']
@@ -25,7 +26,7 @@ export function garage(P,ui){
  // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i fartkameran. William 1.07: 270 km/h, achievementet Fartdåre
  // Filip 1.42: Tjuren V12 köps för pengarna i plånboken (PRIS: bil -> kronor). Köpet sparas i kvd.bilar och gäller för alltid.
  // William 0.144: köpen ligger i kvd.kopta. De låg i kvd.bilar, där game.js sparar bilar man lämnat, så köpet skrevs över.
- const PRIS={9:1000},kopta=new Set();for(const k of ['kvd.kopta','kvd.bilar'])try{for(const i of JSON.parse(localStorage.getItem(k)||'[]'))if(typeof i==='number'&&PRIS[i])kopta.add(i)}catch{}
+ const PRIS={9:1000,11:800},kopta=new Set();for(const k of ['kvd.kopta','kvd.bilar'])try{for(const i of JSON.parse(localStorage.getItem(k)||'[]'))if(typeof i==='number'&&PRIS[i])kopta.add(i)}catch{}
  if(kopta.size)try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]))}catch{}
  const kronor=()=>globalThis.KVCASH?.get()??(()=>{try{const v=localStorage.getItem('kvd.pengar');return v===null?500:Math.max(0,Math.floor(+v)||0)}catch{return 0}})()
  let fraga=-1,fragaT=0,fragaNar=0   // första trycket frågar, andra trycket köper (ett snabbt dubbelklick räknas inte)

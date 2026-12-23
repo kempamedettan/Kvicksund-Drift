@@ -14,7 +14,8 @@ export const PLATSER={
  6:['sida',.95,.72,.05,.25],        // Sund WR
  7:['sida',1.02,.86,0,.27],      // Bryggan V8
  8:['sida',1.24,1.95,-3.9,.38],                            // Lastbilen
- 9:['sida',.94,.6,-.02,.21]           // Tjuren V12
+ 9:['sida',.94,.6,-.02,.21],           // Tjuren V12
+ 11:['sida',.95,.58,0,.23]           // Horisont GT (Filip 0.189)
 }
 const RIKT={hoger:[[1,0,0],[0,1,0]],vanster:[[-1,0,0],[0,1,0]]}
 const N=48,UT=.011,DJUP=.3   // hörn på cirkeln, hur långt utanför lacken loggan ligger, hur djupt det letar efter ytor

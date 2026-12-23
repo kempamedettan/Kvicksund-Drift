@@ -71,6 +71,9 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `golf.js`, `garage.js`, `drive.js`, `soft.js`, `terrain.js`, `kevin-bilar.js` – golf, garaget, körfysik, ljud, marken och Kevins bilmodeller
 - `tjuren.js` + `bygg-tjuren.py` – bilen Tjuren V12 (från 1.42). Ändra formen i skriptet och kör `python bygg-tjuren.py tjuren.js`, inte i `tjuren.js`
 - `v12-ljud.js` + `v12.js` – Tjurens motorljud (från 1.42): räknas fram i en egen ljudtråd, `v12.js` skickar varvtal, gas och växel. Volymen är `VOL` i `v12.js`
+- `horisont.js` + `bygg-horisont.py` – bilen Horisont GT (från 0.189). Ändra formen i skriptet och kör `python bygg-horisont.py horisont.js`, inte i `horisont.js`
+- `finbil.js` – mjuka ytor och lack, glas och metall som speglar himlen (från 0.189). Används av Horisont GT: `finbil(T,kaross)`
+- `rb26-ljud.js` – Horisontens motorljud (från 0.189), en rak sexa med dubbelturbo. Startas av `v12.js`, där volymen för båda motorljuden står i `SORT`
 - `klubb.js` – klubben under skjulet (Tumbo-easteregg): rummet, ljuset, musiken och de mystiska drinkarna
 - `sodrahus.js` – husen i södra Kvicksund: form, tak och färger, en rad per hus (ritas av `nyHouse` i `world.js`)
 - `tumbo.js` – Tumbo kyrka, Tumbo Möbler, Släpcenter, Tumbo Husvagnar, Anstalten Hällby och allt längs vägen till Gröndal
