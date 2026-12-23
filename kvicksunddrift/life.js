@@ -1460,7 +1460,8 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
    globalThis.KVFISKE?.egen(player)   // William 0.160: fiskespöet
-   globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player)   // Andersson 1.41: polisens verktyg och handbojor
+   globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
+   // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns
   }
   {const n=performance.now();hoppa=n-sistGang>1500;sistGang=n;folkLyss()}

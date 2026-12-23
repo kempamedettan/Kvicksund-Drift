@@ -20,6 +20,9 @@ const del=(H,[A,B,e0,e1])=>{const p=ut(H,...A),q=ut(H,...B),l=hypot(q[0]-p[0],q[
 // Olles port (platser.js): trapphuset i norra delen av hus 92. [x, z, vinkel, djup, porten längs huset]
 export const OLLES_PORT=(()=>{const d=del(HUS[0][1],HUS[0][2]);return [d.x,d.z,d.a,-.5,d.c-1.3]})()
 
+// Oskar 0.192: lokalen på utsidan av hus 95, mot bron. [x, z, vinkel] i husets hörn: f längs väggen förbi gaveln, r ut mot bron. Dörren sitter vid f=dorr, r=ut
+export const LOKAL=(()=>{const d=del(HUS[3][1],HUS[3][2]),[x,z]=ut([d.x,d.z,d.a],-d.L/2,-11.2);return {x,z,a:d.a+PI,dorr:4.35,ut:5}})()
+
 export function stensjo(D,K){
  for(const [i,H,...delar] of HUS){
   const h=D.houses[i];if(!h||h[5]!==40)continue
@@ -27,7 +30,7 @@ export function stensjo(D,K){
   let forra=-9
   for(const q of delar){const d=del(H,q);forra=langa(D,K,d,q[4],forra)}
  }
- garden(D,K)
+ garden(D,K);lokal(D,K)
 }
 
 function langa(D,K,{x,z,a,L,c,hl},bal,forra){
@@ -105,6 +108,41 @@ function langa(D,K,{x,z,a,L,c,hl},bal,forra){
  for(const k of [-1,1]){const f=c+k*(b2+(hl-b2)/2+.1);if(hl-b2>1.9&&abs(f)<L/2-.7)for(const y of [.95,W2+1])win(false,-DJ,f,y,y+1.3,1.15,-1)
   if((k<0?-L/2-c+hl:c+hl-L/2)>-.05){win(true,k*L/2,-3.7,W2+1,W2+2.25,1.15,k);win(true,k*L/2,-8,1,2.25,1.15,k);b(k*(L/2+.03),-6,7.3,.04,.32,.32,0xb7c2ba)}}
  return y0
+}
+
+// ---------------------------------------------------------------- lokalen: låg länga med rött plåttak runt husets hörn, och radiomasten bredvid
+function lokal(D,K){
+ const F0=-4.3,F1=5.7,R0=-5,R1=LOKAL.ut,T=2.5,TT=3.22,E=.45,DR=LOKAL.dorr,{x,z,a}=LOKAL,[lo,hi]=K.span(D,...K.pt(x,z,a,.7,0),a,10.4,10.4),y0=hi+.06
+ const vid=(u,v)=>{const f=(u-x)*cos(a)+(v-z)*sin(a),r=(v-z)*cos(a)-(u-x)*sin(a);return f>F0-2.5&&f<11&&r>R0-2.5&&r<9},forr=D.noTree
+ D.trees=D.trees.filter(([u,v])=>!vid(u,v));D.noTree=(u,v)=>!!forr?.(u,v)||vid(u,v)
+ const S=K.site(x,z,a,y0,D),{b,cyl,quad,win,solid}=S,B=lo-y0-.4,TEG=0xa9a7a2,TEG2=0x8f8d89,PANEL=0xeceae4,h=(f,r)=>min(TT,f>0?TT-(TT-T)*f/F1:9,r>0?TT-(TT-T)*r/R1:9)
+ // stommen: grått tegel, vit panel på framsidan till vänster om dörren
+ const m=(R0+R1)/2;b((F0+F1)/2,R1/2,(B+T)/2,F1-F0,T-B,R1,TEG);b(F1/2,R0/2,(B+T)/2,F1,T-B,-R0,TEG);solid((F0+F1)/2,R1/2,F1-F0,R1);solid(F1/2,m,F1,R1-R0)
+ for(let y=.25;y<T;y+=.25){b(F1/2+1.35,R1+.004,y,F1-2.7,.02,.02,TEG2);b(F1+.004,m,y,.02,.02,R1-R0,TEG2);b(F1/2,R0-.004,y,F1,.02,.02,TEG2);b(F0-.004,R1/2,y,.02,.02,R1,TEG2)}
+ b((F0+2.7)/2,R1+.02,T/2+.1,2.7-F0,T-.2,.06,PANEL);for(const y of [.85,1.62])b((F0+2.7)/2,R1+.052,y,2.7-F0,.025,.01,0xcfccc4);for(const f of [F0,-.9,2.7])b(f,R1+.05,T/2+.1,.07,T-.2,.04,0xdad7cf)
+ for(const [f,w] of [[-2.8,1.25],[1,1.9]]){win(false,R1+.02,f,.95,2.1,w,1);if(w>1.5)for(const k of [-1,1])b(f+k*w/6,R1+.09,1.52,.05,1.15,.05,VIT)}
+ win(true,F1,1.2,1,2.1,1.2,1);win(true,F1,-2.6,1,2.1,1.2,1)
+ // dörren är blå med runt fönster, som alla dörrar på gården
+ b(DR,R1+.03,1.06,1.12,2.14,.08,VIT);b(DR,R1+.07,1.03,.94,2.04,.07,BLA);cyl(DR,R1+.1,1.55,.2,.05,VIT,PI/2);cyl(DR,R1+.12,1.55,.14,.05,0x2c3a44,PI/2);b(DR-.36,R1+.13,1,.05,.05,.1,0xc9ccd0)
+ {const g=S.ground(DR,R1+1.1);b(DR,R1+.65,(g-.35)/2,1.9,-g+.35,1.3,0xb1afa9);S.pad(DR,R1+.65,1.9,1.3,0);S.pad(DR,R1+1.65,.7,1.3,0,g,PI/2);quad([[DR-.65,R1+1.3,0],[DR+.65,R1+1.3,0],[DR+.65,R1+2,g+.01],[DR-.65,R1+2,g+.01]],0xb1afa9)}
+ b(DR+.85,R1+.08,1.95,.16,.24,.14,0x2a2d33);b(DR+.85,R1+.12,1.9,.1,.1,.1,0xfff0cc)
+ // taket: valmat runt hörnet, med falsar
+ const p=(f,r,o=0)=>[f,r,h(f,r)+o],A=[F0-.25,0],C=[0,0],G=[0,R0-.25],e0=[F0-.25,R1+E],e1=[F1+E,R1+E],e2=[F1+E,R0-.25]
+ quad([p(...e0),p(...e1),p(...C),p(...A)],PLAT);quad([p(...e1),p(...e2),p(...G),p(...C)],PLAT)
+ for(let f=F0+.1;f<F1;f+=.55){const r=max(0,f)*(R1+E)/(F1+E);quad([p(f-.025,r,.05),p(f+.025,r,.05),p(f+.025,R1+E,.05),p(f-.025,R1+E,.05)],PLAT2)}
+ for(let r=R0;r<R1;r+=.55){const f=max(0,r)*(F1+E)/(R1+E);quad([p(f,r-.025,.05),p(f,r+.025,.05),p(F1+E,r+.025,.05),p(F1+E,r-.025,.05)],PLAT2)}
+ {const o=.06,q=(f,r)=>[f,r,h(f,r)+.07];quad([q(-o,o),q(o,-o),q(F1+E+o,R1+E-o),q(F1+E-o,R1+E+o)],PLAT2)}
+ // gavlarna under taket, takfot och hängrännor med stuprör
+ quad([[F0,0,T],[F0,R1,T],[F0,R1,T+.02],[F0,0,TT]],TEG);quad([[0,R0,T],[F1,R0,T],[F1,R0,T+.02],[0,R0,TT]],TEG)
+ const te=h(0,R1+E)-.02;b((e0[0]+e1[0])/2,R1+E,te-.05,e1[0]-e0[0],.13,.1,VIT);b(F1+E,(e1[1]+e2[1])/2,te-.05,.1,.13,e1[1]-e2[1],VIT);b((e0[0]+e1[0])/2,R1+E/2,te-.04,e1[0]-e0[0]-.1,.04,E,0xdedbd3);b(F1+E/2,m,te-.04,E,.04,R1-R0,0xdedbd3)
+ for(const f of [2.95,F0+.1])cyl(f,R1+.14,T/2,.05,T,0xc9ccd0)
+ // masten: fyrkantigt fackverk på en betongplint
+ {const [u,v]=S.P(8.1,6.6),M=K.site(u,v,a,heightAt(D,u,v),D),H=30,w=.55,s=1.2,l=hypot(2*w,s),v1=atan2(2*w,s),c=0xaab2b8
+  M.b(0,0,.35,1.7,1.3,1.7,0x9d9a94);D.fixtures.push([u,v,1.7,1.7,a,H+1])
+  for(const i of [-1,1])for(const j of [-1,1])M.b(i*w,j*w,1+H/2,.09,H,.09,c)
+  for(let i=0,y=1;y<H+.9;y+=s,i++)for(const k of [-1,1]){M.b(0,k*w,y,2*w,.045,.045,c);M.b(k*w,0,y,.045,.045,2*w,c);if(y+s<H+1.1){M.b(0,k*w,y+s/2,.04,l,.04,c,0,i%2?v1:-v1);M.b(k*w,0,y+s/2,.04,l,.04,c,i%2?v1:-v1)}}
+  for(let y=1.4;y<H;y+=.45)M.b(.2,0,y,.34,.03,.03,c);M.b(.04,0,1+H/2,.04,H,.04,c);M.b(.36,0,1+H/2,.04,H,.04,c)
+  for(const [q,y] of [[0,H-1],[2.1,H-1],[4.2,H-1],[1,H-4]])M.b(cos(q)*.95,sin(q)*.95,y,.14,1.7,.3,0xe6e8ea,0,0,q);M.cyl(0,0,H+1.6,.03,1.6,c);M.s(0,0,H+2.4,.2,.2,.2,0xd8402f)}
 }
 
 // ---------------------------------------------------------------- gården, ringvägen och häcken mot parkeringen

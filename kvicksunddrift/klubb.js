@@ -330,7 +330,7 @@ function tick(dt){
  if(har&&!varInne)A.notify('Välkommen till IBIS Clubhouse',3)
  if(!har&&varInne&&lucka&&!gar)lucka.mal=0
  varInne=har
- musik(har)
+ musik(har||(globalThis.KVHANDELSER?.fest()?2:false))   // Oskar 0.192: samma låt hemma hos Tommen, lägre
 }
 // house i 124 bpm: rak bastrumma, klapp på 2 och 4, öppen hihat på baktakten, svängiga shakers, studsig bas och pianoackord
 let M=null,nasta=0
@@ -339,7 +339,7 @@ const ACK=[[55,[12,15,19,22,26]],[43.65,[16,19,23,24,31]],[36.71,[19,22,26,27,31
 const PIANO=[1,0,0,1,0,0,1,0,0,0,1,0,0,1,0,0],BASGANG=[0,null,null,0,null,null,12,null,null,0,null,7,null,null,10,12]
 function musik(har){
  const s=A.sound();if(!s?.ac||!s.out)return
- const ac=s.ac,vol=har&&A.playing()&&!A.home()?1.1:0,now=ac.currentTime
+ const ac=s.ac,vol=har&&A.playing()&&!A.home()?har===2?.55:1.1:0,now=ac.currentTime
  if(!M){if(!vol)return
   const g=ac.createGain(),k=ac.createDynamicsCompressor(),pump=ac.createGain(),N=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),c=N.getChannelData(0)
   for(let i=0;i<c.length;i++)c[i]=random()*2-1

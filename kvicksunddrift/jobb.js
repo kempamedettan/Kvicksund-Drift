@@ -6,6 +6,7 @@
 import * as T from './three.js'
 import {POLIS} from './polis.js'
 import {WATZ} from './perwatz.js'
+import {CORAL} from './missions.js'   // Oskar 0.192: Hampus Nemi
 import './tjanstebilar.js'
 import {TAXISC} from './taxi.js'   // William 0.169: taxiuppdragen (tom tills de trettio nya är skrivna)
 import {AKERI,TAXI} from './tjansteplatser.js'
@@ -41,7 +42,7 @@ const TUMBO=[['Tumbo Möbler',1173,3401],['Släpcenter',1196,3284.3],['Tumbo Hus
 let A=null,P=null,U=null,vag=null
 // vag: "Visa vägen" i appen, bara en GPS-linje till platsen där jobbet börjar
 const gps={rutt:null,t:0,kvar:0,hela:0,mal:null}
-const stat={kr:0,lastbil:0,paket:0,talt:0,taxi:0,polis:0,watz:0}
+const stat={kr:0,lastbil:0,paket:0,talt:0,taxi:0,polis:0,watz:0,hampus:0}
 const avst=(x,z)=>Math.hypot(P.x-x,P.z-z)
 const mal=()=>U?U.mal:vag
 const plats=([n,visa])=>{const s=A.starts().find(q=>q[0]===n);return s&&{name:visa||n,x:s[1],z:s[2]}}
@@ -208,6 +209,7 @@ function use(l){
 // ---------------------------------------------------------------- rutan till höger, GPS:en och figuren
 const meter=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km'
 function rubrik(){
+ if(U.typ==='hampus')return CORAL.rubrik(U)
  if(U.typ==='polis')return U.mal?['Kör till '+U.mal.name,(avst(U.mal.x,U.mal.z)<28?'Framme! Stanna och lämna (E)':meter(gps.kvar)+' kvar · följ GPS:en')+' · '+POLIS.fangar+' i bilen']:['Carlsburgs högra hand',EKONOMI.polis.min+' kr i minuten · tjänat '+POLIS.tjanat+' kr']
  if(U.typ==='watz'&&WATZ.andel!==null)return ['Klipper elskåpet','Stå stilla · '+Math.round(WATZ.andel*100)+' %']
  const n=U.mal.name,d=avst(U.mal.x,U.mal.z),k=meter(gps.kvar)+' kvar · följ GPS:en'
@@ -227,12 +229,12 @@ function rubrik(){
 }
 function ui(el,dt,hide){
  if(!A)return false
- const m=mal();globalThis.KVJOBMARK=m&&!(U?.steg==='hamta'&&avst(m.x,m.z)<25)&&!(U?.typ==='watz'&&avst(m.x,m.z)<14)?{x:m.x,z:m.z}:null   // Kevin 1.11: ljuspelaren vid målet (ritas i world.js)
+ const m=mal();globalThis.KVJOBMARK=m&&!(U?.steg==='hamta'&&avst(m.x,m.z)<25)&&!((U?.typ==='watz'||U?.typ==='hampus')&&avst(m.x,m.z)<14)?{x:m.x,z:m.z}:null   // Kevin 1.11: ljuspelaren vid målet (ritas i world.js)
  varlden(dt);taxiTick(dt);lamnadTick()
  if(U?.typ==='lastbil'&&U.steg==='koppla'&&iMin()&&slap()?.hooked)kopplat()
  if(m){
   gps.t-=dt
-  if(gps.t<=0){gps.t=3;const r=A.nav.path(P.x,P.z,m.x,m.z);gps.rutt=r?[[P.x,P.z],...r.pts,[m.x,m.z]]:null;gps.kvar=Math.max(r?r.len:0,avst(m.x,m.z));gps.hela||=gps.kvar}
+  if(gps.t<=0){gps.t=3;const r=m.sjo?null:A.nav.path(P.x,P.z,m.x,m.z);gps.rutt=r?[[P.x,P.z],...r.pts,[m.x,m.z]]:null;gps.kvar=Math.max(r?r.len:0,avst(m.x,m.z));gps.hela||=gps.kvar}
   if(!U&&avst(m.x,m.z)<16){const t=vag?.framme||'Framme · här börjar jobbet';nyttMal(null);A.notify(t,3)}
  }
  const text=$=>document.getElementById($),stopp=text('missionStop');if(!U)saker=0
@@ -241,13 +243,13 @@ function ui(el,dt,hide){
   el.hidden=hide;if(hide)return true
   const [a,b]=U?rubrik():[(vag.framme?'Till: ':'Till jobbet: ')+vag.name,meter(gps.kvar)+' kvar · följ GPS:en']
   el.classList.remove('done');text('missionText').textContent=a;text('missionInfo').textContent=b
-  text('missionBar').style.width=(U?.typ==='polis'&&!U.mal?0:WATZ.andel!==null?WATZ.andel*100:Math.max(0,Math.min(100,100-gps.kvar/Math.max(1,gps.hela)*100)))+'%'
+  text('missionBar').style.width=(U?.typ==='hampus'&&CORAL.andel(U)!==null?CORAL.andel(U)*100:(U?.typ==='polis'||U?.typ==='hampus')&&!U.mal?0:WATZ.andel!==null?WATZ.andel*100:Math.max(0,Math.min(100,100-gps.kvar/Math.max(1,gps.hela)*100)))+'%'
   return true
  }
  return false
 }
 // William 0.162: vilka som åker (kläder och storlek), så att world.js kan sätta riktiga gubbar i bilen hos alla
-globalThis.KVPASSOU=fro=>TAXISC[fro/5|0]?.folk
+globalThis.KVPASSOU=fro=>fro===495?globalThis.KVHAMPUSFOLK?.():TAXISC[fro/5|0]?.folk   // Oskar 0.192: 495 = Hampus
 // William 0.181: whiteboarden på Olles åkeri
 let tavla=null
 function tavlan(){
@@ -270,7 +272,7 @@ function varlden(dt){
  tavlan();munnarna()
  const k=U?.typ==='taxi'?U.kund:null,med=k&&U.steg==='kor'&&!HANDELSE.ute(U)
  globalThis.KVTAXI=med&&taxibil()?k:null
- globalThis.KVPASS=med?{bil:U.bil,n:U.folk.length,fro:Math.max(0,U.nr)*5,spy:U.h?.fas==='bil'?1:0}:null   // passagerarna i bilen (world.js)
+ globalThis.KVPASS=med?{bil:U.bil,n:U.folk.length,fro:Math.max(0,U.nr)*5,spy:U.h?.fas==='bil'?1:0}:U?.typ==='hampus'&&CORAL.ombordH(U)&&P.loan&&!P.loan.ride?{bil:P.loan.id,n:1,fro:495,spy:0}:null   // passagerarna i bilen (world.js)
  HANDELSE.rita(lage(),P,dt,A.home())
 }
 
@@ -286,7 +288,8 @@ const JOBBEN=[
   lon:()=>'nivå '+TJ.niva('last')+' av 3 · '+Math.min(LASTBIL.length,TJ.klart.last.length)+' av '+LASTBIL.length+' · '+spann(lastbilPris())},
  // hemliga jobb: appen visar bara namnet, inte beskrivning, lön eller GPS
  {id:'polis',i:'👮',farg:'#1c47c4',n:'Carlsburgs högra hand',hemlig:true},
- {id:'watz',i:'✂️',farg:'#5a6b3a',n:'Hjälpa Per Watz',hemlig:true}]
+ {id:'watz',i:'✂️',farg:'#5a6b3a',n:'Hjälpa Per Watz',hemlig:true},
+ {id:'hampus',i:'🎞️',farg:'#e2543a',n:'Hjälpa Hampus Nemi',hemlig:true}]
 const spann=l=>Math.min(...l)+'–'+Math.max(...l)+' kr'
 function draw(list){
  if(!A||!list)return
@@ -306,6 +309,8 @@ export const JOBB={
  label,use,ui,kopplat,kopplaLoss,avbryt,
  watz:{ledig:()=>!U,uppdrag:()=>U?.typ==='watz'?U:null,lon:(x0,z0,x,z)=>lon('watz',vagLangd(x0,z0,x,z)),starta({i,kr,mal}){vag=null;U={typ:'watz',steg:'klipp',i,kr};nyttMal(mal)},
   klippt(m){U.steg='hem';nyttMal(m)},betalt(){const {kr}=U;sluta();klart('watz',kr,jobbXP('watz',kr),'Per Watz: "Snyggt jobbat!"')}},   // Andersson 1.41
+ hampus:{ledig:()=>!U,uppdrag:()=>U?.typ==='hampus'?U:null,starta(o){vag=null;U={typ:'hampus',...o};nyttMal(null)},avsluta(){if(U?.typ==='hampus')sluta()},
+  klar(kr,text){if(U?.typ==='hampus')sluta();if(kr)klart('hampus',kr,2500,text);else{stat.hampus++;try{localStorage.setItem('kvd.jobb',JSON.stringify(stat))}catch{};A.xp(1000);A.notify(text+' +1000 XP',5)}}},   // Oskar 0.192
  polis:{ledig:()=>!U,starta(){vag=null;U={typ:'polis',mal:null};stat.polis++;gps.rutt=null},mal(m){if(U?.typ==='polis'&&(U.mal?.name!==m?.name))nyttMal(m)},sluta,
   lon(kr){A.pengar(kr);stat.kr+=kr;try{localStorage.setItem('kvd.jobb',JSON.stringify(stat))}catch{}}},   // Andersson 1.41
  get mal(){return mal()},get rutt(){return mal()?gps.rutt:null},get aktiv(){return !!U},get uppdrag(){return U}}

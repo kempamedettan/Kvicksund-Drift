@@ -19,6 +19,7 @@ import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
+import {HANDELSER} from './handelser.js'   // Oskar 0.192: Tommens lägenhet
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {resort} from './racebana.js'   // Kevin 1.40
 import {current as currentSong} from './band.js'   // Kevin 1.40: låten på tv:n vid bandet
@@ -2198,6 +2199,7 @@ function skjul(D){
  const S=site(x,z,a,y0,D),{b,cyl,solid,pad,wall,door,room,light,roof,glow,ground}=S
  skjSite={x,z,a,y0,L,W,FL}
  KLUBB.plats(D,{addPad,inside,skjul:skjSite,height:y0})
+ HANDELSER.plats(D,{addPad,inside,height:y0})   // Oskar 0.192
  const RED=0x8e2a20,WHITE=0xece6da,WOOD=0x8a6a4a,DARK=0x1b1a1a
  // grund, golv och trappsteg
  b(0,0,(FL+lo-y0)/2,L+.12,FL-(lo-y0)+.02,W+.12,0x5a524b)
@@ -2579,6 +2581,7 @@ export function prepare(D,{wet}){
    else if(f>10.8&&f<14.8&&r>-11.4&&r<-9.6)zone='paket'
    return {zone,f,r}
   },
+  icaPunkt(f,r){if(!icaSite)return null;const {x,z,a}=icaSite;return [x-f*cos(a)-r*sin(a),z-f*sin(a)+r*cos(a)]},   // Oskar 0.192: tvärtom, från butikens mått till kartan
   // Isak 0.67: var i skjulet man står: zone = saljare, stol0, stol1, stol2 eller ''
   skjul(P){
    if(!skjSite||!P.park||P.doorSeq)return null

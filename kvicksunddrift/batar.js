@@ -11,7 +11,9 @@ const TYP={
   plats:[[.1,.66,0],[.1,-.66,0],[-3.6,.62,0],[-3.6,-.62,0],[-2.2,1.12,-PI/2],[-2.2,-1.12,PI/2]],hinder:[[.75,4.7,-1.6,1.6]]},
  segel:{namn:'Segelbåt',L:8.8,W:2.8,H:1.05,dh:.55,top:8.6,acc:1.9,sv:.72,hz:[0,0],
   plats:[[-3.45,.5,0],[-3.45,-.5,0],[-1.35,.94,-PI/2],[-1.35,-.94,PI/2],[-2.25,.94,-PI/2],[-2.25,-.94,PI/2]],hinder:[[-.7,2.6,-.82,.82]]}}
-const FARG={liten:[[0xf4f2ea,0x235378],[0xf4f2ea,0xb0322b],[0xe9dfc8,0x7a4a2a]],stor:[[0xf4f2ea,0x374051],[0x1f3a5c,0xf4f2ea],[0xf4f2ea,0x2f6b4a]],segel:[[0xf4f2ea,0x235378],[0xf4f2ea,0xb05a3b],[0x29413f,0xf4f2ea]]}
+// Oskar 0.192: Hampus Nemis jetski vid Stensjöpärlan (missions.js). Två platser, efter varandra
+TYP.jetski={namn:'Jetski',L:3.3,W:1.3,H:.62,dh:.42,top:25,acc:9.5,sv:1.75,hz:[62,172],plats:[[-.52,0,0],[-1.2,0,0]],hinder:[]}
+const FARG={jetski:[[0xf4f2ea,0xe2543a],[0xf4f2ea,0xe2543a],[0xf4f2ea,0xe2543a]],liten:[[0xf4f2ea,0x235378],[0xf4f2ea,0xb0322b],[0xe9dfc8,0x7a4a2a]],stor:[[0xf4f2ea,0x374051],[0x1f3a5c,0xf4f2ea],[0xf4f2ea,0x2f6b4a]],segel:[[0xf4f2ea,0x235378],[0xf4f2ea,0xb05a3b],[0x29413f,0xf4f2ea]]}
 export const MATT=t=>TYP[t]
 const kontur=t=>[[-t.L/2,.42*t.W],[-.1*t.L,.5*t.W],[.22*t.L,.42*t.W],[t.L/2,0]]
 const halv=(t,f)=>{const k=kontur(t);if(f<k[0][0]||f>k[3][0])return -1;let i=0;while(i<2&&f>k[i+1][0])i++;const u=(f-k[i][0])/(k[i+1][0]-k[i][0]);return k[i][1]+(k[i+1][1]-k[i][1])*u}
@@ -57,13 +59,16 @@ function kor(b,dt){
 function krockar(b,x,z,a){const t=b.t;let n=0;for(let i=0;i<6;i++){const f=-t.L/2+.4+(t.L-.9)*i/5,r=max(.25,halv(t,f)*.8),u=x+cos(a)*f,v=z+sin(a)*f;if(A.stopp(u,v,r))n+=1;n+=batKrock(u,v,r,b)}return n}
 // andra båtar. Svarar hur djupt inne punkten är (0 = fri)
 function batKrock(u,v,r,ej){let m=0;for(const b of lista){if(b===ej||!finns(b)||abs(u-b.x)>9||abs(v-b.z)>9)continue;const [f,q]=lokal(b,u,v),h=halv(b.t,max(-b.t.L/2,min(b.t.L/2-.3,f)))+r,d=min(b.t.L/2+r-abs(f),h-abs(q));if(d>0)m=max(m,d)}return m}
+const JET={'Ta båten':'Kör jetskin','Kör båten':'Sätt dig på jetskin','Sätt dig i båten':'Sätt dig bakom','Kliv ombord':'Sätt dig där bak','Lämna rodret':'Släpp styret','Båten är full':'Jetskin är full'}
 export const BAT=globalThis.KVBAT={lista,TYP,
  init(a){A=a;P=a.P;D=a.D;P.dack=null;P.sits=0
   // Båt-Sam: aktern mot bryggan, samma platser som förut
   D.marina.boats.forEach(([x,z,n],i)=>{const typ=i%5===2?'segel':i%3?'stor':'liten',k=(TYP[typ].L-5.9)/2;ny(typ,x+cos(n)*k,z+sin(n)*k,n,-1)})
   for(const [x,z,n,typ] of a.hamn)vidBrygga(typ,x,z,n,1.35,false)
   for(let j=0;j<3;j++){const w=.173,f=5*j-5,x=146+cos(w)*f+sin(w)*1.2,z=-243+sin(w)*f-cos(w)*1.2;vidBrygga(['liten','stor','liten'][j],x,z,w-PI/2,.35,true)}
+  BAT.jet=ny('jetski',80.75,-457.3,1.26,0)   // Oskar 0.192: sist, så att de andras nummer inte ändras
   BAT.fasta=lista.length},
+ ta:b=>sitt(b,0),hem:b=>hemma(b),upptagen:b=>antal(b)>0,
  levande:(typ,fn)=>ny(typ,0,0,0,0,fn),
  tagen:b=>!!b?.agare,krock:(u,v,r)=>batKrock(u,v,r)>0,
  nara:(x,z,m=3)=>lista.some(b=>abs(x-b.x)<7+m&&abs(z-b.z)<7+m&&finns(b)),
@@ -84,22 +89,25 @@ export const BAT=globalThis.KVBAT={lista,TYP,
   if(!P.park||P.passenger||P.bus||P.boj||P.gote||P.jet){if(b)av();return}
   if(b&&P.dack){const d=b.a-o[2],c=cos(d),s=sin(d),x=P.x-o[0],z=P.z-o[1];P.x=b.x+x*c-z*s;P.z=b.z+x*s+z*c;P.a+=d;if(!P.rag)stall()}},
  sitter(dt){const b=P.dack;P.vx=cos(b.a)*b.v;P.vz=sin(b.a)*b.v;P.chase=b.t.L+(P.sits===1?3:1.5)},
- label(){
+ // Oskar 0.192: det heter jetskin på knapparna när det är jetskin
+ label(){const l=BAT.lab(),b=P.dack||BAT.vald;return b?.typ==='jetski'?JET[l]||l:l},
+ use(l){for(const k in JET)if(JET[k]===l)l=k;return BAT.anv(l)},
+ lab(){
   if(!P.park||P.rag||P.knock>0||P.foot||P.passenger||P.bus||P.gote||P.jet)return ''
   const b=P.dack
   if(b){if(P.sits)return P.sits===1?'Lämna rodret':'Res dig upp';let m=null,d=2.6;if(ledig(b,0)&&hypot(b.t.plats[0][0]-P.df,b.t.plats[0][1]-P.dr)<4.2)m=0;else b.t.plats.forEach(([f,r],i)=>{const l=hypot(f-P.df,r-P.dr);if(i&&l<d&&ledig(b,i)){d=l;m=i}});P.sitsU=m;return m===null?'':m?'Sätt dig i båten':'Kör båten'}
   let m=null,d=2.1;for(const q of lista){if(q.lever&&!q.agare){const h=q.lever();if(!h||hypot(h.x-P.x,h.z-P.z)>7||P.swim&&hypot(h.x-P.x,h.z-P.z)>5)continue;m=q;d=0;continue}
    if(abs(P.x-q.x)>9||abs(P.z-q.z)>9)continue;const l=avstand(q,P.x,P.z);if(l<d&&abs(A.hojd()-q.t.dh)<2){d=l;m=q}}
-  BAT.vald=m;if(!m)return '';return m.lever&&!m.agare||ledig(m,0)?'Ta båten':antal(m)>=6||!m.t.plats.some((_,i)=>ledig(m,i))?'Båten är full':'Kliv ombord'},
- use(l){
+  BAT.vald=m;if(!m)return '';return m.lever&&!m.agare||ledig(m,0)?'Ta båten':antal(m)>=m.t.plats.length||!m.t.plats.some((_,i)=>ledig(m,i))?'Båten är full':'Kliv ombord'},
+ anv(l){
   const b=P.dack
-  if(l==='Lämna rodret'||l==='Res dig upp'){if(P.sits===1&&b.kor==='mig')b.kor=null;P.sits=0;P.walkV=P.sideV=0;P.vx=P.vz=0;stall();if(l==='Lämna rodret')A.notify('Du kan gå runt på båten och fiska · hoppa över relingen för att bada',3);return true}
+  if(l==='Lämna rodret'||l==='Res dig upp'){if(P.sits===1&&b.kor==='mig')b.kor=null;P.sits=0;P.walkV=P.sideV=0;P.vx=P.vz=0;stall();if(l==='Lämna rodret')A.notify(b.typ==='jetski'?'Hoppa av med mellanslag och W':'Du kan gå runt på båten och fiska · hoppa över relingen för att bada',3);return true}
   if(l==='Kör båten'){sitt(b,0);return true}
   if(l==='Sätt dig i båten'){if(P.sitsU!=null)sitt(b,P.sitsU);return true}
-  if(l==='Båten är full'){A.notify('Båten är full · sex personer får plats');return true}
+  if(l==='Båten är full'){A.notify('Båten är full');return true}
   if(l==='Ta båten'||l==='Kliv ombord'){const m=BAT.vald;if(!m)return true;const i=m.lever&&!m.agare?0:m.t.plats.findIndex((_,i)=>ledig(m,i));if(i>=0)sitt(m,i);return true}
   return false},
- LABELS:['Ta båten','Kliv ombord','Kör båten','Sätt dig i båten','Lämna rodret','Res dig upp','Båten är full'],
+ LABELS:['Ta båten','Kliv ombord','Kör båten','Sätt dig i båten','Lämna rodret','Res dig upp','Båten är full',...Object.values(JET)],
  av,hemma(){for(const b of lista)hemma(b)},
  sate(){const b=P.dack;return b&&P.sits?b.a+b.t.plats[P.sits-1][2]:0},
  // ---- nätet
@@ -128,6 +136,13 @@ function bygg(T,typ,[farg,rand]){
  const stang=(c,a,b,w)=>{const d=[0,1,2].map(i=>b[i]-a[i]),l=hypot(...d),u=d.map(v=>v/l),n=abs(u[1])<.9?[u[2],0,-u[0]]:[1,0,0],k=hypot(...n),p=n.map(v=>v/k*w/2),q=[u[1]*p[2]-u[2]*p[1],u[2]*p[0]-u[0]*p[2],u[0]*p[1]-u[1]*p[0]],h=e=>[[1,1],[-1,1],[-1,-1],[1,-1]].map(([i,j])=>e.map((v,m)=>v+p[m]*i+q[m]*j)),A=h(a),B=h(b);for(let i=0;i<4;i++){const j=(i+1)%4;Q(c,A[i],A[j],B[j],B[i])}}
  const VIT=0xf6f5f0,TEAK=0xb98a5c,GLAS=0x2d5167,MORK=0x22262a,DYNA=typ==='segel'?0x2f5f86:0xc9a27a
  // skrovet: utsida, rand, relingens ovansida, insida och däck
+ if(typ==='jetski'){   // Oskar 0.192: egen form: smalt skrov, fotbrunnar, lång sadel, huv och styre. [f, köl, slag-bredd, relings-bredd, relings-höjd, brunn, sadel-bredd, topp, topp-bredd]
+  const X=[[-1.62,-.1,.4,.5,.4,.36,.25,.5,.2],[-1.05,-.2,.46,.6,.44,.32,.23,.84,.18],[-.25,-.24,.47,.63,.5,.32,.22,.8,.17],[.25,-.24,.45,.62,.6,.44,.3,.92,.2],[.75,-.2,.37,.54,.68,.68,.38,1.02,.24],[1.22,-.04,.22,.38,.7,.74,.27,.9,.17],[1.64,.34,.05,.1,.68,.71,.07,.74,.04]]
+  const Y=X.map(([f,h0,w1,w2,h2,h3,w3,h4,w4])=>[[f,h0,0],[f,h0+.16,w1],[f,h2-.14,w2*.97],[f,h2,w2],[f,h2+.02,w2*.88],[f,h3,w3+.03],[f,h4-.05,w3*.95],[f,h4,w4],[f,h4+.01,0]]),fl=p=>[p[0],p[1],-p[2]]
+  for(let i=0;i<6;i++)for(let n=0;n<8;n++){const c=n===0?MORK:n===1?farg:n===2?rand:n===3?farg:n===4?i<3?MORK:farg:i<3?MORK:n===5?rand:n===6?farg:i===3?MORK:rand,q=[Y[i][n],Y[i+1][n],Y[i+1][n+1],Y[i][n+1]];Q(c,...q);Q(c,...q.map(fl))}
+  for(let n=0;n<8;n++)for(const m of [p=>p,fl])TR(n<2?MORK:rand,-1.62,.3,0,...m(Y[0][n]),...m(Y[0][n+1]))
+  stang(MORK,[.62,.96,0],[.3,1.2,0],.13);stang(MORK,[.26,1.22,-.4],[.26,1.22,.4],.05);for(const e of [-1,1]){lada(rand,.26,1.22,e*.36,.075,.075,.14);stang(MORK,[.72,.98,e*.3],[.66,1.12,e*.42],.04);lada(farg,.65,1.14,e*.44,.06,.1,.16)}
+  Q(GLAS,[.86,1,-.2],[.86,1,.2],[.6,1.2,.17],[.6,1.2,-.17]);lada(rand,-1.12,.88,0,.1,.09,.34);lada(MORK,-1.68,.12,0,.14,.2,.26);return geo(T,pos,col)}
  const k=kontur(t),bog=f=>f>L*.3?1.2:f>0?1.06:1,ring=(m,h,s=1)=>[...k.map(([f,r])=>[f*s,h(f),r*m]),...k.slice(0,3).reverse().map(([f,r])=>[f*s,h(f),-r*m])]
  const o=ring(1,f=>H*bog(f)),u=ring(.6,()=>-.35,.88),mm=o.map((p,i)=>p.map((v,j)=>v*.74+u[i][j]*.26)),inn=ring(.9,f=>H*bog(f),.97),bot=ring(.86,()=>dh,.95)
  for(let i=0;i<7;i++){const j=(i+1)%7;Q(farg,mm[i],mm[j],u[j],u[i]);Q(rand,o[i],o[j],mm[j],mm[i]);Q(VIT,o[i],o[j],inn[j],inn[i]);Q(0xe4dfd2,inn[i],inn[j],bot[j],bot[i]);if(i&&i<6)TR(TEAK,...bot[0],...bot[i],...bot[i+1])}
