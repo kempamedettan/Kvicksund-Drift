@@ -2523,6 +2523,9 @@ export function prepare(D,{wet}){
   // hopprampen under (x,z): lutning och riktning, och hur långt upp på rampen man är (f från -w till w)
   ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
+  // Oskar 0.187: husen man kan köpa (dörrar med las = adressen) är låsta för alla utom ägaren. Den som redan är inne kommer ut
+  iDorr(o,x,z){const c=cos(o.th),s=sin(o.th),dx=x-o.x,dz=z-o.z,u=dx*c+dz*s,v=dz*c-dx*s,w=abs(o.w);return (o.w>0?u>-.1&&u<w+.1:u<.1&&u>-w-.1)&&abs(v)<.32},
+  last(o,P){return !!o.las&&!!P&&globalThis.KVBOSTAD?.last(o.las)!==false&&!PL.inside(P.x,P.z)&&!PL.iDorr(o,P.x,P.z)},
   blocked(x,z){
    if(VAN.stopp(x,z)||KVHAMN.stopp(x,z)||KVICAGAR.stopp(x,z))return true   // Kevin 1.43, William 0.160: porten hos Lindström
    // Kevin 0.61: casinots vipport stoppar när den är stängd
@@ -2534,6 +2537,7 @@ export function prepare(D,{wet}){
     if(abs(f)<o.w/2&&abs(r)<.25)return true
    }
    for(const o of doors){
+    if(o.las&&o.open>.55&&abs(x-o.cx)<2&&abs(z-o.cz)<2&&PL.iDorr(o,x,z)&&PL.last(o,PL.P))return true   // Oskar 0.187
     if(o.open>.55||abs(x-o.cx)>2||abs(z-o.cz)>2||VAN.ref!=null&&abs(o.y-VAN.ref)>1.6)continue
     const th=o.th+o.swing*o.open*1.5,c=cos(th),s=sin(th),dx=x-o.x,dz=z-o.z,u=dx*c+dz*s,v=dz*c-dx*s,w=abs(o.w)
     if((o.w>0?u>-.1&&u<w+.1:u<.1&&u>-w-.1)&&abs(v)<.32)return true
@@ -2621,12 +2625,14 @@ export function prepare(D,{wet}){
    const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return (v.kind===5?'Sno ':'Ta ')+v.name
    if(globalThis.KVcyklistNara?.(P))return 'Sno cykeln'
    {const o=PL.casinoDoor(P);if(o)return o.target?'Stäng porten':'Öppna porten'}
-   const o=PL.near(P);if(o)return o.target?'Stäng dörren':'Öppna dörren'
+   const o=PL.near(P);if(o&&PL.last(o,P))return 'Låst dörr'
+   if(o)return o.target?'Stäng dörren':'Öppna dörren'
    return ''
   },
   use(label,P,takeRide){
    if(label==='Sno cykeln'){const v=PL.ride(P)||globalThis.KVsnoCykel?.(P,RIDES);if(v){takeRide(v);return true}}
    if(label.startsWith('Ta ')){const v=PL.ride(P);if(v&&label==='Ta '+v.name){takeRide(v);return true}}
+   if(label==='Låst dörr'){const o=PL.near(P);if(o)globalThis.KVBOSTAD?.knacka(o.las);return true}   // Oskar 0.187
    if(label.endsWith('dörren')){const o=PL.near(P);if(o){const on=!o.target;PL.setDoor(doors.indexOf(o),on,true);if(o.pair)PL.setDoor(doors.indexOf(o.pair),on,true);return true}}   // Kevin 0.79: pair = dubbeldörr
    if(label.endsWith('porten')){const o=PL.casinoDoor(P);if(o){PL.setDoor(-1,!o.target,true);return true}}
    return false
@@ -2644,6 +2650,7 @@ export function prepare(D,{wet}){
    ;[CAS.door,...doors].forEach((o,i)=>{if(o&&i<s.length&&!!o.target!==(s[i]==='1')&&performance.now()-(o.at||-1e9)>2500)PL.setDoor(i-1,s[i]==='1')})},
   eye:null,
   frame(P,dt){
+   PL.P=P   // Oskar 0.187
    VAN.ref=P.park&&VAN.nara(P.x,P.z)?heightAt(D,P.x,P.z):null;globalThis.KVSKARMAR?.tick(P)   // Kevin 1.43
    const others=globalThis.KVM?.spots||[]   // Kevin 0.64: automatiska dörrar känner av alla spelare
    if(PL.lamp){

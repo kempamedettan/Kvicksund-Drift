@@ -1,24 +1,29 @@
+// Oskar 0.187: bara ägaren kommer in i sitt hus. Vilka hus man äger skickas till de andra som meddelandet 'husag' = JSON [husens id],
+// så att ägarens namn syns på kartan och på skylten. Man börjar och vaknar vid sitt hus, och har en ruta där man hämtar sin bil.
 // Oskar 0.186: appen Hemnet har tre val: Mina hus, Sälj hus och Auktioner. Hus köps bara på auktion: ungefär en i timmen, på ett av
 // husen i AUKHUS. Tid, hus och datorns bud räknas fram ur rummets klocka (KVM.now), så alla ser samma auktion. Spelarnas bud skickas
 // som meddelandet 'husbud' = JSON [timme, bud, tid, budgivarens id].
 // Oskar 0.180: husköp. Adresserna räknas fram ur kartan: närmaste
 // gata och ett nummer efter ordningen längs gatan (udda på ena sidan, jämna på andra). Hemma kan man vila. Sparas i kvd.hus.
 import * as T from './three.js'
+import {HEM} from './hemhus.js'
 
 const SALJ=.8                                   // så stor del av priset får man tillbaka när man säljer
 const KR_KVM=22,MINST=1500,MEST=9000            // priset går efter husets yta
 const OMRADE={x0:-2600,x1:2200,z0:-3900,z1:1100}   // Kvicksund och Nyckelön
 const YTA=[60,320],TILL_VAG=60                  // vad som räknas som ett bostadshus, och hur långt från sin gata det får stå
-// Oskar 0.184: hus som går att gå in i. De har sina riktiga adresser: [namn, x, z, yta]
+// Oskar 0.187: husen som går att gå in i hämtas ur HEM i hemhus.js, så ett nytt hus läggs bara till där: [namn, x, z, yta]
 const KANDA=[['Blåsenbergsvägen 19',-1167.5,-1359.84,200],   // Isaks hus
- ['Nyckelövägen 13',-1755,-2698,150],['Nyckelövägen 32',-1690,-2514,118],['Nyckelövägen 78',-1168,-1810,70],
- ['Rasholmsvägen 21',174,-1258,155],['Rasholmsvägen 57',844,-1861,180]]
-const AUKHUS=KANDA.slice(1).map(k=>k[0])         // de fem husen som auktioneras ut, ett i taget i tur och ordning
+ ...HEM.map(h=>[h.namn,...(h.mark||[h.x,h.z]),h.yta])]
+const AUKHUS=HEM.map(h=>h.namn)                  // husen som auktioneras ut, ett i taget i tur och ordning
+// husets id är dess plats, och det är id:t som står på ägaren. Flyttas ett hus som har varit publicerat: lägg in 'gammalt id':'nytt id' här
+const FLYTTADE={'-1755,-2698':'-1775,-2730','-1778,-2730':'-1775,-2730'}
 const TIMME=36e5,LANGD=15*6e4,SENAST=9*6e4      // en auktion per timme, hur länge den pågår och hur sent på timmen den kan börja
 const STEG=100,SVAR=4000,STOPP=5000,VANTA=3000  // minsta höjning, datorns svarstid, sista buden före slutet, väntan på sena bud
 
 let A=null,P=null,hus=null,egna=[],ruta=null,sida='',valt=null
-try{const v=JSON.parse(localStorage.getItem('kvd.hus')||'[]');if(Array.isArray(v))egna=v.filter(id=>typeof id==='string')}catch{}
+try{const v=JSON.parse(localStorage.getItem('kvd.hus')||'[]');if(Array.isArray(v))egna=[...new Set(v.filter(id=>typeof id==='string').map(id=>FLYTTADE[id]||id))]}
+catch{}
 const spara=()=>{try{localStorage.setItem('kvd.hus',JSON.stringify(egna))}catch{}}
 const ager=h=>egna.includes(h.id)
 const kr=n=>n.toLocaleString('sv-SE')+' kr'
@@ -48,7 +53,7 @@ function bygg(){
   for(const s of rutor.get(nyckel(hx,hz))||[]){const t=Math.max(0,Math.min(s.l,(hx-s.x)*s.u+(hz-s.z)*s.v)),X=s.x+s.u*t,Z=s.z+s.v*t,a=Math.hypot(hx-X,hz-Z);if(a<=TILL_VAG&&(!b||a<b.a))b={a,X,Z,s,t}}
   if(!b||!b.a)continue
   // platsen man går till (och där skylten står): vägkanten på husets sida
-  const ut=b.s.w/2+1.2,o={kand:h.kand,id:Math.round(hx)+','+Math.round(hz),x:b.X+(hx-b.X)/b.a*ut,z:b.Z+(hz-b.Z)/b.a*ut,yta:Math.round(w*d),gata:b.s.name,langs:b.s.s0+b.t,sida:(hx-b.X)*-b.s.v+(hz-b.Z)*b.s.u>0?1:0}
+  const ut=b.s.w/2+1.2,o={kand:h.kand,id:Math.round(hx)+','+Math.round(hz),x:b.X+(hx-b.X)/b.a*ut,z:b.Z+(hz-b.Z)/b.a*ut,yta:Math.round(w*d),u:b.s.u,v:b.s.v,X:b.X,Z:b.Z,w:b.s.w,hx,hz,gata:b.s.name,langs:b.s.s0+b.t,sida:(hx-b.X)*-b.s.v+(hz-b.Z)*b.s.u>0?1:0}
   o.pris=Math.max(MINST,Math.min(MEST,Math.round(o.yta*KR_KVM/100)*100))
   let g=gator.get(o.gata);if(!g)gator.set(o.gata,g=[]);g.push(o)
  }
@@ -60,7 +65,62 @@ function bygg(){
    else{while(tagna.has(namn+' '+nr[h.sida]))nr[h.sida]+=2;h.namn=namn+' '+nr[h.sida];nr[h.sida]+=2}
    hus.push(h)}
  }
- for(const h of hus)if(ager(h))A.karta(h,true)
+ karta()
+}
+
+// ---------------------------------------------------------------- vem som äger vad
+const andras=new Map()   // de andra i rummet: id -> {namn, ids}
+const annan=h=>{for(const q of andras.values())if(q.ids.includes(h.id))return q.namn;return ''}
+const agare=h=>ager(h)?globalThis.KVM?.x?.name||'Du':annan(h)
+let kartSig='',agT=0,forra=''
+function karta(){
+ const l=[];for(const h of hus){const n=agare(h);if(n)l.push([h.hx,h.hz,h.namn,n])}
+ const s=JSON.stringify(l);if(s!==kartSig){kartSig=s;A.karta(l)}
+}
+function fickAgare(d){
+ if(d.k!=='husag'||!hus)return
+ let l;try{l=JSON.parse(d.text)}catch{return}
+ if(!Array.isArray(l))return
+ const ids=l.slice(0,40).filter(id=>typeof id==='string'&&hus.some(h=>h.id===id))
+ if(ids.length)andras.set(d.from,{namn:String(d.name||'Spelare').slice(0,20),ids});else andras.delete(d.from)
+ karta();skyltT=0;rita()
+}
+function agarTick(){
+ const x=globalThis.KVM?.x;if(!x)return
+ const l=x.me?x.list:[],inne=new Map(l.map(o=>[o.id,o.name]))
+ let nytt=false;for(const [id,q] of andras){const n=inne.get(id);if(n===undefined){andras.delete(id);nytt=true}else if(n!==q.namn){q.namn=n;nytt=true}}
+ if(nytt)rita()
+ const sig=[...inne.keys()].join()+'|'+egna.join()
+ if(x.me&&(sig!==forra||performance.now()>agT&&egna.length)){forra=sig;agT=performance.now()+10000;x.send('*','husag',JSON.stringify(egna.slice(-30)))}
+ karta()
+ // en dörr som står öppen stängs när ingen är nära
+ const alla=[[P.x,P.z],...(globalThis.KVM?.spots||[])]
+ ;(globalThis.PL?.doors||[]).forEach((o,i)=>{if(o.las&&o.target&&!alla.some(q=>Math.hypot(q[0]-o.cx,q[1]-o.cz)<7))globalThis.PL.setDoor(i,false)})
+}
+const last=namn=>{const h=hus?.find(q=>q.namn===namn);return !h||!ager(h)}
+function knacka(namn){const h=hus?.find(q=>q.namn===namn),n=h&&annan(h);A.notify(n?'Låst · '+n+' äger '+namn:'Låst · '+namn+' säljs på auktion i Hemnet',3)}
+// platsen man börjar och vaknar på: utanför dörren, eller vid vägen om huset inte går att gå in i
+function start(){
+ if(!hus)bygg()
+ for(let i=egna.length-1;i>=0;i--){const h=hus.find(q=>q.id===egna[i]);if(!h)continue
+  const d=A.hem()?.[h.namn];return d?['Hemma',...d]:['Hemma',h.x,h.z,Math.atan2(h.hz-h.z,h.hx-h.x)]}
+ return null
+}
+// bilrutan: en fri plats längs vägkanten nära huset, helst på husets sida
+const BL=5.4,BB=2.7
+function plats(h){
+ if(h.plats!==undefined)return h.plats
+ {const r=A.rutor()?.[h.namn];if(r)return h.plats={x:r[0],z:r[1],a:r[2]}}   // huset har en egen uppfart
+ const a0=Math.hypot(h.hx-h.X,h.hz-h.Z)||1,kant=A.tomtkant(h.x,h.z)
+ for(const k of [1,-1]){
+  const nx=(h.hx-h.X)/a0*k,nz=(h.hz-h.Z)/a0*k,fram=nx*-h.v+nz*h.u>0?1:-1,a=Math.atan2(h.v*fram,h.u*fram),c=Math.cos(a),s=Math.sin(a)
+  for(const ut of [1.9,2.8,4])for(const m of [7,-7,9,-9,11,-11,14,-14,18,-18,23,-23]){
+   const x=h.X+h.u*m+nx*(h.w/2+ut),z=h.Z+h.v*m+nz*(h.w/2+ut);let ok=true,lo=1e9,hi=-1e9
+   for(let f=-BL/2;f<=BL/2+.01&&ok;f+=.9)for(let r=-BB/2;r<=BB/2+.01;r+=.9){const u=x+c*f-s*r,v=z+s*f+c*r;if(!A.fri(u,v,kant)){ok=false;break}const y=A.hojd(u,v);lo=Math.min(lo,y);hi=Math.max(hi,y)}
+   if(ok&&hi-lo<.8)return h.plats={x,z,a}
+  }
+ }
+ return h.plats=null
 }
 
 // ---------------------------------------------------------------- auktionen
@@ -85,7 +145,7 @@ function lage(a,t){
  const q=topp?.r===a.r?topp:null,d=Math.max(0,Math.min(1,(t-a.start)/LANGD))
  let b=a.fran+Math.floor((a.tak-a.fran)*.8*d/STEG)*STEG,vem=null
  if(q){if(q.b>=a.tak||q.b>=b&&t-q.t<SVAR){b=q.b;vem=q}else b=Math.max(b,q.b+STEG)}
- return {b,vem,jag:vem?.id===budId,oppen:t>=a.start&&t<a.slut-STOPP}
+ return {b,vem,jag:vem?.id===budId,oppen:t>=a.start&&t<a.slut-STOPP&&!annan(a.h)}
 }
 function nasta(){const t=nu();let r=Math.floor(t/TIMME);for(let i=0;i<3;i++,r++){const a=auktion(r);if(a&&t<a.slut)return a}return null}
 const pagar=()=>{const a=nasta();return a&&nu()>=a.start?a:null}
@@ -115,7 +175,7 @@ function auktionTick(){
    const vann=topp?.r===a.r&&topp.id===budId&&topp.b>=a.tak,b=mitt.b;mitt=null;ledde=false;sparaBud()
    if(vann&&!ager(a.h)){
     if(A.kr()<b)A.notify('Du vann '+a.h.namn+' men hade inte råd med '+kr(b),5)
-    else{A.pengar(-b);egna.push(a.h.id);spara();A.karta(a.h,true);A.notify('Grattis! Du vann auktionen på '+a.h.namn+' · −'+kr(b),5)}
+    else{A.pengar(-b);egna.push(a.h.id);spara();karta();A.notify('Grattis! Du vann auktionen på '+a.h.namn+' · −'+kr(b),5)}
    }else if(!vann)A.notify('Auktionen är slut · '+a.h.namn+' gick till någon annan',4)
    rita()
   }else if(t<a.slut){
@@ -123,47 +183,63 @@ function auktionTick(){
    if(topp?.id===budId&&performance.now()>sandT){sandT=performance.now()+8000;skicka()}   // så att den som kommer in senare ser budet
   }
  }
- const p=pagar();if(p&&sagt!==p.r){sagt=p.r;A.notify('Ny husauktion: '+p.h.namn+' · se Hemnet i telefonen',4)}
+ const p=pagar();if(p&&sagt!==p.r&&!agare(p.h)){sagt=p.r;A.notify('Ny husauktion: '+p.h.namn+' · se Hemnet i telefonen',4)}
  if(ruta?.isConnected&&(sida==='auk'||sida===''&&!valt)){const k=nyckelNu();if(k!==ritad)rita();else klocka()}
 }
 
 // ---------------------------------------------------------------- skylten: vid dina hus och vid huset som är på auktion
 const skyltar=new Map()
-const sort=h=>ager(h)?'min':'auk'
+const sort=h=>ager(h)?'min':annan(h)||'auk'
 function bild(h){
- const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d'),min=ager(h)
- x.fillStyle=min?'#1f7a3de6':'#8a4b00e6';x.beginPath();x.roundRect(4,4,504,152,22);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle'
- x.font='bold 52px Arial';x.fillText(min?'DITT HUS':'AUKTION PÅGÅR',256,55,480);x.font='40px Arial';x.fillText(h.namn,256,115,480)
+ const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d'),min=ager(h),n=annan(h)
+ x.fillStyle=min?'#1f7a3de6':n?'#1c4f8ae6':'#8a4b00e6';x.beginPath();x.roundRect(4,4,504,152,22);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle'
+ x.font='bold 52px Arial';x.fillText(min?'DITT HUS':n?'ÄGARE: '+n:'AUKTION PÅGÅR',256,55,480);x.font='40px Arial';x.fillText(h.namn,256,115,480)
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t
 }
 function skylt(h){
  const g=new T.Group(),stolpe=new T.Mesh(new T.BoxGeometry(.12,1.4,.12),new T.MeshLambertMaterial({color:0xe8e4da}));stolpe.position.y=.7;g.add(stolpe)
  const s=new T.Sprite(new T.SpriteMaterial({map:bild(h),transparent:true,depthWrite:false}));s.scale.set(2,.63,1);s.position.y=1.7;s.raycast=()=>{};g.add(s)
- g.position.set(h.x,A.hojd(h.x,h.z),h.z);globalThis.KVscene.add(g);return {g,s,stolpe,sort:sort(h)}
+ g.position.set(h.x,A.hojd(h.x,h.z),h.z);globalThis.KVscene.add(g)
+ const q=agare(h)&&plats(h),r=q?malad(q):null;if(r)globalThis.KVscene.add(r)
+ return {g,s,stolpe,r,sort:sort(h)}
 }
-function bort(id){const q=skyltar.get(id);if(!q)return;globalThis.KVscene.remove(q.g);q.s.material.map.dispose();q.s.material.dispose();q.stolpe.geometry.dispose();q.stolpe.material.dispose();skyltar.delete(id)}
+// den målade rutan följer marken
+let farg=null
+function malad(q){
+ if(!farg){const c=document.createElement('canvas');c.width=512;c.height=256;const x=c.getContext('2d')
+  x.fillStyle='#2b2f34';x.fillRect(0,0,512,256);x.strokeStyle='#fff';x.lineWidth=16;x.strokeRect(12,12,488,232)
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.font='bold 150px Arial';x.translate(256,128);x.rotate(Math.PI/2);x.fillText('P',0,10)
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;farg=new T.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})}
+ const G=new T.PlaneGeometry(BL,BB,12,6),p=G.attributes.position,c=Math.cos(q.a),s=Math.sin(q.a)
+ for(let i=0;i<p.count;i++){const f=p.getX(i),r=-p.getY(i),x=q.x+c*f-s*r,z=q.z+s*f+c*r;p.setXYZ(i,x,A.hojd(x,z)+.05,z)}
+ G.computeVertexNormals();const m=new T.Mesh(G,farg);m.receiveShadow=true;m.frustumCulled=false;return m
+}
+function bort(id){const q=skyltar.get(id);if(!q)return;globalThis.KVscene.remove(q.g);if(q.r){globalThis.KVscene.remove(q.r);q.r.geometry.dispose()};q.s.material.map.dispose();q.s.material.dispose();q.stolpe.geometry.dispose();q.stolpe.material.dispose();skyltar.delete(id)}
 let skyltT=0,lyssnar=false
 function tick(){
  if(!A||!globalThis.KVscene)return
  if(!hus)bygg()
  if(performance.now()<skyltT)return;skyltT=performance.now()+300
- const vill=new Map();for(const h of hus)if(ager(h)&&avst(h)<250)vill.set(h.id,h)
+ const vill=new Map();for(const h of hus)if(agare(h)&&avst(h)<250)vill.set(h.id,h)
  {const a=pagar();if(a&&avst(a.h)<250)vill.set(a.h.id,a.h)}
  for(const [id,q] of skyltar)if(!vill.has(id)||q.sort!==sort(vill.get(id)))bort(id)
  for(const [id,h] of vill)if(!skyltar.has(id))skyltar.set(id,skylt(h))
- if(!lyssnar&&globalThis.KVM?.x?.on){lyssnar=true;globalThis.KVM.x.on(fickBud)}
+ if(!lyssnar&&globalThis.KVM?.x?.on){lyssnar=true;globalThis.KVM.x.on(fickBud);globalThis.KVM.x.on(fickAgare)}
+ agarTick()
  auktionTick()
 }
 
 // ---------------------------------------------------------------- sälja och vila
 function salj(h){
  if(!ager(h))return
- const får=Math.round(h.pris*SALJ);egna=egna.filter(id=>id!==h.id);spara();A.pengar(får);A.karta(h,false);A.notify('Du sålde '+h.namn+' · +'+kr(får),4);skyltT=0;valt=null;rita()
+ const får=Math.round(h.pris*SALJ);egna=egna.filter(id=>id!==h.id);spara();A.pengar(får);karta();A.notify('Du sålde '+h.namn+' · +'+kr(får),4);skyltT=0;valt=null;rita()
 }
 const hemma=()=>P.park&&!P.passenger&&hus&&hus.find(h=>ager(h)&&avst(h)<3.5)
-const label=()=>hemma()?'Gå in hemma':''
+const vidRuta=()=>{if(!P.park||P.passenger||!hus)return null;for(const h of hus)if(ager(h)&&avst(h)<40){const q=plats(h);if(q&&Math.hypot(P.x-q.x,P.z-q.z)<2.6&&!A.bilNara(q))return q}return null}
+const label=()=>vidRuta()?'Hämta din bil':hemma()?'Vila hemma':''
 function use(l){
- if(l!=='Gå in hemma')return false
+ if(l==='Hämta din bil'){const q=vidRuta();if(q)A.notify(A.bil(q)||'Din bil står i rutan',3);return true}
+ if(l!=='Vila hemma')return false
  const h=hemma();if(h)A.val(h.namn,'Ditt eget hem.',[{t:'Vila hemma',h:'full hälsa',go(){A.stang();A.hela();A.notify('Du har vilat · full hälsa och stamina',3)}},{t:'Stäng',h:'',go:A.stang}])
  return true
 }
@@ -179,7 +255,7 @@ const tid=ms=>{const n=Math.max(0,Math.ceil(ms/1000));return Math.floor(n/60)+':
 const mina=()=>hus.filter(ager)
 let ritad='',klockan=null
 // ritas om när något har ändrats, däremellan byts bara klockan
-const nyckelNu=()=>{const a=nasta();if(!a)return '-';const t=nu(),l=lage(a,t);return [a.r,t>=a.start,l.oppen,sida==='auk'?l.b+(l.vem?.id||''):'',ager(a.h),sida==='auk'?A.kr():'',mina().length].join()}
+const nyckelNu=()=>{const a=nasta();if(!a)return '-';const t=nu(),l=lage(a,t);return [a.r,t>=a.start,l.oppen,sida==='auk'?l.b+(l.vem?.id||''):'',agare(a.h),sida==='auk'?A.kr():'',mina().length].join()}
 function klocka(){const a=nasta();if(!klockan||!a)return;const t=nu();klockan.textContent=t<a.start?'Börjar om '+tid(a.start-t):t<a.slut-STOPP?'Slutar om '+tid(a.slut-t):'Klubban faller …'}
 const vag=h=>knapp('Visa vägen','#2a6cd6',false,()=>A.notify(A.visa({name:h.namn,x:h.x,z:h.z})?'GPS:en visar vägen till '+h.namn:'Avsluta uppdraget först',3))
 const tillbaka=(text,go)=>knapp('‹ '+text,'#8e939c',false,go)
@@ -192,7 +268,7 @@ function ritaAuk(){
  if(!igang)ruta.append(el('div','snote','Utrop: '+kr(a.fran)+'. Det blir en ny auktion ungefär varje timme.'))
  else{
   ruta.append(el('div','sh','Högsta bud: '+kr(l.b)),el('div','snote',l.jag?'Du leder!':l.vem?l.vem.namn+' leder':'En annan budgivare leder'))
-  if(ager(h))ruta.append(el('div','snote','Du äger redan det här huset.'))
+  if(agare(h))ruta.append(el('div','snote',ager(h)?'Du äger redan det här huset.':annan(h)+' äger redan det här huset. Vänta på nästa auktion.'))
   else for(const p of [STEG,STEG*5])ruta.append(knapp('Bjud '+kr(l.b+p),'#1fa84a',!l.oppen||l.jag||A.kr()<l.b+p,()=>{const n=nasta();if(n?.r===a.r)bjud(n,l.b+p-lage(n,nu()).b>=STEG?l.b+p-lage(n,nu()).b:STEG)}))
   ruta.append(el('div','snote','Du betalar bara om du vinner.'))
  }
@@ -218,5 +294,5 @@ function rita(){
 }
 globalThis.KVHEMNET={draw(box){ruta=box;sida='';valt=null;rita()}}
 
-export const BOSTAD={init(a){A=a;P=a.P},tick,label,use,get hus(){return hus},auktion:{nasta,lage,nu,fickBud}}
+export const BOSTAD={init(a){A=a;P=a.P},tick,label,use,start,last,knacka,plats,agare,get hus(){return hus},auktion:{nasta,lage,nu,fickBud}}
 globalThis.KVBOSTAD=BOSTAD

@@ -16,13 +16,15 @@ export function tomter({T,D,scene,height,blocked,wet,onHit}){
  for(const [[x,z],[X,Z]] of D.fences||[]){const l=Math.hypot(X-x,Z-z),n=Math.max(1,Math.ceil(l/1.5));for(let i=0;i<=n;i++)mark(x+(X-x)*i/n,z+(Z-z)*i/n,-1)}
  const hash=n=>{n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296}
  // tomterna räknas fram först när man kommer nära, ruta för ruta (annars tar laddningen flera sekunder)
+ // Oskar 0.187: uppfarter märkta oppen får en öppning i häcken
+ const oppna=(D.entries||[]).filter(e=>e.oppen),infart=(x,z)=>oppna.some(([[u,v],[U,W],w])=>{const l=(U-u)**2+(W-v)**2||1,t=Math.max(0,Math.min(1,((x-u)*(U-u)+(z-v)*(W-v))/l));return Math.hypot(x-u-(U-u)*t,z-v-(W-v)*t)<w/2+1.2})
  const yardTile=new Map(),done=new Set()
  for(const [k,p] of (D.yards||[]).entries()){let x=0,z=0;for(const q of p){x+=q[0];z+=q[1]}
   const id=Math.floor(x/p.length/TILE)*10000+Math.floor(z/p.length/TILE);if(!yardTile.has(id))yardTile.set(id,[]);yardTile.get(id).push(k)}
  function lay(id){if(done.has(id))return;done.add(id)
  for(const k of yardTile.get(id)||[]){const p=D.yards[k]
   // ungefär var tionde tomt har ingen gräns alls ("i princip alla")
-  if(hash(k*7+1)<.1)continue
+  if(p.utan||hash(k*7+1)<.1)continue   // Oskar 0.187: utan = tomten har egna staket (hemhus.js)
   // vattnet kollas bara bit för bit om något hörn av tomten ligger i vattnet (KM.wet är långsam)
   let cx=0,cz=0;for(const q of p){cx+=q[0];cz+=q[1]}
   const shore=wet(cx/p.length,cz/p.length)||p.some(q=>wet(q[0],q[1]))
@@ -32,7 +34,7 @@ export function tomter({T,D,scene,height,blocked,wet,onHit}){
    const n=Math.max(1,Math.round(len/STEP)),a=Math.atan2(Z-z,X-x),l=len/n
    for(let i=0;i<n;i++){
     const mx=x+(X-x)*(i+.5)/n,mz=z+(Z-z)*(i+.5)/n
-    if(near(mx,mz,k)||blocked(mx,mz)||shore&&wet(mx,mz))continue
+    if(near(mx,mz,k)||blocked(mx,mz)||shore&&wet(mx,mz)||infart(mx,mz))continue
     const pc={x:mx,z:mz,a,l,fence,y:height(mx,mz),t:0,tile:Math.floor(mx/TILE)*10000+Math.floor(mz/TILE),idx:-1,shade:hash(pieces.length*3+2)}
     pieces.push(pc);if(!byTile.has(pc.tile))byTile.set(pc.tile,[]);byTile.get(pc.tile).push(pc)
     const f=Math.floor(mx/16)*100000+Math.floor(mz/16);if(!fine.has(f))fine.set(f,[]);fine.get(f).push(pc)

@@ -1493,7 +1493,8 @@ function die(why){
 function deadTick(){
  if(!deadUntil||performance.now()<deadUntil)return
  deadUntil=0;P.knock=0;P.emote=null;VIT.hp=hpMax();VIT.st=stMax();P.flat=0;P.swim=false
- respawnAt(icaSpawn(),'Du vaknade på ICA-parkeringen')
+ const hem=BOSTAD.start()   // Oskar 0.187: den som äger ett hus vaknar där
+ if(hem)respawnAt(hem,'Du vaknade hemma');else respawnAt(icaSpawn(),'Du vaknade på ICA-parkeringen')
 }
 // William 1.00: startplatsen är en slumpad ruta på ICA:s parkering, nosen mot bron
 function icaSpawn(){if(P.lost)return ['ICA Nära · entrén',55.5+Math.random()*5,-147.4-Math.random()*.8,-1.89]   // William 0.154: till fots framför dörrarna
@@ -1512,7 +1513,8 @@ function slappBil(){
 }
 function respawnAt(s,text){
  if(P.salon)salon(false);else if(P.shop)dress(false)
- slappBil();if(/^ICA/.test(s[0]))s=icaSpawn()
+ slappBil();if(s[0]==='Hemma'){tillFots(s[1],s[2],s[3]);notify(text);message=3;return}   // Oskar 0.187
+ if(/^ICA/.test(s[0]))s=icaSpawn()
  warp(...s.slice(1));notify(text);message=3}
 function vitalsTick(dt,running){
  const max=hpMax();VIT.hp=Math.min(VIT.hp,max)
@@ -2550,8 +2552,20 @@ GOTE.init({P,nu:()=>globalThis.KVM?.now?.()??Date.now(),keys:()=>keys,home:()=>h
 FISKE.init({P,damm:(x,z)=>D.damm(x,z),bat:()=>P.dack||P.gote,batDack:(x,z)=>!!BAT.skrov(x,z),hotbar,SAKER,STACK,home:()=>home,ge:giveItem,rita:()=>drawHotbar(),anvand:i=>useSlot(i),kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},kan:()=>canPunch(),ljud:()=>sound,val:talkVal,hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),
  vatten:(x,z)=>KM.wet(x,z)&&!PL.walk(x,z)&&STRAND.botten(x,z)<D.yta(x,z)-.12&&!GOTE.inne(x,z),notify:(t,s=2.6)=>{notify(t);message=s},oppna(pa){if(pa){keys={};P.walkV=P.sideV=0;unlockMouse()}cursorState()}})   // William 0.160
 BOSTAD.init({P,vagar:()=>D.roads,husen:()=>D.houses,privata:()=>PL.friendStarts.map(q=>[q[1],q[2]]),hojd:(x,z)=>heightAt(D,x,z),kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
- notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,hela:()=>{VIT.hp=hpMax();VIT.st=BASE.st;VIT.tired=false},visa:m=>JOBB.gps(m),
- karta(h,min){const i=POIS.findIndex(p=>p[3]===h.namn);if(i>=0)POIS.splice(i,1);if(min)POIS.push(['hus',h.x,h.z,h.namn])}})
+ notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,hela:()=>{VIT.hp=hpMax();VIT.st=BASE.st;VIT.tired=false},visa:m=>JOBB.gps(m),hem:()=>D.hem,
+ // Oskar 0.187: husen som någon i rummet äger, med ägarens namn: [x,z,adress,ägare]
+ karta(l){for(let i=POIS.length-1;i>=0;i--)if(POIS[i][0]==='hus')POIS.splice(i,1);for(const [x,z,namn,ag] of l)POIS.push(['hus',x,z,namn,ag])},
+ rutor:()=>D.bilruta,
+ tomtkant:(x,z)=>D.yards.filter(p=>Math.abs(p[0][0]-x)<150&&Math.abs(p[0][1]-z)<150).flatMap(p=>p.map((q,i)=>[q,p[(i+1)%p.length]])),   // där tomter.js sätter häckar och staket
+ fri:(x,z,kant=[])=>![...D.fences,...kant].some(([[u,v],[U,V]])=>{const l=(U-u)**2+(V-v)**2||1,t=clamp(((x-u)*(U-u)+(z-v)*(V-v))/l,0,1);return Math.hypot(x-u-(U-u)*t,z-v-(V-v)*t)<1})&&!solidAt(x,z,.3)&&!KM.wet(x,z)&&!PL.walk(x,z)&&(q=>!q||q.dist>q.s.w/2+.15)(nearest(x,z)),
+ // ställer den egna bilen i rutan q {x,z,a}. Svarar med texten om det inte går
+ bil(q){
+  if(JOBB.aktiv)return 'Avsluta jobbet först'
+  if(!P.park||P.doorSeq||P.passenger||P.bus||P.jet||P.cell||P.boj)return 'Det går inte just nu'
+  if(KVCARS.filter(e=>!minBil(e)).concat(remoteLeft(),globalThis.KVM?.rides||[]).some(e=>Math.hypot(e.x-q.x,e.z-q.z)<3.6))return 'Det står en annan bil i rutan'
+  if((P.fram?P.fram.lost:P.lost)===true){if(junCash<CAR_COST)return 'Din bil är snodd. En ny kostar '+CAR_COST+' kr';junCash-=CAR_COST;saveWallet()}
+  slappBil();P.lost=false;ingenKopia();repair();P.park={x:q.x,z:q.z,a:q.a,roadId:-1,level:0,under:false,far:0};saveCars();return ''},
+ bilNara(q){const b=minPlats();return !!b&&!b.gone&&Math.hypot(b.x-q.x,b.z-q.z)<3}})
 BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segments.filter(s=>!s.cycle&&!s.bridge&&s.limit)),hojd:(x,z)=>heightAt(D,x,z),
  kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},notify:(t,s=2.6)=>{notify(t);message=s}})
 WATZ.init({P,...JOBB.watz,ljud:()=>sound,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
@@ -3574,6 +3588,8 @@ function poi(c,x,y,icon,s){const f=GLYPH[icon];if(!f)return
   else f(c)
   c.restore()}
  c.restore()}
+// Oskar 0.187: vem som äger huset, under husikonen
+function agarNamn(c,x,y,namn,s){c.save();c.shadowBlur=0;c.font='bold '+s+'px UI';c.textAlign='center';c.lineWidth=s*.3;c.lineJoin='round';c.strokeStyle='#0b1a22';c.strokeText(namn,x,y+s*2.2);c.fillStyle='#fff';c.fillText(namn,x,y+s*2.2);c.restore()}
 function mapSymbol(c,x,z,kind,size){
  c.save();c.translate(x,z);c.scale(size,size)
  c.fillStyle='#0a1a29';c.beginPath();c.arc(0,0,1.12,0,2*PI);c.fill()
@@ -3714,8 +3730,8 @@ function mini(){
   let b=Math.atan2(dz,dx)-P.a-PI/2,r=clamp(scale*d,31,151)
   mapSymbol(c,180+r*cos(b),180+r*sin(b),item!==trap,17)
  }
- for(const [icon,x,z] of POIS){const dx=x-P.x,dz=z-P.z,r=scale*Math.hypot(dx,dz);if(r>146)continue
-  const b=Math.atan2(dz,dx)-P.a-PI/2;poi(c,180+r*cos(b),180+r*sin(b),icon,40)}
+ for(const [icon,x,z,,ag] of POIS){const dx=x-P.x,dz=z-P.z,r=scale*Math.hypot(dx,dz);if(r>146)continue
+  const b=Math.atan2(dz,dx)-P.a-PI/2;poi(c,180+r*cos(b),180+r*sin(b),icon,40);if(ag)agarNamn(c,180+r*cos(b),180+r*sin(b),ag,15)}
  pin(c,180,180,-PI/2)}
 let opts=[]
 const groups=['Vägar','Företag','Platser','Sjö']
@@ -3745,7 +3761,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  for(let [j,[name,x,z]] of starts.entries()){if(j!==i)continue;c.beginPath();c.arc(X(x),Z(z),i===j?19:8,0,PI*2);c.fillStyle=i===j?'#d6ff36':'white';c.fill()}
  if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc(X(x),Z(z),5,0,PI*2);c.fill()}}
  c.shadowBlur=0
- {const zm=KM.view?.zoom||1;for(const [icon,x,z] of POIS)poi(c,X(x),Z(z),icon,Math.min(52,36+zm*4))}
+ {const zm=KM.view?.zoom||1;for(const [icon,x,z,,ag] of POIS){const s=Math.min(52,36+zm*4);poi(c,X(x),Z(z),icon,s);if(ag)agarNamn(c,X(x),Z(z),ag,18)}}
  mapSymbol(c,X(trap.x),Z(trap.z),false,21)
  {const q=minPlats();if(q&&!q.gone)mapSymbol(c,X(q.x),Z(q.z),true,20)}   // William 0.161: bara den egna bilen
  for(const [x,z,name] of globalThis.KVM?.dots||[])dot(c,X(x),Z(z),name,13)
@@ -3753,7 +3769,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
 KM.redraw=()=>pick(selected)
 // William 0.182: legenden uppe till vänster på kartan: vad symbolerna betyder
-const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['garage','Garage'],['taxi','Taxistation'],['lastbil','Åkeri'],['kamera','Fartkamera']]
+const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Garage'],['taxi','Taxistation'],['lastbil','Åkeri'],['kamera','Fartkamera']]
 function legenden(){
  if($('legend'))return
  const l=document.createElement('div');l.id='legend';l.innerHTML='<b>Legend</b>'
@@ -4460,7 +4476,7 @@ for(let b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pedal(b.dataset.key,true);b.classList.add('active')}
  b.onlostpointercapture=()=>{pedal(b.dataset.key,false);b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}
 P.lost='hemma'   // William 0.154: man börjar till fots och bilen står i garaget
-starts[0]=icaSpawn();warp(...starts[0].slice(1));ingenKopia()
+starts[0]=icaSpawn();warp(...(BOSTAD.start()||starts[0]).slice(1));ingenKopia()   // Oskar 0.187: man börjar vid sitt hus om man äger ett
 function topDown(P,menu){
  const cv=$('view');cv.width=innerWidth;cv.height=innerHeight;let c=cv.getContext('2d')
  if(P.golf){
