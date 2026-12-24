@@ -840,7 +840,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(!wet){P.bathopp=null;return}
   const m=jet?ski:hull
   let yaw=Math.PI/2-P.a,u=SJ?.gung()??1,luft=P.bathopp?.luft>.08,q=P.bathopp||(SJ?.pa?SJ.flyt(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3):sj),heave=.07*u*Math.sin(t*(3+sp*.37))+.005*sp+q.y   // Oskar: följer vågorna (sjogang.js)
-  if(luft)wash.visible=false;else SJ?.bat(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3,sp)
+  if(luft||q.grund>.7)wash.visible=false;else SJ?.bat(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3,sp)
   m.visible=true
   m.position.set(P.x,heave,P.z)
   m.rotation.set(-.013*Math.min(9,sp)+.022*u*Math.sin(t*4.5)-q.stamp,yaw,-P.lean+q.rull,'YXZ')
@@ -886,7 +886,7 @@ export function life(T,scene,D,cube,ball,heightAt){
      if(s.cr!==1){B.position.copy(R.position);B.position.y+=.68;B.rotation.copy(R.rotation);B.visible=true}}
     if(!s.cr){hopp=null;return null}
     const m=s.cr===2?J:B,sp=Math.hypot(s.vx,s.vz),jet=s.cr===2
-    const SJ=globalThis.KVSJO,q=SJ?.pa?hopp=SJ.hopp(hopp,s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp,Math.max(.001,Math.min(.15,t-ht))):{y:0,stamp:0,rull:0},u=SJ?.gung()??1;ht=t;if(!(q.luft>.08))SJ?.bat(s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp)
+    const SJ=globalThis.KVSJO,q=SJ?hopp=SJ.hopp(hopp,s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp,Math.max(.001,Math.min(.15,t-ht))):{y:0,stamp:0,rull:0},u=SJ?.gung()??1;ht=t;if(!(q.luft>.08||q.grund>.7))SJ?.bat(s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp)
     m.visible=true;m.position.set(s.px,.07*u*Math.sin(t*(3+sp*.37))+.005*sp+q.y,s.pz)
     m.rotation.set(-.013*Math.min(9,sp)+.022*u*Math.sin(t*4.5)-q.stamp,Math.PI/2-s.a,q.rull,'YXZ')
     if(sea){const g=sea.g;sea.sits=true;sea.dress(s.ou);g.visible=true;g.position.copy(m.position);g.rotation.copy(m.rotation)

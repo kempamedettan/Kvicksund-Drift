@@ -1,7 +1,7 @@
 // William 0.157: strandkanterna. Runt all mark finns en hel botten som sluttar från gräskanten ner i vattnet, så att man kan gå på
 // sanden, vada ut till knäna och sedan börja simma. Samma botten ritas (rita, anropas i world.js) och går att stå på (botten).
 // D.land är strandlinjerna. Höjden är meter över sjön: 0 = vattenytan. Djupare än DJUP simmar man.
-import {groundAt} from './terrain.js'
+import {groundAt,heightAt} from './terrain.js'
 const C=12,NA=11,rutor=new Map(),kanter=[],torra=new Map(),key=(i,j)=>i*100000+j
 export const DJUP=-.55
 let D=null,vatten=null
@@ -44,6 +44,16 @@ export const STRAND=globalThis.KVSTRAND={DJUP,kanter,
    if(h>y)y=h}
   return y
  },
+ // Oskar 0.206: marken under en båt, i meter över sjön: sanden, botten eller gräset. torr(x,z) sätts av game.js och säger var det är land.
+ // fast: kajer, kanalens klippor och rampen vid Båt-Sam. Där stannar båtarna mot kanten som förut
+ torr:()=>false,
+ fast:(x,z)=>kanal(x,z)||finmark(x,z)||hoppa(x,z)||Math.abs(x+133)<14&&z>-1300&&z<-1200,
+ mark(x,z){if(STRAND.fast(x,z))return -1.9;return STRAND.torr(x,z)?heightAt(D,x,z):rutor.has(key(Math.floor(x/C),Math.floor(z/C)))?STRAND.botten(x,z):-1.9},
+ // riktningarna dit en strandad båt (fören åt a, längd L) flyter igen, den kortaste vägen först
+ utat(x,z,a,L){const l=[],f=Math.cos(a)*L*.4,g=Math.sin(a)*L*.4,k=L>5?-.36:-.25
+  for(let r=1;r<44&&l.length<5;r+=1.5)for(let i=0;i<16;i++){const v=a+Math.PI+i*Math.PI/8;if(l.includes(v))continue
+   const u=x+Math.cos(v)*r,w=z+Math.sin(v)*r;if([0,-1,1].every(n=>STRAND.mark(u+n*f,w+n*g)<k&&!STRAND.torr(u+n*f,w+n*g)))l.push(v)}
+  return l},
  // ut(a,b,c,färg): ritar sanden längs varje kant (gräset -> vattnet -> botten) och en solfjäder i varje utåthörn, så att det aldrig blir hål
  rita(ut){
   const SAND=0xbba477,VAT=0xa08c62

@@ -746,7 +746,7 @@ const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
 STRAND.init(D,(x,z)=>KM.wet(x,z))   // William 0.157
 glanta(D)   // Kevin 0.178
 BAT.init({P,D,hamn:hamnPlatser(),mark:(x,z)=>heightAt(D,x,z),hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),keys:()=>keys,fri:()=>!home&&$('overlay').hidden&&!globalThis.KVP?.isOpen,ljud:()=>sound,small:()=>punchSound(true),notify:(t,s=2)=>{notify(t);message=s},   // William 0.180
- stopp:(x,z,r)=>CORAL.vagg(x,z,r)||rockHit(x,z,r)||bridgeHit(x,z,r)||Math.abs(x)>=2990||z>=2622||z<=-4280||onShore(x,z)||KVHAMN.brygga(x,z,r)||GOTE.inne(x,z)||OLLEB.inne(x,z)||z< -1092&&z> -1270&&x> -197&&x< -20&&harbor.some(b=>{const dx=x-b.x,dz=z-b.z,h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d);return h*h+k*k<r*r})})
+ stopp:(x,z,r)=>CORAL.vagg(x,z,r)||rockHit(x,z,r)||bridgeHit(x,z,r)||Math.abs(x)>=2990||z>=2622||z<=-4280||landStopp(x,z,r)||KVHAMN.brygga(x,z,r)||GOTE.inne(x,z)||OLLEB.inne(x,z)||z< -1092&&z> -1270&&x> -197&&x< -20&&harbor.some(b=>{const dx=x-b.x,dz=z-b.z,h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d);return h*h+k*k<r*r})})
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
 hemHus(D)   // Oskar 0.184
@@ -837,6 +837,13 @@ for(const ring of D.land){
   if(!shoreBands.has(k))shoreBands.set(k,[])
   shoreBands.get(k).push(edges)
  }
+}
+// Oskar 0.206: en båt kan glida upp på stranden, men inte i klippor och kajer, upp på höjder eller in i hus, träd, bryggor och vägar
+STRAND.torr=onShore
+function landStopp(x,z,r=.5){
+ const vag=nearest(x,z,grid.get(cell(x,z))?.r||[]),pa=!!vag&&vag.dist<vag.s.w/2+r+.3
+ if(!onShore(x,z))return STRAND.mark(x,z)>1.9||pa&&vag.dist<vag.s.w/2&&roadHeight(D,vag.s.id,x,z)<2   // låga vägbankar tvärs över vattnet
+ return STRAND.fast(x,z)||heightAt(D,x,z)>1.9||solidAt(x,z,r)||!!PL.walk(x,z)||KM.edge(x,z)||pa
 }
 function onShore(x,z){
  for(let ring of shoreBands.get(Math.floor(z/32))||[]){
@@ -1196,13 +1203,13 @@ function batWalk(x,z){
   const q=BAT.ut(P.dack,x,z);if(!q)return null   // ruffen, ratten och annat som står i vägen
   const c=BAT.dack(...q);if(c&&c!==P.dack)return pa(c,...q)   // över till båten bredvid
   if(BAT.skrov(...q))return null
-  const d=P.dack,l=P.level;P.dack=null;P.strand=false;P.level=.72-heightAt(D,P.x,P.z);const s=walkSurface(...q,true)||P.jumpY>.2&&STRAND.vat(...q)&&{x:q[0],z:q[1],roadId:-1,level:Math.max(STRAND.botten(...q),-1.2)-heightAt(D,...q),under:false,strand:true,djupt:STRAND.botten(...q)<STRAND.DJUP}||null;P.dack=d;P.level=l;P.strand=true
+  const d=P.dack,l=P.level;P.dack=null;P.strand=false;{const g=BAT.grund(d);P.level=.72-heightAt(D,P.x,P.z);if(g>.05)P.level=clamp(BAT.hojd(d)-heightAt(D,P.x,P.z),-.8,.8)}const s=walkSurface(...q,true)||P.jumpY>.2&&STRAND.vat(...q)&&{x:q[0],z:q[1],roadId:-1,level:Math.max(STRAND.botten(...q),-1.2)-heightAt(D,...q),under:false,strand:true,djupt:STRAND.botten(...q)<STRAND.DJUP}||null;P.dack=d;P.level=l;P.strand=true
   return s&&(!s.djupt||P.jumpY>.2)&&heightAt(D,s.x,s.z)+s.level-nu<.9?s:null}
  if(P.swim)return BAT.skrov(x,z)&&!BAT.skrov(P.x,P.z)?null:undefined
  if(b)return nu>BAT.hojd(b)-.6?pa(b,x,z):null
  if(BAT.skrov(x,z)||STRAND.vat(x,z)&&!PL.walk(x,z)){   // ett kliv från bryggan över relingen
   const l=Math.hypot(x-P.x,z-P.z)||1;for(const k of [.5,.8,1.1]){const u=P.x+(x-P.x)/l*k,v=P.z+(z-P.z)/l*k,c=BAT.dack(u,v);if(c&&nu>BAT.hojd(c)-.6)return pa(c,u,v)}
-  if(BAT.skrov(x,z))return nu>1.4?undefined:null}
+  if(BAT.skrov(x,z))return nu>(BAT.grund(BAT.skrov(x,z))>.05?BAT.hojd(BAT.skrov(x,z))+.7:1.4)?undefined:null}
  return undefined}
 function walkSurface(x,z,exit=false){
  if(P.park&&!P.ship&&CORAL.vagg(x,z)&&heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0)<4.3)return null   // Oskar 0.192: skrovet
@@ -3059,17 +3066,26 @@ function sail(dt){
  let speed=P.throttle,top=jet?29:22
  const luft=P.bathopp?.luft>.08   // Oskar 0.204: i luften tar varken propeller eller roder
  P.launch=Math.max(0,P.launch-dt)
- speed+=dt*(luft?0:keys.Space?-speed*4:back?(speed>0?-13:-4):fwd?(jet?10:6.7):0)
+ // Oskar 0.206: uppe på sanden tar propellern inte. S i en stund: båten kanar ut igen
+ const grund=luft||P.launch?0:P.bathopp?.grund||0,fast=grund>.5
+ if(grund<.01){P.strandad=P.loss=0;P.lossUt=null}
+ else if(grund>.3&&Math.abs(speed)>3&&!P.strandad){P.strandad=2;BAT.plums(P.x,P.z,Math.min(5,Math.abs(speed)*.3))}
+ speed+=dt*(luft||fast?0:keys.Space?-speed*4:back?(speed>0?-13:-4):fwd?(jet?10:6.7):0)
  speed*=Math.exp(-dt*(luft?.05:fwd||back?.12:.69))
  // Precision speed inside the markers, with manual steering all the way in.
  if(!jet&&approach().near&&cos(P.a-P.rig.a)>.8&&speed>2.42)speed=Math.max(2.42,speed-dt*18)
  if(P.precise&&speed>7.5)speed=Math.max(7.5,speed-dt*21)
  speed=clamp(speed,-4,top)
+ if(grund)speed=KVSJO.skrap(speed,grund,dt)
  P.steer+=(turn-P.steer)*(1-Math.exp(-dt*5.7))
- P.a+=P.steer*dt*(luft?.3:1)*(P.precise?.67:1)*(jet?1.83:1.04)*(speed<-.4?-1:1)*(.46+Math.min(.54,Math.abs(speed)*.13))
- let mix=1-Math.exp(-dt*(luft?.6:jet?5.8:3.3))
+ P.a+=P.steer*dt*(luft?.3:1-.9*grund)*(P.precise?.67:1)*(jet?1.83:1.04)*(speed<-.4?-1:1)*(.46+Math.min(.54,Math.abs(speed)*.13))
+ let mix=1-Math.exp(-dt*(luft?.6:grund>.1?14:jet?5.8:3.3))
  P.vx+=(cos(P.a)*speed-P.vx)*mix;P.vz+=(sin(P.a)*speed-P.vz)*mix
  let x=P.x+P.vx*dt,z=P.z+P.vz*dt
+ const strandad=Math.abs(speed)<.6&&(fast||back&&grund>.015)
+ if(strandad){speed=0;P.vx=P.vz=0;x=P.x;z=P.z
+  if(P.strandad!==1&&fast){P.strandad=1;notify('Du har fastnat på land · håll S för att ta dig loss');message=4}
+  P.loss=back?(P.loss||0)+dt:0}
  // Circle chain across the hull against rotated piers and moored boats.
  const radius=jet?.56:1.09
  let contactNote='Strand eller brygga'
@@ -3078,7 +3094,7 @@ function sail(dt){
   if(BAT.krock(u,v,radius)){contactNote='Båt';return true}   // William 0.160, 0.180
   if(KVHAMN.brygga(u,v,radius))return true
   if(bridgeHit(u,v,radius)){contactNote='Brostöd';return true}
-  if(Math.abs(u)>=2990||v>=2622||v<=-4280||onShore(u,v))return true
+  if(Math.abs(u)>=2990||v>=2622||v<=-4280||landStopp(u,v,radius))return true
   if(v< -1092&&v> -1270&&u> -197&&u< -20){
    for(let b of harbor){
     let dx=u-b.x,dz=v-b.z
@@ -3092,14 +3108,19 @@ function sail(dt){
   let dx=(jet?1.12:2.03)*cos(a),dz=(jet?1.12:2.03)*sin(a)
   return blocked(x,z)||blocked(x+dx,z+dz)||blocked(x-dx,z-dz)
  }
- if(contact(x,z,P.a)){
+ if(strandad&&P.loss>1.1){
+  const d=Math.min(4,1.5+(P.loss-1.1)*.9)*dt,i=contact(P.x,P.z,P.a),fri=a=>a!=null&&(i||!contact(P.x+cos(a)*d,P.z+sin(a)*d,P.a))
+  if(!fri(P.lossUt)){const l=STRAND.utat(P.x,P.z,P.a,jet?3.3:5.6);P.lossUt=l.find(fri)??l[0]}
+  if(P.lossUt!=null){x+=cos(P.lossUt)*d;z+=sin(P.lossUt)*d}
+ }
+ if(!strandad&&contact(x,z,P.a)){
   if(contact(P.x,P.z,P.a))P.a=oldHeading
   speed=0;P.vx=P.vz=0
  }else{
   P.x=x;P.z=z
  }
  P.bathopp=P.launch||P.winch?null:globalThis.KVSJO?.hopp?.(P.bathopp,P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3,Math.hypot(P.vx,P.vz)*(speed<0?-1:1),dt)||null
- if(P.bathopp?.small>1.6)speed*=1-Math.min(.16,P.bathopp.small*.022)
+ if(P.bathopp?.small>1.6&&!P.bathopp.grund)speed*=1-Math.min(.16,P.bathopp.small*.022)
  P.throttle=speed;P.lean=P.steer*Math.min(.39,Math.abs(speed)*.025)*(jet?1:.4)
 }
 

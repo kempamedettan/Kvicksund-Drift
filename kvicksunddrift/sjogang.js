@@ -109,19 +109,28 @@ S.flyt=(x,z,a,L,W,ut={})=>{const c=cos(a),s=sin(a),l=L*.36,w=W*.42
 // Oskar 0.204: en båt med tyngd. Vattnet kan bara trycka uppåt, aldrig hålla fast. Går vågen ner fortare än båten hinner falla lättar
 // den från toppen, flyger och slår i igen. o är båtens minne: {y,vy,stamp,rull, luft: sekunder i luften, small: hur hårt den slog i nyss}
 const G=8.6,FJ=95,DM=10,FL={},FL2={}
+// Oskar 0.206: sanden bär båten. Är botten högre än kölen lyfts skrovet och lutar som marken. grund: 0 = flyter, 1 = hela tyngden på land
+S.grund=(q,x,z,a,L,W)=>{q.grund=0;const M=globalThis.KVSTRAND?.mark;if(!M)return q
+ const c=cos(a),s=sin(a),l=L*.36,w=W*.35,k=L>5?.33:.22,t=Math.tan(q.stamp)*l,F=M(x+c*l,z+s*l)+k,B=M(x-c*l,z-s*l)+k,m=M(x,z)+k,wf=q.y+t,wb=q.y-t
+ if(F<=wf&&B<=wb&&m<=q.y)return q
+ const hf=max(wf,F),hb=max(wb,B),y=max((hf+hb)/2,m);q.grund=klam((y-q.y)/.32,0,1);q.y=y
+ q.stamp=atan((hf-hb)/(2*l));q.rull+=(-atan((M(x-s*w,z+c*w)-M(x+s*w,z-c*w))/(2*w))*.8-q.rull)*q.grund
+ return q}
+// farten efter att skrovet har skrapat i sanden
+S.skrap=(v,g,dt)=>g>.04?Math.sign(v)*max(0,abs(v)-(4+1.1*abs(v))*g*dt):v
 S.hopp=(o,x,z,a,L,W,v,dt)=>{
- if(!S.pa||!(dt>0))return o
- const q=S.flyt(x,z,a,L,W,FL),e=.04,t0=S.tid;S.tid+=e;const q2=S.flyt(x+cos(a)*v*e,z+sin(a)*v*e,a,L,W,FL2);S.tid=t0
- const hv=klam((q2.y-q.y)/e,-9,5.6)   // hur fort vattnet under båten stiger
+ if(!(dt>0))return o
+ const q=S.grund(S.flyt(x,z,a,L,W,FL),x,z,a,L,W),e=.04,t0=S.tid;S.tid+=e;const q2=S.flyt(x+cos(a)*v*e,z+sin(a)*v*e,a,L,W,FL2);S.tid=t0;S.grund(q2,x+cos(a)*v*e,z+sin(a)*v*e,a,L,W);const g=max(q.grund,q2.grund)
+ const hv=klam((q2.y-q.y)/e,-9,5.6-4*g)   // hur fort vattnet under båten stiger
  if(!o||abs(o.y-q.y)>5||abs(x-o.x)+abs(z-o.z)>12)o={y:q.y,vy:hv,stamp:q.stamp,rull:q.rull,luft:0,small:0}
- o.x=x;o.z=z;o.small=0;dt=min(dt,.15);const n=max(1,round(dt/.008)),d=dt/n
+ o.x=x;o.z=z;o.small=0;o.grund=q.grund;dt=min(dt,.15);const n=max(1,round(dt/.008)),d=dt/n
  for(let i=1;i<=n;i++){const h=q.y-hv*(dt-i*d),djup=h-o.y+G/FJ,lyft=djup>0?max(0,FJ*djup+DM*(hv-o.vy)):0
   if(djup>0&&o.luft>.12){o.small=max(o.small,hv-o.vy);o.luft=0}
   else if(o.y-h>.14)o.luft+=d;else if(djup>0)o.luft=0
-  o.vy=klam(o.vy+(lyft-G)*d,-14,5.8);o.y=max(h-.45,o.y+o.vy*d)}
+  o.vy=klam(o.vy+(lyft-G)*d,-14,5.8-4*g);o.y=max(h-.45*(1-q.grund),o.y+o.vy*d)}
  if(o.luft>.05){const k=1-exp(-dt*1.6);o.stamp+=(klam(atan(o.vy/max(5,abs(v)))*.8+.04,-.3,.4)*(v<0?-1:1)-o.stamp)*k;o.rull+=(0-o.rull)*k*.5}
  else{const k=1-exp(-dt*10);o.stamp+=(q.stamp-o.stamp)*k;o.rull+=(q.rull-o.rull)*k}
- if(o.small>1.6)S.landa(x,z,a,L,W,o.small)
+ if(o.small>1.6&&q.grund>.3)globalThis.KVBAT?.plums(x,z,o.small);else if(o.small>1.6&&S.pa)S.landa(x,z,a,L,W,o.small)
  return o}
 // nedslaget: en ring på vattnet, stänk (life.js) och en smäll (batar.js)
 S.landa=(x,z,a,L,W,k)=>{if(max(abs(x-S.x),abs(z-S.z))>SVN*SVR/2-40)return
