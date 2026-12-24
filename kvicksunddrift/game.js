@@ -41,6 +41,7 @@ import {SKROT} from './skrot.js'   // Kevin 0.195: bilskroten
 import {GARAGE} from './icagarage.js'   // William 0.163
 import {POLIS,POLISBIL,polisSpec} from './polis.js'   // Andersson 1.41: polisen
 import {BOSTAD} from './hus.js'   // Oskar 0.184: husköp
+import {GRUPP} from './gruppen.js'   // William 0.205: Kvicksundsgruppen
 import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
@@ -1066,7 +1067,7 @@ const KVBUS=globalThis.KVBUS=(()=>{
 function missionUI(dt,hide){
  const el=$('mission');if(!el)return
  POLIS.tick();WATZ.tick();CORAL.tick();HANDELSER.tick()   // Andersson 1.41
- BOTER.tick()   // Oskar 0.177
+ GRUPP.tick();BOTER.tick()   // Oskar 0.177
  BOSTAD.tick()   // Oskar 0.184
  if(JOBB.ui(el,dt,hide))return
  el.hidden=true;return   // William 1.07: uppdraget står i achievements-appen i stället
@@ -2312,7 +2313,7 @@ function junFall(){
  P.emote={id:10,t0:performance.now()}
  keys={};message=0;$('note').textContent=''
  emoteMenu(false);globalThis.KVP?.close();unlockMouse();cursorState()
- $('blackout').classList.add('on');notify('Du stupar …');message=3
+ $('blackout').classList.add('on');notify('Du stupar …');message=3;GRUPP.handelse('full')
 }
 function junRespawn(){
  if(!P.junDown||P.junDown>4)return
@@ -2605,6 +2606,7 @@ BOSTAD.init({P,vagar:()=>D.roads,husen:()=>D.houses,privata:()=>PL.friendStarts.
   if((P.fram?P.fram.lost:P.lost)===true){if(junCash<CAR_COST)return 'Din bil är snodd. En ny kostar '+CAR_COST+' kr';junCash-=CAR_COST;saveWallet()}
   slappBil();P.lost=false;ingenKopia();repair();P.park={x:q.x,z:q.z,a:q.a,roadId:-1,level:0,under:false,far:0};saveCars();return ''},
  bilNara(q){const b=minPlats();return !!b&&!b.gone&&Math.hypot(b.x-q.x,b.z-q.z)<3}})
+GRUPP.init({P,home:()=>home,gata:(x,z)=>nearest(x,z)?.s.name||''})   // William 0.205
 BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segments.filter(s=>!s.cycle&&!s.bridge&&s.limit)),hojd:(x,z)=>heightAt(D,x,z),
  kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},notify:(t,s=2.6)=>{notify(t);message=s}})
 // Oskar 0.192

@@ -5725,7 +5725,7 @@ const KVP=(()=>{
 #kvp .mystat{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid #0000000f;font-size:12px;color:#555}
 #kvp .mystat input{flex:1;min-width:0;border:1px solid #ccc;border-radius:10px;padding:4px 8px;font-size:12px;color:#111;background:#fff;outline:none}
 #kvp .pickhint{padding:6px 10px;font-size:11px;color:#0a84ff;background:#eef5ff;text-align:center}
-#kvp .pbar{display:grid;grid-template-columns:repeat(5,1fr);padding:9px 4px 17px;background:#f8f8fa;border-top:1px solid #0001}   /* Kevin 1.15: knappar med ikon och text i stället för en textrad */
+#kvp .pbar{display:grid;grid-template-columns:repeat(6,1fr);padding:9px 4px 17px;background:#f8f8fa;border-top:1px solid #0001}   /* Kevin 1.15: knappar med ikon och text i stället för en textrad */
 #kvp .pbar>*{display:flex;flex-direction:column;align-items:center;gap:4px;color:#0a84ff;font-size:9px;line-height:1;white-space:nowrap;cursor:pointer;text-decoration:none}
 #kvp .pbar>[hidden]{display:none}#kvp .pbar i{width:30px;height:30px;border-radius:50%;background:#e4effc;display:grid;place-items:center}
 #kvp .pbar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -5823,7 +5823,7 @@ const KVP=(()=>{
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="ft"><div class="ico" style="background:linear-gradient(#5df07a,#1fb141)">📹</div>FaceTime</div>
    </div><div class="grid">
-   <div class="app" data-go="fisk"><div class="ico" style="background:linear-gradient(#4fc3ff,#0e5a86)">🐟</div>Fiskopedia</div>
+   <div class="app" data-go="grupp"><div class="ico" style="background:linear-gradient(#4a90e8,#1552ad)">👥</div>Gruppen<div class="badge" data-b="grupp"></div></div><div class="app" data-go="fisk"><div class="ico" style="background:linear-gradient(#4fc3ff,#0e5a86)">🐟</div>Fiskopedia</div>
    <div class="app" data-go="vader"><div class="ico" style="background:linear-gradient(#5ab8ff,#2a6cd6)">⛅</div>Väder</div>
    <div class="app" data-go="set"><div class="ico" style="background:linear-gradient(#a3a7af,#5f636b)">⚙️</div>Inställningar</div>
   </div></div>
@@ -5854,7 +5854,7 @@ const KVP=(()=>{
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
  <div class="page light" data-p="set"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Inställningar</span></div><div class="list setlist"></div><input class="fil" type="file" accept="image/*" hidden></div>
  <div class="page light" data-p="mail"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mailkorg</span></div><div class="list maillist"></div></div>
- <div class="page light" data-p="hemnet"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Hemnet</span></div><div class="list hemnetlist"></div></div>
+ <div class="page light" data-p="grupp"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Gruppen</span></div><div class="list grupplist"></div></div> <div class="page light" data-p="hemnet"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Hemnet</span></div><div class="list hemnetlist"></div></div>
  <div class="page light" data-p="jobb"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Jobb</span></div><div class="list jobblist"></div></div>
  <div class="page light" data-p="ach"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Achievements</span></div><div class="list achlist"></div></div>
  <div class="page light" data-p="fisk"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Fiskopedia</span></div><div class="list pedia"></div></div>
@@ -5869,7 +5869,7 @@ const KVP=(()=>{
   <div class="camb"><div class="thumb" title="Bilder"></div><div class="shut" title="Ta bild"></div><span class="back" data-go="home" style="color:#ffd60a">Klar</span></div></div>
  <div class="page light" data-p="gal"><div class="head"><span class="back galb">‹ Kamera</span><span class="t">Bilder</span></div><div class="pickhint" hidden>Välj en bild att skicka</div><div class="gal"></div></div>
  <div class="page light" data-p="photo"><div class="head"><span class="back phb">‹ Bilder</span><span class="t">Bild</span></div><div class="photo"></div>
-  <div class="pbar"><a class="dl" download="kvicksund-drift.jpg"><i><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></i>Spara</a><span class="sendp"><i><svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></i>Skicka</span><span class="prof"><i><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5"/></svg></i>Profilbild</span><span class="wall"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg></i>Bakgrund</span><span class="del"><i><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></i>Ta bort</span><span class="keep" hidden><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>Behåll</span></div></div>
+  <div class="pbar"><a class="dl" download="kvicksund-drift.jpg"><i><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14"/></svg></i>Spara</a><span class="sendp"><i><svg viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg></i>Skicka</span><span class="grp"><i><svg viewBox="0 0 24 24"><path d="M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c.6-4 3-5.500 6.500-5.500s5.900 1.500 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.300M18 14.800c2 .7 3.200 2.300 3.500 5.200"/></svg></i>Gruppen</span><span class="prof"><i><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5.5 8-5.5s7 1.5 8 5.5"/></svg></i>Profilbild</span><span class="wall"><i><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4"/></svg></i>Bakgrund</span><span class="del"><i><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></i>Ta bort</span><span class="keep" hidden><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i>Behåll</span></div></div>
  <div class="hb" title="Hem"></div>
  </div></div>`
  document.body.appendChild(el)
@@ -5919,12 +5919,12 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','stats','ach','fisk','vader','set','jobb','mek','mail','hemnet'].includes(p)
+  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','stats','ach','fisk','vader','set','jobb','mek','mail','hemnet','grupp'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
   if(p==='set')drawSet()
   if(p==='mail')globalThis.KVMAIL?.draw(q('.maillist'))   // Oskar 0.177: Mailkorg (boter.js)
- if(p==='hemnet')globalThis.KVHEMNET?.draw(q('.hemnetlist'))   // Oskar 0.184: husen (hus.js)
+ if(p==='grupp')globalThis.KVGRUPP?.draw(q('.grupplist'));if(p==='hemnet')globalThis.KVHEMNET?.draw(q('.hemnetlist'))   // Oskar 0.184: husen (hus.js)
   if(p==='jobb')globalThis.KVJOBB?.draw(q('.jobblist'))   // Andersson 1.39: jobbappen (jobb.js)
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='fisk')globalThis.KVFISKE?.pedia(q('.pedia'))   // William 0.180
@@ -6318,7 +6318,7 @@ const KVP=(()=>{
  q('.prof').onclick=()=>setProf(cur())
  q('.keep').onclick=()=>{if(!photoExt)return;addPhoto(photoExt);photoExt=null;photoI=0;showPhoto();banner('BILDER','Sparad i dina bilder')}
  q('.phb').onclick=()=>{const b=photoBack;photoExt=null;photoBack='gal';go(b)}
- q('.galb').onclick=()=>{const b=pickFor?'set':galPick!=null?'chat':'cam';pickFor=galPick=null;go(b)}
+ q('.galb').onclick=()=>{const b=pickFor==='grupp'?'grupp':pickFor?'set':galPick!=null?'chat':'cam';pickFor=galPick=null;go(b)}
  function setStatus(v){myStatus=String(v).trim().slice(0,40);keep('status',myStatus);X()?.me&&X().send('*','stat',myStatus||'I rummet')}
  // Kevin 1.15: inställningsappen
  const ljud=k=>{try{const v=localStorage.getItem('kvd.'+k);return v==null?k!=='tema':v!=='0'}catch(e){return k!=='tema'}}   // bakgrundsmusiken är av från början
@@ -6352,6 +6352,7 @@ const KVP=(()=>{
  function setProf(u){if(!u)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const s=Math.min(im.width,im.height)
   c.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,96,96);myAv=c.toDataURL('image/jpeg',.7);keep('profil',myAv);sendAv('*');if(page==='set')drawSet();banner('PROFILBILD','Din nya profilbild syns för de andra')};im.src=u}
  function sendAv(to){const x=X();if(!x?.me||!myAv)return;const id=Math.random().toString(36).slice(2,8),n=Math.ceil(myAv.length/460);for(let i=0;i<n;i++)x.send(to,'avt',id+'|'+i+'|'+n+'|'+myAv.slice(i*460,i*460+460))}
+ q('.grp').onclick=()=>{const u=cur();if(!u)return;photoExt=null;globalThis.KVGRUPP?.bild(u);go('grupp')}   // William 0.205
  q('.sendp').onclick=()=>{const u=cur();if(!u)return;if(!X()?.me){banner('MEDDELANDEN','Starta Spela tillsammans för att skicka bilder');return}sendPick=u;go('sms')}
  q('.send .pic').onclick=()=>{if(!X()?.me||chat==null)return;if(!photos.length){go('cam');return}galPick=chat;pickFor=null;go('gal')}
  // Kevin 1.11: bilder i chatten. Bilden görs liten (360 px) och skickas i bitar om 460 tecken (ett meddelande får vara högst 500).
@@ -6378,11 +6379,11 @@ const KVP=(()=>{
  }
  q('.thumb').onclick=()=>{if(photos.length)go('gal')}
  function drawGal(){
-  q('.pickhint').hidden=galPick==null&&!pickFor;q('.pickhint').textContent=pickFor==='wall'?'Välj en bakgrundsbild':pickFor?'Välj en profilbild':'Välj en bild att skicka';q('.galb').textContent=pickFor||galPick!=null?'‹ Tillbaka':'‹ Kamera'
+  q('.pickhint').hidden=galPick==null&&!pickFor;q('.pickhint').textContent=pickFor==='wall'?'Välj en bakgrundsbild':pickFor==='grupp'?'Välj en bild till Kvicksundsgruppen':pickFor?'Välj en profilbild':'Välj en bild att skicka';q('.galb').textContent=pickFor||galPick!=null?'‹ Tillbaka':'‹ Kamera'
   const g=q('.gal');g.innerHTML=photos.length?'':'<div class="empty" style="grid-column:1/-1;aspect-ratio:auto;background:none">Inga bilder än</div>'
-  photos.forEach((u,i)=>{const d=document.createElement('div');d.style.backgroundImage=`url(${u})`;d.onclick=()=>{if(galPick!=null){const to=galPick;galPick=null;chat=to;go('chat');sendPic(to,u);return}if(pickFor){const k=pickFor;pickFor=null;if(k==='wall')setWall(u);else setProf(u);go('set');return}photoI=i;photoExt=null;photoBack='gal';showPhoto()};g.appendChild(d)})
+  photos.forEach((u,i)=>{const d=document.createElement('div');d.style.backgroundImage=`url(${u})`;d.onclick=()=>{if(galPick!=null){const to=galPick;galPick=null;chat=to;go('chat');sendPic(to,u);return}if(pickFor){const k=pickFor;pickFor=null;if(k==='grupp'){globalThis.KVGRUPP?.bild(u);go('grupp');return}if(k==='wall')setWall(u);else setProf(u);go('set');return}photoI=i;photoExt=null;photoBack='gal';showPhoto()};g.appendChild(d)})
  }
- function showPhoto(){const u=cur();if(!u){go('gal');return}q('.keep').hidden=!photoExt;q('.del').hidden=!!photoExt;q('.phb').textContent=photoBack==='chat'?'‹ Tillbaka':'‹ Bilder';q('.photo').style.backgroundImage=`url(${u})`;q('.dl').href=u;q('.dl').download='kvicksund-drift-'+Date.now()+'.jpg';q('.wall').classList.toggle('on',u===wall);go('photo')}
+ function showPhoto(){const u=cur();if(!u){go('gal');return}q('.keep').hidden=!photoExt;q('.del').hidden=!!photoExt;q('.phb').textContent=photoBack==='chat'||photoBack==='grupp'?'‹ Tillbaka':'‹ Bilder';q('.photo').style.backgroundImage=`url(${u})`;q('.dl').href=u;q('.dl').download='kvicksund-drift-'+Date.now()+'.jpg';q('.wall').classList.toggle('on',u===wall);go('photo')}
  q('.del').onclick=()=>{if(photos[photoI]===wall)setWall('');photos.splice(photoI,1);savePhotos();q('.thumb').style.backgroundImage=photos[0]?`url(${photos[0]})`:'';go(photos.length?'gal':'cam')}
  // ---- varje halvsekund: läge bredvid hastighetsmätaren, klocka, synlighet, kopplingen till nätet
  const days=['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'],months=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december']
@@ -6410,12 +6411,13 @@ const KVP=(()=>{
  // brovakten skriver själv (t.ex. när ett fartyg kommer)
  function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+text,()=>go('bro'));ping('msg')}}
  // Isak 0.54: notis på telefonen från något annat än en person, till exempel Ollkens Åkeri (paket på ICA)
- function note(title,text){banner(title,text,null);ping('msg')}
+ function note(title,text,sida){banner(title,text,sida?()=>go(sida):null);ping('msg')}
  // Oskar 0.192: ett sms från någon som inte är en spelare, med eller utan bild
 function sms(id,name,text,img){
  const c=chatOf(id,name),t=Date.now();c.msgs.push({me:false,text,ts:t,name});if(img)c.msgs.push({me:false,text:'📷 Bild',ts:t+1,name,img});c.unread++;badges()
  globalThis.KVC?.wake();banner('MEDDELANDEN · nu',name+': '+text,()=>{chat=id;go('chat')});ping('msg');if(isOpen&&page==='chat'&&chat===id)drawChat(false);if(page==='sms')lists()}
-return {broSay,sms,note,frame,face,faceFrame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
+return {visa:go,valjBild(){if(!photos.length){banner('BILDER','Ta en bild med kameran först');go('cam');return}pickFor='grupp';go('gal')},visaBild(u){photoExt=u;photoBack='grupp';showPhoto()},   // William 0.205: Kvicksundsgruppen (gruppen.js)
+  broSay,sms,note,frame,face,faceFrame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
 })()
 globalThis.KVP=KVP
 const animate=life(T,scene,D,cube,ball,heightAt)

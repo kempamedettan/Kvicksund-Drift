@@ -123,6 +123,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `missions.js` – alla missions samlas här, först Hampus Nemis (från 0.192). Siffrorna att ändra står överst i filen. `KVCORAL.prov` är för test.
 - `perwatz.js` – jobbet Hjälpa Per Watz (från 1.41): Per Watz på Watts gård och elskåpen. Nytt skåp: en rad i `SKAP`, minst 2,8 m från vägkanten. Lönen står i `EKONOMI.watz`.
 - `band.js` – bandets spellista på Papa Jun (från 1.17). Ny låt: lägg filen i `ljud/` och en rad i `SONGS`. Bara musik man får använda fritt.
+- `gruppen.js` – appen Kvicksundsgruppen (från 0.205): flödet, spelarnas inlägg och bilder, gilla, kommentarer och nätet. Hur ofta NPC:erna skriver står överst. Ett nytt ställe i spelet får någon att skriva med `KVGRUPP.handelse('namn','text')`
+- `gruppinlagg.js` – allt NPC:erna skriver i gruppen: `SLUMP` (slumpade inlägg), `HANDELSE` (inlägg när något händer) och svaren på spelarnas inlägg. Nytt inlägg: en rad. Bilderna ligger i `gruppen/` och är tagna i spelet (32 stycken, använd samma bild högst ett par gånger). Skriv inget varje gång bron öppnas, det blir för många. Ledtrådarna till de legendariska fiskarna får aldrig säga rakt ut var de finns. Skriv inte in riktiga personers inlägg
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
 
 ## Saker man kan ha med sig (hotbaren)

@@ -51,7 +51,7 @@ function use(l){
  return true
 }
 function klar(){
- const i=klipper.i;klipper=null;klippta.set(i,Math.round(klocka()));zap(.35,.3);A.klippt({name:'Per Watz',x:PER[0],z:PER[1]});A.notify('Elskåpet är klippt · åk tillbaka till Per Watz och ta betalt',4)
+ const i=klipper.i;klipper=null;klippta.set(i,Math.round(klocka()));zap(.35,.3);A.klippt({name:'Per Watz',x:PER[0],z:PER[1]});setTimeout(()=>globalThis.KVGRUPP?.handelse('kabel',SKAP[i][0]),6000);A.notify('Elskåpet är klippt · åk tillbaka till Per Watz och ta betalt',4)
 }
 function zap(t,v){
  const S=A.ljud();if(!S?.ac||!S.out)return;const ac=S.ac,n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain()
