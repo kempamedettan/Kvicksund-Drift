@@ -106,6 +106,27 @@ S.hojd=(x,z)=>{if(!S.pa)return 0
 S.flyt=(x,z,a,L,W,ut={})=>{const c=cos(a),s=sin(a),l=L*.36,w=W*.42
  const f=S.hojd(x+c*l,z+s*l),b=S.hojd(x-c*l,z-s*l),h=S.hojd(x-s*w,z+c*w),v=S.hojd(x+s*w,z-c*w),m=(f+b+h+v)/4
  ut.y=m+.3*(max(f,b,h,v)-m);ut.stamp=atan((f-b)/(2*l))*.92;ut.rull=-atan((h-v)/(2*w))*.7;return ut}
+// Oskar 0.204: en båt med tyngd. Vattnet kan bara trycka uppåt, aldrig hålla fast. Går vågen ner fortare än båten hinner falla lättar
+// den från toppen, flyger och slår i igen. o är båtens minne: {y,vy,stamp,rull, luft: sekunder i luften, small: hur hårt den slog i nyss}
+const G=8.6,FJ=95,DM=10,FL={},FL2={}
+S.hopp=(o,x,z,a,L,W,v,dt)=>{
+ if(!S.pa||!(dt>0))return o
+ const q=S.flyt(x,z,a,L,W,FL),e=.04,t0=S.tid;S.tid+=e;const q2=S.flyt(x+cos(a)*v*e,z+sin(a)*v*e,a,L,W,FL2);S.tid=t0
+ const hv=klam((q2.y-q.y)/e,-9,5.6)   // hur fort vattnet under båten stiger
+ if(!o||abs(o.y-q.y)>5||abs(x-o.x)+abs(z-o.z)>12)o={y:q.y,vy:hv,stamp:q.stamp,rull:q.rull,luft:0,small:0}
+ o.x=x;o.z=z;o.small=0;dt=min(dt,.15);const n=max(1,round(dt/.008)),d=dt/n
+ for(let i=1;i<=n;i++){const h=q.y-hv*(dt-i*d),djup=h-o.y+G/FJ,lyft=djup>0?max(0,FJ*djup+DM*(hv-o.vy)):0
+  if(djup>0&&o.luft>.12){o.small=max(o.small,hv-o.vy);o.luft=0}
+  else if(o.y-h>.14)o.luft+=d;else if(djup>0)o.luft=0
+  o.vy=klam(o.vy+(lyft-G)*d,-14,5.8);o.y=max(h-.45,o.y+o.vy*d)}
+ if(o.luft>.05){const k=1-exp(-dt*1.6);o.stamp+=(klam(atan(o.vy/max(5,abs(v)))*.8+.04,-.3,.4)*(v<0?-1:1)-o.stamp)*k;o.rull+=(0-o.rull)*k*.5}
+ else{const k=1-exp(-dt*10);o.stamp+=(q.stamp-o.stamp)*k;o.rull+=(q.rull-o.rull)*k}
+ if(o.small>1.6)S.landa(x,z,a,L,W,o.small)
+ return o}
+// nedslaget: en ring på vattnet, stänk (life.js) och en smäll (batar.js)
+S.landa=(x,z,a,L,W,k)=>{if(max(abs(x-S.x),abs(z-S.z))>SVN*SVR/2-40)return
+ const r=max(2.2,W*.8);V.ko.push([V.tid,x,z,r,-.12*k],[V.tid+.3,x,z,r,.13*k]);V.vaken=true
+ globalThis.KVskvatt?.(x,z,a,L,W,k);globalThis.KVBAT?.plums(x,z,k)}
 S.gung=()=>S.pa?min(1,.06+S.hs*4):1   // hur mycket båtarnas egna små gungningar ska synas: nästan inget när det är stilla
 // skrov som ritas den här bildrutan: natur.js gör skum och svall runt dem
 S.skrov.max=8

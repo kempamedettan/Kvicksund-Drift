@@ -6688,10 +6688,11 @@ else if(menu){
   let cx=personX-c*dist,cz=personZ-s*dist
   cam.fov=eye?73:62
   const sway=eye?Math.sin(P.step*2)*.018:0
+  const kamH=personHeight-(eye?0:globalThis.KVBAT?.kam()||0)   // Oskar 0.204: ser båten lyfta från vågorna
   const lk=lagom(P.look,P.dack||P.ship||P.gote||P.swim?.44:.65),lagt=P.dack||P.ship||P.gote||P.swim?1.55:1.55-Math.max(0,Math.min(1,(-P.look-.3)/.35))*.95   // Kevin 0.196: kameran går ner mot marken när man tittar upp
-  const y=eye?personHeight+1.6*(P.krymp||1)*(P.langd||1)+sway:Math.min(personHeight+(P.under?2.17:4.7),Math.max(personHeight+2.35+(P.dack&&P.sits?1.5:0)+lk*(P.dack&&P.sits?7:2.7),(P.strand?KVSTRAND.vat(cx,cz)?0:heightAt(D,cx,cz):roadHeight(D,P.roadId,cx,cz))+lagt))-(P.ship&&P.takH&&!eye?Math.max(0,Math.max(0,P.look*2.7)-.1):0)
+  const y=eye?personHeight+1.6*(P.krymp||1)*(P.langd||1)+sway:Math.min(kamH+(P.under?2.17:4.7),Math.max(kamH+2.35+(P.dack&&P.sits?1.5:0)+lk*(P.dack&&P.sits?7:2.7),(P.strand?KVSTRAND.vat(cx,cz)?0:heightAt(D,cx,cz):roadHeight(D,P.roadId,cx,cz))+lagt))-(P.ship&&P.takH&&!eye?Math.max(0,Math.max(0,P.look*2.7)-.1):0)
   cam.position.set(cx,!eye&&!P.under&&KVSTRAND.vat(cx,cz)?Math.max(y,.45):y,cz)
-  cam.lookAt(personX+c*2,eye?y-.11+uppLut(P.look,1.1)*2:personHeight+1.01,personZ+s*2);if(!eye)cam.rotateX(uppVrid(P.look,.4))
+  cam.lookAt(personX+c*2,eye?y-.11+uppLut(P.look,1.1)*2:kamH+1.01,personZ+s*2);if(!eye)cam.rotateX(uppVrid(P.look,.4))
  }else if(far===2&&(!P.loan||lanOga(P))){
  let e=P.loan?lanOga(P):KVD.eye(),u=e.x,v=e.z,dir=a+P.orbit
  cam.position.copy(e);cam.near=.06

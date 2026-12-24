@@ -7,8 +7,6 @@ const MAT=['Kebabtallriken här är oslagbar.','Mer sås!','Hörde du smällen p
 const PIR=['Vilken utsikt, va?','Någon borde fixa det där bordet.','Ser du bron öppna sig?']
 const STAD=['Har du sett vad bensinen kostar?','Nej men tjena! Länge sen.','Det kör som galningar här numera.','Ses vi på Papa Jun sen?','Jag skulle bara köpa mjölk.','Hörde du att bron fastnade igen?','Mina barn vill bara åka elsparkcykel.']
 const TAG=['Tåget är sent. Igen.','Går det här till Eskilstuna?','Ersättningsbuss, sa de.','Fem minuter till, står det.']
-const SKOLA=['Vi har prov på måndag.','Slöjden är bäst.','Var håller alla hus?']
-const GOLF=['Tre putt på nian. Igen.','Bollen ligger i vattnet nu.','Vinden var emot mig på varje hål.']
 export function sittare({T,D,person,speak,heightAt}){
  const S=[]
  const ram=(x,z,a)=>({P:(f,r)=>[x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r],a,y:heightAt(D,x,z)})
@@ -27,8 +25,7 @@ export function sittare({T,D,person,speak,heightAt}){
  for(const [x,z,a,f,r] of [[54.1,-237.2,1.95,.3,-1],[57.2,-232.4,2.05,-.4,1],[57.2,-232.4,2.05,.35,-1]])satt(ram(x,z,a),f,r*.68,.465,'r',-r,'dricka',PIR)
  // William 0.151: folk som står och pratar två och två, väntar eller kollar mobilen
  const sta=(x,z,yaw,vad,prat)=>S.push({x,z,y:null,yaw,vad,prat,star:true}),par=(x,z,a,prat)=>{sta(x+sin(a)*.62,z+cos(a)*.62,a+PI,'prata',prat);sta(x-sin(a)*.62,z-cos(a)*.62,a,'prata',prat)}
- par(62.6,-146.9,1.2,STAD);par(64.2,-213.4,.3,STAD);par(18.2,-80,2.2,TAG);par(-262.6,-1048.5,.8,STAD);par(884,190,.5,SKOLA);par(1606,652,2,GOLF);par(1067,2609,1,STAD)
- for(const [x,z,a,p] of [[97.4,-175.2,2.4,STAD],[14.4,-76,1.1,TAG],[21.5,-86,.8,TAG],[-596,-172,-.6,BAD],[-206,-1358,1,STAD],[107,-95,-.8,STAD],[888,193,2.6,SKOLA]])sta(x,z,a,'mobil',p)
+ par(18.2,-80,2.2,TAG);par(-262.6,-1048.5,.8,STAD)   // Oskar 0.204: färre som bara står
  const mat=new Map(),M=c=>{if(!mat.has(c))mat.set(c,new T.MeshLambertMaterial({color:c}));return mat.get(c)}
  const lada=new T.BoxGeometry(1,1,1),kula=new T.SphereGeometry(.5,8,6),kon=new T.ConeGeometry(.5,1,8),ror=new T.CylinderGeometry(.5,.5,1,8)
  const bit=(g,geo,x,y,z,w,h,d,c)=>{const m=new T.Mesh(geo,M(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;g.add(m);return m}

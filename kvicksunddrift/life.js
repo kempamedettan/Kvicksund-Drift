@@ -2,6 +2,7 @@ import {sittare} from './sittare.js'   // William 0.150
 import {hamnen} from './hamnen.js'   // William 0.160
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
+import {arenden} from './arenden.js'   // Oskar 0.204
 export function life(T,scene,D,cube,ball,heightAt){
  function group(){let g=new T.Group();g.userData.ingenSno=true;scene.add(g);return g}   // Kevin 0.152: ingen snö på folk, båtar och fordon
  const colors=new Map()
@@ -836,10 +837,10 @@ export function life(T,scene,D,cube,ball,heightAt){
   ski.visible=Math.hypot(P.x-sx,P.z-sz)<265
   wash.visible=wet&&sp>.6&&!P.footMenu
   sailor.g.visible=wet&&!P.footMenu
-  if(!wet)return
+  if(!wet){P.bathopp=null;return}
   const m=jet?ski:hull
-  let yaw=Math.PI/2-P.a,u=SJ?.gung()??1,q=SJ?.pa?SJ.flyt(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3):sj,heave=.07*u*Math.sin(t*(3+sp*.37))+.005*sp+q.y   // Oskar: följer vågorna (sjogang.js)
-  SJ?.bat(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3,sp)
+  let yaw=Math.PI/2-P.a,u=SJ?.gung()??1,luft=P.bathopp?.luft>.08,q=P.bathopp||(SJ?.pa?SJ.flyt(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3):sj),heave=.07*u*Math.sin(t*(3+sp*.37))+.005*sp+q.y   // Oskar: följer vågorna (sjogang.js)
+  if(luft)wash.visible=false;else SJ?.bat(P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3,sp)
   m.visible=true
   m.position.set(P.x,heave,P.z)
   m.rotation.set(-.013*Math.min(9,sp)+.022*u*Math.sin(t*4.5)-q.stamp,yaw,-P.lean+q.rull,'YXZ')
@@ -862,11 +863,20 @@ export function life(T,scene,D,cube,ball,heightAt){
    v.scale.set(.29+f*.42,.071+f*.17,(.77+sp*.076)*(1-.5*a))
   })
  }
+ // Oskar 0.204: vattnet som stänker upp när en båt landar efter ett hopp
+ const SKV=90,skvatt=new T.InstancedMesh(ball,new T.MeshLambertMaterial({color:0xe4f4f6}),SKV),droppar=[],sko=new T.Object3D();skvatt.frustumCulled=false;skvatt.visible=false;skvatt.userData.ingenSno=true;scene.add(skvatt)
+ globalThis.KVskvatt=(x,z,a,L,W,k)=>{const n=Math.min(44,10+k*7|0),s=Math.min(1.5,k/4);for(let i=0;i<n;i++){const q=i%2?1:-1,f=(Math.random()-.35)*L*.8,u=1.2+Math.random()*2.6*s,v=q*(1.2+Math.random()*2.8*s);if(droppar.length>=SKV)droppar.shift()
+  droppar.push({x:x+Math.cos(a)*f-Math.sin(a)*q*W*.45,y:.1,z:z+Math.sin(a)*f+Math.cos(a)*q*W*.45,vx:Math.cos(a)*u-Math.sin(a)*v,vy:1.6+Math.random()*3.4*s,vz:Math.sin(a)*u+Math.cos(a)*v,r:.1+Math.random()*.2*s,t:0})}}
+ let skt=0
+ function skvattTick(){const nu=performance.now(),dt=Math.min(.05,(nu-skt)/1000);skt=nu;if(!droppar.length){skvatt.visible=false;return}
+  let n=0;for(let i=droppar.length-1;i>=0;i--){const p=droppar[i];p.t+=dt;p.vy-=9.81*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;if(p.t>2||p.y<(globalThis.KVSJO?.hojd(p.x,p.z)||0)-.15&&p.vy<0){droppar.splice(i,1);continue}
+   sko.position.set(p.x,p.y,p.z);sko.scale.set(p.r,p.r*1.5,p.r);sko.updateMatrix();skvatt.setMatrixAt(n++,sko.matrix)}
+  skvatt.count=n;skvatt.visible=n>0;skvatt.instanceMatrix.needsUpdate=true}
  // Andra spelares båt, vattenskoter och båttrailer i Spela tillsammans (world.js anropar set varje bildruta).
  // s.rg = trailerns läge [x,z,a,höjd], s.cr = 1 motorbåt / 2 vattenskoter, båten ligger då vid s.px, s.pz.
  globalThis.KVplask=()=>{const g=splash.clone(true);scene.add(g);return {g,set(t,x,z){g.visible=true;g.position.set(x,0,z);plaskSteg(g,t)}}}   // Kevin 0.156
  globalThis.KVboat=()=>{
-  const R=rack.clone(true),B=hull.clone(true),J=ski.clone(true),sea=globalThis.KVrider?.()
+  const R=rack.clone(true),B=hull.clone(true),J=ski.clone(true),sea=globalThis.KVrider?.();let hopp=null,ht=0
   for(const m of [R,B,J]){scene.add(m);m.visible=false}
   return {set(s,t){
     R.visible=B.visible=J.visible=false;if(sea)sea.g.visible=false
@@ -874,9 +884,9 @@ export function life(T,scene,D,cube,ball,heightAt){
      const pitch=-Math.atan2(heightAt(D,x+Math.cos(a),z+Math.sin(a))-heightAt(D,x-Math.cos(a),z-Math.sin(a)),2)
      R.position.set(x,Y+.04,z);R.rotation.set(pitch,Math.PI/2-a,0,'YXZ');R.visible=true
      if(s.cr!==1){B.position.copy(R.position);B.position.y+=.68;B.rotation.copy(R.rotation);B.visible=true}}
-    if(!s.cr)return null
+    if(!s.cr){hopp=null;return null}
     const m=s.cr===2?J:B,sp=Math.hypot(s.vx,s.vz),jet=s.cr===2
-    const SJ=globalThis.KVSJO,q=SJ?.pa?SJ.flyt(s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3):{y:0,stamp:0,rull:0},u=SJ?.gung()??1;SJ?.bat(s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp)
+    const SJ=globalThis.KVSJO,q=SJ?.pa?hopp=SJ.hopp(hopp,s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp,Math.max(.001,Math.min(.15,t-ht))):{y:0,stamp:0,rull:0},u=SJ?.gung()??1;ht=t;if(!(q.luft>.08))SJ?.bat(s.px,s.pz,s.a,jet?3.3:5.6,jet?1.3:2.3,sp)
     m.visible=true;m.position.set(s.px,.07*u*Math.sin(t*(3+sp*.37))+.005*sp+q.y,s.pz)
     m.rotation.set(-.013*Math.min(9,sp)+.022*u*Math.sin(t*4.5)-q.stamp,Math.PI/2-s.a,q.rull,'YXZ')
     if(sea){const g=sea.g;sea.sits=true;sea.dress(s.ou);g.visible=true;g.position.copy(m.position);g.rotation.copy(m.rotation)
@@ -886,34 +896,6 @@ export function life(T,scene,D,cube,ball,heightAt){
     return m.position},
    remove(){for(const m of [R,B,J])m.removeFromParent();sea?.g.removeFromParent()}}
  }
- // Footpaths by the station, waterfront, shops and Stensjöpärlan.
- const paths=D.walks.concat([
-  [[19.2,-103],[23,-92],[28,-79],[32,-68]],
-  [[8,-128],[11,-119],[14,-105],[16,-99]],
-  [[49,-243],[53,-234],[58,-227],[63,-218],[65,-209]],
-  [[43,-239],[43,-231],[46,-224],[51,-218]],
-  [[83,-164],[87,-156],[90,-148],[92,-143]],
-  [[40.5,-161.6],[44.4,-163.5],[57.3,-169],[62.5,-170.5]],
-  [[-33,-471],[-37,-458],[-36.2,-447],[-32.6,-424]],
-  [[44,-389],[46,-398],[47,-414],[47,-424]],
-  [[-40,-386],[-36,-376],[-30,-369],[-18,-363]],
-  [[102,-64],[102,-58],[103,-50],[103,-42]],
-  // William 0.151: fler människor ute
-  [[81.3,-168],[86.5,-155],[92,-142],[97,-129]],
-  [[63.3,-215.7],[67.4,-206.5],[73,-205],[82,-201]],
-  [[-262,-1042],[-258,-1030],[-262,-1022]]
- ])
- for(let [i,path]of paths.entries()){
-  let line=route(path)
-  for(let j=0;j<(line.length>40?5:line.length>23?4:2);j++){   // William 0.91: mer liv i stan (fler som går)
-   let personOnPath=azitasSlump(person(walkers.length,false,true),walkers.length),index=personOnPath.index
-   walkers.push({...personOnPath,line,lane:j%2?-.27:.27,t:(.14+.37*j+.07*(i%4))*line.length%line.length,speed:1.04+.095*(index%5),wave:0})
-  }
- }
- // William 0.98: fler som går, framför allt på gång- och cykelbanorna (inte på broarna eller i tunnlarna, där höjden är en annan)
- D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<60)return
-  const n=Math.min(7,2+Math.floor(line.length/110))
-  for(let j=0;j<n;j++){let p=azitasSlump(person(walkers.length+40,false,true),walkers.length+40);walkers.push({...p,line,lane:j%2?-.9:.9,t:((j+.5)/n+.13*(i%5))*line.length%line.length,speed:1.0+.1*(p.index%5),wave:0})}})
  // William 0.148: cyklarna (modellen i trafikbilar.js). Gubben sitter på sadeln, händerna på styret och fötterna följer pedalerna.
  function nyCykel(f,typ){const g=cykel(f,typ);g.userData.f=f;g.userData.typ=typ;scene.add(g);return g}
  const cq=new T.Quaternion(),cx=new T.Vector3(1,0,0),cv=new T.Vector3()
@@ -934,13 +916,8 @@ export function life(T,scene,D,cube,ball,heightAt){
  }
  // William 0.91: cyklister på de längre cykelbanorna, fram och tillbaka. Kör man på dem ramlar de (eller blir legobitar i hög fart).
  const cyclists=globalThis.KVcyclists=[]
- D.cycles.forEach((c,i)=>{if(c.hide)return;const line=route(c[0]);if(line.length<150)return
-  const body=person(300+i),bike=nyCykel([0x2a63b8,0xc8402c,0x2b2b2b,0x3a8a4a,0xe0a526][i%5],i%3===1?1:0)
-  cyclists.push({body,bike,line,t:(i*53)%(2*line.length),speed:4+(i%3)*.7,ph:0})})
- // William 0.98: en cyklist till på de längsta cykelbanorna
- D.cycles.forEach((c,i)=>{if(c.hide||c[2]||c[4])return;const line=route(c[0]);if(line.length<400)return
-  const body=person(340+i),bike=nyCykel([0x733868,0x2f6f8f,0xd7dbdd][i%3],i%2)
-  cyclists.push({body,bike,line,t:(i*53+line.length)%(2*line.length),speed:3.6+(i%4)*.6,ph:0})})
+ // Oskar 0.204: alla gående och cyklister har ett ärende (arenden.js), ingen går bara fram och tillbaka
+ const AR=arenden({T,D,scene,person,azitasSlump,route,heightAt,nyCykel,pose});walkers.push(...AR.walkers);cyclists.push(...AR.cyclists)
  const sittTick=sittare({T,D,person,speak,heightAt}),hamnTick=hamnen({T,D,person,speak})
  // Kevin 0.156: står en annan spelare i vägen stannar cyklisten för den också
  const stoppad=c=>(globalThis.KVM?.spots||[]).some(q=>{if(!q[2])return false;const dx=q[0]-c.at[0],dz=q[1]-c.at[1],f=dx*Math.sin(c.at[2])+dz*Math.cos(c.at[2]);return f>-.8&&f<4&&Math.abs(dx*Math.cos(c.at[2])-dz*Math.sin(c.at[2]))<1.7})
@@ -958,10 +935,14 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(P.park&&!fallen&&!c.body.rag&&c.at){const dx=P.x-c.at[0],dz=P.z-c.at[1],f=dx*Math.sin(c.at[2])+dz*Math.cos(c.at[2]),r=Math.abs(dx*Math.cos(c.at[2])-dz*Math.sin(c.at[2])),stopp=f>-.8&&f<4&&r<1.7||stoppad(c)
     if(stopp&&!(c.pling>now)){c.pling=now+5000;speak(c.body,pick(['Pling pling!','Flytta dig!','Ursäkta, jag ska fram','Det här är en cykelbana!']),2200)}
     c.fart=Math.max(0,Math.min(1,(c.fart??1)+(stopp?-3:1.2)*dt))}else c.fart=Math.max(0,Math.min(1,(c.fart??1)+(!fallen&&!c.body.rag&&c.at&&stoppad(c)?-3:1)*dt))
-   if(!fallen)ikapp(c,2*L,dt*c.fart,c.bike.visible)
-   const back=c.t>L,d=back?2*L-c.t:c.t,[x0,z0]=c.line.at(d),[u,v]=c.line.at(Math.max(0,d-.5)),[a,b]=c.line.at(Math.min(L,d+.5))
-   let yaw=Math.atan2(a-u,b-v)+(back?Math.PI:0),x=x0+.5*Math.cos(yaw),z=z0-.5*Math.sin(yaw),y=heightAt(D,x,z)
+   if(!fallen)ikapp(c,c.C,dt*c.fart,c.bike.visible)
+   const G=AR.lage(c),back=G.f==='hem'||!!G.q.park,d=G.d,stang=!!G.q.park&&!fallen&&!c.body.rag;c.park=stang
+   if(G.q.dold&&!stang&&!c.body.rag){c.body.g.visible=c.bike.visible=false;c.vrid=null;continue}
+   const [x0,z0]=c.line.at(d),[u,v]=c.line.at(Math.max(0,d-.5)),[a,b]=c.line.at(Math.min(L,d+.5))
+   let yaw=Math.atan2(a-u,b-v)+(back?Math.PI:0);if(c.vrid==null||!c.bike.visible)c.vrid=yaw;yaw=c.vrid+=Math.atan2(Math.sin(yaw-c.vrid),Math.cos(yaw-c.vrid))*(1-Math.exp(-dt*7))
+   const x=x0+.3*Math.cos(yaw),z=z0-.3*Math.sin(yaw),y=heightAt(D,x,z)
    c.at=[x,z,yaw];const vis=Math.hypot(P.x-x,P.z-z)<155;c.body.g.visible=c.bike.visible=vis;if(!vis)continue
+   if(stang){c.body.g.visible=false;c.bike.position.set(x,y,z);c.bike.rotation.set(0,yaw,.12,'YXZ');AR.cykelSak(c,G);continue}   // cykeln står parkerad utanför
    {const F=farsk(c);if(F&&!fallen&&!c.body.rag){c.downAt=now;throwBody(c.body,F,x,z);const sp=Math.hypot(F.vx,F.vz);c.fall={x,y:y+.1,z,vx:F.vx*.9,vz:F.vz*.9,vy:1.2+sp*.1,ry:1.5,yaw,lean:0,t:0};continue}}
    // påkörd?
    if(!P.park&&!fallen&&!P.craft){const sp=Math.hypot(P.vx,P.vz),cc=Math.cos(P.a),ss=Math.sin(P.a),dx=x-P.x,dz=z-P.z
@@ -975,10 +956,10 @@ export function life(T,scene,D,cube,ball,heightAt){
     continue}
    c.bike.position.set(x,y,z);c.bike.rotation.set(0,yaw,fallen?Math.PI/2.2:0,'YXZ')
    if(fallen){pose(c.body,x,z,y+.14,yaw,0,0,0);c.body.g.rotation.z=1.35;c.body.g.position.y=y+.15;continue}
-   paCykel(c.body,c.bike)
+   paCykel(c.body,c.bike);AR.cykelSak(c,G)
   }
  }
- globalThis.KVcyklistNara=P=>P.park&&!P.jumpY?cyclists.find(c=>c.at&&c.bike.visible&&!c.stulen&&!c.body.rag&&!c.downAt&&Math.hypot(P.x-c.at[0],P.z-c.at[1])<2.3):null
+ globalThis.KVcyklistNara=P=>P.park&&!P.jumpY?cyclists.find(c=>c.at&&c.bike.visible&&!c.park&&!c.stulen&&!c.body.rag&&!c.downAt&&Math.hypot(P.x-c.at[0],P.z-c.at[1])<2.3):null
  globalThis.KVsnoCykel=(P,R)=>{const c=globalThis.KVcyklistNara(P),v=c&&R.find(v=>v.reserv&&v.x>9e4);if(!v)return null
   Object.assign(v,{x:c.at[0],z:c.at[1],a:Math.PI/2-c.at[2],f:c.bike.userData.f,typ:c.bike.userData.typ})
   c.stulen=performance.now();c.std=[c.at[0]+1.1*Math.cos(c.at[2]),c.at[1]-1.1*Math.sin(c.at[2]),c.at[2]];folk('c',c.nr,'sno',{x:P.x,z:P.z,a:c.at[2]},c.std[0],c.std[1]);c.body.g.rotation.set(0,0,0);c.body.head.rotation.x=0
@@ -1487,55 +1468,56 @@ export function life(T,scene,D,cube,ball,heightAt){
    player.g.visible=syns
   }
   {const n=performance.now();hoppa=n-sistGang>1500;sistGang=n;folkLyss()}
+  AR.tick(P)
   for(let w of walkers){
    if(w.fange&&w.rag){ragEnd(w);w.up=null}
-   if(w.fange){globalThis.KVPOLIS.vandrare(w,{pose,emote},(x,z)=>heightAt(D,x,z),dt);continue}   // Andersson 1.41: gripen (polis.js)
+   if(w.fange){AR.gom(w);globalThis.KVPOLIS.vandrare(w,{pose,emote},(x,z)=>heightAt(D,x,z),dt);continue}   // Andersson 1.41: gripen (polis.js)
    // Andersson 0.63: slåss någon annan med den här fotgängaren (och inte man själv)? Då står hen på samma plats på vägen som hos dem.
    // När det är slut går hen tillbaka till vägen härifrån, som hos dem.
    w.id??=walkers.indexOf(w)
    const rb=!w.mode&&performance.now()-brawlInAt<500?brawlIn.get(w.id):null
    if(rb){w.t=rb[1];w.rwas=true}
    else if(w.rwas){w.rwas=false;w.downAt=0;w.pu=null;if(w.ox||w.oz){w.mode='back';w.modeAt=performance.now()}}
-   let {g,line,index,speed,t}=w,L=line.length,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t)
+   let {g,line,index,speed,t}=w,L=line.length,G=AR.lage(w),d=G.d,dold=AR.dold(w,G)&&!w.mode&&!w.rag
    line.at(d,HAR)
    let x=HAR[0],z=HAR[1],distance=Math.hypot(P.x-x,P.z-z)
-   g.visible=distance<155
-   if(!g.visible&&!w.rag){ikapp(w,2*L+3,dt,false);continue}
+   g.visible=distance<155&&!dold
+   if(!g.visible&&!w.rag){ikapp(w,w.C,dt,false);AR.gom(w);w.angle=null;continue}
    const nar=distance<25;if(w.smatt&&w.nara!==nar){w.nara=nar;for(const m of w.smatt)m.visible=nar}
    line.at(Math.max(0,d-.5),BAK);line.at(Math.min(L,d+.5),FRAM)
    const u=BAK[0],v=BAK[1],a=FRAM[0],b=FRAM[1]
-   let turn=Math.min(1,Math.max(0,(t-L)/1.5))+Math.max(0,(t-2*L-1.5)/1.5)
-   let forward=Math.atan2(a-u,b-v),yaw=forward+Math.PI*turn
-   x+=w.lane*Math.cos(forward);z-=w.lane*Math.sin(forward)
+   const forward=Math.atan2(a-u,b-v),yaw=G.q.mot??(G.dir<0?forward+Math.PI:forward),sida=AR.sida(w,d)
+   x+=sida*Math.cos(forward);z-=sida*Math.sin(forward)
    // Andersson 0.63: slagen fotgängare. Först tar de emot slaget (knuffen och steget bakåt, HURT s), sedan flyr de eller slår
    // tillbaka och går till sist tillbaka till sin väg (struck och brawl). Ligger ner om de fällts och vinkar inte på ett tag.
    const now=performance.now()
-   if(w.goneUntil>now){g.visible=false;continue}   // William 0.89: överkörd i hög fart, kommer tillbaka om en stund
+   if(w.goneUntil>now){g.visible=false;AR.gom(w);continue}   // William 0.89: överkörd i hög fart, kommer tillbaka om en stund
    const s=rb?remoteStruck(w,rb,x,z,now,dt):struck(w,P,x,z,now,dt),act=s.act,npcHit=s.hit,npcDown=s.down
    x=s.x;z=s.z
    // William 0.89: fotgängarna har en hitbox. Kör man på dem flyger de iväg och landar liggande. Över 60 km/h går de sönder
    // som en legogubbe: bitarna flyger, och det stänker rött på rutan.
    if(!rb&&!P.park&&!w.rag&&!P.craft){const sp=Math.hypot(P.vx,P.vz),c=Math.cos(P.a),si=Math.sin(P.a),dx=x-P.x,dz=z-P.z,f=dx*c+dz*si,r=dz*c-dx*si
     if(sp>2.2&&Math.abs(f)<2.35&&Math.abs(r)<1.15&&Math.abs(P.level||0)<1.5){
-     if(sp*3.6>LEGO){splat(w,x,heightAt(D,x,z),z,P);folk('w',w.id,'bort',P,x,z);w.goneUntil=now+30000;g.visible=false;continue}
+     if(sp*3.6>LEGO){splat(w,x,heightAt(D,x,z),z,P);folk('w',w.id,'bort',P,x,z);w.goneUntil=now+30000;g.visible=false;AR.gom(w);continue}
      w.mode=null;w.pu=null;w.kvx=w.kvz=0;throwBody(w,P,x,z);globalThis.KVhitPed?.(sp)}}
-   if(w.rag){   // William 0.145: ragdoll
+   if(w.rag){AR.gom(w)   // William 0.145: ragdoll
     const R=ragBody(w,dt);w.ox=(w.ox||0)+R.x-x;w.oz=(w.oz||0)+R.z-z;w.fly=1;w.downAt=0
     if(brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox,w.oz,w.angle||0,0,0,0,-1,0,-1,now-1200,0])
     if(R.still>2.2){w.angle=ragEnd(w);w.fly=null;w.mode='flee';w.modeAt=now+700;speak(w,pick(['Aj, aj, aj!','Är du blind eller?','Kör försiktigt, idiot!','Mitt ben!','Jag ringer polisen!']),2600)}
     continue}
-   const parked=P.park||P,dy=heightAt(D,x,z)
+   const parked=P.park||P,dy=AR.golv(w,x,z,d,heightAt(D,x,z))
    const blocked=Math.hypot(parked.x-x,parked.z-z)<3.05&&Math.abs(parked.level||0)<1.9
-   const greet=P.park&&distance<4.2&&Math.abs(P.level)<1.5&&!w.mode&&!rb&&!(w.hitAt&&now-w.hitAt<15000)
-   const an=rb||w.mode?null:nara(P,x,z),halsar=!greet&&!!an?.fot&&an.d<4.2   // Kevin 0.156: hälsar på de andra spelarna också
-   let pause=blocked||greet||s.busy||!!w.fly||halsar||!!an&&an.d<3.05
-   if(!pause)ikapp(w,2*L+3,dt,true)
-   w.wave+=((greet||halsar?1:0)-w.wave)*(1-Math.exp(-dt*5.5))
-   let target=npcDown?w.angle??yaw:act?act.face:greet||npcHit?Math.atan2(P.x-x,P.z-z):halsar?Math.atan2(an.x-x,an.z-z):yaw
+   // Oskar 0.204: de hälsar inte, utan går bara vidare. Står någon mitt framför stannar de tills det är fritt
+   const an=rb||w.mode?null:nara(P,x,z),framfor=(X,Z)=>{const u=X-x,v=Z-z,f=u*Math.sin(yaw)+v*Math.cos(yaw);return f>0&&f<1.3&&Math.abs(u*Math.cos(yaw)-v*Math.sin(yaw))<.6}
+   const vantar=!!G.dir&&!w.mode&&(P.park&&Math.abs(P.level)<1.5&&framfor(P.x,P.z)||!!an?.fot&&framfor(an.x,an.z))
+   let pause=blocked||vantar||s.busy||!!w.fly||!!an&&!an.fot&&an.d<3.05
+   if(!pause)ikapp(w,w.C,dt,true)
+   let target=npcDown?w.angle??yaw:act?act.face:npcHit?Math.atan2(P.x-x,P.z-z):yaw
    w.angle=w.angle??target
    w.angle+=Math.atan2(Math.sin(target-w.angle),Math.cos(target-w.angle))*(1-Math.exp(-dt*9))
-   let stride=act?act.stride:pause?0:Math.min(1,d*2,(L-d)*2)
-   pose(w,x,z,dy,w.angle,act?w.ph:greet||halsar?time*4.7:t*4.68+index,stride,act?act.run:0,w.wave)
+   let stride=act?act.stride:pause||!G.dir?0:Math.min(1,Math.abs(d-G.q.a)*2+.15,Math.abs(G.q.b-d)*2+.15)*(w.typ==='tvatta'?.4:1)
+   pose(w,x,z,dy,w.angle,act?w.ph:t*(w.run?2.95:4.68)+index,stride,act?act.run:pause||!G.dir?0:w.run)
+   AR.gor(w,G,!act&&!npcDown&&!npcHit&&!w.fly&&!w.mode,time,distance,dt,P)
    struckPose(w,s,now,dt)
    rise(w,dt)
    if(s.busy&&!rb&&brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox||0,w.oz||0,w.angle,stride,act?act.run:0,w.hitAt||0,w.hside||-1,w.pu?w.pu.t0:0,w.pu?w.pu.side:-1,w.downAt||0,w.gu||0])   // Andersson 0.63: till de andra
@@ -1546,7 +1528,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
  return function animate(P,menu,t){
-  stroll(P,P.day)
+  stroll(P,P.day);skvattTick()
   let time=P.day
   // Trains: Backastigen's timetable (12 s at Kvicksund station) with Kevin's bridge stop.
   // Each train has a front position and a speed so that Spela tillsammans can share them (KB.rail).

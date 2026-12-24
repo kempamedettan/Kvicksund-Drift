@@ -29,7 +29,7 @@ function bilen(){   // var min polisbil står
  if(P.loan?.id===POLISBIL)return P.park||P
  return (globalThis.KVCARS||[]).find(e=>e.traffic===POLISBIL)||null
 }
-function vagplats(w){const L=w.line.length,t=w.t,d=t<L?t:t<L+1.5?L:Math.max(0,2*L+1.5-t);return w.line.at(d)}
+function vagplats(w){return w.line.at(globalThis.KVLAGE(w).d)}   // Oskar 0.204: arenden.js
 // släpper en fotgängare: nära sin väg går eller springer hen tillbaka, annars försvinner hen och dyker upp på sin väg igen
 function slapp(w,flyr){
  const F=w.fange;if(!F)return;w.fange=null;w.pu=null;w.downAt=0;w.hits=[];w.rwas=false

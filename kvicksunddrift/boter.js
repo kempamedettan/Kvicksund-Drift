@@ -2,7 +2,7 @@
 // fartkameran på 56:an, kommer boten som ett mail i telefonens app Mailkorg. Där väljer man att betala eller inte.
 import * as T from './three.js'
 
-const BOT=50,MARGINAL=3,PERIOD=240,MAX_MAIL=30
+const BOT=50,MARGINAL=3,PERIOD=240,MAX_MAIL=30,CHANS=.025   // CHANS: hur ofta det står en polis på en plats (var .5 före 0.204)
 const TID=60,TILLAGG=20,MAX=70,MISSAR=3   // tillägg för varje minut (speltid) utan betalning, aldrig mer än MAX. Efter MISSAR minuter skriver Kronofogden
 // en punkt på vägen för varje plats där en polis kan stå
 const PLATSER=[[272,248],[-355,-1198],[233,674],[468,36],[-1302,-1213],[201,25],[327,-1324],[-1388,-2623]]
@@ -107,7 +107,7 @@ function bygg(){
  })
 }
 // samma för alla spelare: vilka platser som har en polis lottas om var fjärde minut
-const lott=(i,p)=>{const v=Math.sin(i*91.7+p*47.3)*43758.5453;return v-Math.floor(v)<.5}
+const lott=(i,p)=>{const v=Math.sin(i*91.7+p*47.3)*43758.5453;return v-Math.floor(v)<CHANS}
 function tick(){
  if(!A)return
  marke();frister()

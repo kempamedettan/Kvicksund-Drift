@@ -3055,16 +3055,17 @@ function sail(dt){
  let turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  P.gas=!!fwd;P.stop=!!back
  let speed=P.throttle,top=jet?29:22
+ const luft=P.bathopp?.luft>.08   // Oskar 0.204: i luften tar varken propeller eller roder
  P.launch=Math.max(0,P.launch-dt)
- speed+=dt*(keys.Space?-speed*4:back?(speed>0?-13:-4):fwd?(jet?10:6.7):0)
- speed*=Math.exp(-dt*(fwd||back?.12:.69))
+ speed+=dt*(luft?0:keys.Space?-speed*4:back?(speed>0?-13:-4):fwd?(jet?10:6.7):0)
+ speed*=Math.exp(-dt*(luft?.05:fwd||back?.12:.69))
  // Precision speed inside the markers, with manual steering all the way in.
  if(!jet&&approach().near&&cos(P.a-P.rig.a)>.8&&speed>2.42)speed=Math.max(2.42,speed-dt*18)
  if(P.precise&&speed>7.5)speed=Math.max(7.5,speed-dt*21)
  speed=clamp(speed,-4,top)
  P.steer+=(turn-P.steer)*(1-Math.exp(-dt*5.7))
- P.a+=P.steer*dt*(P.precise?.67:1)*(jet?1.83:1.04)*(speed<-.4?-1:1)*(.46+Math.min(.54,Math.abs(speed)*.13))
- let mix=1-Math.exp(-dt*(jet?5.8:3.3))
+ P.a+=P.steer*dt*(luft?.3:1)*(P.precise?.67:1)*(jet?1.83:1.04)*(speed<-.4?-1:1)*(.46+Math.min(.54,Math.abs(speed)*.13))
+ let mix=1-Math.exp(-dt*(luft?.6:jet?5.8:3.3))
  P.vx+=(cos(P.a)*speed-P.vx)*mix;P.vz+=(sin(P.a)*speed-P.vz)*mix
  let x=P.x+P.vx*dt,z=P.z+P.vz*dt
  // Circle chain across the hull against rotated piers and moored boats.
@@ -3095,6 +3096,8 @@ function sail(dt){
  }else{
   P.x=x;P.z=z
  }
+ P.bathopp=P.launch||P.winch?null:globalThis.KVSJO?.hopp?.(P.bathopp,P.x,P.z,P.a,jet?3.3:5.6,jet?1.3:2.3,Math.hypot(P.vx,P.vz)*(speed<0?-1:1),dt)||null
+ if(P.bathopp?.small>1.6)speed*=1-Math.min(.16,P.bathopp.small*.022)
  P.throttle=speed;P.lean=P.steer*Math.min(.39,Math.abs(speed)*.025)*(jet?1:.4)
 }
 

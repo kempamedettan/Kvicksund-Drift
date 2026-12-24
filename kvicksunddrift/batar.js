@@ -25,7 +25,8 @@ const lokal=(b,x,z)=>{const dx=x-b.x,dz=z-b.z,c=cos(b.a),s=sin(b.a);return [dx*c
 const varld=(b,f,r)=>[b.x+cos(b.a)*f-sin(b.a)*r,b.z+sin(b.a)*f+cos(b.a)*r]
 const SJ=()=>globalThis.KVSJO
 // Oskar: båten följer vågorna (sjogang.js): b.sj = {y,stamp,rull} mäts under skrovet
-const flyt=b=>SJ()?.pa?SJ().flyt(b.x,b.z,b.a,b.t.L,b.t.W,b.sj||={}):b.sj||={y:0,stamp:0,rull:0}
+// Oskar 0.204: den som är ute och åker har egen tyngd (b.hopp) och kan lätta från vågorna
+const flyt=b=>b.hopp&&b.agare?Object.assign(b.sj||={},{y:b.hopp.y,stamp:b.hopp.stamp,rull:b.hopp.rull}):SJ()?.pa?SJ().flyt(b.x,b.z,b.a,b.t.L,b.t.W,b.sj||={}):b.sj||={y:0,stamp:0,rull:0}
 const gung=b=>.02+.028*sin(klocka()/1000%6283*1.3+b.id*1.7)*(SJ()?.gung()??1)+min(.12,abs(b.v)*.008)+flyt(b).y
 const dack=(b,f,r)=>b.t.dh+gung(b)+f*sin(b.sj.stamp)-r*sin(b.sj.rull)   // däckets höjd på en plats i båten
 const finns=b=>!b.lever||!!b.agare
@@ -33,7 +34,7 @@ const finns=b=>!b.lever||!!b.agare
 function ny(typ,x,z,a,rygg,lever){const b={id:lista.length,typ,t:TYP[typ],x,z,a,v:0,w:0,rygg,lever,agare:null,kor:null,ts:0,mal:null,hem:[x,z,a]};lista.push(b);return b}
 // båten ligger med ena änden mot bryggan i (x,z): d = hur långt ut från bryggans mitt, n = riktningen ut, for = fören utåt
 const vidBrygga=(typ,x,z,n,d,for_)=>{const l=d+TYP[typ].L/2;return ny(typ,x+cos(n)*l,z+sin(n)*l,for_?n:vrid(n+PI),for_?-1:1)}
-function hemma(b){b.agare=b.kor=b.mal=null;b.ts=0;b.v=b.w=0;[b.x,b.z,b.a]=b.hem;if(P.dack===b)av()}
+function hemma(b){b.hopp=null;b.agare=b.kor=b.mal=null;b.ts=0;b.v=b.w=0;[b.x,b.z,b.a]=b.hem;if(P.dack===b)av()}
 function av(){P.dack=null;P.sits=0;P.sitsU=null}
 const antal=b=>[...folk.values()].filter(q=>q.id===b.id).length+(P.dack===b?1:0)
 const ledig=(b,i)=>![...folk.values()].some(q=>q.id===b.id&&q.sits===i+1)&&!(P.dack===b&&P.sits===i+1)
@@ -53,10 +54,10 @@ function sitt(b,i){
 function stall(){const b=P.dack;if(!b)return;if(P.sits){const [f,r]=b.t.plats[P.sits-1];[P.x,P.z]=varld(b,f,r)}[P.df,P.dr]=lokal(b,P.x,P.z);P.level=dack(b,P.df,P.dr)-A.mark(P.x,P.z);P.roadId=-1;P.strand=true;P.djupt=P.swim=false}
 function kor(b,dt){
  const t=b.t,styr=b.kor==='mig'&&P.dack===b&&P.sits===1,k=styr&&A.fri()?A.keys():{}
- const fram=k.KeyW||k.ArrowUp,bak=k.KeyS||k.ArrowDown,sv=Number(!!(k.KeyD||k.ArrowRight))-Number(!!(k.KeyA||k.ArrowLeft)),lugn=k.ShiftLeft||k.ShiftRight
- let v=b.v+dt*(k.Space?-b.v*2.4:bak?(b.v>0?-t.acc*1.3:-2.2):fram?t.acc:0);v*=exp(-dt*(fram||bak?.1:.45));if(lugn&&v>4)v=max(4,v-dt*12);v=max(-3,min(t.top,v));if(!fram&&!bak&&abs(v)<.04)v=0
+ const fram=k.KeyW||k.ArrowUp,bak=k.KeyS||k.ArrowDown,sv=Number(!!(k.KeyD||k.ArrowRight))-Number(!!(k.KeyA||k.ArrowLeft)),lugn=k.ShiftLeft||k.ShiftRight,luft=b.hopp?.luft>.08   // propellern tar inte i luften
+ let v=b.v+dt*(luft?0:k.Space?-b.v*2.4:bak?(b.v>0?-t.acc*1.3:-2.2):fram?t.acc:0);v*=exp(-dt*(luft?.04:fram||bak?.1:.45));if(lugn&&v>4)v=max(4,v-dt*12);v=max(-3,min(t.top,v));if(!fram&&!bak&&abs(v)<.04)v=0
  b.styr=(b.styr||0)+(sv-(b.styr||0))*(1-exp(-dt*4))
- const w=b.styr*t.sv*min(1,abs(v)*.22)*(v<-.2?-1:1)*(lugn?.8:1),a=b.a+w*dt,x=b.x+cos(a)*v*dt,z=b.z+sin(a)*v*dt
+ const w=b.styr*t.sv*min(1,abs(v)*.22)*(v<-.2?-1:1)*(lugn?.8:1)*(luft?.3:1),a=b.a+w*dt,x=b.x+cos(a)*v*dt,z=b.z+sin(a)*v*dt
  if(v||abs(w)>1e-3){const nu=krockar(b,b.x,b.z,b.a),sen=krockar(b,x,z,a)
   if(sen>nu+1e-4){if(krockar(b,x,z,b.a)<=nu+1e-4)Object.assign(b,{x,z,w:0,v:v*.98});else if(krockar(b,b.x,b.z,a)<=nu+1e-4)Object.assign(b,{a,w,v:-v*.2});else{b.v=-v*.25;b.w=0;if(abs(v)>5&&styr)A.small()}}
   else Object.assign(b,{x,z,a,v,w})}else{b.v=0;b.w=0}}
@@ -84,6 +85,11 @@ export const BAT=globalThis.KVBAT={lista,TYP,
  // ett steg ut över relingen från punkten
  ut(b,x,z){const [f,r]=lokal(b,x,z),h=halv(b.t,f),t=b.t;return f<-t.L/2+.3?varld(b,-t.L/2-.75,r):h-abs(r)<.35||h<0?varld(b,f+(f>t.L*.3?.3:0),(r<0?-1:1)*(max(0,h)+.6)):null},
  hojd:b=>b.t.dh+gung(b),
+ // Oskar 0.204: kameran följer bara med lite, så att man ser båten lyfta. plums: smällen när skrovet slår i
+ kam:()=>P.dack&&P.sits?(P.dack.sj?.y||0)*.75:0,
+ plums(x,z,k){const S=A?.ljud();if(!S?.ac||!S.out)return;const d=hypot(x-P.x,z-P.z);if(d>120)return;const ac=S.ac,t=ac.currentTime
+  if(!BAT.brus){const n=ac.sampleRate*.6|0;BAT.brus=ac.createBuffer(1,n,ac.sampleRate);const q=BAT.brus.getChannelData(0);for(let i=0;i<n;i++)q[i]=(Math.random()*2-1)*(1-i/n)**2}
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=BAT.brus;f.type='lowpass';f.frequency.setValueAtTime(1500,t);f.frequency.exponentialRampToValueAtTime(260,t+.45);g.gain.value=min(.5,.09*k)/(1+(d/18)**2);s.connect(f).connect(g).connect(S.out);s.start(t)},
  golv:(x,z)=>{const b=BAT.dack(x,z);return b?{b,h:dack(b,...lokal(b,x,z))}:null},
  tick(dt){
   if(P.dack&&hypot(P.x-P.dack.x,P.z-P.dack.z)>12){av();P.level=0;P.strand=false}   // flyttad någon annanstans
@@ -91,7 +97,8 @@ export const BAT=globalThis.KVBAT={lista,TYP,
   for(const q of lista){if(!q.agare)continue
    if(q.agare==='mig'){if(q.kor==='mig'&&!(P.dack===q&&P.sits===1))q.kor=null;kor(q,dt)}
    else if(q.mal){const m=q.mal,t=max(0,min(1,(klocka()-m.at)/1000)),am=m.a+m.w*t/2,x=m.x+cos(am)*m.v*t,z=m.z+sin(am)*m.v*t,l=hypot(x-q.x,z-q.z)>12?1:1-exp(-dt*7);q.v=m.v;q.w=m.w
-    q.a+=m.w*dt;q.x+=cos(q.a)*m.v*dt;q.z+=sin(q.a)*m.v*dt;q.x+=(x-q.x)*l;q.z+=(z-q.z)*l;q.a+=vrid(m.a+m.w*t-q.a)*l}}
+    q.a+=m.w*dt;q.x+=cos(q.a)*m.v*dt;q.z+=sin(q.a)*m.v*dt;q.x+=(x-q.x)*l;q.z+=(z-q.z)*l;q.a+=vrid(m.a+m.w*t-q.a)*l}
+   if(SJ()?.pa){q.hopp=SJ().hopp(q.hopp,q.x,q.z,q.a,q.t.L,q.t.W,q.v,dt);if(q.agare==='mig'&&q.hopp?.small>1.6)q.v*=1-min(.16,q.hopp.small*.022)}}
   if(!P.park||P.passenger||P.bus||P.boj||P.gote||P.jet){if(b)av();return}
   if(b&&P.dack){const d=b.a-o[2],c=cos(d),s=sin(d),x=P.x-o[0],z=P.z-o[1];P.x=b.x+x*c-z*s;P.z=b.z+x*s+z*c;P.a+=d;if(!P.rag)stall()}},
  sitter(dt){const b=P.dack;P.vx=cos(b.a)*b.v;P.vz=sin(b.a)*b.v;P.chase=b.t.L+(P.sits===1?3:1.5)},
@@ -201,7 +208,7 @@ function rita(T,scen,dt){
  // båtar långt bort som ligger still behöver inte räknas om varje bildruta
  const alla=!R.klar||(R.n=(R.n||0)+1)%240===0;R.klar=1
  const ror=b=>alla||b.agare||b.var||hypot(b.x-P.x,b.z-P.z)<170
- for(const {l,m} of R.grupp){let andr=false;l.forEach((b,i)=>{if(!ror(b))return;andr=true;if(finns(b))SJ()?.bat(b.x,b.z,b.a,b.t.L,b.t.W,b.v);finns(b)?lagg(b,m,i):m.setMatrixAt(i,R.noll)});if(andr)m.instanceMatrix.needsUpdate=true}
+ for(const {l,m} of R.grupp){let andr=false;l.forEach((b,i)=>{if(!ror(b))return;andr=true;if(finns(b)&&!(b.agare&&b.hopp?.luft>.08))SJ()?.bat(b.x,b.z,b.a,b.t.L,b.t.W,b.v);finns(b)?lagg(b,m,i):m.setMatrixAt(i,R.noll)});if(andr)m.instanceMatrix.needsUpdate=true}
  for(const {l,m,ute} of R.seg){l.forEach((b,i)=>{if(!ror(b))return;const u=!!b.agare&&(!!b.kor||abs(b.v)>.5);u===ute&&finns(b)?lagg(b,m,i):m.setMatrixAt(i,R.noll)});m.instanceMatrix.needsUpdate=true}
  {const m=R.lin.m;R.lin.l.forEach((b,i)=>{if(!ror(b))return;for(const s of [0,1]){if(b.agare){m.setMatrixAt(i*2+s,R.noll);continue}
    const k=b.rygg,r=s?1:-1,p=[...varld(b,k*(b.t.L/2-.35),r*.3*(k<0?b.t.W*.35/.3:1))],q=varld(b,k*(b.t.L/2+.75),r*1.05),h0=b.t.H*(k>0?1.2:1)+gung(b),h1=.66,dx=q[0]-p[0],dz=q[1]-p[1],l=hypot(dx,dz);O.position.set((p[0]+q[0])/2,(h0+h1)/2,(p[1]+q[1])/2);O.rotation.set(0,-atan2(dz,dx),atan2(h1-h0,l),'YXZ');O.scale.set(hypot(l,h1-h0),1,1);O.updateMatrix();m.setMatrixAt(i*2+s,O.matrix)}});m.instanceMatrix.needsUpdate=true}
