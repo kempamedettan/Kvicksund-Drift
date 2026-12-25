@@ -417,7 +417,7 @@ const KVTR=(()=>{
  function moveLeg(o,dt){
   const b=o.busy,L=b.legs[b.k];if(!L)return true
   const c=L.c,len=c[c.length-1][2],left=len-L.s
-  const want=Math.min(L.vmax*(L.rev?.45:1),Math.sqrt(2*2.4*Math.max(0,left))+.5)
+  const want=Math.min(L.vmax*(L.rev?.45:1),o.vaj??99,Math.sqrt(2*2.4*Math.max(0,left))+.5)
   o.speed=Math.max(0,(o.speed||0)+Math.max(-6*dt,Math.min(2.4*dt,want-(o.speed||0))))
   o.braking=want<o.speed-.5
   L.s=Math.min(len,L.s+o.speed*dt)
@@ -621,7 +621,7 @@ const KVTR=(()=>{
   if(b.wait!=null){
    b.wait+=dt;o.speed=0
    b.lange=(b.lange||0)+dt   // Kevin 0.195: en lastbil väntar högst 20 s vid vägens slut, även om någon ser, så att det aldrig blir en kö
-   if(b.wait>1){b.wait=0;if(!seen(ME,o.x,o.z,260)||o.kind==='truck'&&b.lange>20)teleport(o,ME)}
+   if(b.wait>1){b.wait=0;if(!seen(ME,o.x,o.z,260)||b.lange>20&&(o.kind==='truck'||!seen(ME,o.x,o.z,90)))teleport(o,ME)}
    return true
   }
   if(b.park){if(!o.walker?.plan||walkTick(o,dt))leave(o);return true}   // Kevin 0.156: tog man över som värd saknades föraren och spelet stannade
@@ -689,6 +689,7 @@ const KVTR=(()=>{
   back,errand:(o,n)=>errand(o,LOTS[n]),busy,end,draw,pack,unpack,setRoute,init,get routes(){return R}}
 })()
 globalThis.KVTR=KVTR
+globalThis.KVnivaSkild=(o,p,b,q)=>{const h=(o,[x,z])=>deck(D,trafficRoad({x,z,index:o.index,lot:o.lot}),x,z);return Math.abs(h(o,p)-h(b,q))>2.5}   // Kevin 0.209: är bilarna på olika höjd (bro över väg)? Till väjningen i drive.js
 // Körfält: där rutten går mitt på vägen läggs bilarna mitt i sitt körfält – mitt på körbanan om den bara har ett,
 // i det högra om den har två eller fler. Antalet körfält räknas från vägens bredd (ca 3,5 m per körfält).
 function KVlanes(D){

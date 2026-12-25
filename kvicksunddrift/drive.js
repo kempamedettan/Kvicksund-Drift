@@ -284,11 +284,66 @@ export function knuffa(o,vx,vz,w){
 // Kevin 0.152: bärgningsbilen (bil 5) är lång och fäller ner flaket bakåt, så trafiken håller mer avstånd till den
 const extraBak=q=>q.model===99||q.traffic===BERG||q.loan?.id===BERG?10:globalThis.KVTJANST?.lastbil(q.traffic??q.loan?.id)?(q.loan&&globalThis.KVSLAP?.hooked?10:1.5):(q.model??q.m)===5&&!(q.traffic>=0&&q.traffic!==true&&q.traffic!==false)&&!q.loan&&!q.small?5.6:0
 // Kevin 0.178: förra läget sparas (fx, fz, fa), så att bilderna mellan två uträkningar kan ritas mjukt (displayTraffic i world.js)
+// Kevin 0.209: väjning. Förut såg en bil bara bilar på sin egen rutt, så där två rutter korsas eller går ihop, och där bilar svänger av
+// eller ut, körde de igenom varandra. Nu tittar varje bil några sekunder framåt längs sin egen väg (o.vaj = så fort den får köra).
+// Rätt ordning: den som redan står i vägen, sedan bilar på vägen före bilar som svänger, sedan 56:an och E20 före andra vägar.
+const STEG=9,TID=.45
+function framat(o){   // var bilen är om 0, .45, .9 … s: [x,z,a] för hela fordonets mitt, och sträckan dit
+ const b=o.busy,L=b?.legs?.[b.k],v=o.buss?o.speed:Math.max(o.speed||0,2.6),mitt=(o.front-o.back)/2,l=[],q={ratio:1}
+ const still=o.buss?o.speed<.3:b&&!L
+ for(let i=0;i<=STEG;i++){const d=i*TID*v;let x=o.x,z=o.z,a=o.a
+  if(o.buss){x+=Math.cos(a)*d;z+=Math.sin(a)*d}
+  else if(i&&!still){
+   if(L){const c=L.c,s=L.s+d;let k=1;while(k<c.length-1&&c[k][2]<s)k++;const p=c[k-1],r=c[k],u=Math.min(1,(s-p[2])/Math.max(1e-6,r[2]-p[2])),h=Math.atan2(r[1]-p[1],r[0]-p[0]);x=p[0]+(r[0]-p[0])*u;z=p[1]+(r[1]-p[1])*u;a=h+(L.rev?Math.PI:0)
+    const mer=s-c[c.length-1][2];if(mer>0&&!L.rev&&!(b.legs[b.k+1])){x+=Math.cos(h)*mer;z+=Math.sin(h)*mer}}
+   else{q.t=Math.min(o.t+d,o.length-.1);o.place(q);x=q.x-Math.sin(q.a)*(o.dodge||0);z=q.z+Math.cos(q.a)*(o.dodge||0);a=q.a}}
+  l.push([x+Math.cos(a)*mitt,z+Math.sin(a)*mitt,a,d])}
+ l.L=(o.front+o.back)/2;l.still=still;return l}
+function over(A,p,B,q,m){   // ligger de två rutorna i varandra?  m = extra luft
+ const dx=q[0]-p[0],dz=q[1]-p[1],r=A.L+B.L+3;if(dx*dx+dz*dz>r*r)return false
+ for(const h of [p[2],q[2]])for(const [c,s] of [[Math.cos(h),Math.sin(h)],[-Math.sin(h),Math.cos(h)]]){
+  const ra=Math.abs(c*Math.cos(p[2])+s*Math.sin(p[2]))*(A.L+m)+Math.abs(c*Math.sin(p[2])-s*Math.cos(p[2]))*(A.W+m*.4),rb=Math.abs(c*Math.cos(q[2])+s*Math.sin(q[2]))*B.L+Math.abs(c*Math.sin(q[2])-s*Math.cos(q[2]))*B.W
+  if(Math.abs(dx*c+dz*s)>ra+rb)return false}
+ return true}
+const rang=o=>o.buss?-1:o.busy?(o.busy.legs?2:3):o.index<2?0:1
+function vajning(cars,dt){
+ const G=new Map(),l=[],nu=performance.now()
+ for(const o of cars){
+  // har man väntat länge får man köra ändå en stund, så att ingen blir stående för alltid
+  if(o.vaj!=null&&o.speed<.4){if((o.vajT=(o.vajT||0)+dt)>14){o.vajT=0;o.vajFri=nu+3500}}else if(o.speed>1)o.vajT=0
+  o.vaj=null
+  if(o.knuff||o.x>5e4||o.hideUntil>nu||!o.front)continue
+  const k=Math.floor(o.x/60)+','+Math.floor(o.z/60);(G.get(k)||G.set(k,[]).get(k)).push(o);o.fram=null;l.push(o)}
+ for(const [i,q] of (globalThis.KVBUS?.list()||[]).entries()){const o={buss:true,x:q.x,z:q.z,a:q.a,speed:q.v||0,index:-9,nr:1e5+i,front:5.9,back:5.9,W:1.2},k=Math.floor(o.x/60)+','+Math.floor(o.z/60);(G.get(k)||G.set(k,[]).get(k)).push(o)}   // länsbussen har alltid företräde
+ const F=o=>{if(!o.fram){o.fram=framat(o);o.fram.W=o.W+.05}return o.fram}
+ const stopp=(o,k,luft)=>{const d=Math.max(0,(k?F(o)[k-1][3]:0)-luft),v=d<.4?0:Math.sqrt(2*3.2*d);if(!(o.vajFri>nu)&&(o.vaj==null||v<o.vaj))o.vaj=v}
+ for(const o of l){const gx=Math.floor(o.x/60),gz=Math.floor(o.z/60)
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const b of G.get((gx+i)+','+(gz+j))||[]){
+   if(b.nr<=o.nr||Math.abs(b.x-o.x)>58||Math.abs(b.z-o.z)>58)continue
+   if(o.index===b.index&&!o.busy&&!b.busy&&!o.lot&&!b.lot)continue
+   const A=F(o),B=F(b);if(A.still&&B.still)continue
+   const niva=(p,q)=>globalThis.KVnivaSkild?.(o,p,b,q)   // bro över en annan väg
+   if(over(A,A[0],B,B[0],0)&&!niva(A[0],B[0])){   // redan i varandra: den bakom väntar tills den främre har kommit loss
+    const f=(b.x-o.x)*Math.cos(o.a)+(b.z-o.z)*Math.sin(o.a),lika=Math.cos(o.a-b.a)>.5;if(lika){const q=f>0?o:b;if(!(q.vajFri>nu))q.vaj=Math.min(q.vaj??99,1)}continue}
+   let ho=0,hb=0,hk=0
+   for(let k=1;k<=STEG&&!ho;k++)if(!A.still&&over(A,A[k],B,B[0],.5))ho=k
+   for(let k=1;k<=STEG&&!hb;k++)if(!B.still&&over(B,B[k],A,A[0],.5))hb=k
+   if(ho&&niva(A[ho],B[0]))ho=0;if(hb&&niva(A[0],B[hb]))hb=0
+   if(ho&&!hb){stopp(o,ho,1);continue}
+   if(hb&&!ho){stopp(b,hb,1);continue}
+   for(let k=1;k<=STEG&&!hk;k++)if(over(A,A[k],B,B[k],.6)||k<STEG&&(over(A,A[k],B,B[k+1],.6)||over(A,A[k+1],B,B[k],.6)))hk=k
+   if(!hk||niva(A[hk],B[hk]))continue
+   const ro=rang(o),rb=rang(b);let q=ro!==rb?(ro>rb?o:b):o
+   if(q.vajFri>nu)q=q===o?b:o
+   stopp(q,hk,1.5)
+  }}
+}
 export function advanceTraffic(cars,ME,dt,bumps){
  for(const o of cars){o.fx=o.x;o.fz=o.z;o.fa=o.a}
  cars.steg=dt
  if(globalThis.KVM?.follow(cars,dt))return
  globalThis.KVTR?.natt(dt,ME,cars)   // Kevin 0.159: ICA stänger på natten
+ if((cars.vajT=(cars.vajT||0)+dt)>=.1){for(let i=0;i<cars.length;i++)cars[i].nr=i;vajning(cars,cars.vajT);cars.vajT=0}   // Kevin 0.209
  const buses=(globalThis.KVBUS?.list()||[]).concat(globalThis.KVKONV?.lador()||[])   // Kevin 0.208: och militärkonvojen
  for(let o of cars){
   if(o.knuff){if(knuffTick(o,dt,cars)){o.knuff=null;globalThis.KVTR?.back(o)}continue}   // William 0.146: påkörd
@@ -335,9 +390,10 @@ export function advanceTraffic(cars,ME,dt,bumps){
   else if(o.polis>performance.now()){wanted=Math.abs(1.9-(o.dodge||0))>.25?Math.min(wanted,2.6):0;o.dodgeTo=1.9;o.stannad=true}   // Andersson 1.41: blåljus bakom, stannar vid kanten (polis.js)
   else if(o.stannad){o.stannad=false;o.dodgeTo=0}
   for(let b of cars)if(b.knuff){const x=b.x-o.x,z=b.z-o.z,f=x*c+z*s;if(Math.abs(z*c-x*s)<2.2&&f>0&&f<40)wanted=Math.min(wanted,Math.max(0,(f-o.front-3.2)*.7))}   // köar bakom en krockad bil
-  else if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
+  else if(b!==o&&(!b.busy||b.busy.wait!=null)&&!b.lot&&b.x<5e4&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
   let kb=globalThis.KB?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)
   if(bumps&&o.index>=4)for(let [x,z] of bumps)if(Math.abs(x-o.x)<13&&Math.abs(z-o.z)<13)wanted=Math.min(wanted,4.6)
+  if(o.vaj!=null)wanted=Math.min(wanted,o.vaj)   // Kevin 0.209
   o.braking=wanted<o.speed-1
   o.speed+=Math.min(2.6*dt,Math.max(-7*dt,wanted-o.speed));o.t+=dt*o.speed
   if(o.t>o.length){o.cool=0;if(globalThis.KVTR?.end(o,cars,ME))continue;o.t=0}
