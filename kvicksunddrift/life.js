@@ -287,6 +287,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   head.rotation.x=-lean*.73;head.rotation.y=.064*Math.sin(phase*.4)
  }
+ globalThis.KVpose=pose   // Kevin 0.208: soldaterna i konvoj.js
  // Kevin 0.49: tio emotes (X till fots). Ställer om lederna efter pose(); t = sekunder sedan emoten började.
  // Returnerar hur mycket kroppen ska lyftas/sänkas. Fungerar på alla gubbar från person() (egen gubbe och andra spelare).
  const EMOTES=['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']
@@ -1463,6 +1464,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
    globalThis.KVFISKE?.egen(player)   // William 0.160: fiskespöet
+   if(P.boj?.inne)player.g.scale.setScalar(.001)   // Kevin 0.208: sitter i militärbilen
    globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
    // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns

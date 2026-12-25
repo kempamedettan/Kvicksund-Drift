@@ -224,7 +224,7 @@ function tick(){
  lyssna();fjarrTick(dt);if(!peter&&globalThis.KVrider){byggPeter();stil()}
  if(peter){peter.g.visible=avst(PETER[0],PETER[1])<220;if(peter.g.visible){const v=avst(PETER[0],PETER[1])<14?Math.atan2(P.x-PETER[0],P.z-PETER[1]):PETER[2];peter.g.rotation.y+=Math.atan2(Math.sin(v-peter.g.rotation.y),Math.cos(v-peter.g.rotation.y))*Math.min(1,dt*5)}}
  // jag är gripen
- if(P.boj){const q=andra().find(q=>q.id===P.boj.who);if(q?.po?.[0]&&(P.passenger||Math.hypot(q.x-P.x,q.z-P.z)<150))P.boj.sedd=t;if(t-P.boj.sedd>4000)frige('Polisen är borta · du är fri')}
+ if(P.boj&&P.boj.who!=='mil'){const q=andra().find(q=>q.id===P.boj.who);if(q?.po?.[0]&&(P.passenger||Math.hypot(q.x-P.x,q.z-P.z)<150))P.boj.sedd=t;if(t-P.boj.sedd>4000)frige('Polisen är borta · du är fri')}
  if(P.cell&&t>P.cell){P.cell=0;A.flytta(ANSTALT.x,ANSTALT.z);A.notify('Du är fri igen',4)}
  trafikTick(t);ritaPanel()
  if(!pa)return

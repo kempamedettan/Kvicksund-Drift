@@ -228,6 +228,8 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
  // de andras lägen, en gång per spelare och bildruta. f = var gubben står (för huven), ou = kläderna
  const annan=(l,alder,id,f,ou)=>{in_(l,alder,id);if(J.vem===id)klader=ou;if(f&&hypot(f[0]-J.x,f[2]-J.z)<9)narAnnan=performance.now()+400}
  return {J,LABEL,label:()=>P.jet?(J.mark&&J.v.length()<4?'Kliv ur planet':''):nara()?LABEL:'',kliv,ur,folj,trafikP,net,tvatta,annan,frame,kamera,sitter:id=>J.vem===id,
+  // Kevin 0.208: en likadan modell till militärkonvojens släp (konvoj.js)
+  kopia(){if(!D3)bygg(globalThis.KVscene);const g=new T.Group();for(const k of Object.values(D3.del)){const c=k.clone(true);c.rotation.set(0,0,0);c.scale.setScalar(1);c.visible=true;g.add(c)}return g},
   flak,stall,kan:()=>J.vem||J.flak||!J.mark||J.v.lengthSq()>1?null:{x:J.x+cos(riktning())*HJUL,z:J.z+sin(riktning())*HJUL,a:riktning()},
   lada:()=>J.vem||J.flak||J.y-heightAt(D,J.x,J.z)>2?null:{x:J.x,z:J.z,a:riktning(),L:6.3,W:.85,h:3,vx:0,vz:0}}
 }

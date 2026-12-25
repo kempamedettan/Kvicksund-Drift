@@ -28,6 +28,7 @@ import * as T from './three.js'
 import {HEMLIG} from './grondal.js'   // Kevin 1.37: den hemliga husbilen i Gröndal
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
 import {stridsplan,glanta} from './stridsplan.js'
+import {konvoj} from './konvoj.js'   // Kevin 0.208: militärkonvojen
 import {sodrahus,byggHus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TUMBOHUS,TUMBOBORT} from './tumbohus.js'   // Isak 1.35: husen mellan Kvicksund och Gröndal
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
@@ -1073,7 +1074,7 @@ const KVBUS=globalThis.KVBUS=(()=>{
 })()
 function missionUI(dt,hide){
  const el=$('mission');if(!el)return
- POLIS.tick();WATZ.tick();CORAL.tick();HANDELSER.tick()   // Andersson 1.41
+ KONV.tick();POLIS.tick();WATZ.tick();CORAL.tick();HANDELSER.tick()   // Andersson 1.41
  GRUPP.tick();BOTER.tick()   // Oskar 0.177
  BOSTAD.tick()   // Oskar 0.184
  if(JOBB.ui(el,dt,hide))return
@@ -1098,6 +1099,7 @@ function rideBoxes(){
  for(const b of KVBUS.list())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push({x:b.x,z:b.z,a:b.a,L:6.1,W:1.28,h:3.2,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z)})   // William 0.86: länsbussen
  for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
   l.push({x:e.x,z:e.z,a:e.a,L:t&&!KVTJANST.ar(e.traffic)&&e.traffic!==HUSBIL&&e.traffic!==POLISBIL&&e.traffic!==BERG?2.13:2.13*e.spec[8]+.05,W:t&&!KVTJANST.ar(e.traffic)&&e.traffic!==HUSBIL&&e.traffic!==BERG?.92:.95*e.spec[10],h:t&&!KVTJANST.ar(e.traffic)&&e.traffic!==HUSBIL&&e.traffic!==BERG?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e});if(e.traffic===BERG)l.push({...KVBERG.lada(e.x,e.z,e.a,e.tb||0),vx:0,vz:0,left:e})}
+ for(const b of KONV.lador())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push(b)   // Kevin 0.208: militärkonvojen
  {const b=KVJET.lada();if(b&&Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push(b)}   // Kevin 0.178
  for(const v of PL.rides){   // William 0.161: cyklar, mopeder, gokartar, golfbilen och traktorn har också en hitbox
   if(v.remote||v.flak||P.loan?.ride===v||Math.abs(v.x-P.x)>40||Math.abs(v.z-P.z)>40)continue
@@ -1263,12 +1265,13 @@ function walkSurface(x,z,exit=false){
 }
 // Andersson 1.41: under ett jobb går det inte att teleportera (kartan, flygvyn, fartkameran och tillbaka till bilen på långt håll)
 function jobbSparr(){
+ if(P.cell||P.boj?.who==='mil'){notify('Du är gripen');message=2;return true}   // Kevin 0.208
  if(!JOBB.aktiv)return false
  notify('Du har ett jobb · avsluta det i appen Jobb för att teleportera');message=3;return true
 }
 function returnToCar(){
  if(P.junDown)return
- if(P.boj)return   // Andersson 1.41: gripen
+ if(P.boj||P.cell)return   // Andersson 1.41: gripen
  P.jumpY=P.jumpV=P.roofY=0;P.roofOn=null
  let car=P.park
  if(!car)return
@@ -1557,7 +1560,7 @@ function walkTick(dt){
  if(P.gote){(P.gote.motor||(P.gote.olle?OLLEB:GOTE)).tur(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // Filip 0.176: på Götes båt
  if(P.dack&&P.sits&&!P.rag){BAT.sitter(dt);vitalsTick(dt,false);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // William 0.180
  if(P.passenger){passengerTick();P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};if(P.passenger)return}
- if(P.boj){POLIS.bojTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // Andersson 1.41: gripen av polisen
+ if(P.boj){if(P.boj.who==='mil')KONV.fangTick(dt);else POLIS.bojTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // Andersson 1.41: gripen av polisen
  if(P.rag){ragTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // William 0.145
  if(P.bail){bailTick(dt);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}return}   // William 0.85
  const still=down||FISKE.las()||P.vaska   // William 0.160: står still när man kastar och drar upp fisk
@@ -2582,6 +2585,8 @@ function buyItem(q,who){
 const SVAMP=80
 // Isak 1.09: klubben får det den behöver härifrån
 // Andersson 1.41: polisen (polis.js) får det den behöver härifrån
+const KONV=globalThis.KVKONV=konvoj({P,D,nav,cars,trafik:()=>traffic,notify:(t,s=2.6)=>{notify(t);message=s},ljud:()=>sound,home:()=>home,tyst:()=>home||!playing,bilar:()=>KVCARS,spara:()=>saveCars(),tom:()=>{keys={}},
+ ut:()=>{if(!P.park||P.small||P.loan)slappBil()},flytta:(x,z)=>{wb=walkBoxes();walkUp=0;Object.assign(P,walkSurface(x,z,true)||{x,z,roadId:-1,level:0,under:false});P.jumpY=P.jumpV=0;P.warp=true}})   // Kevin 0.208: militärkonvojen
 POLIS.init({P,cars,home:()=>home,dold:()=>home||!$('overlay').hidden,trafik:()=>traffic,ljud:()=>sound,nearest:(x,z)=>nearest(x,z),hojd:(x,z)=>heightAt(D,x,z),
  kan:()=>canPunch(),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,rita:()=>drawHotbar(),lon:()=>EKONOMI.polis.min,jobb:JOBB.polis,tom:()=>{keys={}},kliv:()=>getOut(),
  // en plats i höger vägkant nära (x,z), och en plats att stå på bredvid vägen
@@ -2837,6 +2842,7 @@ function casinoTick(){
 function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens flak
  if(P.junDown||P.aerial||P.splash||P.shop||P.casino||P.boj)return ''
  {const l=KVJET.label();if(l||P.jet)return l}   // Kevin 0.178
+ if(!bil){const l=KONV.label();if(l)return l}   // Kevin 0.208
  if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
  if(!bil){const l=CORAL.label()||HANDELSER.label();if(l)return l}   // Oskar 0.192
  {const l=BAT.label();if(l)return l}   // William 0.180
@@ -2991,6 +2997,7 @@ function bilLabel(){
 }
 function interact(bil){
  const label=action()
+ if(label===KONV.LABEL&&!home){keys={};return KONV.use()}   // Kevin 0.208
  if(!bil&&CARL.includes(label))return carUse(label)   // knappen på skärmen; E-tangenten går inte hit (se keydown)
  if(home||!label||!$('overlay').hidden)return
  keys={};clock=0
@@ -3888,6 +3895,7 @@ $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 function bridgeToggle(){
  // Kevin 0.64: bara lobbyns ägare styr bron med B och knappen. Alla kan fortfarande ringa Tim på telefonen.
  if(globalThis.KVM?.isGuest){notify('Bara lobbyns ägare kan öppna bron – ring Tim på telefonen i stället');return}
+ if(KONV.bro()<50){notify('Bron är stängd för militären just nu');return}   // Kevin 0.208
  let open=globalThis.KB?.toggle();if(globalThis.KB)KB.mineAt=performance.now();if(open==='ship'){notify('Bron kan inte stängas – ett fartyg åker igenom');return}notify(open?'Kvicksundsbron öppnas – bommarna fälls':'Kvicksundsbron stängs')}
 $('bro').onclick=bridgeToggle
 function menu(on){

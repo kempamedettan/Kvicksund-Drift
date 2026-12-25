@@ -26,7 +26,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 4. **Ladda upp direkt när du är klar.** Ju kortare tid mellan hämta och ladda upp, desto mindre risk att krocka.
 5. **Säger GitHub nej (rejected / conflict)?** Då har den andra hunnit ladda upp något. Hämta det senaste först (`git pull --rebase`), kolla att båda ändringarna finns kvar, ta nästa versionsnummer och ladda upp igen.
 6. **Laddar du upp via GitHubs webbsida (Add file → Upload files)?** Spelet är uppdelat i flera filer. Ladda upp alla filer du har ändrat, och bara dem. Kolla först att ingen annan har laddat upp något sedan du hämtade, annars skriver du över deras ändring.
-7. **Allt som andra ska kunna se eller höra synkas i realtid.** Dörrar, fordon, flak, musik, ljus och liknande ska alltid se likadant ut för alla i rummet, samtidigt.
+7. **Allt som andra ska kunna se eller höra synkas i realtid.** Dörrar, fordon, flak, musik, ljus och liknande ska alltid se likadant ut för alla i rummet, samtidigt. **Det gäller allt nytt man lägger in:** det är inte klart förrän alla ser det live. Skicka det i `myState`/`clean` i `world.js` eller räkna ut det ur rummets klocka (`KVM.now()`), och testa alltid med två spelare innan du laddar upp.
    - Lägg det i `myState` och `clean` i `KVM` i `world.js`. Engångshändelser skickas med `KVM.x.send`.
    - Testa alltid med två spelare (två flikar med `#lokal`) innan du laddar upp.
 
@@ -125,6 +125,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `band.js` – bandets spellista på Papa Jun (från 1.17). Ny låt: lägg filen i `ljud/` och en rad i `SONGS`. Bara musik man får använda fritt.
 - `gruppen.js` – appen Kvicksundsgruppen (från 0.205): flödet, spelarnas inlägg och bilder, gilla, kommentarer och nätet. Hur ofta NPC:erna skriver står överst. Ett nytt ställe i spelet får någon att skriva med `KVGRUPP.handelse('namn','text')`
 - `gruppinlagg.js` – allt NPC:erna skriver i gruppen: `SLUMP` (slumpade inlägg), `HANDELSE` (inlägg när något händer) och svaren på spelarnas inlägg. Nytt inlägg: en rad. Bilderna ligger i `gruppen/` och är tagna i spelet (32 stycken, använd samma bild högst ett par gånger). Skriv inget varje gång bron öppnas, det blir för många. Ledtrådarna till de legendariska fiskarna får aldrig säga rakt ut var de finns. Skriv inte in riktiga personers inlägg
+- `konvoj.js` – militärkonvojen på väg 56: körningen (ur rummets klocka), soldaterna, avspärrningarna vid Tumbo och i norr, gripandet och resan till Hällbyanstalten. Tiden mellan konvojerna är `VAR`, straffet `STRAFF`
+- `militar-data.js` – militärfordonens modeller (byggda i Blender)
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)
 
 ## Saker man kan ha med sig (hotbaren)

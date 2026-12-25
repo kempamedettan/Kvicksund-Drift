@@ -289,7 +289,7 @@ export function advanceTraffic(cars,ME,dt,bumps){
  cars.steg=dt
  if(globalThis.KVM?.follow(cars,dt))return
  globalThis.KVTR?.natt(dt,ME,cars)   // Kevin 0.159: ICA stänger på natten
- const buses=globalThis.KVBUS?.list()||[]
+ const buses=(globalThis.KVBUS?.list()||[]).concat(globalThis.KVKONV?.lador()||[])   // Kevin 0.208: och militärkonvojen
  for(let o of cars){
   if(o.knuff){if(knuffTick(o,dt,cars)){o.knuff=null;globalThis.KVTR?.back(o)}continue}   // William 0.146: påkörd
   if(globalThis.KVTR?.busy(o,dt,ME,cars))continue
@@ -331,7 +331,8 @@ export function advanceTraffic(cars,ME,dt,bumps){
    wanted=Math.min(wanted,Math.abs(o.dodgeTo-(o.dodge||0))>.3?(ahead>0&&ahead<7&&Math.abs(across)<2.4?.8:3.2):6.5)
    if(o.dodgeTo!==0&&ahead< -7-extraBak(P)*.3)o.dodgeTo=0
   }
-  if(o.polis>performance.now()){wanted=Math.abs(1.9-(o.dodge||0))>.25?Math.min(wanted,2.6):0;o.dodgeTo=1.9;o.stannad=true}   // Andersson 1.41: blåljus bakom, stannar vid kanten (polis.js)
+  if(o.mil>performance.now()){wanted=Math.abs(3.1-(o.dodge||0))>.4?Math.min(wanted,4.5):0;o.dodgeTo=3.1;o.stannad=true}   // Kevin 0.208: släpper fram militären
+  else if(o.polis>performance.now()){wanted=Math.abs(1.9-(o.dodge||0))>.25?Math.min(wanted,2.6):0;o.dodgeTo=1.9;o.stannad=true}   // Andersson 1.41: blåljus bakom, stannar vid kanten (polis.js)
   else if(o.stannad){o.stannad=false;o.dodgeTo=0}
   for(let b of cars)if(b.knuff){const x=b.x-o.x,z=b.z-o.z,f=x*c+z*s;if(Math.abs(z*c-x*s)<2.2&&f>0&&f<40)wanted=Math.min(wanted,Math.max(0,(f-o.front-3.2)*.7))}   // köar bakom en krockad bil
   else if(b!==o&&!b.busy&&!b.lot&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
