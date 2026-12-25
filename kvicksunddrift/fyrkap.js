@@ -3,10 +3,10 @@ import {T,PI,sin,cos,min,max,abs,hypot,random,klam,mjuk,lin,mot,slump,VAL,I,stal
 import {LJUD,matta,ton,tema} from './fyrljud.js'
 import {rot} from './fyrkor.js'
 import {D,FYND,BEVIS,LOST,NAMN} from './fyrmanus.js'
-import {sak,las,samtal,person,gora,vand} from './fyrrum.js'
+import {sak,las,samtal,person,gora,vand,borjaminnas} from './fyrrum.js'
 import {fyndblad} from './fyrjournal.js'
 import {glasogon,aldre} from './fyrsaker.js'
-export function kapitel(m,id){m.q=m.o.q;m.d=D[id];m.lage=m.o.lage||'mot';m.gor={};m.nr=min(7,m.q.d.klara.length);return m.q}
+export function kapitel(m,id){m.q=m.o.q;m.d=D[id];m.lage=m.o.lage||'mot';m.gor={};m.nr=min(7,m.q.d.klara.length);borjaminnas(m,id);return m.q}
 // en detalj: {namn, fore, efter}. efter gäller när minnet är spelat
 export const det=(m,id,o,r,namn,fore,efter,mer={})=>sak(m,{id,...(Array.isArray(o)?{p:o}:{o}),r,namn,gor:g=>{const e=m.lage!=='mot'&&efter;const l=[].concat(e||fore);return [l[min(l.length-1,g-1)]]},...mer})
 // en liten rad längst upp när något nytt ligger i journalen

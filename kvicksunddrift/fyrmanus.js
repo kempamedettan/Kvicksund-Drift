@@ -137,7 +137,7 @@ export const BEVIS={
  telegram:{t:'Telegrammet till Tora',k:'"Förlåt. Säg att du inte hörde. K-A."'},
  remsa:{t:'Telegrafremsan',k:'S/S Aurelia, 21.10: "23 själar ombord."'},
  servicebok:{t:'Måsens servicebok',k:'13 november: provkörd utan anmärkning. Inga reparationer efteråt.'},
- kopia:{t:'Kopian av kvittot',k:'800 kronor till K-A Rask för elva minuter. "Sid 7 utgår."'},
+ kopia:{t:'Kopian av kvittot',k:'800 kronor till K-A Rask för elva minuter. Längst ner: "Se protokoll, 12 dec. Sid 7 utgår."'},
  sida7:{t:'Sida sju',k:'Anders Frisk: "En man i roddbåt. Han kom tre gånger."'},
  journalsida:{t:'Den utrivna sidan',k:'03.10: båten in med ett barn i Elofs rock. "Hon heter Mila."'},
  fickur:{t:'Elofs fickur',k:'Det stannade 04.17.'}}

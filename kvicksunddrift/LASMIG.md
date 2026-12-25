@@ -70,7 +70,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `fyr.js` – berättelsen Fyren på Kattskär (från 0.202): platserna ute i världen (`DORR`), ledtrådarna, belöningen (`BELONING`, tillfällig) och sparningen (`kvd.fyr`, bara lokalt). **Hela berättelsen står i `fyr*.js`**, så läs dem inte om du vill uppleva den själv. Medan man är i ett rum är `KVFYR.minne` sant: då ritas inte världen, men nätet går som vanligt. Det enda som skickas till andra är `ly` i läget (saken i handen)
 - `fyrspel.js` – kör rummen och minnena i rätt ordning. Den och resten av `fyr*.js` hämtas först när man öppnar en dörr
 - `fyrkor.js`, `fyrbas.js`, `fyrljud.js`, `fyrtyp.js`, `fyrintro.js` – motorn som rummen och minnena delar på: bilden, kameran, knapparna, ljuden, handstilarna (inbakade typsnitt) och de svarta skärmarna
-- `fyrrum.js`, `fyrsaker.js`, `fyrkap.js` – det man går runt i: samtal, saker man vrider på, papper man läser, väggar och möbler
+- `fyrrum.js`, `fyrsaker.js`, `fyrkap.js` – det man går runt i: samtal, saker man vrider på, papper man läser, väggar och möbler. `U` läser igen det som sagts i kapitlet (`kvd.fyrlogg`, bara lokalt) och `J`/`I` öppnar journalen, även mitt i ett pussel (från 0.207)
 - `fyrstat.js`, `fyrmanus.js`, `fyrjournal.js` – stegen, all text och journalen (spoilers)
 - `fyrkaj.js`, `fyrverkstad.js`, `fyrmuseum.js`, `fyrbathus.js`, `fyrkontor.js`, `fyrarkiv.js`, `fyrrum12.js`, `fyrkatt.js`, `fyrslut.js` – rummen, ett per kapitel (spoilers)
 - `fyrrask.js`, `fyrtora.js`, `fyrjosef.js`, `fyrsterner.js`, `fyrnotarie.js`, `fyringrid.js`, `fyrelof.js` – minnena (spoilers). `kust.js` är Kvicksunds kust ur `karta.json`, förenklad

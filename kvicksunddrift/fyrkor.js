@@ -40,7 +40,7 @@ export class Minne{
  slutapeka(){ui.classList.remove('pek')}
  ord(t,o={}){return ord(t,{egen:this.blek,...o})}
  text(vem,t,d){clearTimeout(this.th);ui.rad.firstChild.textContent=vem||'';ui.rad.lastChild.textContent=t;ui.rad.lastChild.style.fontStyle=vem?'':'italic';ui.rad.classList.add('pa');this.tslut=this.rt+(d??1.3+t.length*.058)}
- *sag(vem,t,{d,f}={}){if(f){f.talar=min(3,t.length*.045)}this.text(vem,t,d);const s=this.rt;yield()=>this.rt>=this.tslut||this.hoppbar!==false&&I.tryck&&this.rt-s>.5;ui.rad.classList.remove('pa');yield .22}
+ *sag(vem,t,{d,f}={}){this.minns?.(vem,t);if(f){f.talar=min(3,t.length*.045)}this.text(vem,t,d);const s=this.rt;yield()=>this.rt>=this.tslut||this.hoppbar!==false&&I.tryck&&this.rt-s>.5;ui.rad.classList.remove('pa');yield .22}
  tips(t){this.tipst=t}
  *kamera(p,m,fov,tid=2,kurva=mjuk){const a=this.k.p.clone(),b=this.k.m.clone(),f=this.k.fov,P=p?v3(p):a.clone(),M=m?v3(m):b.clone(),F=fov||f,s=this.rt;const id=this.kid=(this.kid||0)+1;while(this.rt-s<tid&&this.kid===id){const k=kurva(klam((this.rt-s)/tid));this.k.p.lerpVectors(a,P,k);this.k.m.lerpVectors(b,M,k);this.k.fov=lin(f,F,k);yield}if(this.kid===id){this.k.p.copy(P);this.k.m.copy(M);this.k.fov=F}}
  stallkam(p,m,fov){this.kid=(this.kid||0)+1;this.k.p.set(...p);this.k.m.set(...m);if(fov)this.k.fov=fov}
@@ -95,7 +95,7 @@ export function kor(fn,o={}){
  const m=nu=new Minne({...o,fn});m.canvas=c;m.R=R;ui.hidden=false;ui.classList.remove('pek');B.u.svart.value=1;I.auto=o.auto||null;I.hallbar=I.fri=false;ui.classList.remove('fri');slappinput();koppla(c,()=>ui.classList.contains('pek'));c.focus?.()
  m.huvud=m.par(fn(m));m.sist=performance.now();const loop=()=>{if(nu!==m)return;m.raf=requestAnimationFrame(loop);if(o.stega)return;const n=performance.now(),dt=min(.05,(n-m.sist)/1000);m.sist=n;ruta(dt)};if(!o.stega)loop();return m}
 export function ruta(dt,mala=true){
- const m=nu;if(!m||!ui.paus.hidden)return;las(dt);m.dt=dt;m.rt+=dt;const d=dt*m.skala;m.t+=d;m.dts=d
+ const m=nu;if(!m||!ui.paus.hidden||ui.igen?.hidden===false)return;las(dt);m.dt=dt;m.rt+=dt;const d=dt*m.skala;m.t+=d;m.dts=d
  for(const q of [...m.gen]){if(typeof q.v==='number'&&(q.v-=dt)>0)continue;if(typeof q.v==='function'&&!q.v())continue;try{const r=q.g.next();if(r.done){m.gen.splice(m.gen.indexOf(q),1);if(q===m.huvud){m.fardig=1;return sluta()}}else q.v=r.value??0}catch(e){console.error(e);if(q===m.huvud)return sluta();m.gen.splice(m.gen.indexOf(q),1)}if(nu!==m)return}
  for(const f of m.varje)f(d,m.t,dt)
  if(m.tslut&&m.rt>m.tslut+.25)ui.rad.classList.remove('pa')
@@ -104,5 +104,5 @@ export function ruta(dt,mala=true){
  if(m.efterkam)m.efterkam(dt);const lugn=VAL.lugn?.25:1;m.lx=mot(m.lx,I.mx*m.titt,3,dt);m.ly=mot(m.ly,I.my*m.titt*.6,3,dt);m.skak=mot(m.skak,0,4,dt);const c=m.cam,g=m.gung*lugn,n=m.rt,s=m.skak*lugn;c.position.copy(m.k.p);c.position.x+=(sin(n*.7)*.004+sin(n*1.9)*.0015)*g+s*sin(n*43)*.05;c.position.y+=(sin(n*1.1)*.005)*g+s*sin(n*51+1)*.05;c.up.set(m.rull?sin(m.rull):0,m.rull?cos(m.rull):1,0);c.lookAt(m.k.m);c.rotateY(-m.lx);c.rotateX(m.ly)
  if(!mala)return
  const w=m.canvas.clientWidth||innerWidth,h=m.canvas.clientHeight||innerHeight,pr=min(devicePixelRatio||1,m.o.pr||1.75);if(R.domElement===m.canvas&&(m.w!==w||m.h!==h)){m.w=w;m.h=h;R.setPixelRatio(pr);R.setSize(w,h,false)}const a=w/h;c.aspect=a;const br=ui.classList.contains('pek')?1.7:1.25;c.fov=a<br?2*Math.atan(Math.tan(m.k.fov*PI/360)*min(2.6,br/a))*180/PI:m.k.fov;c.updateProjectionMatrix();B.u.t.value=m.rt;const D=R.getDrawingBufferSize(new T.Vector2());B.rita(m.scene,c,D.x,D.y)}
-export function sluta(tyst){const m=nu;if(!m)return;nu=null;cancelAnimationFrame(m.raf);slappinput();if(document.pointerLockElement)document.exitPointerLock();tystna(.8);tystMattor(.8);ui.hidden=true;ui.val.innerHTML='';ui.rad.classList.remove('pa');ui.tips.classList.remove('pa');ui.blad.classList.remove('pa');I.auto=null;I.hallbar=I.fri=false;ui.classList.remove('fri');ui.las.hidden=true
+export function sluta(tyst){const m=nu;if(!m)return;nu=null;cancelAnimationFrame(m.raf);slappinput();if(document.pointerLockElement)document.exitPointerLock();tystna(.8);tystMattor(.8);ui.hidden=true;ui.val.innerHTML='';ui.rad.classList.remove('pa');ui.tips.classList.remove('pa');ui.blad.classList.remove('pa');I.auto=null;I.hallbar=I.fri=false;ui.classList.remove('fri');ui.las.hidden=true;if(ui.igen)ui.igen.hidden=true;ui.snabb?.classList.remove('pa')
  m.scene.traverse(o=>{o.geometry?.dispose();for(const q of [].concat(o.material||[])){for(const k in q)if(q[k]?.isTexture)q[k].dispose();q.dispose()}o.shadow?.map?.dispose()});B.bort();B=null;if(egen){R.dispose();R.forceContextLoss?.();R=null;m.canvas.remove()}if(!tyst)m.o.klar?.(m)}

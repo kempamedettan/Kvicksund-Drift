@@ -9,11 +9,11 @@ export const slump=f=>()=>(f=f*16807%2147483647)/2147483647
 export const VAL={hand:0,marke:0,lugn:false,vaxla:false,stor:1,utantid:true}      // det spelaren har valt, sparas av den som startar minnena
 
 // ---------------------------------------------------------------- en rörelse och en knapp: tangenter, mus, finger och handkontroll
-export const I={x:0,y:0,ner:false,tryck:false,slapp:false,mx:0,my:0,pner:false,ptryck:false,pslapp:false,vila:0,auto:null,dx:0,dy:0,vrid:0,sid:0,bx:0,by:0,fri:false,extra:null}   // fri: man går fritt i ett rum. extra: andra tangenter i rummen (T, J)
+export const I={x:0,y:0,ner:false,tryck:false,slapp:false,mx:0,my:0,pner:false,ptryck:false,pslapp:false,vila:0,auto:null,dx:0,dy:0,vrid:0,sid:0,bx:0,by:0,fri:false,extra:null,snabb:null}   // fri: man går fritt i ett rum. extra: andra tangenter i rummen (T, J)
 const K={},kn={k:false,p:false,g:false,puls:0};let spak=null,spakId=null,kid=null,vaxlad=false,forr=false,pforr=false,kSenast=false
 let akt=null;const ner=c=>/^(KeyE|Space|Enter)$/.test(c),pa=()=>akt&&akt.isConnected&&!akt.dataset.av
 // tangenterna läses före spelets egna, så att gubben ute i världen står still så länge minnet är öppet
-if(typeof addEventListener==='function'){addEventListener('keydown',e=>{if(!pa())return;if(e.code==='Escape'||e.code==='KeyP')return;if(ner(e.code)){if(!e.repeat)kn.k=true;e.preventDefault()}else if(I.fri&&/^Key[TJ]$/.test(e.code)&&!e.repeat)I.extra=e.code;else if(/^(Arrow|Key[WASD])/.test(e.code)){K[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()}if(!/^F\d/.test(e.code))e.stopImmediatePropagation()},true)
+if(typeof addEventListener==='function'){addEventListener('keydown',e=>{if(I.snabb?.(e)){e.preventDefault();e.stopImmediatePropagation();return}if(!pa())return;if(e.code==='Escape'||e.code==='KeyP')return;if(ner(e.code)){if(!e.repeat)kn.k=true;e.preventDefault()}else if(I.fri&&/^Key[TJ]$/.test(e.code)&&!e.repeat)I.extra=e.code;else if(/^(Arrow|Key[WASD])/.test(e.code)){K[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()}if(!/^F\d/.test(e.code))e.stopImmediatePropagation()},true)
  addEventListener('keyup',e=>{if(ner(e.code))kn.k=false;delete K[e.code]},true);addEventListener('blur',()=>{for(const k in K)delete K[k];kn.k=kn.p=false;spak=null})}
 export function slappinput(){akt=null;for(const k in K)delete K[k];kn.k=kn.p=kn.g=false;spak=null;spakId=kid=null;kn.puls=0;I.dx=I.dy=0;I.extra=null;I.ner=I.pner=false;vaxlad=forr=pforr=false}
 export const las_=el=>{try{const p=el.requestPointerLock?.();p?.catch?.(()=>{})}catch{}}
