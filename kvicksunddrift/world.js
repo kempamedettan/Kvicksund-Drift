@@ -160,7 +160,7 @@ const KVT=(()=>{
  }
  // Kevin 0.174: kör man åkeriets lastbil flyttas strålkastarna dit, annars sitter de på den egna bilen (lika många lampor hela tiden)
  const sitt=(m,v)=>{if(!beam||beam[0].parent===m)return;beam.forEach((b,i)=>{const k=i?1:-1;m.add(b,b.target);b.position.set(k*(v?v[0]:.62),v?v[1]:.75,v?v[2]:-2.35);b.target.position.set(k*1.5,v?-1.1:-1.6,-18)})}
- const K={lyse:0,sitt,real:true,mode:globalThis.KVLIGHT||'day',at:null,night:0,sunPos,
+ const K={lyse:0,sitt,real:true,mode:globalThis.KVLIGHT||'cycle',at:null,night:0,sunPos,
   // Var solen står i varje läge. Dygnet följer datorns klocka, så alla som spelar tillsammans har samma tid.
   sky(){
    if(K.mode==='real')return sunPos(K.at??Date.now())

@@ -3312,9 +3312,9 @@ globalThis.KVDdent=(Q,force,nx,nz)=>{
  if(before<.6&&after>=.6)notify('Bilen är rejält kvaddad – garaget lagar den')
  else if(before<.25&&after>=.25)notify('Bilen fick en buckla')
 }
-// Ljus: Dag (standard), Natt, Dygn (20 min dag + 10 min natt) eller Riktig tid (klockan i Kvicksund)
+// Ljus: Dag, Natt, Dygn (standard, 20 min dag + 10 min natt) eller Riktig tid (klockan i Kvicksund)
 const lightModes=['day','night','cycle','real'],lightNames={day:'Dag',night:'Natt',cycle:'Dygn 20+10 min',real:'Riktig tid'}
-let lightMode='day'
+let lightMode='cycle'   // Kevin 0.212: dygn 20+10 är standard
 try{const m=localStorage.getItem('kvd.light');if(lightModes.includes(m))lightMode=m}catch(e){}
 function timeSetting(){
  globalThis.KVLIGHT=lightMode   // Kevin: sparat ljusläge gäller även om världen byggs efter detta
