@@ -24,7 +24,7 @@ import {v70} from './polisbil.js'   // Andersson 1.41: polisbilen
 import {life} from './life.js'
 import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natur.js'   // Oskar: kantig himmel, vatten med vågor och gräs
 import {bunt} from './bunt.js'
-import {speltid,klocka,datum,DAGAR,kalender,KALCSS} from './kalender.js'   // Kevin 0.213   // Kevin 0.211: ritar smådelar i buntar
+import {speltid,klocka,veckodag,kalender,KALCSS} from './kalender.js'   // Kevin 0.213: spelets tid och kalendern
 import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
 import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
 import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
@@ -5832,7 +5832,7 @@ ${KALCSS}
  <div class="page home on" data-p="home"><div class="clock">12:00</div><div class="date"></div>
   <div class="sidor"><div class="grid">
    <div class="app" data-go="contacts"><div class="ico" style="background:linear-gradient(#b8bcc4,#8e939c)">👤</div>Kontakter</div>
-   <div class="app" data-go="bro"><div class="ico" style="background:linear-gradient(#ff6b3d,#c9341a)">🌉</div>Tim</div>
+   <div class="app" data-go="kal"><div class="ico kalico"><span></span></div>Kalender</div>
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
    <div class="app" data-go="mail"><div class="ico" style="background:linear-gradient(#6ac8ff,#1b6fd8)">✉️</div>Mailkorg<div class="badge" data-b="mail"></div></div>
@@ -5842,7 +5842,6 @@ ${KALCSS}
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="ft"><div class="ico" style="background:linear-gradient(#5df07a,#1fb141)">📹</div>FaceTime</div>
    </div><div class="grid">
-   <div class="app" data-go="kal"><div class="ico kalico"><b></b><span></span></div>Kalender</div>
    <div class="app" data-go="grupp"><div class="ico" style="background:linear-gradient(#4a90e8,#1552ad)">👥</div>Gruppen<div class="badge" data-b="grupp"></div></div><div class="app" data-go="fisk"><div class="ico" style="background:linear-gradient(#4fc3ff,#0e5a86)">🐟</div>Fiskopedia</div>
    <div class="app" data-go="vader"><div class="ico" style="background:linear-gradient(#5ab8ff,#2a6cd6)">⛅</div>Väder</div>
    <div class="app" data-go="set"><div class="ico" style="background:linear-gradient(#a3a7af,#5f636b)">⚙️</div>Inställningar</div>
@@ -5862,7 +5861,7 @@ ${KALCSS}
  <div class="page light" data-p="contacts"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kontakter</span></div><div class="list"></div></div>
  <div class="page light" data-p="card"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t"></span></div>
   <div class="cardbox"><div class="av big2"></div><div class="nm2"></div><div class="sub2"></div><div class="acts"></div></div></div>
- <div class="page light" data-p="bro"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Tim</span></div>
+ <div class="page light" data-p="bro"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t">Tim</span></div>
   <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
   <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
@@ -5949,7 +5948,7 @@ ${KALCSS}
   if(p==='jobb')globalThis.KVJOBB?.draw(q('.jobblist'))   // Andersson 1.39: jobbappen (jobb.js)
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='fisk')globalThis.KVFISKE?.pedia(q('.pedia'))   // William 0.180
-  if(p==='kal')kalender.oppna(q('.kal'))   // Kevin 0.213: kalendern (kalender.js)
+  if(p==='kal')kalender.rita(q('.kal'))   // Kevin 0.213: kalendern (kalender.js)
   if(p==='vader')globalThis.KVVADER?.draw(q('.vaderlist'))   // Kevin 1.11: väder-appen (vader.js)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms'||p==='ft')lists()
@@ -6083,7 +6082,7 @@ ${KALCSS}
  const swWait=new Map(),swSave=()=>{try{localStorage.setItem('kvd.swish',JSON.stringify(swHist))}catch{}}
  const swKr=q('.sw .kr'),swTxt=q('.sw .txt'),swGo=q('.sw .go'),swErr=q('.sw .err')
  const swAdd=e=>{swHist.unshift(e);swHist.length=Math.min(20,swHist.length);swSave();return e}
- const swTime=t=>{const d=datum(speltid(t).dygn);return d.d+' '+months[d.man].slice(0,3)+' '+hhmm(t)}
+ const swTime=t=>veckodag(speltid(t).dygn)+' '+hhmm(t)
  function swCheck(){
   const n=+swKr.value||0,cash=globalThis.KVCASH?.get()??0,x=X(),ok=x?.me&&x.list.some(p=>p.id===swTo)
   q('.sw .sal').textContent=cash+' kr';swErr.textContent=n>cash?'Du har bara '+cash+' kr':''
@@ -6408,7 +6407,6 @@ ${KALCSS}
  function showPhoto(){const u=cur();if(!u){go('gal');return}q('.keep').hidden=!photoExt;q('.del').hidden=!!photoExt;q('.phb').textContent=photoBack==='chat'||photoBack==='grupp'?'‹ Tillbaka':'‹ Bilder';q('.photo').style.backgroundImage=`url(${u})`;q('.dl').href=u;q('.dl').download='kvicksund-drift-'+Date.now()+'.jpg';q('.wall').classList.toggle('on',u===wall);go('photo')}
  q('.del').onclick=()=>{if(photos[photoI]===wall)setWall('');photos.splice(photoI,1);savePhotos();q('.thumb').style.backgroundImage=photos[0]?`url(${photos[0]})`:'';go(photos.length?'gal':'cam')}
  // ---- varje halvsekund: läge bredvid hastighetsmätaren, klocka, synlighet, kopplingen till nätet
- const months=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december']
  let hooked=false
  let avSeen=new Set()
  setInterval(()=>{const x=X();if(x?.me&&myStatus)x.send('*','stat',myStatus)
@@ -6422,9 +6420,9 @@ ${KALCSS}
   const sp=$('speed')?.getBoundingClientRect()
   if(sp&&sp.width)el.style.right=Math.max(8,innerWidth-sp.left+18)+'px'
   else if(!el.style.right)el.style.right='18px'   // Filip 0.158: börjar man till fots finns ingen hastighetsmätare, då hamnade telefonen över kartan
-  const now=speltid(),dat=datum(now.dygn),t=klocka(now)   // Kevin 0.213: klockan och dagen följer dygnet i spelet
-  q('.bar .tm').textContent=t;q('.clock').textContent=t;q('.date').textContent=DAGAR[dat.dag]+' '+dat.d+' '+months[dat.man]
-  q('.kalico b').textContent=DAGAR[dat.dag].slice(0,3);q('.kalico span').textContent=dat.d;if(isOpen&&page==='kal')kalender.rita(q('.kal'))
+  const now=speltid(),dag=veckodag(now.dygn),t=klocka(now)   // Kevin 0.213: klockan och dagen följer dygnet i spelet
+  q('.bar .tm').textContent=t;q('.clock').textContent=t;q('.date').textContent=dag
+  q('.kalico span').textContent=dag.slice(0,3);if(isOpen&&page==='kal')kalender.rita(q('.kal'))
   callText()
   if(isOpen&&page==='bro')broDraw()
   if(isOpen&&page==='swish')swDraw()
