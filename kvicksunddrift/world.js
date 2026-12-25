@@ -23,6 +23,7 @@ import * as T from './three.js'
 import {v70} from './polisbil.js'   // Andersson 1.41: polisbilen
 import {life} from './life.js'
 import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natur.js'   // Oskar: kantig himmel, vatten med vågor och gräs
+import {bunt} from './bunt.js'   // Kevin 0.211: ritar smådelar i buntar
 import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
 import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
 import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
@@ -67,7 +68,8 @@ const scene=new T.Scene();globalThis.KVscene=scene;const cam=new T.PerspectiveCa
 // Kevin 1.40: högre fps. Förut räknades läget om för alla saker i världen varje bildruta, även de osynliga (två av tre). Nu hoppas de över
 // och räknas om när de syns igen. Marken och husen står still och räknas inte om alls.
 scene.matrixAutoUpdate=false
-scene.onBeforeRender=(r,s,c)=>{const e=c.matrixWorld.elements;SIKT.x=e[12];SIKT.y=e[13];SIKT.z=e[14]
+scene.onBeforeRender=(r,s,c)=>{if(hela){scene.children=hela;hela=null}
+ const e=c.matrixWorld.elements;SIKT.x=e[12];SIKT.y=e[13];SIKT.z=e[14]
  SIKT.k=c.isPerspectiveCamera?c.projectionMatrix.elements[5]*view.height/2:1e9
  SIKT.far=scene.fog&&e[13]<90?2.9/scene.fog.density:1e9
  // Kevin 0.193: fordon, folk och båtar som varken syns i bild eller kan kasta skugga dit hoppas över helt (förut räknades varje hjul och arm)
@@ -82,9 +84,19 @@ scene.onBeforeRender=(r,s,c)=>{const e=c.matrixWorld.elements;SIKT.x=e[12];SIKT.
   if(Math.abs(p.x-S.x)<55+r&&Math.abs(p.z-S.z)<55+r&&r>4.1)continue
   if(Math.abs(p.x-S.x)<12&&Math.abs(p.z-S.z)<12)continue
   o.visible=false;dolda.push(o)}
- for(let i=0,n=L.length;i<n;i++)lagen(L[i],false)}
+ // Kevin 0.211: av cirka 5 000 saker i världen syns några hundra. De plockas ut här, så att three.js slipper gå igenom alla flera gånger
+ // per bild (läge, synlighet och skugga). Den fulla listan läggs tillbaka i onAfterRender
+ kort.length=0
+ for(let i=0,n=L.length;i<n;i++){const o=L[i];if(!o.visible)continue
+  if(!o.still||!o.isMesh||o.children.length||o.matrixWorldNeedsUpdate||!o.frustumCulled){lagen(o,false);kort.push(o);continue}
+  if(vyF.intersectsObject(o)){kort.push(o);continue}
+  if(!o.castShadow)continue
+  const s=(o.boundingSphere===undefined?o.geometry.boundingSphere:o.boundingSphere);if(!s||Math.abs(s.center.x-S.x)<130+s.radius&&Math.abs(s.center.z-S.z)<130+s.radius)kort.push(o)}
+ BUNT.fore(c,vyF,kort)
+ hela=L;scene.children=kort}   // Kevin 0.211: smådelarna ritas i buntar
+const BUNT=bunt(o=>ren.compile(o,cam,scene),o=>!!ren.properties.get(o.material).currentProgram?.isReady()),kort=[];let hela=null
 const vyM=new T.Matrix4(),vyF=new T.Frustum(),vyS=new T.Sphere(),vyB=new T.Box3(),dolda=[]
-scene.onAfterRender=()=>{for(const o of dolda)o.visible=true;dolda.length=0}
+scene.onAfterRender=()=>{if(hela){scene.children=hela;hela=null}BUNT.efter();for(const o of dolda)o.visible=true;dolda.length=0}
 function lagen(o,f){
  if(!o.visible){if(f)o.matrixWorldNeedsUpdate=true;return}
  if(o.isCamera||o.isSkinnedMesh){o.updateMatrixWorld(f);return}

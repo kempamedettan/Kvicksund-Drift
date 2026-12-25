@@ -200,16 +200,17 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   const e=P.boj.e,t=(nu()-e[0])/1000;Object.assign(P,{walkV:0,sideV:0,jumpY:0,jumpV:0,eye:false});P.vx=P.vz=0
   if(t<GR.bak)return
   if(t<GR.dorr+.3){const [x,z,a,v]=gang(hamta(e,2),t);P.x=x;P.z=z;P.walkV=v;P.step=(P.step||0)+v*.05;if(a!=null)P.a=PI/2-a;P.level=deck(D,B.vag(nara(B,x,z,0,B.len).s),x,z);return}
-  if(!P.boj.inne){P.boj.inne=true;P.camA=0;notify('Du körs till Hällbyanstalten',4)}
+  if(!P.boj.inne){P.boj.inne=true;P.camA=0;notify('Du körs till Hällbyanstalten',4)
+   // Kevin 0.211: resan går inte att hoppa över. Laddar man om sidan får man resten av resan på straffet
+   try{localStorage.setItem('kvd.hallby',String(Date.now()+max(0,e[1]-nu())+(fardBana(e).tid+STRAFF)*1000))}catch{}}
   const f=fard(e);if(!f){if(nu()>e[1])las();return}
   P.x=f.x;P.z=f.z;P.a=f.a;P.vx=f.v*cos(f.a);P.vz=f.v*sin(f.a);P.level=deck(D,f.road,f.x,f.z);P.roadId=f.road??-1;P.boj.kvar=f.kvar;if(f.klar)las()
  }
  let inne=false   // jag sitter på militärens straff
  function las(sek=STRAFF){P.boj=null;P.vx=P.vz=0;P.cell=pn()+sek*1000;inne=true;try{localStorage.setItem('kvd.hallby',String(Date.now()+sek*1000))}catch{}flytta(...GARD);notify('Du är inlåst på Hällbyanstalten',5)}
- addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&P.boj?.who==='mil'&&P.boj.inne&&nu()-P.boj.e[0]>13000&&!home()&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))las()})
  let ruta=null
  function visa(){
-  const c=P.cell&&P.cell-pn(),b=P.boj?.who==='mil'&&P.boj.inne,text=home()?'':c>0?`HÄLLBYANSTALTEN<b>${floor(c/60000)}:${String(floor(c/1000)%60).padStart(2,'0')}</b>tills du är fri`:b?`TILL HÄLLBYANSTALTEN<b>${P.boj.kvar==null?'Kör strax':(P.boj.kvar/1000).toFixed(1).replace('.',',')+' km'}</b>${nu()-P.boj.e[0]>13000?'E · hoppa över resan':P.boj.kvar==null?'soldaterna sätter sig':'kvar'}`:''
+  const c=P.cell&&P.cell-pn(),b=P.boj?.who==='mil'&&P.boj.inne,text=home()?'':c>0?`HÄLLBYANSTALTEN<b>${floor(c/60000)}:${String(floor(c/1000)%60).padStart(2,'0')}</b>tills du är fri`:b?`TILL HÄLLBYANSTALTEN<b>${P.boj.kvar==null?'Kör strax':(P.boj.kvar/1000).toFixed(1).replace('.',',')+' km'}</b>${P.boj.kvar==null?'soldaterna sätter sig':'kvar'}`:''
   if(!ruta){if(!text)return;ruta=document.createElement('div');ruta.id='hallby';ruta.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);padding:9px 22px;border-radius:10px;background:#0d1a22d9;border-top:3px solid #c4fc37;color:#dfeee6;font:700 12px system-ui,Arial;letter-spacing:.05em;text-align:center;pointer-events:none;z-index:6';document.body.append(ruta)}
   ruta.hidden=!text;if(text&&ruta.dataset.t!==text){ruta.dataset.t=text;ruta.innerHTML=text;ruta.querySelector('b').style.cssText='display:block;font-size:26px;letter-spacing:0'}
  }
@@ -218,7 +219,7 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   const t=pn(),dt=min(.25,(t-(senast||t))/1000);senast=t
   for(const [id,e] of H)if(nu()-e[0]>45*60000||e[0]>nu()+60000)H.delete(id),mina.delete(id)
   if(!home()){
-   if(!last&&!P.cell){last=true;const k=+(localStorage.getItem('kvd.hallby')||0)-Date.now();if(k>1000&&k<=STRAFF*1000)las(Math.ceil(k/1000))}   // laddade om sidan i fängelset
+   if(!last&&!P.cell){last=true;const k=+(localStorage.getItem('kvd.hallby')||0)-Date.now();if(k>1000&&k<=(STRAFF+1500)*1000)las(Math.ceil(k/1000))}   // laddade om sidan i fängelset
    if(inne&&!P.cell){inne=false;try{localStorage.removeItem('kvd.hallby')}catch{}}
    if(inne&&!P.rag&&hypot(P.x-GARD[0],P.z-GARD[1])>80){flytta(...GARD);notify('Du är inlåst',2)}
    kolla(dt);flyttaBilar();trafikTick()
