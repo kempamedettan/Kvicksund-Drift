@@ -4795,7 +4795,7 @@ const KVM=(()=>{
    const s=o.s;if(!s)continue
    if(!o.r){o.r=nyBil();o.w=PK.person(scene);o.w.g.scale.setScalar(1.035);o.w.g.visible=false}
    if(!o.tag)o.tag=tag(o.name)
-   globalThis.KVKONV?.annan(s.kv)   // Kevin 0.208
+   globalThis.KVKONV?.annan(s.kv,s.ou)   // Kevin 0.208, 0.210
    globalThis.KVJET?.annan(s.jp,ageOf(o,now),id,s.f,s.ou)   // Kevin 0.178
    const age=ageOf(o,now),k=o.fresh?1:1-Math.exp(-dt*14),g=o.r.g
    // där bilen borde vara just nu: senaste läget + fart × hur gammalt det är

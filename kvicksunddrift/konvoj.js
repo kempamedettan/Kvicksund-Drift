@@ -62,13 +62,45 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   const R=D.routes[1],nar=(x,z)=>R.reduce((b,p,i)=>{const d=hypot(p[0]-x,p[1]-z);return d<b[0]?[d,i]:b},[1e9,0])[1],bit=(p,g,o)=>p.map(([x,z])=>[x,z,g,o])
   let pts=[...bit(vag(3218.64,4915.54,3093.72,4906.3),70,0),...bit(vag(3093.72,4906.3,2939.45,4715.29),70,1.8),...bit(vag(2939.45,4715.29,2935.71,4583.24),60,0),...R.slice(nar(2935.71,4583.24),nar(-864.77,-5064.58)+1).map(p=>[p[0],p[1],p[2],p[3]||0]),...bit(vag(-864.77,-5064.58,-889.99,-5187.35),60,0),...bit(vag(-889.99,-5187.35,-883.79,-5890),80,1.8)]
   pts=pts.filter((q,i)=>!i||hypot(q[0]-pts[i-1][0],q[1]-pts[i-1][1])>.6);pts=pts.slice(0,pts.findIndex(q=>q[1]<-5660)+1||undefined)
-  B=bana(pts,{takt:TAKT,start:SLUT+4,stopp:b=>{const l=[];for(const s of SPARR){let i=1;while(i<b.n&&!((b.p[i-1][1]-s.z)*(b.p[i][1]-s.z)<=0&&abs(b.p[i][0]-s.x)<12))i++;const v=s.s=b.cum[i];s.x0=b.p[i][0];l.push([v-11,13],[v+SLUT+6,11.5])}return l}})
-  // soldaterna: fyra i varje ände. Lägena i konvojens egen tid
-  vakt=SPARR.flatMap((q,n)=>{const [a,b]=[B.stopp[n*2],B.stopp[n*2+1]],dorr=(s,i,r)=>{const o=B.pose(s-BIL[i][1]);return [o.x-sin(o.a)*r,o.z+cos(o.a)*r]},fram=n?1:1
-   q.t=[a.t,b.t];return [0,1,2,3].map(i=>{const f=(i-1.5)*2.5,bak=[q.x+f,q.z+1*fram],sida=[q.x+Math.sign(f)*(abs(f)+8),q.z+2.7*fram],r=i%2?1.7:-1.7
-    return [[a.t+.8+i*.2,...dorr(a.s,i>>1,r)],[a.t+4.2,...bak],[a.t+4.6,...bak],[a.t+8.6,...sida],[b.t+.8,...sida],[b.t+4.8,...bak],[b.t+5.4,...bak],[b.t+10+i*.2,...dorr(b.s,2+(i>>1),r)]]})})
+  B=bana(pts,{takt:TAKT,start:SLUT+4,stopp:b=>{const l=[];for(const s of SPARR){let i=1;while(i<b.n&&!((b.p[i-1][1]-s.z)*(b.p[i][1]-s.z)<=0&&abs(b.p[i][0]-s.x)<12))i++;const v=s.s=b.cum[i];s.x0=b.p[i][0];l.push([v-11,16],[v+SLUT+6,12.5])}return l}})
+  // Kevin 0.210: soldaterna sitter i bilarna, kliver ut genom dörrarna, lyfter undan avspärrningen och kliver in i de två sista bilarna.
+  // l = [tid, x, z], fran/till = [bil, plats, dörr]. Tiderna är konvojens egen tid
+  vakt=[];SPARR.forEach((q,n)=>{const [a,b]=[B.stopp[n*2],B.stopp[n*2+1]],pose=(s,i)=>B.pose(s-(i==='L'?LASS:BIL[i][1]))
+   q.t=[a.t,b.t]
+   const UT=n?[[1,2,'bv'],[1,3,'bv'],[1,4,'bh'],[0,1,'fh']]:[[1,5,'bv'],[0,2,'bv'],[0,3,'bh'],[1,6,'bh']],IN=n?[[3,4,'bv'],[3,5,'bv'],[3,6,'bh'],[3,7,'bh']]:[[2,2,'bv'],[3,2,'bv'],[3,3,'bh'],[2,3,'bh']]
+   for(let i=0;i<4;i++){const f=(i-1.5)*2.5,bak=[q.x+f,q.z+1],sida=[q.x+Math.sign(f)*(abs(f)+8),q.z+2.7],[u,,ud]=UT[i],[v,,vd]=IN[i],k=ud==='bv'&&i===1&&n?.9:0,oa=pose(a.s,u),ob=pose(b.s,v),g=i<2?-1:1
+    const ut=dorrVag(TYP(u),ud,oa),inn=dorrVag(TYP(v),vd,ob).reverse(),o3=pose(b.s,3),forbi=v===2?[punkt(o3,-4.4,g*2.4),punkt(o3,4.4,g*2.2)]:[]
+    const l=[...takt([ut[0],ut[1]],a.t+.9+k,a.t+1.4+k),...takt([ut[1],ut[2],bak],a.t+1.4+k,a.t+6.2).slice(1),[a.t+6.6,...bak],[a.t+10.6,...sida],[b.t+.8,...sida],[b.t+4.8,...bak],...takt([bak,...forbi,inn[0],inn[1]],b.t+5.3,b.t+10.7),[b.t+11.2,...inn[2]]]
+    vakt.push({n,l,fran:UT[i],till:IN[i],h:[hojdIn(TYP(u),ud),hojdIn(TYP(v),vd)]})}
+   {const o=pose(a.s,'L'),[x,y,z]=dorrVag('lastbil','fh',o);vakt.push({n,L:true,l:[[a.t+1.6,...x],[a.t+2.1,...y],[a.t+3.4,...z],[a.t+9.5,...z],[a.t+10.8,...y],[a.t+11.3,...x]],fran:['L',1,'fh'],till:['L',1,'fh'],h:[1.1,1.1]})}})
  }
- const oppen=(q,t)=>mjuk((t-q.t[0]-4.6)/4)*(1-mjuk((t-q.t[1]-.8)/4))
+ const TYP=i=>i==='L'?'lastbil':BIL[i][0],punkt=(o,f,r)=>[o.x+cos(o.a)*f-sin(o.a)*r,o.z+sin(o.a)*f+cos(o.a)*r]
+ // var man står när man kliver ut: på tröskeln, utanför dörren och bredvid den öppna dörren
+ function dorrVag(typ,d,o){const s=d[1]==='v'?-1:1;if(typ==='pansar'&&d[0]==='b')return [punkt(o,-2.7,s*.3),punkt(o,-3.8,s*.35),punkt(o,-4.2,s*2.2)]
+  const f=typ==='lastbil'?3.2:typ==='pansar'?.55:d[0]==='f'?.12:-.74,W=typ==='jeep'?.95:1.25;return [punkt(o,f,s*(W-.3)),punkt(o,f-.1,s*(W+.45)),punkt(o,f+(typ==='lastbil'?-.6:-.1),s*(W+1.25))]}
+ const hojdIn=(typ,d)=>typ==='lastbil'?1.1:typ==='pansar'?.75:.35
+ // tiderna mellan t0 och t1 fördelas efter hur långt det är mellan punkterna
+ function takt(p,t0,t1){const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));return p.map((q,i)=>[t0+(t1-t0)*L[i]/(L.at(-1)||1),...q])}
+ const oppen=(q,t)=>mjuk((t-q.t[0]-6.6)/4)*(1-mjuk((t-q.t[1]-.8)/4))
+ // Kevin 0.210: platserna i bilarna [x, sitsens höjd, z, vridning] (fram är -z). 0 = föraren, 1 = bredvid, resten bak
+ const PLATS={jeep:[[-.42,.85,.27,0],[.42,.85,.27,0],[-.42,.85,1.17,0],[.42,.85,1.17,0]],pansar:[[-.52,1.23,-.28,0],[.52,1.23,-.28,0],[-.78,1.46,1.0,-PI/2],[.78,1.46,1.0,PI/2],[-.78,1.46,1.65,-PI/2],[.78,1.46,1.65,PI/2],[-.78,1.46,2.3,-PI/2],[.78,1.46,2.3,PI/2]],lastbil:[[-.62,1.47,-2.73,0],[.62,1.47,-2.73,0]]}
+ const BORJAN={0:[0,1,2,3],1:[0,1,2,3,4,5,6],2:[0,1],3:[0,1],L:[0,1]}
+ const glant=(t,a,b)=>mjuk((t-a)/.5)*(1-mjuk((t-b)/.6))
+ // vilka som sitter i bil i just nu (u = konvojens tid) och hur öppna dörrarna är. Räknas ut, så det blir lika hos alla
+ function laget(i,u,k,typ,resa){
+  const sits=new Set(BORJAN[i]),d={};let fange=null;const upp=(n,v)=>{if(v>0)d[n]=max(d[n]||0,v)}
+  for(const s of vakt){const a=s.l[0][0],b=s.l.at(-1)[0];if(s.fran[0]===i){if(u>=a&&!(s.L&&u>=b))sits.delete(s.fran[1]);upp(s.fran[2],glant(u,a-.55,a+1.5))}if(s.till[0]===i){if(u>=b)sits.add(s.till[1]);upp(s.till[2],glant(u,b-1.3,b+.15))}}
+  const t=nu()/1000
+  for(const e of H.values()){if(resa?e!==resa:e[2]!==k)continue;const w=t-e[0]/1000;if(w<0||!resa&&w>30)continue
+   if(e[3]===1&&e[4]===i){if(!resa&&w<GR.slut+1){for(const n of [0,1]){if(w>=GR.ut&&w<GR.in)sits.delete(n);upp(n?'fh':'fv',max(glant(w,GR.ut-.55,GR.ut+1.2),glant(w,GR.in-1.1,GR.in+.1)))}upp('bv',glant(w,GR.dorr-1.2,GR.dorr+.6))}
+    if(w>=GR.dorr+.3)fange=e}
+   else if(e[3]===0&&i===0&&!resa){const st=stoppT(e);if(st)for(const n of [0,1])if(BORJAN[0].includes(n)&&(n===0||u<vakt.find(v=>v.fran[0]===0&&v.fran[1]===1).l[0][0])){if(w>=st[0]&&w<st[1])sits.delete(n);upp(n?'fh':'fv',max(glant(w,st[0]-.55,st[0]+1.2),glant(w,st[1]-1.1,st[1]+.1)))}}}
+  if(fange){let p=2;while(sits.has(p)&&p<PLATS[typ].length-1)p++;sits.delete(p);return {sits,d,fange,p}}
+  return {sits,d}}
+ // gripandet i sekunder: soldaterna kliver ut, är framme, går tillbaka, den gripna kliver in, soldaterna sätter sig, bilen kör
+ const GR={ut:1.6,fram:4.2,bak:5,dorr:9.4,in:11,slut:11.5}
+ // när den första bilens soldater är ute och varnar [ut, in] i händelsens tid
+ function stoppT(e){const d=e[1]?(e[1]-e[0])/1000:1e9;return d<1.9?null:[1.9,e[1]?max(d+1,4.6):1e9]}
 
  // ------------------------------------------------------------------ händelserna: [start, slut (0 = pågår), konvojens nummer, sort (0 stopp, 1 gripen), bil, x, z]
  const H=new Map(),mina=new Set()
@@ -101,7 +133,7 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   for(const [x,z] of r?.pts||[])if(hypot(x-l.at(-1)[0],z-l.at(-1)[1])>3)l.push([x,z,110,1.7]);if(l.length<2)l.push([...ANSTALT,110,0])
   f=bana(l,{sido:5,acc:2.4,broms:3.5});farder.set(e[0],f);if(farder.size>12)farder.delete(farder.keys().next().value);return f}
  function fard(e){const t=(nu()-e[1])/1000;if(t<0||t>1500)return null;const f=fardBana(e);if(t>f.tid+10)return null
-  const s=f.s(t),[typ,,L,W,h]=BIL[e[4]];return {id:'f'+e[0],typ,...f.pose(s),v:(f.s(t+.2)-s)/.2,L,W,h,kvar:f.len-s,klar:t>f.tid}}
+  const s=f.s(t),[typ,,L,W,h]=BIL[e[4]];return {id:'f'+e[0],res:e,typ,...f.pose(s),v:(f.s(t+.2)-s)/.2,L,W,h,kvar:f.len-s,klar:t>f.tid}}
  const lador=()=>N.pa?fordon().map(b=>({x:b.mx??b.x,z:b.mz??b.z,a:b.a,L:b.L,W:b.W,h:b.h,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z),konv:b})):[]
 
  // ------------------------------------------------------------------ spelaren mot konvojen
@@ -112,7 +144,7 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   if(P.boj||P.cell)return
   const u=borta(r.k);let i=-1,b=1e9;for(const f of fordon())if(f.r?.k===r.k&&f.i>0&&!u.has(f.i)){const d=hypot(f.x-P.x,f.z-P.z);if(d<b){b=d;i=f.i}}
   if(i<0)i=3
-  ut();tom();const e=ny(r.k,1,i,9500);if(hinder){hinder.e[1]=e[1];hinder=null}
+  ut();tom();const e=ny(r.k,1,i,GR.slut*1000);if(hinder){hinder.e[1]=e[1];hinder=null}
   P.boj={who:'mil',name:'Militären',led:false,sedd:pn(),e,inne:false};Object.assign(P,{vx:0,vz:0,walkV:0,sideV:0,emote:null,punch:null,eye:false});globalThis.KVP?.close?.()
   notify(varfor+' · militären griper dig',5);signal(2)
  }
@@ -157,13 +189,17 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
 
  // ------------------------------------------------------------------ gripen: soldaterna hämtar en, bilen kör till Hällby
  const gang=(l,t)=>{if(t<=l[0][0])return [l[0][1],l[0][2],null,0];for(let i=1;i<l.length;i++)if(t<l[i][0]){const [a,x,z]=l[i-1],[b,X,Z]=l[i],f=(t-a)/(b-a),d=hypot(X-x,Z-z);return [x+(X-x)*f,z+(Z-z)*f,d>.3?atan2(X-x,Z-z):null,d/(b-a)]}const e=l.at(-1);return [e[1],e[2],null,0]}
- function hamta(e,i){   // vägen för soldat i: från bilen till den gripna och tillbaka
-  if(!B)bygg();const t=(e[0]+1700)/1000,o=B.pose(B.s(t-e[2]*VAR-forlust(e[2],t))-BIL[e[4]][1]),s=i?1:-1,dx=o.x-sin(o.a)*1.8*s-cos(o.a)*(i?.6:0),dz=o.z+cos(o.a)*1.8*s-sin(o.a)*(i?.6:0),d=hypot(e[5]-dx,e[6]-dz)||1,nx=(e[5]-dx)/d,nz=(e[6]-dz)/d
-  const x=e[5]-nx*.5-nz*.75*s,z=e[6]-nz*.5+nx*.75*s;return [[1.6,dx,dz],[4,x,z],[5,x,z],[8.6,dx,dz]]}
+ function hamta(e,i){   // vägen för soldat i: ut genom framdörren, fram till den gripna, tillbaka till bakdörren och in igen
+  if(!B)bygg();const t=(e[0]+1700)/1000,o=B.pose(B.s(t-e[2]*VAR-forlust(e[2],t))-BIL[e[4]][1]),typ=BIL[e[4]][0],s=i?1:-1,ut=dorrVag(typ,i?'fh':'fv',o),d=hypot(e[5]-o.x,e[6]-o.z)||1,nx=(e[5]-o.x)/d,nz=(e[6]-o.z)/d
+  const mal=[e[5]-nx*.5-nz*.75*s,e[6]-nz*.5+nx*.75*s],bv=dorrVag(typ,'bv',o),fram=(e[5]-o.x)*cos(o.a)+(e[6]-o.z)*sin(o.a)>2?[punkt(o,BIL[e[4]][2]+.8,-2.6)]:[],W=BIL[e[4]][3]
+  // den gripna leds av soldat 0 till bakdörren på vänster sida
+  if(i===2)return [...takt([[e[5],e[6]],...fram,bv[2],bv[1]],GR.bak,GR.dorr),[GR.dorr+.4,...bv[0]]]
+  if(!i)return [[GR.ut,...ut[0]],[GR.ut+.5,...ut[1]],...takt([ut[1],ut[2],mal],GR.ut+.5,GR.fram).slice(1),...takt([mal,...fram.map(()=>punkt(o,BIL[e[4]][2]+.8,-3.3)),punkt(o,typ==='jeep'?-1.5:-4.6,-W-1.9)],GR.bak,GR.dorr-.1),...takt([punkt(o,typ==='jeep'?-1.5:-4.6,-W-1.9),ut[2],ut[1]],GR.dorr,GR.in-.5),[GR.in,...ut[0]]]
+  return [[GR.ut,...ut[0]],[GR.ut+.5,...ut[1]],...takt([ut[1],ut[2],mal],GR.ut+.5,GR.fram).slice(1),...takt([mal,...fram.map(()=>punkt(o,BIL[e[4]][2]+.8,2.2)),ut[2]],GR.bak,GR.dorr-.1),[GR.in-1.1,...ut[2]],[GR.in-.5,...ut[1]],[GR.in,...ut[0]]]}
  function fangTick(){
   const e=P.boj.e,t=(nu()-e[0])/1000;Object.assign(P,{walkV:0,sideV:0,jumpY:0,jumpV:0,eye:false});P.vx=P.vz=0
-  if(t<5)return
-  if(t<8.6){const l=hamta(e,0).map(q=>[...q]),[x,z,a,v]=gang([[5,e[5],e[6]],[8.6,l[3][1],l[3][2]]],t);P.x=x;P.z=z;P.walkV=v;P.step=(P.step||0)+v*.05;if(a!=null)P.a=PI/2-a;P.level=deck(D,B.vag(nara(B,x,z,0,B.len).s),x,z);return}
+  if(t<GR.bak)return
+  if(t<GR.dorr+.3){const [x,z,a,v]=gang(hamta(e,2),t);P.x=x;P.z=z;P.walkV=v;P.step=(P.step||0)+v*.05;if(a!=null)P.a=PI/2-a;P.level=deck(D,B.vag(nara(B,x,z,0,B.len).s),x,z);return}
   if(!P.boj.inne){P.boj.inne=true;P.camA=0;notify('Du körs till Hällbyanstalten',4)}
   const f=fard(e);if(!f){if(nu()>e[1])las();return}
   P.x=f.x;P.z=f.z;P.a=f.a;P.vx=f.v*cos(f.a);P.vz=f.v*sin(f.a);P.level=deck(D,f.road,f.x,f.z);P.roadId=f.road??-1;P.boj.kvar=f.kvar;if(f.klar)las()
@@ -173,7 +209,7 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
  addEventListener('keydown',ev=>{if(ev.code==='KeyE'&&!ev.repeat&&P.boj?.who==='mil'&&P.boj.inne&&nu()-P.boj.e[0]>13000&&!home()&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName||''))las()})
  let ruta=null
  function visa(){
-  const c=P.cell&&P.cell-pn(),b=P.boj?.who==='mil'&&P.boj.inne,text=home()?'':c>0?`HÄLLBYANSTALTEN<b>${floor(c/60000)}:${String(floor(c/1000)%60).padStart(2,'0')}</b>tills du är fri`:b?`TILL HÄLLBYANSTALTEN<b>${((P.boj.kvar||0)/1000).toFixed(1).replace('.',',')} km</b>${nu()-P.boj.e[0]>13000?'E · hoppa över resan':'kvar'}`:''
+  const c=P.cell&&P.cell-pn(),b=P.boj?.who==='mil'&&P.boj.inne,text=home()?'':c>0?`HÄLLBYANSTALTEN<b>${floor(c/60000)}:${String(floor(c/1000)%60).padStart(2,'0')}</b>tills du är fri`:b?`TILL HÄLLBYANSTALTEN<b>${P.boj.kvar==null?'Kör strax':(P.boj.kvar/1000).toFixed(1).replace('.',',')+' km'}</b>${nu()-P.boj.e[0]>13000?'E · hoppa över resan':P.boj.kvar==null?'soldaterna sätter sig':'kvar'}`:''
   if(!ruta){if(!text)return;ruta=document.createElement('div');ruta.id='hallby';ruta.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);padding:9px 22px;border-radius:10px;background:#0d1a22d9;border-top:3px solid #c4fc37;color:#dfeee6;font:700 12px system-ui,Arial;letter-spacing:.05em;text-align:center;pointer-events:none;z-index:6';document.body.append(ruta)}
   ruta.hidden=!text;if(text&&ruta.dataset.t!==text){ruta.dataset.t=text;ruta.innerHTML=text;ruta.querySelector('b').style.cssText='display:block;font-size:26px;letter-spacing:0'}
  }
@@ -201,10 +237,11 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   return min(m,(floor(t/VAR)+1)*VAR-t+broS[2])}
 
  // ------------------------------------------------------------------ nätet
- const net=()=>H.size||P.boj?.inne?[[...H.values()].slice(-8),P.boj?.who==='mil'&&P.boj.inne?1:0]:0
+ const net=()=>H.size||P.boj?.inne?[[...H.values()].slice(-8),P.boj?.who==='mil'&&P.boj.inne?P.boj.e[0]:0]:0
  function tvatta(l){if(!Array.isArray(l)||!Array.isArray(l[0]))return 0
-  return [l[0].slice(0,8).filter(e=>Array.isArray(e)&&e.length===7&&e.every(v=>Number.isFinite(v))&&e[0]>0&&(!e[1]||e[1]>=e[0]&&e[1]<e[0]+60000)).map(e=>[e[0],e[1],floor(e[2]),e[3]?1:0,klamp(floor(e[4]),0,3),klamp(e[5],-2e4,2e4),klamp(e[6],-2e4,2e4)]),l[1]?1:0]}
- function annan(l){if(!l)return;for(const e of l[0]){const m=H.get(e[0]);if(!m){if(abs(nu()-e[0])<45*60000)H.set(e[0],e)}else if(!mina.has(e[0])&&e[1]&&e[1]!==m[1]&&(!m[1]||e[1]>m[1]))m[1]=e[1]}}
+  return [l[0].slice(0,8).filter(e=>Array.isArray(e)&&e.length===7&&e.every(v=>Number.isFinite(v))&&e[0]>0&&(!e[1]||e[1]>=e[0]&&e[1]<e[0]+60000)).map(e=>[e[0],e[1],floor(e[2]),e[3]?1:0,klamp(floor(e[4]),0,3),klamp(e[5],-2e4,2e4),klamp(e[6],-2e4,2e4)]),Number.isFinite(l[1])&&l[1]>0?l[1]:0]}
+ const klader=new Map()   // Kevin 0.210: kläderna på den som sitter gripen i bilen
+ function annan(l,ou){if(!l)return;if(l[1]&&Array.isArray(ou)){klader.set(l[1],ou);if(klader.size>12)klader.delete(klader.keys().next().value)}for(const e of l[0]){const m=H.get(e[0]);if(!m){if(abs(nu()-e[0])<45*60000)H.set(e[0],e)}else if(!mina.has(e[0])&&e[1]&&e[1]!==m[1]&&(!m[1]||e[1]>m[1]))m[1]=e[1]}}
 
  // ------------------------------------------------------------------ allt som ritas
  const geon=new Map(),rigg=new Map(),folk=new Map();let mtr=null,bommar=null
@@ -214,17 +251,39 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   if(!ix.length)g=null;else{g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere()}geon.set(id,g);return g}
  const O=new T.Object3D()
  function bygga(typ,scene){
-  mtr??={b:new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:12,specular:0x1c2018,side:T.DoubleSide}),g:new T.MeshPhongMaterial({color:0x1b2d33,transparent:true,opacity:.6,shininess:90,specular:0x8fa4ac,flatShading:true,side:T.DoubleSide,depthWrite:false}),h:new T.MeshBasicMaterial({vertexColors:true}),a:new T.MeshBasicMaterial({color:0xffa22e}),t:new T.MeshBasicMaterial({color:0xa81420}),t2:new T.MeshBasicMaterial({color:0xff5a40})}
+  mtr??={b:new T.MeshPhongMaterial({vertexColors:true,flatShading:true,shininess:12,specular:0x1c2018,side:T.DoubleSide}),g:new T.MeshPhongMaterial({color:0x1b2d33,transparent:true,opacity:.36,shininess:90,specular:0x8fa4ac,flatShading:true,side:T.DoubleSide,depthWrite:false}),h:new T.MeshBasicMaterial({vertexColors:true}),a:new T.MeshBasicMaterial({color:0xffa22e}),t:new T.MeshBasicMaterial({color:0xa81420}),t2:new T.MeshBasicMaterial({color:0xff5a40})}
   const m=new T.Group();m.userData.ingenSno=true;let bak=null
   for(const v of 'bghat'){const g=geo(typ,v);if(!g)continue;const o=new T.Mesh(g,mtr[v]);o.castShadow=v==='b';o.receiveShadow=v==='b';if(v==='g')o.renderOrder=2;if(v==='t')bak=o;m.add(o)}
   const W=MILITAR.hjul_[typ],h=new T.InstancedMesh(geo('hjul','b'),mtr.b,W.length);h.castShadow=true;h.frustumCulled=false;m.add(h)
+  const dorr={};for(const [n,x,z,s] of MILITAR.dorr_[typ]||[]){const d=new T.Group();d.position.set(x,0,z);for(const v of 'bg'){const g=geo(typ+'_'+n,v);if(!g)continue;const o=new T.Mesh(g,mtr[v]);o.castShadow=v==='b';o.receiveShadow=v==='b';if(v==='g')o.renderOrder=2;d.add(o)}d.userData.s=s*(typ==='pansar'&&n[0]==='b'?1.75:1.15);m.add(d);dorr[n]=d}
   if(typ==='slap'){const j=globalThis.KVJET?.kopia?.();if(j){j.position.set(0,1.02,9);m.add(j)}}
-  scene.add(m);return {m,h,W,bak,sn:0}}
+  scene.add(m);return {m,h,W,bak,dorr,typ,folk:[],sn:0}}
  function hjulen(r,dt,v,styr){r.sn-=v*dt;r.W.forEach(([x,z,q],i)=>{O.position.set(x,q,z);O.rotation.set(0,z<0&&r.styr?styr:0,0);if(x<0)O.rotation.y+=PI;O.rotation.order='YXZ';O.rotation.x=(x<0?-1:1)*r.sn/q;O.scale.setScalar(q);O.updateMatrix();r.h.setMatrixAt(i,O.matrix)});r.h.instanceMatrix.needsUpdate=true}
- function soldat(id,scene){let r=folk.get(id);if(r)return r;if(!globalThis.KVrider||!globalThis.KVpose)return null
-  r=globalThis.KVrider();const n=folk.size;r.dress(['#4c5a34','#3f5230','#17181a','#47512f','',n%3?'0.0':'1.1',['180.78.1.0.0','184.84.1.0.0','174.70.2.0.0'][n%3]]);r.g.userData.ingenSno=true
+ // Kevin 0.210: sittande soldater. Gubben byggs som de andra i spelet och slås ihop till ett enda nät, så att en full bil inte kostar något
+ const sitter=new Map();let sittM=null
+ function sittande(n,kor,st){
+  const id=n+(kor?'k':'')+(st?JSON.stringify(st):'');let g=sitter.get(id);if(g)return g;if(!globalThis.KVrider)return null
+  const r=globalThis.KVrider(),p=[],q=[],c=[],nm=new T.Matrix3(),v=new T.Vector3();if(st)r.dress(st===1?undefined:st);else kla(r,n)
+  r.g.parent?.remove(r.g);r.g.visible=true;r.g.position.set(0,0,0);r.g.rotation.set(0,PI,0)
+  for(const [hip,knee,s] of r.legs){hip.rotation.set(-1.5,0,s*.06);knee.rotation.x=1.45}
+  for(const w of r.arms){const [arm,s,b]=typeof w[1]==='number'?w:[w[0],w[2],w[1]];arm.rotation.set(kor?-.95:-.5,0,-s*(kor?.05:st?.3:.1));b.rotation.x=kor?-.5:-.9}
+  r.head.rotation.y=kor||st?0:(n%3-1)*.35;r.g.updateMatrixWorld(true)
+  const ta=(m,syns)=>{syns=syns&&m.visible;if(!syns)return;if(m.isMesh&&!m.material.map&&!Array.isArray(m.material)&&m.material.color){const f=m.geometry,a=f.attributes.position,b=f.attributes.normal,d=m.material.vertexColors&&f.attributes.color,k=m.material.color,ix=f.index;nm.getNormalMatrix(m.matrixWorld)
+    for(let i=0,l=ix?ix.count:a.count;i<l;i++){const j=ix?ix.getX(i):i;v.fromBufferAttribute(a,j).applyMatrix4(m.matrixWorld);p.push(v.x,v.y-.79*r.g.scale.y,v.z);v.fromBufferAttribute(b,j).applyMatrix3(nm).normalize();q.push(v.x,v.y,v.z);c.push(k.r*(d?d.getX(j):1),k.g*(d?d.getY(j):1),k.b*(d?d.getZ(j):1))}}for(const b of m.children)ta(b,syns)}
+  ta(r.g,true);g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(q,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeBoundingSphere()
+  if(sitter.size>24){const k=[...sitter.keys()].find(k=>k.includes('['));if(k){sitter.get(k).dispose();sitter.delete(k)}}sitter.set(id,g);return g}
+ function besattning(r,i,L,d){
+  sittM??=new T.MeshLambertMaterial({vertexColors:true})
+  PLATS[r.typ].forEach(([x,y,z,ry],n)=>{const f=L.fange&&L.p===n,vis=d<200&&(f||L.sits.has(n));let o=r.folk[n];if(!vis){if(o)o.visible=false;return}
+   const e=L.fange,g=f?sittande(0,false,P.boj?.e===e?1:klader.get(e[0])||1):sittande(((i==='L'?4:i)*3+n*2)%6,!n);if(!g)return
+   if(!o){o=r.folk[n]=new T.Mesh(g,sittM);o.position.set(x,y,z);o.rotation.y=ry;r.m.add(o)}o.geometry=g;o.visible=true})
+  for(const n in r.dorr)r.dorr[n].rotation.y=r.dorr[n].userData.s*(L.d[n]||0)}
+ function kla(r,n){
+  r.dress(['#4c5a34','#3f5230','#17181a','#47512f','',n%3?'0.0':'1.1',['180.78.1.0.0','184.84.1.0.0','174.70.2.0.0'][n%3]]);r.g.userData.ingenSno=true
   const h=new T.Mesh(new T.SphereGeometry(.185,12,7,0,2*PI,0,PI*.56),new T.MeshLambertMaterial({color:0x3f4a2c}));h.position.set(0,.09,-.01);h.scale.set(1,1.02,1.14);r.head.add(h)
-  const v=new T.Mesh(new T.BoxGeometry(.44,.42,.32),new T.MeshLambertMaterial({color:0x333c26}));v.position.set(0,1.2,0);r.g.add(v);scene.add(r.g);folk.set(id,r);return r}
+  const v=new T.Mesh(new T.BoxGeometry(.44,.42,.32),new T.MeshLambertMaterial({color:0x333c26}));v.position.set(0,1.2,0);r.g.add(v)}
+ function soldat(id,scene){let r=folk.get(id);if(r)return r;if(!globalThis.KVrider||!globalThis.KVpose)return null
+  r=globalThis.KVrider();kla(r,folk.size);scene.add(r.g);folk.set(id,r);return r}
  function stall(id,scene,x,z,y,a,v,dt){const r=soldat(id,scene);if(!r)return;r.anv=true;r.a??=a??0;if(a!=null)r.a+=atan2(sin(a-r.a),cos(a-r.a))*(1-Math.exp(-dt*10));r.f=(r.f||0)+v*dt*2.6;r.g.visible=true;KVpose(r,x,z,y,r.a,r.f,min(1,v/1.6),v>3?1:0,0);return r}
  function byggBommar(scene){
   const kub=new T.BoxGeometry(1,1,1),mm={};bommar=[]
@@ -243,17 +302,21 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
    const c=cos(b.a),s=sin(b.a),h=(f,q)=>HH(b.x+c*f-s*q,b.z+s*f+c*q,b.road),k=b.typ==='slap'?[0,-12]:b.typ==='lastbil'?[2.3,-2]:[1.5,-1.5],y0=h(k[0],0),y1=h(k[1],0),l=k[0]-k[1]
    r.m.position.set(b.x,y0+(y1-y0)*k[0]/l+.03,b.z);r.m.rotation.set(atan2(y0-y1,l),-b.a-PI/2,atan2(h(0,.9)-h(0,-.9),1.8)*.8,'YXZ')
    const vr=r.fa==null?0:atan2(sin(b.a-r.fa),cos(b.a-r.fa));r.fa=b.a;r.st=(r.st||0)+(klamp(b.v>.5?-vr/max(.001,b.v*dt)*3.2:0,-.5,.5)-(r.st||0))*(1-Math.exp(-dt*6));hjulen(r,dt,b.v,r.st)
+   if(PLATS[b.typ]){const e=b.res,i=e?e[4]:b.typ==='lastbil'?'L':b.i,k=e?e[2]:b.r.k,u=e?(e[0]+1700)/1000-k*VAR-forlust(k,(e[0]+1700)/1000):b.r.u;besattning(r,i,laget(i,u,k,b.typ,e),hypot(b.x-P.x,b.z-P.z))}   // Kevin 0.210
    if(r.bak){r.br=b.v<(r.fv??0)-.02||b.v<.3;r.fv=b.v;r.bak.material=r.br?mtr.t2:mtr.t}}
   if(mtr)mtr.a.color.setHex((t*1.6)%1<.5?0xffb545:0x6b3c0a)
   for(const [id,r] of rigg)if(!r.anv){scene.remove(r.m);r.h.dispose();rigg.delete(id)}
   // avspärrningarna och soldaterna
   for(const m of bommar){let u=0;for(const r of kor)u=max(u,oppen(m.q,r.u));const x=m.x+m.s*8*u,z=m.z+1.7*min(1,u*5),y=HH(x,z,-1)+.34*min(1,u*9)*min(1,(1-u)*9);m.g.position.set(x,y,z)}
-  for(const r of kor)vakt.forEach((l,i)=>{if(r.u<l[0][0]||r.u>l.at(-1)[0])return;const [x,z,a,v]=gang(l,r.u);if(hypot(x-P.x,z-P.z)>240)return;const q=SPARR[i>>2],bar=r.u>q.t[0]+4.4&&r.u<q.t[0]+8.7||r.u>q.t[1]+.7&&r.u<q.t[1]+5
-    const o=stall(r.k%2+'v'+i,scene,x,z,HH(x,z,-1),bar?PI:a??PI,v,dt);if(o&&bar)for(const [arm,,e] of o.arms.map(w=>typeof w[1]==='number'?w:[w[0],w[2],w[1]])){arm.rotation.set(-1,0,0);e.rotation.set(-.5,0,0)}})
-  for(const e of H.values()){const u=t-e[0]/1000;if(u<0||u>30)continue
-   if(e[3]===1){if(u<1.6||u>8.6||hypot(e[5]-P.x,e[6]-P.z)>240)continue;for(const i of [0,1]){const [x,z,a,v]=gang(hamta(e,i),u);stall(e[0]+'g'+i,scene,x,z,HH(x,z,B.vag(nara(B,x,z,0,B.len).s)),a??atan2(e[5]-x,e[6]-z),v,dt)}}
-   else{const r=kor.find(r=>r.k===e[2]);if(!r||u<1.9||e[1]&&nu()>e[1]+500||[...H.values()].some(o=>o[3]===1&&o[2]===e[2]&&abs(o[1]-e[1])<5))continue
-    for(const i of [-1,1]){const o=B.pose(r.S),x=o.x+cos(o.a)*2.2-sin(o.a)*i*1.7,z=o.z+sin(o.a)*2.2+cos(o.a)*i*1.7;if(hypot(x-P.x,z-P.z)>240)continue;const q=stall(e[0]+'s'+i,scene,x,z,HH(x,z,o.road),PI/2-o.a,0,dt);if(q){const a=q.arms.find(w=>(typeof w[1]==='number'?w[1]:w[2])<0);a[0].rotation.set(-1.5,0,0);(typeof a[1]==='number'?a[2]:a[1]).rotation.set(-.1,0,0)}}}}
+  const kliv=(u,l,h)=>max(h[0]*(1-mjuk((u-l[0][0])/.5)),h[1]*mjuk((u-l.at(-1)[0]+.5)/.5))   // kliver ner från bilen och upp igen
+  for(const r of kor){const ute=borta(r.k);vakt.forEach((s,i)=>{const l=s.l;if(r.u<l[0][0]||r.u>=l.at(-1)[0]||ute.has(s.fran[0]))return;const [x,z,a,v]=gang(l,r.u);if(hypot(x-P.x,z-P.z)>240)return;const q=SPARR[s.n],bar=!s.L&&(r.u>q.t[0]+6.4&&r.u<q.t[0]+10.7||r.u>q.t[1]+.7&&r.u<q.t[1]+5)
+    const o=stall(r.k%2+'v'+i,scene,x,z,HH(x,z,-1)+kliv(r.u,l,s.h),bar?PI:a??PI,v,dt);if(o&&bar)for(const [arm,,e] of o.arms.map(w=>typeof w[1]==='number'?w:[w[0],w[2],w[1]])){arm.rotation.set(-1,0,0);e.rotation.set(-.5,0,0)}})}
+  for(const e of H.values()){const u=t-e[0]/1000;if(u<0||!(e[3]===1?u<30:u<45))continue
+   if(e[3]===1){if(u<GR.ut||u>=GR.in||hypot(e[5]-P.x,e[6]-P.z)>240)continue;const h=hojdIn(BIL[e[4]][0]);for(const i of [0,1]){const l=hamta(e,i),[x,z,a,v]=gang(l,u);stall(e[0]+'g'+i,scene,x,z,HH(x,z,B.vag(nara(B,x,z,0,B.len).s))+kliv(u,l,[h,h]),a??atan2(e[5]-x,e[6]-z),v,dt)}}
+   else{const r=kor.find(r=>r.k===e[2]),st=stoppT(e);if(!r||!st||u<st[0]||u>=st[1])continue;const o=B.pose(r.S),L=laget(0,r.u,r.k,'jeep')
+    for(const i of [-1,1]){if(L.sits.has(i>0?1:0)||i>0&&r.u>=vakt.find(v=>v.fran[0]===0&&v.fran[1]===1).l[0][0])continue
+     const p=dorrVag('jeep',i<0?'fv':'fh',o),fr=punkt(o,2.7,i*1.8),b=min(st[1],1e6),l=[[st[0],...p[0]],[st[0]+.5,...p[1]],...takt([p[1],p[2],fr],st[0]+.5,st[0]+2).slice(1),...(b<1e6?[[max(st[0]+2.01,b-1.4),...fr],[b-.5,...p[1]],[b,...p[0]]]:[])],[x,z,a,v]=gang(l,u);if(hypot(x-P.x,z-P.z)>240)continue
+     const q=stall(e[0]+'s'+i,scene,x,z,HH(x,z,o.road)+kliv(u,b<1e6?l:[...l,[1e9]],[.35,.35]),a??PI/2-o.a,v,dt);if(q&&v<.1){const a=q.arms.find(w=>(typeof w[1]==='number'?w[1]:w[2])<0);a[0].rotation.set(-1.5,0,0);(typeof a[1]==='number'?a[2]:a[1]).rotation.set(-.1,0,0)}}}}
   for(const [id,r] of folk)if(!r.anv){r.g.visible=false;if(folk.size>14){scene.remove(r.g);folk.delete(id)}}
   motor(F)
  }
