@@ -23,7 +23,8 @@ import * as T from './three.js'
 import {v70} from './polisbil.js'   // Andersson 1.41: polisbilen
 import {life} from './life.js'
 import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natur.js'   // Oskar: kantig himmel, vatten med vågor och gräs
-import {bunt} from './bunt.js'   // Kevin 0.211: ritar smådelar i buntar
+import {bunt} from './bunt.js'
+import {speltid,klocka,datum,DAGAR,kalender,KALCSS} from './kalender.js'   // Kevin 0.213   // Kevin 0.211: ritar smådelar i buntar
 import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
 import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
 import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
@@ -5819,6 +5820,7 @@ const KVP=(()=>{
 #kvp .swk .st{font-size:17px;font-weight:700}#kvp .swk .kr{font-size:34px;font-weight:700}#kvp .swk .wh{font-size:14px}
 #kvp .swk .ms{font-size:12px;color:#6b6078;word-break:break-word}#kvp .swk .ti{font-size:11px;color:#888}
 #kvp .swk button{margin-top:auto;width:100%;border:0;border-radius:24px;padding:12px;font-size:14px;font-weight:700;background:#f4f1f8;color:#6d2e9e;cursor:pointer}
+${KALCSS}
 #kvp .light{padding-top:30px}
 #kvp .light .head{background:#f8f8fa}
 `
@@ -5840,6 +5842,7 @@ const KVP=(()=>{
    <div class="app" data-go="stats"><div class="ico" style="background:linear-gradient(#ff5a4a,#b3121b);font:900 17px Arial;color:#fff">♥</div>Stats</div>
    <div class="app" data-go="ft"><div class="ico" style="background:linear-gradient(#5df07a,#1fb141)">📹</div>FaceTime</div>
    </div><div class="grid">
+   <div class="app" data-go="kal"><div class="ico kalico"><b></b><span></span></div>Kalender</div>
    <div class="app" data-go="grupp"><div class="ico" style="background:linear-gradient(#4a90e8,#1552ad)">👥</div>Gruppen<div class="badge" data-b="grupp"></div></div><div class="app" data-go="fisk"><div class="ico" style="background:linear-gradient(#4fc3ff,#0e5a86)">🐟</div>Fiskopedia</div>
    <div class="app" data-go="vader"><div class="ico" style="background:linear-gradient(#5ab8ff,#2a6cd6)">⛅</div>Väder</div>
    <div class="app" data-go="set"><div class="ico" style="background:linear-gradient(#a3a7af,#5f636b)">⚙️</div>Inställningar</div>
@@ -5868,6 +5871,7 @@ const KVP=(()=>{
   <div class="msgs mekmsgs"></div>
   <div class="broacts"><button class="mk">Ring · kör fram min bil</button><button class="mg">Visa vägen till garaget</button></div></div>
  <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
+ <div class="page light" data-p="kal"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kalender</span></div><div class="list kal"></div></div>
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
  <div class="page light" data-p="set"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Inställningar</span></div><div class="list setlist"></div><input class="fil" type="file" accept="image/*" hidden></div>
  <div class="page light" data-p="mail"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mailkorg</span></div><div class="list maillist"></div></div>
@@ -5925,7 +5929,7 @@ const KVP=(()=>{
  const colors=['#ff9500','#5856d6','#ff2d55','#34c759','#007aff','#af52de','#ff3b30','#30b0c7']
  const colorOf=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return colors[Math.abs(h)%colors.length]}
  const initial=n=>(String(n||'?').trim()[0]||'?').toUpperCase()
- const hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+ const hhmm=t=>klocka(speltid(t))   // Kevin 0.213: spelets tid, samma som klockan högst upp
  function chatOf(id,name){let c=chats.get(id);if(!c){c={name:id==='*'?'Alla i rummet':name||'Spelare',msgs:[],unread:0};chats.set(id,c)}if(name&&id!=='*')c.name=name;return c}
  // ---- öppna/stänga
  function setOpen(on){
@@ -5936,7 +5940,7 @@ const KVP=(()=>{
  }
  function go(p){
   page=p;for(const pg of qa('.page'))pg.classList.toggle('on',pg.dataset.p===p)
-  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','stats','ach','fisk','vader','set','jobb','mek','mail','hemnet','grupp'].includes(p)
+  const light=['ring','ft','sms','chat','gal','photo','contacts','card','bro','shop','swish','swkv','stats','ach','fisk','vader','set','jobb','mek','mail','hemnet','grupp','kal'].includes(p)
   q('.hb').classList.toggle('dark',light);el.classList.toggle('lightbar',light)
   if(p==='home'||p==='cam')pickFor=galPick=sendPick=photoExt=null   // avbrutet val
   if(p==='set')drawSet()
@@ -5945,6 +5949,7 @@ const KVP=(()=>{
   if(p==='jobb')globalThis.KVJOBB?.draw(q('.jobblist'))   // Andersson 1.39: jobbappen (jobb.js)
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='fisk')globalThis.KVFISKE?.pedia(q('.pedia'))   // William 0.180
+  if(p==='kal')kalender.oppna(q('.kal'))   // Kevin 0.213: kalendern (kalender.js)
   if(p==='vader')globalThis.KVVADER?.draw(q('.vaderlist'))   // Kevin 1.11: väder-appen (vader.js)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms'||p==='ft')lists()
@@ -6078,7 +6083,7 @@ const KVP=(()=>{
  const swWait=new Map(),swSave=()=>{try{localStorage.setItem('kvd.swish',JSON.stringify(swHist))}catch{}}
  const swKr=q('.sw .kr'),swTxt=q('.sw .txt'),swGo=q('.sw .go'),swErr=q('.sw .err')
  const swAdd=e=>{swHist.unshift(e);swHist.length=Math.min(20,swHist.length);swSave();return e}
- const swTime=t=>{const d=new Date(t);return d.getDate()+' '+months[d.getMonth()].slice(0,3)+' '+hhmm(t)}
+ const swTime=t=>{const d=datum(speltid(t).dygn);return d.d+' '+months[d.man].slice(0,3)+' '+hhmm(t)}
  function swCheck(){
   const n=+swKr.value||0,cash=globalThis.KVCASH?.get()??0,x=X(),ok=x?.me&&x.list.some(p=>p.id===swTo)
   q('.sw .sal').textContent=cash+' kr';swErr.textContent=n>cash?'Du har bara '+cash+' kr':''
@@ -6403,7 +6408,7 @@ const KVP=(()=>{
  function showPhoto(){const u=cur();if(!u){go('gal');return}q('.keep').hidden=!photoExt;q('.del').hidden=!!photoExt;q('.phb').textContent=photoBack==='chat'||photoBack==='grupp'?'‹ Tillbaka':'‹ Bilder';q('.photo').style.backgroundImage=`url(${u})`;q('.dl').href=u;q('.dl').download='kvicksund-drift-'+Date.now()+'.jpg';q('.wall').classList.toggle('on',u===wall);go('photo')}
  q('.del').onclick=()=>{if(photos[photoI]===wall)setWall('');photos.splice(photoI,1);savePhotos();q('.thumb').style.backgroundImage=photos[0]?`url(${photos[0]})`:'';go(photos.length?'gal':'cam')}
  // ---- varje halvsekund: läge bredvid hastighetsmätaren, klocka, synlighet, kopplingen till nätet
- const days=['söndag','måndag','tisdag','onsdag','torsdag','fredag','lördag'],months=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december']
+ const months=['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december']
  let hooked=false
  let avSeen=new Set()
  setInterval(()=>{const x=X();if(x?.me&&myStatus)x.send('*','stat',myStatus)
@@ -6417,8 +6422,9 @@ const KVP=(()=>{
   const sp=$('speed')?.getBoundingClientRect()
   if(sp&&sp.width)el.style.right=Math.max(8,innerWidth-sp.left+18)+'px'
   else if(!el.style.right)el.style.right='18px'   // Filip 0.158: börjar man till fots finns ingen hastighetsmätare, då hamnade telefonen över kartan
-  const now=new Date(),t=hhmm(now)
-  q('.bar .tm').textContent=t;q('.clock').textContent=t;q('.date').textContent=days[now.getDay()]+' '+now.getDate()+' '+months[now.getMonth()]
+  const now=speltid(),dat=datum(now.dygn),t=klocka(now)   // Kevin 0.213: klockan och dagen följer dygnet i spelet
+  q('.bar .tm').textContent=t;q('.clock').textContent=t;q('.date').textContent=DAGAR[dat.dag]+' '+dat.d+' '+months[dat.man]
+  q('.kalico b').textContent=DAGAR[dat.dag].slice(0,3);q('.kalico span').textContent=dat.d;if(isOpen&&page==='kal')kalender.rita(q('.kal'))
   callText()
   if(isOpen&&page==='bro')broDraw()
   if(isOpen&&page==='swish')swDraw()
