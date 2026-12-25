@@ -127,6 +127,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `gruppinlagg.js` – allt NPC:erna skriver i gruppen: `SLUMP` (slumpade inlägg), `HANDELSE` (inlägg när något händer) och svaren på spelarnas inlägg. Nytt inlägg: en rad. Bilderna ligger i `gruppen/` och är tagna i spelet (32 stycken, använd samma bild högst ett par gånger). Skriv inget varje gång bron öppnas, det blir för många. Ledtrådarna till de legendariska fiskarna får aldrig säga rakt ut var de finns. Skriv inte in riktiga personers inlägg
 - `konvoj.js` – militärkonvojen på väg 56: körningen (ur rummets klocka), soldaterna, avspärrningarna vid Tumbo och i norr, gripandet och resan till Hällbyanstalten. Tiden mellan konvojerna är `VAR`, straffet `STRAFF`
 - `kalender.js` – spelets tid (`speltid`, `veckodag`) och appen Kalender (Kevin 0.213). Ska något visa klockan eller veckodagen i spelet, hämta den därifrån
+- `flygshow.js` – flyguppvisningen över Kvicksundsbron (Kevin 0.215). Banan är färdig och beror bara på rummets klocka. När den är bestäms i `kalender.js` (`visning`), och admins inställda klocka ligger i `KVT.skjut`
 - `bunt.js` – ritar smådelar med samma form och yta tillsammans, så att det laggar mindre (Kevin 0.211). `KVBUNT.pa=false` i konsolen stänger av det
 - `militar-data.js` – militärfordonens modeller (byggda i Blender)
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)

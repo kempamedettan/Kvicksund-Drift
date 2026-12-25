@@ -135,7 +135,7 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
   const mt={d:new T.MeshPhongMaterial({vertexColors:true,shininess:34,specular:0x39424a,side:T.DoubleSide}),l:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),g:new T.MeshPhongMaterial({color:0x9cc0d2,transparent:true,opacity:.24,depthWrite:false,shininess:120,specular:0xaabbcc,side:T.DoubleSide})}
   const m=new T.Group(),del={},LED={huv:[0,2.75,-1.7],nosvinge_v:[-1.1,2.56,-1.65],nosvinge_h:[1.1,2.56,-1.65],roder_inre_v:[-2,2.3,3.98],roder_yttre_v:[-3.3,2.25,3.98],roder_inre_h:[2,2.3,3.98],roder_yttre_h:[3.3,2.25,3.98],sidoroder:[0,3.5,5.25],spak:[0,1.87,-3.42],stall_fram:[0,1.6,-3.2],stall_v:[-1,1.6,1.1],stall_h:[1,1.6,1.1]}
   for(const [namn,farger] of Object.entries(PLAN.delar)){
-   const o={},p=LED[namn]||[0,0,0],G=new T.Group();G.position.set(...p)
+   const o={},p=LED[namn]||[0,0,0],G=new T.Group();G.name=namn;G.position.set(...p)
    for(const [k,[A,B]] of Object.entries(farger)){const v=av(A,Int16Array),ix=av(B,Uint16Array),F=ix.length/3,N=[],L=Array.from({length:v.length/3},()=>[]),u=o[k==='glass'?'g':LYS.has(k)?'l':'d']??={p:[],n:[],c:[]};C.set(PLAN.colors[k])
     const e=t1,f1=V(),f2=V();for(let f=0;f<F;f++){const [a,b,c]=[0,1,2].map(i=>ix[f*3+i]*3);f1.set(v[b]-v[a],v[b+1]-v[a+1],v[b+2]-v[a+2]);f2.set(v[c]-v[a],v[c+1]-v[a+1],v[c+2]-v[a+2]);const n=f1.clone().cross(f2);N.push([n,n.length()||1]);for(const i of [a,b,c])L[i/3].push(f)}
     for(let f=0;f<F;f++)for(let j=0;j<3;j++){const i=ix[f*3+j];e.set(0,0,0);for(const g of L[i])if(N[g][0].dot(N[f][0])/(N[g][1]*N[f][1])>.8)e.add(N[g][0]);e.normalize()

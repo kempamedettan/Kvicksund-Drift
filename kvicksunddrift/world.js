@@ -24,7 +24,8 @@ import {v70} from './polisbil.js'   // Andersson 1.41: polisbilen
 import {life} from './life.js'
 import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natur.js'   // Oskar: kantig himmel, vatten med vågor och gräs
 import {bunt} from './bunt.js'
-import {speltid,klocka,veckodag,kalender,KALCSS} from './kalender.js'   // Kevin 0.213: spelets tid och kalendern
+import {speltid,klocka,veckodag,stall as stallTid,kalender,KALCSS} from './kalender.js'   // Kevin 0.213: spelets tid och kalendern
+import {flygshow} from './flygshow.js'   // Kevin 0.215
 import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
 import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
 import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
@@ -161,13 +162,13 @@ const KVT=(()=>{
  }
  // Kevin 0.174: kör man åkeriets lastbil flyttas strålkastarna dit, annars sitter de på den egna bilen (lika många lampor hela tiden)
  const sitt=(m,v)=>{if(!beam||beam[0].parent===m)return;beam.forEach((b,i)=>{const k=i?1:-1;m.add(b,b.target);b.position.set(k*(v?v[0]:.62),v?v[1]:.75,v?v[2]:-2.35);b.target.position.set(k*1.5,v?-1.1:-1.6,-18)})}
- const K={lyse:0,sitt,real:true,mode:globalThis.KVLIGHT||'cycle',at:null,night:0,sunPos,
+ const K={skjut:0,lyse:0,sitt,real:true,mode:globalThis.KVLIGHT||'cycle',at:null,night:0,sunPos,
   // Var solen står i varje läge. Dygnet följer datorns klocka, så alla som spelar tillsammans har samma tid.
   sky(){
    if(K.mode==='real')return sunPos(K.at??Date.now())
    if(K.mode==='night')return [-.42,Math.PI]
    if(K.mode==='cycle'){
-    const t=((K.at??globalThis.KVM?.now?.()??Date.now())/1000)%1800   // Kevin 0.156: rummets klocka
+    const t=((K.at??((globalThis.KVM?.now?.()??Date.now())+K.skjut))/1000)%1800   // Kevin 0.156: rummets klocka
     if(t<1200){const f=t/1200;return [Math.sin(f*Math.PI)*.78-.02,(70+f*220)*rad]}   // 20 min dag: upp i nordost, ner i nordväst
     const f=(t-1200)/600;return [-.02-Math.sin(f*Math.PI)*.45,(290+f*140)*rad]       // 10 min natt
    }
@@ -196,7 +197,7 @@ const KVT=(()=>{
   }}
  return K
 })()
-globalThis.KVT=KVT
+globalThis.KVT=KVT;try{const v=+localStorage.getItem('kvd.tid');if(Number.isFinite(v))KVT.skjut=v}catch{}   // Kevin 0.215: klockan som admin har ställt
 const cube=new T.BoxGeometry(),cone=new T.ConeGeometry(.5,1,7),ball=new T.DodecahedronGeometry(.5),mat=new T.MeshLambertMaterial({flatShading:true}),base=new T.Object3D(),col=new T.Color()
 let batches=new Map()
 function obj(geo,x,y,z,w,h,d,c,rot=0,rx=0,rz=0){
@@ -5089,7 +5090,7 @@ const KVM=(()=>{
  // ---------- inställningarna (trafik, fartgupp, skador, ljus): bara den som skapade rummet kan ändra dem,
  // och värdens val gäller för alla i rummet. Gästens egna val kommer tillbaka när den lämnar rummet.
  const SET_IDS=['traffic','humps','damage','realtime','events'],SET_KEYS={KeyT:1,KeyG:1,KeyK:1}
- const mySet=()=>({tr:traffic?1:0,hu:humps?1:0,dm:damageOn?1:0,li:lightMode,ev:eventsOn?1:0})
+ const mySet=()=>({tr:traffic?1:0,hu:humps?1:0,dm:damageOn?1:0,li:lightMode,ev:eventsOn?1:0,ti:KVT.skjut})   // Kevin 0.215: ti = klockan som admin har ställt
  let setLocked=false,ownSet=null,setSeen=false
  function applySet(s,tell){
   const ch=[]
@@ -5097,6 +5098,7 @@ const KVM=(()=>{
   if(!!s.hu!==humps){humps=!!s.hu;settings();ch.push('fartgupp '+(humps?'på':'av'))}
   if(!!s.dm!==damageOn){damageOn=!!s.dm;damageSetting();ch.push('skador '+(damageOn?'på':'av'))}
   if(lightModes.includes(s.li)&&s.li!==lightMode){lightMode=s.li;timeSetting();ch.push('ljus: '+lightNames[lightMode].toLowerCase())}
+  if(s.ti!=null&&Math.abs(s.ti-KVT.skjut)>1){KVT.skjut=s.ti;const t=speltid();ch.push('klockan till '+veckodag(t.dygn)+' '+klocka(t))}
   if(s.ev!=null&&!!s.ev!==eventsOn){eventsOn=!!s.ev;eventSetting();ch.push('slumphändelser '+(eventsOn?'på':'av'))}
   if(tell&&ch.length)notify('Värden ändrade '+ch.join(', '))
  }
@@ -5107,7 +5109,7 @@ const KVM=(()=>{
   for(const id of SET_IDS){const b=$(id);if(!b)continue
    if(on){b.dataset.kvmTitle=b.title;b.title='Bara den som skapade rummet kan ändra det här'}else if(b.dataset.kvmTitle!=null)b.title=b.dataset.kvmTitle
    b.disabled=on;b.classList.toggle('kvm-locked',on)}
-  if(!on&&ownSet){applySet(ownSet,false);ownSet=null}
+  if(!on&&ownSet){ownSet.ti=null;applySet(ownSet,false);ownSet=null}   // klockan står kvar om den som skapade rummet går ut
  }
  addEventListener('keydown',e=>{if(setLocked&&SET_KEYS[e.code]&&!e.repeat&&!(e.target&&e.target.tagName==='INPUT')){e.stopImmediatePropagation();notify('Bara den som skapade rummet kan ändra inställningarna')}},true)
  // ---------- värden pausar (meny eller karta): trafiken, bron och dygnet fortsätter ändå, så att det rullar på för de andra
@@ -5145,7 +5147,7 @@ const KVM=(()=>{
   world=w;world.at=performance.now()
  globalThis.KVVADER?.unpack(d.va)   // Kevin 1.15
  globalThis.PL?.unpackDoors?.(d.dr);globalThis.KVBJ?.unpack(d.bj);globalThis.KVBILJ?.unpack(d.bl);globalThis.KVGOTE?.unpack(d.gt);globalThis.KVSIXTEN?.unpack(d.sx);globalThis.KVOLLEB?.unpack(d.ot);globalThis.KVCASINO?.unpack(d.ca);if(Array.isArray(d.ib))globalThis.KVTR?.bortaIn(d.ib.slice(0,40).map(v=>num(+v,0,1e4)|0))   // Kevin 0.61: samma hjul för alla
-  if(d.set&&typeof d.set==='object'){lockSettings(true);applySet({tr:d.set.tr?1:0,hu:d.set.hu?1:0,dm:d.set.dm?1:0,li:String(d.set.li||''),ev:d.set.ev==null?null:d.set.ev?1:0},setSeen);setSeen=true}
+  if(d.set&&typeof d.set==='object'){lockSettings(true);applySet({tr:d.set.tr?1:0,hu:d.set.hu?1:0,dm:d.set.dm?1:0,li:String(d.set.li||''),ev:d.set.ev==null?null:d.set.ev?1:0,ti:Number.isFinite(+d.set.ti)&&Math.abs(+d.set.ti)<1e14?+d.set.ti:0},setSeen);setSeen=true}
  }
  const wAge=()=>world?num((clock()-world.ts)/1000,0,1):0
  const following=()=>!!(net&&!net.host&&world&&performance.now()-world.at<3000)
@@ -5948,7 +5950,7 @@ ${KALCSS}
   if(p==='jobb')globalThis.KVJOBB?.draw(q('.jobblist'))   // Andersson 1.39: jobbappen (jobb.js)
   if(p==='ach')globalThis.KVACH?.draw(q('.achlist'))   // William 1.07
   if(p==='fisk')globalThis.KVFISKE?.pedia(q('.pedia'))   // William 0.180
-  if(p==='kal')kalender.rita(q('.kal'))   // Kevin 0.213: kalendern (kalender.js)
+  if(p==='kal')kalender.oppna(q('.kal'),stallFor())   // Kevin 0.213: kalendern (kalender.js)
   if(p==='vader')globalThis.KVVADER?.draw(q('.vaderlist'))   // Kevin 1.11: väder-appen (vader.js)
   if(p==='shop')globalThis.KVSHOP?.draw(q('.shoplist'))   // Isak 0.58: merch-shoppen (MERCH i game.js)
   if(p==='ring'||p==='sms'||p==='ft')lists()
@@ -6422,13 +6424,16 @@ ${KALCSS}
   else if(!el.style.right)el.style.right='18px'   // Filip 0.158: börjar man till fots finns ingen hastighetsmätare, då hamnade telefonen över kartan
   const now=speltid(),dag=veckodag(now.dygn),t=klocka(now)   // Kevin 0.213: klockan och dagen följer dygnet i spelet
   q('.bar .tm').textContent=t;q('.clock').textContent=t;q('.date').textContent=dag
-  q('.kalico span').textContent=dag.slice(0,3);if(isOpen&&page==='kal')kalender.rita(q('.kal'))
+  q('.kalico span').textContent=dag.slice(0,3);if(isOpen&&page==='kal')kalender.rita(q('.kal'),stallFor())
   callText()
   if(isOpen&&page==='bro')broDraw()
   if(isOpen&&page==='swish')swDraw()
   for(const [id,c] of chats)for(const m of c.msgs)if(m.me&&!m.ok&&x&&!x.pending(m.u))m.ok=true
   if(isOpen&&page==='chat'){const s=el.querySelector('.stat');const mine=chatOf(chat).msgs.filter(m=>m.me).at(-1);if(s&&mine)s.textContent=mine.ok?'Levererat':'Skickas …'}
  },500)
+ // Kevin 0.215: bara lobbyns admin (eller den som spelar ensam) ställer klockan. Ljuset blir Dygn 20+10, och allt går till de andra med rummets inställningar
+ const stallFor=()=>globalThis.KVM?.isGuest?null:(dag,h,m)=>{if(lightMode!=='cycle'){lightMode='cycle';try{localStorage.setItem('kvd.light','cycle')}catch{}timeSetting()}
+  KVT.skjut=stallTid(dag,h,m);try{localStorage.setItem('kvd.tid',KVT.skjut)}catch{}const t=speltid();notify('Klockan är nu '+veckodag(t.dygn)+' '+klocka(t))}
  // brovakten skriver själv (t.ex. när ett fartyg kommer)
  function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+text,()=>go('bro'));ping('msg')}}
  // Isak 0.54: notis på telefonen från något annat än en person, till exempel Ollkens Åkeri (paket på ICA)
@@ -6549,6 +6554,7 @@ globalThis.KVskarpa=SKARPA
 function rita(P,menu,dt,far){
 if(globalThis.KVFYR?.minne)return   // Filip 0.202: fyrens rum och minnen ritar sin egen bild
 globalThis.KVJET?.frame(menu,dt,scene)   // Kevin 0.178
+flygshow(scene,cam,menu)   // Kevin 0.215
 let {x,z,a,vx,vz,steer,slip,stop}=P,t=performance.now()/1000
 const pr=Math.min(devicePixelRatio,/pr1/i.test(location.hash)?1:1.5)*SKARPA.k
 if(ren.cpu||prNu!==pr||view.width!==Math.floor(innerWidth*pr)||view.height!==Math.floor(innerHeight*pr)){prNu=pr
