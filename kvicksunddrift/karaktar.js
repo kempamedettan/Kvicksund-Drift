@@ -32,7 +32,7 @@ const FLIKAR=[['fris','Frisyr'],['kropp','Kropp'],['stil','Stil'],['stats','Stat
 const STANDARD=['180.78.1.0.0.0.0.0.0.0','168.63.1.0.0.1.1.1.0.0'],MODELL=['Vanlig','Mannekäng'],KON=['Manlig','Kvinnlig'],
  FIGUR=[['Normal','Atletisk','Muskulös'],['Rak','Timglas','Päron','Atletisk']],SMINK=['Inget','Naturligt','Rött läppstift','Fest'],RINGAR=['Inga','Stift','Ringar','Hängande'],
  AXLAR=['Smala','Normala','Breda'],SKAGG=['Inget','Mustasch','Getskägg','Helskägg','Långt'],
- HUD=[['Mellanljus','#e6b184'],['Ljus','#f3cfae'],['Solbränd','#c6845a'],['Brun','#a8683f'],['Mörkbrun','#86543a'],['Mörk','#5a3524']]
+ HUD=[['Mellanljus','#e6b184'],['Ljus','#f3cfae'],['Solbränd','#c6845a'],['Brun','#a8683f'],['Mörkbrun','#86543a'],['Mörk','#5a3524'],['Mannekäng','#f1aa60']]
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
 const tal=n=>Math.round(n).toLocaleString('sv-SE')
 const bar=(v,max,c)=>'<div class="kkBar"><i style="width:'+Math.max(0,Math.min(100,max?v/max*100:100)).toFixed(1)+'%;background:'+c+'"></i></div>'
@@ -51,7 +51,7 @@ export function karaktar(P,spel){
  const body=document.createElement('div');body.id='kkBody'
  const kr=document.createElement('div');kr.id='kkKropp'
  const val=(i,l)=>'<div class="pick" data-i="'+i+'">'+l.map((n,j)=>'<button data-v="'+j+'">'+n+'</button>').join('')+'</div>'
- kr.innerHTML='<b class="sh">Modell</b>'+val(9,MODELL)+'<small id="kkManne">Mannekängen kommer från Mesh2Motion. Kläder, frisyr och glasögon syns inte på den, men dina val sparas.</small>'+
+ kr.innerHTML='<b class="sh">Modell</b>'+val(9,MODELL)+'<small id="kkManne">Mannekängen har egna rörelser när den står, går, springer, hoppar och dansar. Kläder, frisyr och kropp väljer du som vanligt.</small>'+
   '<label><span>Längd<b id="kkCm"></b></span><input type="range" data-i="0" min="150" max="210"></label>'+
   '<div id="kkMer"><label><span>Vikt<b id="kkKg"></b></span><input type="range" data-i="1" min="45" max="160"></label>'+
   FIGUR.map((l,j)=>'<div data-bara="'+j+'"><b class="sh">Figur</b>'+val(6,l)+'</div>').join('')+
@@ -65,7 +65,7 @@ export function karaktar(P,spel){
   const k=falt()
   for(const b of $('kkKon').children){const on=b.dataset.kon===k[5];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   for(const n of kr.querySelectorAll('[data-bara]'))n.hidden=n.dataset.bara!==k[5]
-  $('kkMer').hidden=k[9]==='1';$('kkManne').hidden=k[9]!=='1'
+  $('kkManne').hidden=k[9]!=='1'
   $('kkCm').textContent=k[0]+' cm';$('kkKg').textContent=k[1]+' kg'
   for(const n of kr.querySelectorAll('input'))n.value=k[n.dataset.i]
   for(const b of kr.querySelectorAll('[data-v]')){const on=b.dataset.v===k[b.parentNode.dataset.i];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}

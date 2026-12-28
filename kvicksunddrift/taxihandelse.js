@@ -121,7 +121,7 @@ globalThis.KVTAXITRANG=(r,pa,fro)=>{
  if(!r.trang){if(!pa||!globalThis.KVrider)return
   const g=r.trang=new T.Group(),folk=globalThis.KVPASSOU?.(fro)||[],boll=new T.SphereGeometry(1,14,10);r.m.add(g);g.delar=[]
   RUTOR.forEach(([s,z,y,k],i)=>{const p=folk[4+i];if(!p)return
-   const f=globalThis.KVrider();f.dress(p[1]);f.g.visible=true;f.g.removeFromParent();const h=f.head;h.removeFromParent();h.position.set(0,0,0);h.rotation.set(0,0,0)
+   const f=globalThis.KVrider(),kl=[...p[1]];if(kl[6])kl[6]=String(kl[6]).split('.').slice(0,9).join('.');f.dress(kl);f.g.visible=true;f.g.removeFromParent();const h=f.head;h.removeFromParent();h.position.set(0,0,0);h.rotation.set(0,0,0)
    const q=new T.Group(),hud=f.skinMat||new T.MeshLambertMaterial({color:0xe6b184}),tyg=new T.MeshLambertMaterial({color:p[1][0]})
    h.scale.set(1.5*k,1.35*k,.72);h.rotation.z=(i%2?-1:1)*.22;q.add(h)
    const bl=(x,yy,zz,a,b,c,m)=>{const e=new T.Mesh(boll,m);e.position.set(x,yy,zz);e.scale.set(a,b,c);e.raycast=()=>{};q.add(e);return e}

@@ -1306,6 +1306,7 @@ function returnToCar(){
  keys={};clock=0;notify('Tillbaka i bilen')
 }
 function door(){
+ P.duck=false
  if(P.bail)return
  if(P.bus)return carUse(action())
  if(P.jet)return KVJET.ur()   // Kevin 0.178
@@ -1602,11 +1603,15 @@ function walkTick(dt){
  if(P.kick>0)P.kick=Math.max(0,P.kick-dt)
  if(P.energi>0)P.energi=Math.max(0,P.energi-dt)   // Isak 1.31: energidryck, 50 % fortare (colans 25 % läggs inte ovanpå)
  const kick=P.energi>0?1.5:1,socker=P.kick>0&&kick===1?1.25:1
+ // Oskar 0.242: Z duckar. Man reser sig med Z igen, eller genom att springa, hoppa eller hamna i vattnet
+ if(P.duck&&(down||P.swim||keys.Space||keys.ShiftLeft||keys.ShiftRight))P.duck=false
+ P.duckQ=(P.duckQ||0)+((P.duck?1:0)-(P.duckQ||0))*(1-Math.exp(-dt*10))
+ const smyg=1-.55*P.duckQ
  const sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&!VIT.tired&&!down,running=sprint&&(drive>0||side!==0)   // William 0.93: springa tar stamina
  vitalsTick(dt,running)
  const boost=1+buffs().spd/100   // William 1.04: full eller candy trip
  const run=achHas('jump')?1.2:1   // William 1.07: parkbänkshoppet
- const swim=!!P.swim,simf=VIT.tired?1:1.9,target=swim?(drive<0?-.6:drive*1.25*simf):drive<0?-1.63:drive*boost*kick*(sprint?5.3*run*socker:2.06)   // William 1.03: simma långsamt
+ const swim=!!P.swim,simf=VIT.tired?1:1.9,target=swim?(drive<0?-.6:drive*1.25*simf):drive<0?-1.63*smyg:smyg*drive*boost*kick*(sprint?5.3*run*socker:2.06)   // William 1.03: simma långsamt
  // William 0.79: fordonen är lådor man kan hoppa upp på. Står man på ett tak åker man med fordonet.
  wb=walkBoxes();if(runOver())return
  let roof=roofAt(P.x,P.z)
@@ -1622,7 +1627,7 @@ function walkTick(dt){
  if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){const v=-P.jumpV;P.jumpY=floor;P.jumpV=0;if(v>9&&!swim&&!P.djupt){startRag({vx:P.vx||0,vy:-1,vz:P.vz||0,y:floor+.1});damage(Math.min(70,(v-8)*7),'föll från hög höjd');return}}}
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
- const sideT=side*(swim?.8*simf:(sprint?4.2*socker:1.9)*kick*(1+KLUBB.fart()/100))*(drive?.75:1)
+ const sideT=side*(swim?.8*simf:smyg*(sprint?4.2*socker:1.9)*kick*(1+KLUBB.fart()/100))*(drive?.75:1)
  P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
  if(DRUNK.n&&!swim){const t=performance.now()/1000,k=Math.min(1,DRUNK.n/6);P.sideV+=Math.sin(t*1.7)*Math.sin(t*.6)*1.4*k*dt*8*Math.min(1,Math.abs(P.walkV)+.3);P.a+=Math.sin(t*.9)*.5*k*dt}   // William 1.04: full: vinglar
  walkUp=P.jumpY||0
@@ -4611,7 +4616,7 @@ function punchSound(hit,k=1){   // Kevin 0.156: k = styrkan, svagare för slag e
 }
 globalThis.KVslagljud=(hit,k)=>{if(playing&&!home)punchSound(hit,k)}
 function emoteMenu(on){const m=$('emotes');if(!m)return;m.hidden=!on;if(on)unlockMouse();cursorState()}   // Kevin 1.17: spelet släpper musen självt, annars trodde det att man tryckte Esc och gick till startsidan
-function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:performance.now()};keys={};notify(globalThis.KVEMOTES?.[i]||'Emote')}
+function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:performance.now()};keys={};P.duck=false;notify(globalThis.KVEMOTES?.[i]||'Emote')}
 {const m=$('emotes');(globalThis.KVEMOTES||['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']).forEach((n,i)=>{
  const b=document.createElement('button');b.innerHTML='<kbd>'+(i+1)%10+'</kbd>'+n;b.onclick=()=>startEmote(i);m.append(b)})}
 window.onkeydown=e=>{
@@ -4655,6 +4660,7 @@ window.onkeydown=e=>{
  if(!$('emotes').hidden&&!canEmote())emoteMenu(false)
  if(!home&&k==='KeyE'&&!CARL.includes(action()))interact()
  if(!home&&k==='KeyF')door()
+ if(k==='KeyZ'&&!home&&!e.target?.closest?.('input,textarea')){if(P.duck)P.duck=false;else if(canEmote()&&!P.swim){P.duck=true;P.emote=null}return}   // Oskar 0.242
  if(k==='KeyJ'&&!home&&!e.repeat&&!e.target?.closest?.('input,textarea')&&JOBB.avbryt())return   // Andersson 1.41: avbryt jobbet
  if(!home&&k==='KeyJ'&&trap.time>0)retryTrap()
  if(k==='KeyN'&&!home&&P.craft){toggleRoute();return}

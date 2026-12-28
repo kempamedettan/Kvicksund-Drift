@@ -284,6 +284,19 @@ export function life(T,scene,D,cube,ball,heightAt){
   head.rotation.x=-lean*.73;head.rotation.y=.064*Math.sin(phase*.4)
   gangM(g,phase,stride,run,body.luft,.018+stride*((.026+run*.056)*lift+.014+run*.038))   // Oskar 0.237: mannekängens egna steg
  }
+ // Oskar 0.242: ducka (Z till fots). Anropas efter pose() för den egna gubben och för de andra spelarna (world.js). q = 0 står, 1 duckar,
+ // ph och st = steget som i pose(). Knäna böjs, höften åker ned och bakåt och ryggen lutas framåt. Höften läggs på den höjd där
+ // den lägsta foten når marken. Ger hur mycket gubben ska flyttas: [ner, framåt, lutning], räknat från marken.
+ globalThis.KVduck=(b,q,ph,st)=>{
+  const f=b.langd||b.r?.langd||1,S=Math.sin(ph),C=Math.cos(ph),L=.5,mot=(o,x)=>{o.rotation.x+=(x-o.rotation.x)*q}
+  let hojd=0
+  for(const [hip,knee,k] of b.legs){
+   const lyft=st*Math.max(0,k*C),h=1.28-.42*k*S*st+.22*lyft,vad=.22+.12*k*S*st+.55*lyft
+   mot(hip,-h-L);mot(knee,h+vad)
+   hojd=Math.max(hojd,.42*Math.cos(h)+(vad>0?.445*Math.cos(vad)+.19*Math.sin(vad):.445*Math.cos(vad)-.11*Math.sin(vad)))}
+  for(const l of b.arms){const [arm,k,e]=typeof l[1]==='number'?l:[l[0],l[2],l[1]];mot(arm,-.72-.3*k*S*st);mot(e,-.95)}
+  mot(Array.isArray(b.head)?b.head[0]:b.head,-L*.8)
+  return [(hojd-.874*Math.cos(L))*f,-.2*f-.874*f*Math.sin(L),L]}
  globalThis.KVpose=pose   // Kevin 0.208: soldaterna i konvoj.js
  // Kevin 0.49: tio emotes (X till fots). Ställer om lederna efter pose(); t = sekunder sedan emoten började.
  // Returnerar hur mycket kroppen ska lyftas/sänkas. Fungerar på alla gubbar från person() (egen gubbe och andra spelare).
@@ -555,7 +568,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   code=typeof code==='string'&&/^\d{1,2}\.\d(\.\d)?$/.test(code)?code:'0.0';if(r.hairCode===code+!!cap)return
   if(!r.hairBase){r.hairBase=r.head.children.find(m=>m.isMesh&&Math.abs(m.scale.x-.334)<.001&&Math.abs(m.scale.y-.194)<.001);if(!r.hairBase)return;r.hairBase.material=r.hairBase.material.clone();r.hairExtra=[]}
   r.hairCode=code+!!cap
-  for(const m of r.hairExtra)r.head.remove(m);r.hairExtra=[]
+  for(const m of r.hairExtra)m.removeFromParent();r.hairExtra=[]
   const [s,c,gl=0]=code.split('.').map(Number),B=r.hairBase
   B.material.color.set(HAIRCOL[c]||HAIRCOL[0]);B.scale.set(.334,.194,.337);B.position.set(0,.112,-.032)
   // Andersson 1.33: frisyrerna byggs av flera former. add = boll, box = låda, spets = kon, lock = smal cylinder. Med keps hoppas det som sticker upp över.
@@ -671,7 +684,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const klock=(mitt,bredd)=>mitt+(rng()+rng()+rng()-1.5)*2*bredd   // de flesta nära mitten, några långt ifrån
   const kv=val(2),cm=Math.round(Math.min(210,Math.max(150,klock(kv?168:180,11))))
   const bmi=rng()<.1?30+rng()*12:klock(23.5,5),kg=Math.round(Math.min(160,Math.max(45,bmi*(cm/100)**2)))
-  const kropp=[cm,kg,vikta([1,3,1]),val(SKIN.length),kv?0:vikta([5,2,1,2,1]),kv,val(FIGUR[kv].length),kv?val(4):0,vikta(kv?[3,3,2,2]:[8,1,1,0])]
+  const kropp=[cm,kg,vikta([1,3,1]),val(6),kv?0:vikta([5,2,1,2,1]),kv,val(FIGUR[kv].length),kv?val(4):0,vikta(kv?[3,3,2,2]:[8,1,1,0])]
   const frisyr=FRISYRER[kv][val(FRISYRER[kv].length)],farg=vikta([5,4,3,2,1,.4,.4]),glas=vikta([82,12,4,2])
   r.kvinna=!!kv
   r.g.scale.setScalar(1.035)   // samma skala som en själv: längden kommer från kroppen
@@ -684,7 +697,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  // till exempel "192.85.1.0.3" eller "168.63.1.0.0.1.1.2.1" (kön 1 = kvinnlig, listorna finns i karaktar.js).
  // Måtten på bitarna ändras, inte g.scale, för den sätts om på många ställen. Den som sitter i ett fordon behåller
  // standardlängden (r.sits eller en förälder som inte är scenen), annars går huvudet genom taket.
- const SKIN=['#e6b184','#f3cfae','#c6845a','#a8683f','#86543a','#5a3524']
+ const SKIN=['#e6b184','#f3cfae','#c6845a','#a8683f','#86543a','#5a3524','#f1aa60']   // sist: mannekängens orange
  // Överkroppen när man väger mer eller mindre än normalt: ringar från höften till axlarna, [höjd, halva bredden, fram, bak].
  // u = fett, n = mager. Tvärsnittet är en låda som blir rundare ju mer man väger.
  // S = figuren från FIGUR: [bredd ×, extra fram, extra bak] för varje ring.
@@ -735,7 +748,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const K={l:leg,v:vad,a:arm,u:und},S0=lista[fig]||lista[0],mjuk=Math.min(.75,u*.7)   // ju mer man väger, desto mindre syns midjan
   const S=[S0[0].map(w=>w<1?w+(1-w)*mjuk:w),S0[1],S0[2]],steg=.102*(1+.22*u-.06*n)*(kv?.96:1)
   const form=kv||mus>0||u>.02||n>.02,R=TORSO(u,n,tx,S),e=9-6.2*Math.min(1,Math.max(u*1.5+n*.45,kv?.85:mus*.3))
-  r.langd=f
+  r.langd=f;r.matt={R,leg,vad,arm,und,hals:[(1+.4*u-.15*n)*(kv?.8:1+.14*mus),(1+.3*u-.15*n)*(kv?.8:1+.1*mus)]}   // Oskar 0.242: samma mått på mannekängen (m2m.js)
   for(const {m,kind,p,s,plan} of r.bodyParts){
    const neck=kind==='t'&&p.y>1.4,hips=kind==='t'&&p.y<.95,shoe=kind==='v'&&s.z>.25
    const kx=neck?(1+.4*u-.15*n)*(kv?.8:1+.14*mus):hips?tx*(1+.33*u-.07*n)*S[0][0]:kind==='t'?bx:shoe?1:K[kind],kz=neck?(1+.3*u-.15*n)*(kv?.8:1+.1*mus):shoe?1:kind==='t'?bz:K[kind]
@@ -779,7 +792,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    q.needsUpdate=true;r.tryckGeo.computeVertexNormals()}
   r.skinMat.color.set(SKIN[hud]||SKIN[0])
   // skägget har hårets färg
-  for(const m of r.beard)r.head.remove(m);r.beard=[]
+  for(const m of r.beard)m.removeFromParent();r.beard=[]
   const hair=(x,y,z,w,h,d,round)=>{const m=piece(r.head,x,y-.012*u,z+.035*u,w*(1+.22*u),h*(1+.12*u),d*(1+.08*u),0x553320,round);if(r.hairBase)m.material=r.hairBase.material;r.beard.push(m)}
   if(sk===1||sk===2)hair(0,-.058,.152,.13,.028,.03)   // mustasch
   if(sk===2)hair(0,-.145,.112,.09,.1,.07)   // getskägg
@@ -1477,6 +1490,8 @@ export function life(T,scene,D,cube,ball,heightAt){
    let v=Math.hypot(P.vx,P.vz)
    player.luft=P.jumpY>(P.roofY||0)+.02
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
+   if(P.duckQ>.01&&!P.swim){const g=player.g,s=g.scale.y,q=P.duckQ,[ner,fram,lut]=KVduck(player,q,P.step,Math.min(1,v*.9)),y=heightAt(D,P.x,P.z)+P.level+(P.jumpY||0)   // Oskar 0.242
+    g.rotation.x+=(lut-g.rotation.x)*q;g.position.y+=(y+ner*s-g.position.y)*q;g.position.x+=Math.cos(P.a)*fram*s*q;g.position.z+=Math.sin(P.a)*fram*s*q}
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
    // William 1.03: simmar: liggande i vattenytan, crawl med armarna och fladdrande ben
    if(P.swim&&!(P.knock>0)){const g=player.g,ph=P.swimPh||0;g.rotation.set(1.38,Math.PI/2-P.a,0,'YXZ');g.position.y=(P.yta||0)-.06+Math.sin(ph*2)*.03

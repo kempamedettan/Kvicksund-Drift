@@ -106,7 +106,7 @@ function sparTick(dt){
 }
 
 // ---------------------------------------------------------------- skotten
-const foten=()=>A.jag(),axel=()=>V(P.x+cos(P.a)*.62-sin(P.a)*.24,foten()+1.36*(P.langd||1)*(P.krymp||1),P.z+sin(P.a)*.62+cos(P.a)*.24)
+const foten=()=>A.jag(),axel=()=>V(P.x+cos(P.a)*.62-sin(P.a)*.24,foten()+(1.36-.34*(P.duckQ||0))*(P.langd||1)*(P.krymp||1),P.z+sin(P.a)*.62+cos(P.a)*.24)
 // hur långt strålen o+d*t går innan mark, hus eller bil stoppar den
 function fritt(o,d,langst,start=0){
  for(let t=max(.3,start);t<langst;t+=t<40?.3:.7){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(y>90)return langst;if(A.hojd(x,z)>y+.02&&!(globalThis.KVfoot?.(x,z,y+.5)<y)||globalThis.KVsolid?.(x,z,y))return t}
@@ -114,7 +114,7 @@ function fritt(o,d,langst,start=0){
 const cyl=(o,d,x,y,z,r,h,langst)=>{const l=d.x*d.x+d.z*d.z||1e-9,t=((x-o.x)*d.x+(z-o.z)*d.z)/l;if(t<.2||t>langst||hypot(o.x+d.x*t-x,o.z+d.z*t-z)>r)return 0;const Y=o.y+d.y*t;return Y>y-.05&&Y<y+h?t:0}
 export function traffa(o,d,langst,start=0,egen=true){   // det första strålen träffar: {t,sort:'spelare'|'bil'|'folk'|'mur',…}
  const mur=fritt(o,d,langst,start);let b={t:mur,sort:mur<langst?'mur':'luft'}
- for(const q of globalThis.KVM?.spelare||[])if(q.foot){const t=cyl(o,d,q.x,q.y,q.z,.38,1.9,b.t);if(t>start&&t<b.t)b={t,sort:'spelare',id:q.id,namn:q.name}}
+ for(const q of globalThis.KVM?.spelare||[])if(q.foot){const t=cyl(o,d,q.x,q.y,q.z,.38,q.du?1.4:1.9,b.t);if(t>start&&t<b.t)b={t,sort:'spelare',id:q.id,namn:q.name}}
  for(const r of globalThis.KVM?.rides||[])if(r.who&&!r.empty){const y=globalThis.KVfoot?.(r.x,r.z,1e3)??A.hojd(r.x,r.z);const t=cyl(o,d,r.x,min(y,o.y+2),r.z,1.15,1.7,b.t);if(t>start&&t<b.t)b={t,sort:'bil',id:r.who,namn:r.name||'spelaren'}}
  if(A.trafik())for(const c of A.cars){if(abs(c.x-P.x)>langst||c.hideUntil>nu())continue;const t=cyl(o,d,c.x,A.hojd(c.x,c.z),c.z,1.05,1.5,b.t);if(t>start&&t<b.t)b={t,sort:'trafik',c}}
  const f=globalThis.KVskottFolk?.(o,d,b.t,start);if(f&&f.t<b.t)b={...f,slag:f.sort,sort:'folk'}
@@ -201,7 +201,7 @@ function kamera(cam,x,y,z,a,dt){
  sikteK+=((sikte&&!laddT?1:0)-sikteK)*(1-exp(-dt*12));sparkY*=exp(-dt*9)
  const v=a+(P.camA||0),k=(P.langd||1)*(P.krymp||1),lut=klamp(-P.look*.95+.05,-.85,1.15)+sparkY,c=cos(v),s=sin(v),cl=cos(lut),sl=sin(lut)
  const fram=max(0,2.7-1.35*sikteK),ut=.86-.3*sikteK;let bak=0
- const bx=x-s*ut*.6,by=y+1.62*k,bz=z+c*ut*.6
+ const bx=x-s*ut*.6,by=y+(1.62-.34*(P.duckQ||0))*k,bz=z+c*ut*.6
  for(let t=.15;t<=fram+.01;t+=.15){const X=bx-c*cl*t-s*ut*.4*t/fram,Y=by-sl*t,Z=bz-s*cl*t+c*ut*.4*t/fram;if(globalThis.KVsolid?.(X,Z,Y)||A.hojd(X,Z)>Y-.15)break;bak=t}
  const u=bak/max(.01,fram);cam.position.set(bx-c*cl*bak-s*ut*.4*u,by-sl*bak,bz-s*cl*bak+c*ut*.4*u)
  cam.lookAt(cam.position.x+c*cl,cam.position.y+sl,cam.position.z+s*cl);cam.fov=62+(w.zoom-62)*sikteK
@@ -226,6 +226,7 @@ function hall(b,n,lut,slagSek,laddar){
  if(w.typ==='pistol'){o.rotation.set(-1.52-lut,.06,.05);u.rotation.set(-.05,0,0);O.rotation.set(-1.4-lut,-.52,-.1);U.rotation.set(-.28,0,0)}
  else{o.rotation.set(-.72-lut*.8,.1,.02);u.rotation.set(-.86-lut*.2,0,0);O.rotation.set(-1.2-lut,-.42,-.05);U.rotation.set(-.42,0,0)}
  if(laddar){O.rotation.set(-.9+.25*sin(nu()/110),-.55,-.1);U.rotation.set(-1.15,0,0);o.rotation.x+=.35}
+ const bal=klamp(b.g?.rotation.x||0,0,.6);o.rotation.x-=bal;O.rotation.x-=bal   // Oskar: ryggen lutar när man duckar, men vapnet pekar dit man siktar
 }
 const lutning=()=>klamp(-P.look*.95+.05,-.85,1.15)
 function egen(b){
@@ -239,7 +240,7 @@ function annan(id,b,s){
  if(!p||!s.f)return
  const f=andras.get(id);andras.set(id,p[2]);if(f==null||f===p[2]||!p[2])return
  const w=VAPNEN[p[0]];if(!w?.mag)return
- const g=b.g,y=g.rotation.y,m=V(g.position.x+sin(y)*.62-cos(y)*.24,g.position.y+1.36,g.position.z+cos(y)*.62+sin(y)*.24);streck(m,V(p[3],p[4],p[5]),false);pang(w,m)
+ const g=b.g,y=g.rotation.y,f2=s.du?1.27:.62,m=V(g.position.x+sin(y)*f2-cos(y)*.24,g.position.y+(s.du?1.19:1.36),g.position.z+cos(y)*f2+sin(y)*.24);streck(m,V(p[3],p[4],p[5]),false);pang(w,m)
 }
 const r2=v=>round(v*100)/100
 const net=()=>nr&&P.park?[nr,r2(lutning()),skottNr,...skottTill.map(r2),laddT?1:0]:0

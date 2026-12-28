@@ -1,4 +1,4 @@
-// Oskar 0.237: Mannekängen, figuren från Mesh2Motion (CC0), som man kan välja på Azitas i stället för den vanliga gubben.
+// Oskar 0.237: Mannekängen, figuren med rörelser från Mesh2Motion (CC0), som man kan välja på Azitas i stället för den vanliga gubben.
 // Dansen (emoten Dansa) är gjord med Kimodo. Kroppen är lådor och klot som på de andra gubbarna (DELAR). Skelettet och rörelserna ligger i m2m.bin, som byggs av bygg-m2m.mjs och
 // hämtas först när någon i rummet har valt figuren.
 // Figuren sitter på en vanlig gubbe från person() i life.js. Gubbens bitar göms, men lederna finns kvar och ställs som förut:
@@ -7,28 +7,46 @@
 //    gang() sparar hur pose() ställde lederna, och en led som någon har ändrat sedan dess följs.
 import * as T from './three.js'
 const SKALA=.96,TONA=.1,TAU=2*Math.PI   // figurens storlek mot gubben, sekunder att tona mellan rörelserna
-// Kroppen: [ben, mitt x,y,z, bredd, höjd, djup, färg, klot], mätt på figuren när den står med armarna rakt ut åt sidorna (meter).
+// Oskar 0.242: mannekängen går att anpassa lika mycket som den vanliga gubben. Huvudet med hår, keps, glasögon, skägg, smink och
+// örhängen är gubbens eget och sätts fast i figurens skelett (faste). Resten är lådor med gubbens mått (r.matt) och klädernas färger.
+// Lemmarna: [ben, mitt x,y,z, bredd, höjd, djup, färg, mått, klot], mätt med armarna rakt ut åt sidorna (meter).
 // Delarna sitter fast på ett ben var. Ben som slutar på _ finns på båda sidor, måtten gäller vänster (x utåt).
-const HUD=0xf1aa60,BLA=0x4575b5,DELAR=[
- ['head',0,1.665,.02,.316,.366,.335,HUD,1],['head',.058,1.67,.163,.026,.026,.026,0x253339],['head',-.058,1.67,.163,.026,.026,.026,0x253339],
- ['neck_01',0,1.48,-.02,.155,.17,.155,BLA],
- ['spine_03',0,1.335,-.03,.375,.23,.28,HUD],['spine_02',0,1.19,-.025,.33,.11,.24,BLA],['spine_01',0,1.085,-.02,.36,.13,.262,HUD],['pelvis',0,.96,-.015,.392,.15,.285,HUD],
- ['upperarm_',.19,1.475,-.065,.17,.17,.19,BLA,1],['upperarm_',.325,1.485,-.068,.262,.137,.178,HUD],['lowerarm_',.47,1.482,-.071,.08,.12,.15,BLA],
- ['lowerarm_',.61,1.48,-.07,.235,.123,.139,HUD],['hand_',.815,1.477,-.062,.165,.123,.142,HUD,1],
- ['thigh_',.1,.735,.004,.176,.35,.195,HUD],['calf_',.1,.528,.012,.15,.1,.168,BLA],['calf_',.1,.315,-.008,.152,.345,.168,HUD],
- ['foot_',.1,.125,-.03,.13,.07,.14,BLA],['foot_',.1,.05,.005,.166,.1,.215,HUD],['ball_',.1,.042,.155,.166,.084,.1,HUD]]
+const DELAR=[
+ ['upperarm_',.19,1.475,-.065,.17,.17,.19,'trojled','arm',1],['upperarm_',.325,1.485,-.068,.262,.137,.178,'troja','arm'],['lowerarm_',.47,1.482,-.071,.08,.12,.15,'armled','und'],
+ ['lowerarm_',.61,1.48,-.07,.235,.123,.139,'underarm','und'],['hand_',.815,1.477,-.062,.165,.123,.142,'hud','',1],
+ ['thigh_',.1,.735,.004,.176,.35,.195,'byxa','leg'],['calf_',.1,.528,.012,.15,.1,.168,'byxled','vad'],['calf_',.1,.315,-.008,.152,.345,.168,'byxa','vad'],
+ ['foot_',.1,.125,-.03,.13,.07,.14,'byxled','vad'],['foot_',.1,.05,.005,.166,.1,.215,'sko',''],['ball_',.1,.042,.155,.166,.084,.1,'sko','']]
+// Överkroppen i skivor: [ben, nederkant, överkant, färg]. Bredd och djup tas ur gubbens form på samma höjd.
+const SKIVOR=[['pelvis',.88,.96,'byxa'],['pelvis',.96,1.035,'byxa'],['spine_01',1.02,1.15,'troja'],['spine_02',1.135,1.245,'trojled'],['spine_03',1.22,1.345,'troja'],['spine_03',1.345,1.455,'troja']],BALZ=-.02
+// Oskar 0.242: rörelserna från Mesh2Motion fäller överkroppen långt framåt (18° i gång, 41° i jogg och 51° i spring).
+// Här står hur många grader ryggen rätas upp, och hur mycket huvudet sedan böjs tillbaka så att blicken är rakt fram.
+const RAD=Math.PI/180,RAK={std:10*RAD,ga:13*RAD,jogg:32*RAD,spring:38*RAD},NICK={std:4*RAD,ga:1*RAD,jogg:13*RAD,spring:5*RAD}
+// hur långt figuren kommer på ett varv (två steg) i gång, jogg och spring, i meter. Mätt på fötterna, så att de inte glider
+const VARV=[1.3,4.2,4.8]
 const LEMMAR=['upperarm','lowerarm','hand','thigh','calf','foot']
 let D=null,hamtar=null
 const alla=new WeakMap(),kl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 
-function kropp(id){
- const P=[],N=[],C=[],I=[],W=[],lada=new T.BoxGeometry().toNonIndexed(),klot=new T.DodecahedronGeometry(.5),c=new T.Color(),m=new T.Matrix4(),nm=new T.Matrix3(),v=new T.Vector3()
- for(const [ben,x,y,z,b,h,d,farg,rund] of DELAR)for(const s of ben.endsWith('_')?['l','r']:['']){
-  const g=(rund?klot:lada).attributes;c.set(farg);m.makeScale(b,h,d).setPosition(s==='r'?-x:x,y,z);nm.getNormalMatrix(m)
-  for(let i=0;i<g.position.count;i++){
-   P.push(...v.fromBufferAttribute(g.position,i).applyMatrix4(m));N.push(...v.fromBufferAttribute(g.normal,i).applyMatrix3(nm).normalize());C.push(c.r,c.g,c.b);I.push(id[ben+s],0,0,0);W.push(1,0,0,0)}}
- const geo=new T.BufferGeometry();for(const [n,a,k] of [['position',P,3],['normal',N,3],['color',C,3],['skinWeight',W,4]])geo.setAttribute(n,new T.BufferAttribute(new Float32Array(a),k))
- geo.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(I),4));return geo
+// färgerna och måtten läses av den vanliga gubbens bitar, så att alla val på Azitas och i klädaffären gäller här också
+function utseende(r){
+ const forst=(kind,om=()=>true)=>r.bodyParts.find(q=>q.kind===kind&&!q.plan&&om(q))?.m,hud=r.skinMat.color
+ const f=m=>{const c=m&&m.visible?m.material.color:hud;return [c.r,c.g,c.b]},led=([a,b,c])=>[a*.68,b*.68,c*.68]
+ const troja=f(forst('a')),underarm=f(forst('u')),byxa=f(forst('l')),sko=f(forst('v',q=>q.s.z>.25&&q.s.y>.05))
+ return {troja,trojled:led(troja),underarm,armled:led(underarm),byxa,byxled:led(byxa),sko,hud:[hud.r,hud.g,hud.b]}
+}
+function kropp(id,F,M){
+ const P=[],C=[],I=[],W=[],K=[],lada=new T.BoxGeometry().toNonIndexed().attributes.position,klot=new T.DodecahedronGeometry(.5).attributes.position
+ const punkt=(x,y,z,f,b)=>{P.push(x,y,z);C.push(...F[f]);I.push(b,0,0,0);W.push(1,0,0,0)}
+ for(const [ben,x,y,z,b,h,d,farg,matt,rund] of DELAR)for(const s of ['l','r']){
+  const g=rund?klot:lada,k=M[matt]||1,arm=/arm|hand/.test(ben)   // armarna ligger längs x, benen längs y
+  for(let i=0;i<g.count;i++)punkt((s==='r'?-1:1)*x+g.getX(i)*b*(arm?1:k),y+g.getY(i)*h*(arm?k:1),z+g.getZ(i)*d*k,farg,id[ben+s])}
+ const ring=y=>{const R=M.R,h=kl(y*SKALA,R[0][0],R.at(-1)[0]);let j=0;while(j<R.length-2&&h>R[j+1][0])j++
+  const v=(h-R[j][0])/(R[j+1][0]-R[j][0]);return [1,2,3].map(q=>(R[j][q]+(R[j+1][q]-R[j][q])*v)/SKALA)}
+ for(const [ben,y0,y1,farg] of SKIVOR){const A=ring(y0),B=ring(y1)
+  for(let i=0;i<lada.count;i++){const upp=lada.getY(i)>0,[w,a,b]=upp?B:A;punkt(lada.getX(i)*2*w,upp?y1:y0,BALZ+(lada.getZ(i)>0?a:-b),farg,id[ben])}}
+ for(let i=0;i<lada.count;i++)punkt(lada.getX(i)*.155*M.hals[0],1.48+lada.getY(i)*.17,-.02+lada.getZ(i)*.155*M.hals[1],'hud',id.neck_01)
+ const geo=new T.BufferGeometry();for(const [n,a,k] of [['position',P,3],['color',C,3],['skinWeight',W,4]])geo.setAttribute(n,new T.BufferAttribute(new Float32Array(a),k))
+ geo.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(I),4));geo.computeVertexNormals();return geo
 }
 async function hamta(){
  const svar=await fetch('m2m.bin');if(!svar.ok)throw Error('m2m.bin '+svar.status)
@@ -43,11 +61,12 @@ async function hamta(){
  // hur varje ben ligger när gubbens led står på noll: armar och ben rakt ned
  const ner=new T.Vector3(0,-1,0),noll=Q.map(x=>x.clone()),rikta=(a,b,...med)=>{const r=new T.Quaternion().setFromUnitVectors(O[b].clone().sub(O[a]).normalize(),ner);for(const i of med)noll[i]=r.clone().multiply(Q[i])}
  for(const s of ['_l','_r']){const [a,u,ha,l,v,f]=LEMMAR.map(x=>id[x+s]);rikta(a,u,a);rikta(u,ha,u,ha);rikta(l,v,l);rikta(v,f,v)}
- D={n,p:h.ben.map(b=>b.p),id,t,q,O,Q,Qi:Q.map(x=>x.clone().invert()),noll,ror:h.ror,nR,HO,KV,klipp,geo:kropp(id),mat:new T.MeshLambertMaterial({vertexColors:true})}
+ D={n,p:h.ben.map(b=>b.p),id,t,q,O,Q,Qi:Q.map(x=>x.clone().invert()),noll,ror:h.ror,nR,HO,KV,klipp,mat:new T.MeshLambertMaterial({vertexColors:true})}
 }
 
 // ---------- en bild ur rörelserna ----------
-const LQ=[],MQ=[],MO=[],HOFT=new T.Vector3(),vq=new T.Quaternion(),vq2=new T.Quaternion(),vv=new T.Vector3(),EN=new T.Quaternion()
+const LQ=[],MQ=[],MO=[],HOFT=new T.Vector3(),vq=new T.Quaternion(),vq2=new T.Quaternion(),vv=new T.Vector3(),EN=new T.Quaternion(),SIDA=new T.Vector3(1,0,0)
+const FOTTER=['_l','_r'].flatMap(s=>[['foot'+s,[-.1,.11]],['ball'+s,[.11,.205]]])   // sulornas ändar, z i meter
 let tot=0
 // lägger till klippet i blandningen. u = hur långt in, 0 till 1
 function blanda(k,u,w){
@@ -72,7 +91,7 @@ function stall(m){
  m.st+=(m.mal[0]-m.st)*mjuk;m.run+=(m.mal[1]-m.run)*mjuk;m.luft+=(m.mal[2]-m.luft)*mjuk;m.dans+=((dans?1:0)-m.dans)*mjuk
  while(LQ.length<D.n){LQ.push(new T.Quaternion());MQ.push(new T.Quaternion());MO.push(new T.Vector3())}
  for(let i=0;i<D.n;i++)LQ[i].copy(D.q[i])
- const st=kl(m.st),run=kl(m.run),kvar=(1-m.dans)*(1-m.luft),fas=(m.ph-.75*TAU)/TAU;tot=0;HOFT.set(0,0,0)
+ const st=kl(m.st),run=kl(m.run),kvar=(1-m.dans)*(1-m.luft),fas=m.steg/TAU;tot=0;HOFT.set(0,0,0)
  blanda(K.std,nu/1000/K.std.langd+m.slump,Math.max(.002,kvar*(1-st)))
  blanda(K.ga,fas+K.ga.fram,kvar*st*Math.max(0,1-2*run))
  blanda(K.jogg,fas+K.jogg.fram,kvar*st*(1-Math.abs(2*run-1)))
@@ -81,10 +100,15 @@ function stall(m){
  blanda(K.dans,m.dansT/K.dans.langd,m.dans)
  // kroppen: rak när benen följer gubben
  const kropp=Math.max(m.w[2],m.w[3]),{id,p,t,noll,Q,O,Qi}=D
+ const vg=Math.max(0,1-2*run),vj=1-Math.abs(2*run-1),vs=Math.max(0,2*run-1),del=kvar*st*(1-kropp)
+ const still=kvar*(1-st)*(1-kropp),rak=(RAK.ga*vg+RAK.jogg*vj+RAK.spring*vs)*del+RAK.std*still,nick=(NICK.ga*vg+NICK.jogg*vj+NICK.spring*vs)*del+NICK.std*still
  HOFT.lerp(O[0],kropp)
  for(let i=0;i<D.n;i++){
   if(p[i]<0){MQ[i].copy(LQ[i]);MO[i].copy(HOFT)}
-  else{MQ[i].copy(MQ[p[i]]).multiply(LQ[i]);MO[i].copy(t[i]).applyQuaternion(MQ[p[i]]).add(MO[p[i]])}
+  else{MQ[i].copy(MQ[p[i]]).multiply(LQ[i]);MO[i].copy(t[i]).applyQuaternion(MQ[p[i]]).add(MO[p[i]])
+   const v=i===id.spine_01?-.4*rak:i===id.spine_02||i===id.spine_03?-.3*rak:i===id.neck_01||i===id.head?nick/2:i===id.upperarm_l||i===id.upperarm_r?rak*.45:0
+   if(v)MQ[i].premultiply(vq.setFromAxisAngle(SIDA,v))}
+  if(m.ut[i])MO[i].add(vv.set(m.ut[i],0,0).applyQuaternion(vq.copy(MQ[p[i]]).multiply(Qi[p[i]])))
   const F=m.folj[i];if(!F)continue
   const w=F.del<0?kropp:m.w[F.del];if(w<.001)continue
   vq.copy(EN);for(const j of F.leder)vq.multiply(j.quaternion)
@@ -92,6 +116,9 @@ function stall(m){
   MQ[i].slerp(vq.multiply(F.noll),w)}
  // pose() och emote() lutar hela gubben. Figurens rörelser har sin egen lutning, så den tas bort här
  vq2.copy(m.rak).slerp(EN,kropp);const lyft=m.lyft*(1-kropp),S=SKALA*(r.langd||1),B=m.sk.boneMatrices,gomt=!r.head.visible
+ // fötterna: aldrig under marken, och alltid på den när figuren står eller går
+ {let lag=9;for(const n of FOTTER){const i=id[n[0]];for(const z of n[1]){vv.set(n[0].endsWith('_l')?.1:-.1,0,z).sub(O[i]).applyQuaternion(vq.copy(MQ[i]).multiply(Qi[i]));lag=Math.min(lag,vv.y+MO[i].y)}}
+  const upp=(lag<0?-lag:-lag*Math.max(0,1-3*run))*kvar*(1-kropp);if(upp)for(let i=0;i<D.n;i++)MO[i].y+=upp}
  for(let i=0;i<D.n;i++){
   MO[i].multiplyScalar(S).applyQuaternion(vq2);vq.copy(vq2).multiply(MQ[i]).multiply(Qi[i])
   const s=gomt&&(i===id.head||i===id.neck_01)?1e-5:S;vv.copy(O[i]).applyQuaternion(vq)
@@ -100,6 +127,7 @@ function stall(m){
   B[k+4]=2*(x*y-z*w)*s;B[k+5]=(1-2*(x*x+z*z))*s;B[k+6]=2*(y*z+x*w)*s;B[k+7]=0
   B[k+8]=2*(x*z+y*w)*s;B[k+9]=2*(y*z-x*w)*s;B[k+10]=(1-2*(x*x+y*y))*s;B[k+11]=0
   B[k+12]=MO[i].x-vv.x*s;B[k+13]=MO[i].y-vv.y*s-lyft;B[k+14]=MO[i].z-vv.z*s;B[k+15]=1}
+ for(const q of m.faste){q.g.matrix.fromArray(B,q.ben*16).multiply(q.lage);q.g.matrixWorld.multiplyMatrices(r.g.matrixWorld,q.g.matrix);for(const c of q.g.children)c.updateMatrixWorld(true)}
 }
 
 function bygg(r){
@@ -111,10 +139,27 @@ function bygg(r){
   satt('thigh'+s,b,[hoft]);satt('calf'+s,b,[hoft,kna]);satt('foot'+s,b,[hoft,kna])}
  satt('neck_01',4,led[4],true);satt('head',4,led[4])
  const sk=new T.Skeleton(Array.from({length:D.n},()=>new T.Bone()),Array.from({length:D.n},()=>new T.Matrix4()))
- const nat=new T.SkinnedMesh(D.geo,D.mat);nat.bindMode='detached';nat.bind(sk,new T.Matrix4());nat.castShadow=true;nat.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
- const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
+ const nat=new T.SkinnedMesh(new T.BufferGeometry(),D.mat);nat.bindMode='detached';nat.bind(sk,new T.Matrix4());nat.castShadow=true;nat.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
+ const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,steg:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
  sk.update=()=>{stall(m);if(sk.boneTexture)sk.boneTexture.needsUpdate=true}
- r.g.add(nat);alla.set(r.g,m);return m}
+ m.ut=[];m.faste=[];r.g.add(nat);alla.set(r.g,m);return m}
+
+// Klär figuren: bygger om kroppen när kläderna eller måtten har ändrats, och flyttar över huvudet och trycken från gubbens leder.
+function kla(m){
+ const r=m.r,{id,O}=D,F=utseende(r),M=r.matt,L=r.langd||1,nyckel=JSON.stringify([F,M,L])
+ if(m.nyckel!==nyckel){
+  m.nyckel=nyckel;m.nat.geometry.dispose();m.nat.geometry=kropp(id,F,M);m.nat.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
+  const axel=(Math.abs(r.arms[0][0].position.x)-.249)/SKALA,hoft=(Math.abs(r.legs[0][0].position.x)-.102)/SKALA
+  for(const [n,k] of [['l',1],['r',-1]]){m.ut[id['clavicle_'+n]]=k*axel;m.ut[id['thigh_'+n]]=k*hoft}
+  const s=1/SKALA,fast=(hem,ben,x,y,z,sy=s/L,rygg=false)=>{let q=m.faste.find(q=>q.hem===hem&&q.rygg===rygg);if(!q){q={hem,rygg,ben:id[ben],g:new T.Group(),lage:new T.Matrix4()};q.g.matrixAutoUpdate=false;r.g.add(q.g);m.faste.push(q)}
+   q.lage.makeScale(s,sy,s).setPosition(x,y,z)}
+  fast(r.head,'head',0,1.665,.02,s)
+  fast(r.g,'spine_02',0,0,BALZ+.016);fast(r.g,'spine_03',0,0,BALZ-.012,s/L,true)   // trycken på bröstet och på ryggen
+  for(const [hip,knee,k] of r.legs){const n=k>0?'l':'r';fast(hip,'thigh_'+n,k*.1,O[id['thigh_'+n]].y,.006);fast(knee,'foot_'+n,k*.1,.05+.378*s,0)}
+ }
+ for(const q of m.faste)if(q.hem===r.head)while(r.head.children.length)q.g.add(r.head.children[0])
+ for(const x of (r.decals||[]).flat()){const q=m.faste.find(q=>q.hem===x.parent&&q.rygg===!!x.rygg);if(q)q.g.add(x)}
+}
 
 // Byter mellan figuren och den vanliga gubben. Anropas varje gång kläderna, frisyren eller kroppen har ändrats (bodyOn i life.js).
 // Bitarna göms med lagret och inte med visible, för det sätts om på flera ställen.
@@ -124,14 +169,19 @@ export function mannekang(r,pa){
  if(pa&&!D){(hamtar??=hamta().catch(e=>{console.error('Mannekängen:',e);hamtar=null})).then(()=>{if(D&&r.manne)mannekang(r,true)});return}
  let m=alla.get(r.g);if(!pa&&!m)return
  m??=bygg(r);m.nat.visible=pa
- for(const x of [...r.egnaBitar||[],...r.hairExtra||[],...r.fett||[],...r.beard||[],...(r.decals||[]).flat()])x.layers.mask=pa?0:1
+ if(pa)kla(m);else for(const q of m.faste)while(q.g.children.length)q.hem.add(q.g.children[0])
+ const fast=new Set(m.faste.map(q=>q.g))
+ for(const x of [...r.egnaBitar||[],...r.hairExtra||[],...r.fett||[],...r.beard||[],...(r.decals||[]).flat()])x.layers.mask=pa&&!fast.has(x.parent)?0:1
 }
 const vag=new T.Quaternion(),UPP=new T.Vector3(0,1,0)
 const raka=(m,g,yaw,lyft)=>{m.rak.copy(g.quaternion).invert().multiply(vag.setFromAxisAngle(UPP,yaw));m.lyft=lyft/(g.scale.y||1)}
 // gubben g går: ph = stegets fas, st = hur mycket hen går (0 står still), run = 0 går till 1 springer, lyft = hur mycket gubben guppar
 export function gang(g,ph,st,run,luft=false,lyft=0){
  const m=alla.get(g);if(!m)return
- m.ph=ph;m.mal[0]=luft?0:st;m.mal[1]=run;m.mal[2]=luft?1:0;tal(m.led,m.spar);m.gatt=true;raka(m,g,g.rotation.y,lyft)}
+ // gubbens steg är kortare än figurens, så fasen räknas om till figurens egen steglängd
+ const d=ph-m.ph,i=2*kl(run);m.ph=ph
+ if(Math.abs(d)<2)m.steg+=d*TAU/(i<1?VARV[0]+(VARV[1]-VARV[0])*i:VARV[1]+(VARV[2]-VARV[1])*(i-1))/(4.03-1.84*kl((.1+3*kl(run))/3.3))/Math.max(.4,Math.min(1,st))
+ m.mal[0]=luft?0:st;m.mal[1]=run;m.mal[2]=luft?1:0;tal(m.led,m.spar);m.gatt=true;raka(m,g,g.rotation.y,lyft)}
 // emoten id har just ställt gubben. Bara dansen har en egen rörelse, de andra följs led för led
 export function emoteM(g,id,t,turn,dy){
  const m=alla.get(g);if(!m||id!==1)return
