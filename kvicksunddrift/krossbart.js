@@ -63,7 +63,7 @@ let mat=null
 const B=new T.Object3D(),M=new T.Matrix4(),C=new T.Color(),V=new T.Vector3()
 const lage=q=>{B.position.set(q[1],q[2],q[3]);B.scale.set(q[4],q[5],q[6]);B.rotation.set(q[9]||0,q[8]||0,q[10]||0,'YXZ');B.updateMatrix();return B.matrix}
 KR.bygg=(scene,m,grupper=[...KR.alla.values()],skugga=true)=>{
- mat=m;KR.scene=scene;const hog=new Map(),ut=[]
+ mat=KR.mat=m;KR.scene=scene;const hog=new Map(),ut=[]
  for(const g of grupper){if(!g.delar.length||g.inst.length)continue
   for(const q of g.delar){let r=hog.get(q[0]);if(!r)hog.set(q[0],r=new Map());const k=(KR.strom?0:floor(g.x/RUTA)*1000+floor(g.z/RUTA))+(g.gupp?.5:0);if(!r.has(k))r.set(k,[]);r.get(k).push([g,q])}}
  for(const [geo,rutor] of hog)for(const [k,L] of rutor){

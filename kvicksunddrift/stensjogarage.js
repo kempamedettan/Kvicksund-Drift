@@ -2,6 +2,7 @@
 // Tre röda garagelängor med tegelpannor och solceller (hus 16, 17 och 18 i D.houses), rött spjälstaket mellan dem, gatan längs
 // Riksväg 56 med trottoar, parkeringen, planteringen med stenarna, tallarna, häckarna, masten och skyltarna. Inga bilar ritas här.
 // Punkterna är avlästa ur flygbilden, som är inpassad mot bryggorna och husen (felet är ungefär en meter).
+import {stall} from './parkerade.js'
 import {heightAt} from './terrain.js'
 const {cos,sin,abs,max,min,hypot,PI,atan2,round,sqrt}=Math
 const VIT=0xf1f0ea,ROD=0x8e3028,ROD2=0x74251f,LIST=0xa43c2d,TEGEL=0x5b4338,TEGEL2=0x4a362d,SOL=0x2d394d,SOL2=0x9aa7b6,STAL=0x8f999f,KANT=0xa39f98
@@ -71,6 +72,10 @@ export function garagen(D,K){
  for(let d=1.6,l=langd(OST);d<l-2;d+=2.5){const [x,z,a]=langs(OST,d);linje(x+cos(a+PI/2)*.1,z+sin(a+PI/2)*.1,a+PI/2,4.7)}
  for(const p of [[[-67.6,-464.6],[-63.1,-443.4]],[[-60.1,-427],[-57,-408.2]]])for(let d=.4,l=langd(p);d<l;d+=2.5){const [x,z,a]=langs(p,d);linje(x+cos(a-PI/2)*.5,z+sin(a-PI/2)*.5,a-PI/2,4.6)}
  {const p=[[-45.3,-477.3],[-39,-472.2],[-33,-467.5]];for(let d=.2;d<langd(p);d+=2.55){const [x,z,a]=langs(p,d);linje(x,z,a-PI/2-.12,4.9)}}
+ // William 0.219: några parkerade bilar i rutorna. De går att köra, precis som de andra parkerade bilarna (parkerade.js)
+ const bil=(x,z,a,l,n)=>stall(x+cos(a)*l,z+sin(a)*l,n%3===1?a+PI:a)
+ for(const n of [1,2,4,7,8,11,13,16,17,20]){const d=1.6+2.5*n+1.25;if(d>langd(OST)-3)break;const [x,z,a]=langs(OST,d);bil(x,z,a+PI/2,2.5,n)}
+ for(const [p,l] of [[[[-67.6,-464.6],[-63.1,-443.4]],[0,3,4,6]],[[[-60.1,-427],[-57,-408.2]],[1,2,5]]])for(const n of l){const [x,z,a]=langs(p,.4+2.5*n+1.25);bil(x,z,a-PI/2,2.7,n)}
  linje(-66.9,-488.9,PI/2,8.2);linje(-69.4,-488.9,PI/2,8.2)
 
  K.zon(-62,-440,480,()=>{

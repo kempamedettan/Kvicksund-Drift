@@ -26,6 +26,7 @@ import {world} from './world.js'
 import {prepare as preparePlaces,hemHus} from './platser.js'
 import * as T from './three.js'
 import {HEMLIG} from './grondal.js'   // Kevin 1.37: den hemliga husbilen i Gröndal
+import {gronska} from './gronska.js'
 import {KR} from './krossbart.js'   // William 0.218: skyltar, stolpar, brevlådor och buskar som går sönder
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
 import {stridsplan,glanta} from './stridsplan.js'
@@ -4631,7 +4632,9 @@ try{draw=world($('view'),D);D.padsOn=true
   const t0=performance.now()
   globalThis.KVtomter=tomter({T,D,scene:globalThis.KVscene,height:(x,z)=>heightAt(D,x,z),blocked:(x,z)=>onRoad(x,z)||solidAt(x,z)||!!D.noTree?.(x,z),wet:(x,z)=>KM.wet(x,z),
    onHit:fence=>{if(fence)globalThis.KVscare?.()}})
-  console.log('tomter',Math.round(performance.now()-t0)+' ms')}catch(e){console.error(e)}}catch(e){console.error(e);let replacement=document.createElement('canvas');$('view').replaceWith(replacement);replacement.id='view';draw=topDown;$('eyebrow').textContent='2D-läge · WebGL saknas'}
+  // William 0.219: små vilda buskar på gräset längs vägarna
+  const t1=performance.now(),nb=gronska({D,scene:globalThis.KVscene,mat:KR.mat,H:(x,z)=>heightAt(D,x,z),blocked:(x,z)=>onRoad(x,z)||solidAt(x,z)||!!D.noTree?.(x,z),wet:(x,z)=>KM.wet(x,z)})
+  console.log('tomter',Math.round(t1-t0)+' ms, buskar',Math.round(performance.now()-t1)+' ms',nb.join('/'))}catch(e){console.error(e)}}catch(e){console.error(e);let replacement=document.createElement('canvas');$('view').replaceWith(replacement);replacement.id='view';draw=topDown;$('eyebrow').textContent='2D-läge · WebGL saknas'}
 $('ready').textContent='Kör nu';$('start').disabled=false
 const doorButton=$('door'),radarUI=$('radar')
 doorButton.onclick=door

@@ -6,7 +6,7 @@ import * as T from './three.js'
 import {BANK,N as NV,VARV,SLUT,SIDA,RUTA as LARUTA,vat,SVN,SVR} from './sjogang.js'   // vågorna, som styrs av vädret
 
 const NARA=160,STRAND=1200          // meter som kartorna uppifrån täcker: gräset (färg och höjd) och stranden (land eller vatten)
-const RUTA=64,TATHET=.36            // gräset: sidan på rutan runt kameran och avståndet mellan tuvorna
+const RUTA=64,TATHET=.325            // gräset: sidan på rutan runt kameran och avståndet mellan tuvorna
 const CELL=3,CELLER=150             // vattnets rutnät runt kameran
 
 // ---------------------------------------------------------------- kartorna uppifrån
@@ -263,9 +263,33 @@ function graset(K){
  return {mesh,u}
 }
 
+// William 0.219: blommor i gräset. Samma rutnät som gräset men glesare, i fläckar: vitt, gult, lila, rosa och blått. Ett strå med en kantig blomma
+const BLOM=.72
+function blommorna(K,u){
+ const pos=[],uv=[];pos.push(-.012,0,0,.012,0,0,0,1,0);uv.push(0,0,0,0,0,1)
+ const R=.078;for(let i=0;i<5;i++){const p=j=>{const a=j/5*Math.PI*2;return [Math.cos(a)*R,1+Math.sin(a)*.12,Math.sin(a)*R]};pos.push(0,1.04,0,...p(i+1),...p(i),0,.72,0,...p(i),...p(i+1));uv.push(2,1,1,1,1,1,1,1,1,1,1,1)}
+ const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setAttribute('normal',new T.Float32BufferAttribute(new Array(pos.length/3).fill([0,1,0]).flat(),3))
+ const n=Math.floor(RUTA/BLOM),tuva=new Float32Array(n*n*4);let s=77;const slump=()=>(s=s*16807%2147483647)/2147483647
+ for(let i=0;i<n*n;i++)tuva.set([((i%n)+slump())*RUTA/n,(Math.floor(i/n)+slump())*RUTA/n,slump()*6.283,slump()],i*4)
+ g.setAttribute('tuva',new T.InstancedBufferAttribute(tuva,4));g.instanceCount=n*n
+ const m=new T.MeshLambertMaterial({side:T.DoubleSide})
+ // höjden blir högre, bara fläckarna blir kvar, och färgen väljs efter var i världen fläcken ligger
+ const P=GRAS_P.replace('if(k.a>1.&&!golf','float sang=windNoise(r*.55+vec2(311.,97.),0.);if(k.a>1.&&!golf&&sang>.56-.14*tuva.w&&sno<.2')
+  .replace('h=(.11+.16*tuva.w)*(.55+1.1*flack)*s*(1.-.8*sno)','h=(.24+.2*tuva.w)*s')
+  .replace(/vec3 topp=[^;]*;[\s\S]*$/,`float ton=fract(windNoise(r*.3+vec2(40.,700.),0.)*3.+floor(tuva.w*2.)*.31);
+   vec3 blad=ton<.3?vec3(.93,.93,.88):ton<.55?vec3(.95,.78,.16):ton<.72?vec3(.52,.32,.72):ton<.87?vec3(.86,.42,.58):vec3(.28,.42,.82);
+   vG=uv.x<.5?k.rgb*.95:uv.x>1.5?vec3(.86,.62,.1)*(ton>=.3&&ton<.55?.75:1.):blad;}}}`)
+ m.onBeforeCompile=q=>{Object.assign(q.uniforms,u)
+  q.vertexShader=GRAS_V+q.vertexShader.replace('#include <begin_vertex>',P)
+  q.fragmentShader='varying vec3 vG;\n'+q.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vG;').replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')}
+ m.defines={USE_UV:''};m.customProgramCacheKey=()=>'blommor'
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.userData.ingenSno=true
+ return mesh}
+
 export function natur(scene,ren){
  const K=kartor(scene,ren),V=vattnet(K),G=graset(K)
- scene.add(V.mesh,G.mesh,...V.sand);globalThis.KVwater=V.mesh;const S=globalThis.KVSJO;S.pa=true;let version=-1,svv=-1
+ const BL=blommorna(K,G.u);scene.add(V.mesh,G.mesh,BL,...V.sand);globalThis.KVwater=V.mesh;const S=globalThis.KVSJO;S.pa=true;let version=-1,svv=-1
  const N={vatten:V,gras:G,kartor:K,damm:V.damm,
   // himlen: uniforms från himmelpoly.js. natt: 0 dag, 1 natt
   tick(cam,P,sol,natt,himlen,menu,dt=.016){

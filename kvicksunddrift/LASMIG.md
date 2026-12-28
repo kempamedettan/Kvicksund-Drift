@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+| `gronska.js` | De små vilda buskarna på gräset längs vägarna. `STEG`, `CHANS` och `MAX` styr hur många. |
 | `krossbart.js` | Saker som går sönder när man kör på dem (`KR.i(sort,x,z,bygg)`), runda stenar och mjuka buskar. Sorterna med fart, broms och tid står i `SORT`. |
 - `taxihandelse.js` – händelserna i taxiuppdragen, synkade med `th` i `myState`. Ett uppdrag i `taxi.js` får sin händelse med `moped`, `vinglar`, `spyr` eller `springer`.
 - `batar.js` – båtarna man kan ta: däck, platser, körning, modeller och nätet (KVBAT)
