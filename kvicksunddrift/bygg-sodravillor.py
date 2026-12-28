@@ -1,7 +1,7 @@
-# Oskar 0.237: bygger husen längs Södra Kvicksundsvägen i Blender efter gatubilder och skriver sodravillor-data.js.
+# Oskar 0.237 och 0.241: bygger husen längs Södra Kvicksundsvägen i Blender efter gatubilder och skriver sodravillor-data.js.
 # Kör i Blender (Scripting-fliken) eller: blender -b --python bygg-sodravillor.py
 # Mått i meter: f = längs huset, r = tvärs huset, h = höjd över golvet. I Blender är X=f, Y=-r, Z=h.
-import bpy,bmesh,base64,struct,os
+import bpy,bmesh,base64,struct,os,math
 UT=os.path.join(globals().get('MAPP') or os.path.dirname(os.path.abspath(__file__)),'sodravillor-data.js')
 VIT,GLAS,TEGEL,ROD,BETONG,SVART,MORK,GRA,STEN,TRA=0xf2f0e8,0x3e5967,0xb4552f,0x8a2a26,0x8b8a84,0x26282b,0x33373a,0xb9c4c6,0x77756f,0x6d5a45
 NAMN='Södra villorna'
@@ -131,6 +131,131 @@ for e in (-1,1):
  for m in (-2,2):H.fonster('f',e*L,m,4,1.3,1.2,e,2);H.fonster('f',e*L,m,1.4,1.1,1.1,e,2)
 H.lada(0x7a3c2c,2.4,-1.2,6.9,.7,.7,1.3)
 
+# ---------------------------------------------------------------- Oskar 0.241: gatan vidare mot Tegelviken (husen vid nr 27)
+def sadel(H,axel,m,b,a,z,e,n,vagg,tak=MORK,ut=.5,ga=.45,g=0,andar=(-1,1)):   # kropp med sadeltak: m,b = mitt och halv bredd, a..z = längden, e = takfot, n = nock, g = underkant
+ H.ext(vagg,[(m-b,g),(m+b,g),(m+b,e),(m,n),(m-b,e)],axel,a,z);A,Z=a-(ga if -1 in andar else 0),z+(ga if 1 in andar else 0);d=ut*(n-e)/b
+ for k in (-1,1):
+  p,q=(m+k*(b+ut),e-d),(m,n+.02);H.fall(tak,p,q,axel,A,Z)
+  for s in andar:y=A if s<0 else Z;H.fall(VIT,(p[0],p[1]-.12),(q[0],q[1]-.12),axel,y-.05,y+.05,.24)
+  c=(A+Z)/2;H.lada(VIT,*((c,m+k*(b+ut+.03)) if axel=='f' else (m+k*(b+ut+.03),c)),e-d+.02,*((Z-A,.1) if axel=='f' else (.1,Z-A)),.2)
+def bage(H,sida,plan,m,h,R,ut,spr=4,helt=False,karm=True):   # halvrunt (eller helt runt) fönster
+ for q,t,c in ((R+.1,.07,VIT),(R,.1,GLAS)):
+  if c==VIT and not karm:continue
+  n=16 if helt else 10;P=[(m+q*math.cos(i*math.pi*(2 if helt else 1)/n),h+q*math.sin(i*math.pi*(2 if helt else 1)/n)-(0 if helt or c==GLAS else .1)) for i in range(n if helt else n+1)]
+  if c==VIT and not helt:P=[(m+q,h-.1)]+[(x,y+.1) for x,y in P]+[(m-q,h-.1)]
+  H.ext(c,P,sida,min(plan,plan+ut*t),max(plan,plan+ut*t))
+ if helt:H.pa(sida,plan,m,h,.05,2*R,ut,.13,VIT);H.pa(sida,plan,m,h,2*R,.05,ut,.13,VIT);return
+ for i in range(1,spr):
+  x=-R+2*R*i/spr;H.pa(sida,plan,m+x,h+math.sqrt(R*R-x*x)/2,.05,math.sqrt(R*R-x*x),ut,.13,VIT)
+def spjalor(H,a,b,h,c=VIT,hojd=.95,steg=.2):   # vitt räcke av stående bräder
+ (f0,r0),(f1,r1)=a,b;L=max(abs(f1-f0),abs(r1-r0));n=max(1,round(L/steg));lf=abs(f1-f0)>abs(r1-r0)
+ for i in range(n):t=(i+.5)/n;H.lada(c,f0+(f1-f0)*t,r0+(r1-r0)*t,h+hojd/2+.05,*((L/n*.72,.04) if lf else (.04,L/n*.72)),hojd-.15)
+ for y in (.12,hojd):H.lada(c,(f0+f1)/2,(r0+r1)/2,h+y,*((L,.08) if lf else (.08,L)),.07)
+RODN,PANN=0x93301f,0x34302f
+
+# Vita huset i två plan med balkong mot vägen (r-)
+H=hus('vitbalkong');L,D=6.25,4.56
+H.lada(BETONG,0,0,-.75,2*L+.08,2*D+.08,1.7);sadel(H,'f',0,D,-L,L,5.25,6.75,VIT,PANN,.6)
+H.lada(VIT,3.1,-D-.8,2.62,6.2,1.7,.2);spjalor(H,(.05,-D-1.6),(6.15,-D-1.6),2.7)
+for f in (.05,6.15):spjalor(H,(f,-D-1.6),(f,-D-.05),2.7)
+for f in (.15,3.1,6.05):H.lada(VIT,f,-D-1.5,1.05,.14,.14,3.1)
+H.fonster('r',-D,1.4,3.95,1.6,1.35,-1,2);H.fonster('r',-D,5,3.95,1.3,1.35,-1,2);H.pa('r',-D,3.2,3.75,.95,2.1,-1,.1,VIT);H.pa('r',-D,3.2,3.95,.65,1.5,-1,.13,GLAS)
+for m in (-1.7,-4.4):
+ H.fonster('r',-D,m,3.95,1.05,1.35,-1,2);H.fonster('r',-D,m,1.35,1.05,1.2,-1,2)
+ for k in (-1,1):H.pa('r',-D,m+k*.86,3.95,.42,1.5,-1,.06,0xdfe0da)
+H.fonster('r',-D,1.6,1.35,1.8,1.3,-1,3);H.fonster('r',-D,4.7,1.35,1.4,1.3,-1,2)
+H.pa('f',L,-3,1.05,1,2.1,1,.1,0x3c3a38);H.fonster('f',L,1.5,3.95,1.1,1.2,1,2)
+for m in (-3.5,0,3.5):H.fonster('r',D,m,3.95,1.3,1.2,1,2);H.fonster('r',D,m,1.35,1.3,1.2,1,2)
+for m in (-2,2):H.fonster('f',-L,m,3.95,1.1,1.2,-1,2)
+H.lada(0x7d3b2b,-1.5,.8,6.9,.6,.6,1.3)
+
+# Det lilla vita garaget bredvid, mörk port mot vägen (f+)
+H=hus('vitgarage');L,D=3.34,2.17
+H.lada(BETONG,0,0,-.35,2*L+.05,2*D+.05,.8);H.lada(VIT,0,0,1.25,2*L,2*D,2.4)
+H.lada(VIT,.1,0,2.55,2*L+.5,2*D+.4,.34);H.lada(PANN,.1,0,2.74,2*L+.4,2*D+.3,.05)
+H.pa('f',L,0,1.1,3.2,2.2,1,.05,0x3b2f2a)
+for i in range(1,5):H.pa('f',L,0,i*.44,3.2,.04,1,.07,0x2a211d)
+for k in (-1,1):H.pa('f',L,k*1.68,1.1,.14,2.2,1,.1,0xdcdad2)
+
+# Röda garaget: gavel mot vägen (f+), vit port med rad av småfönster, mörkt tegeltak
+def storgarage(namn,L,D,vagg,e,n):
+ H=hus(namn);H.lada(BETONG,0,0,-.4,2*L+.08,2*D+.08,.9);sadel(H,'f',0,D,-L,L,e,n,vagg,PANN,.45,.55)
+ H.pa('f',L,0,1.12,4.9,2.35,1,.05,VIT);H.pa('f',L,0,1.1,4.6,2.2,1,.08,0xf6f5f0)
+ for i in range(1,4):H.pa('f',L,0,i*.55,4.6,.03,1,.095,0xcfcec7)
+ for i in range(8):H.pa('f',L,-2.01+i*.575,1.88,.4,.24,1,.1,GLAS)
+ return H
+H=storgarage('rodgarage',6,4,RODN,2.65,4.55)
+for s in (-1,1):
+ for k in (-1,1):H.lada(VIT,s*6.01,k*4.01,1.3,.16,.16,2.6)
+H.fonster('r',-4,3,1.55,.8,1,-1,1,2);H.pa('r',-4,-2.5,1.05,.95,2.1,-1,.1,VIT);H.fonster('f',-6,0,1.5,1.2,1,-1,2)
+H=storgarage('garage27',5.5,4.5,VIT,2.75,4.7);bage(H,'f',5.5,0,3.0,.75,1,4)
+H.pa('r',-4.5,2.6,1.05,1,2.1,-1,.1,0xe3e2dc);H.pa('r',-4.5,2.6,1.5,.6,.8,-1,.13,GLAS);H.fonster('r',-4.5,.6,1.5,1,1.2,-1,2,3);H.fonster('r',-4.5,-3,1.5,1,1.2,-1,2,3)
+for m in (-3.6,3.6):H.pa('f',5.5,m,2.1,.2,.3,1,.12,SVART)
+
+# Röda huset med två gavlar, balkong emellan och välvda fönster (r- mot vägen)
+H=hus('rodagavlar');L,D=8.37,3.58
+H.lada(STEN,0,0,-.75,2*L+.06,2*D+.06,1.7);H.lada(STEN,5.2,-2,-.75,6.4,4.9,1.7);H.lada(STEN,-4.4,-3,-.75,4.66,6.4,1.7)
+sadel(H,'f',0,D,-L,L,5.3,7.7,RODN,PANN);sadel(H,'r',5.2,3.17,-4.4,0,5.3,7.4,RODN,PANN,andar=(-1,));sadel(H,'r',-4.4,2.3,-6.17,0,5.3,7.1,RODN,PANN,andar=(-1,))
+H.lada(RODN,4.43,4.5,2.4,6.17,1.9,4.8);H.lada(PANN,4.43,4.6,4.9,6.6,2.2,.16)
+for f,r in ((2.03,-4.4),(8.37,-4.4),(-2.1,-6.17),(-6.7,-6.17),(-L,-D),(-L,D),(L,D)):H.lada(VIT,f,r,2.5,.24,.24,5.2)
+H.fonster('r',-4.4,5.2,1.35,4.7,2.2,-1,7,4);H.fonster('r',-4.4,5.2,4.05,4.7,1.45,-1,7,2);bage(H,'r',-4.4,5.2,5.45,1.15,-1,4)
+for y in (1.5,4.05):H.fonster('r',-6.17,-4.4,y,1.7,1.35,-1,3,2)
+bage(H,'r',-6.17,-4.4,5.4,.75,-1,3)
+H.lada(SVART,0,-D-1,2.72,4.1,2,.2);H.racke((-2,-D-1.95),(1.95,-D-1.95),2.8,SVART,1)
+for i in range(1,20):H.lada(SVART,-2+3.95*i/20,-D-1.95,3.3,.03,.03,.9)
+H.pa('r',-D,-.7,1.05,1,2.1,-1,.1,VIT);H.fonster('r',-D,.9,1.5,.9,1.5,-1,2,3);H.pa('r',-D,-.9,3.85,.95,2.1,-1,.1,VIT);H.pa('r',-D,-.9,4,.65,1.6,-1,.13,GLAS);H.fonster('r',-D,.8,4.1,1.3,1.3,-1,2,2)
+for y in (1.45,4.05):
+ H.fonster('f',L,-1,y,1.2,1.25,1,2,2);H.fonster('f',-L,0,y,1.2,1.25,-1,2,2)
+ for m in (-5.5,-2):H.fonster('r',D,m,y,1.3,1.25,1,2,2)
+H.lada(0x7a3326,3.4,.9,7.9,.8,.8,1.7);H.lada(MORK,3.4,.9,8.8,.95,.95,.12)
+
+# Vita villan med glasgavel och balkong på var sida (r- mot vägen)
+H=hus('glasgavel');L,D=8.23,4.56;F=-6.76
+H.lada(BETONG,0,0,-.75,2*L+.06,2*D+.06,1.7);H.lada(BETONG,0,-5,-.75,7.7,3.4,1.6)
+sadel(H,'f',0,D,-L,L,5.45,7.75,VIT,PANN,.6);sadel(H,'r',0,3.8,F,0,5.55,7.5,VIT,PANN,.45,.5,g=2.6,andar=(-1,))
+H.lada(0xe6e4dc,0,-4.6,1.3,7.2,1.7,2.6)
+for k in (-1,1):H.lada(VIT,k*3.62,F+.18,.6,.36,.36,4.1);H.lada(VIT,k*3.7,F-.03,4,.2,.12,2.9);H.pa('r',F,k*3.15,3.7,.18,.3,-1,.14,SVART)
+H.fonster('r',F,0,4.05,5.3,2.1,-1,8,2);bage(H,'r',F,0,5.5,1.2,-1,5)
+for m in (-.55,.55):H.pa('r',-5.45,m,1.05,1,2.1,-1,.1,VIT);H.pa('r',-5.45,m,1.3,.6,1.2,-1,.13,GLAS)
+for m in (-2.4,2.4):H.fonster('r',-5.45,m,1.4,1.2,1.4,-1,2,2)
+for k,ut in ((-1,2.5),(1,1.6)):   # f- har den stora balkongen
+ y=-D-ut;a,z=k*3.8,k*(L+.3);H.lada(VIT,(a+z)/2,-D-ut/2,2.6,abs(z-a),ut,.24);spjalor(H,(a,y+.06),(z,y+.06),2.72);spjalor(H,(z,y+.06),(z,-D),2.72)
+ H.lada(VIT,z-k*.2,y+.2,.7,.3,.3,3.7);H.fonster('r',-D,k*6.9,4.05,1.5,1.35,-1,2,2);H.pa('r',-D,k*5,3.8,1.6,2.1,-1,.1,VIT)
+ for j in (-.38,.38):H.pa('r',-D,k*5+j,3.9,.6,1.7,-1,.13,GLAS)
+ H.fonster('r',-D,k*5.9,1.3,2.4,1.8,-1,3,3)
+ for y in (1.4,4.05):H.fonster('f',k*L,1,y,1.3,1.25,k,2,2)
+for m in (-6,-2,2,6):H.fonster('r',D,m,4.05,1.4,1.25,1,2,2)
+H.lada(MORK,-2,1.6,7.9,.7,.7,1.3)
+
+# Nr 27: ljust hus med två garage i källaren, takkupa och en vit gavel med valv (r+ mot vägen)
+H=hus('garagehus');L,D=9.87,5.42;LJUS=0xe9e6da;KALL=0x4b4a4c
+sadel(H,'f',0,D,-L,L,5.35,8.7,LJUS,PANN,.5,.6);H.lada(KALL,0,0,.7,2*L+.1,2*D+.1,3.9)
+for m in (-7.7,-4.3):
+ H.pa('r',D+.05,m,1.08,2.75,2.16,1,.06,0xf6f5f0)
+ for i in range(1,4):H.pa('r',D+.05,m,i*.54,2.75,.03,1,.075,0xcfcec7)
+ for i in range(4):H.pa('r',D+.05,m-.96+i*.64,1.85,.42,.24,1,.09,GLAS)
+H.pa('r',D+.05,-1.6,1.05,1.1,2.1,1,.08,0xe3e2dc);H.pa('r',D+.05,-1.6,1.7,.7,.35,1,.1,GLAS)
+for m in (-8,-5.4,-2.8):H.fonster('r',D,m,4,1.35,1.5,1,1 if m>-3 else 2)
+sadel(H,'r',-5,1.35,1.5,4.1,6.75,7.75,0x3b3836,PANN,.4,.35,g=5.6,andar=(1,));bage(H,'r',4.1,-5,6.55,.5,1,2);H.pa('r',4.1,-5,6.3,1.2,.45,1,.07,VIT);H.pa('r',4.1,-5,6.32,1,.4,1,.1,GLAS)
+R=7.1;sadel(H,'r',2.2,2.2,0,R,6.75,8.45,VIT,PANN,.45,.45,andar=(1,))
+H.ext(0x4a4d50,[(1.1,2.9),(3.3,2.9),(3.3,4)]+[(2.2+1.1*math.cos(i*math.pi/10),4+1.1*math.sin(i*math.pi/10)) for i in range(1,10)]+[(1.1,4)],'r',R,R+.04);H.lada(VIT,2.2,R+.05,3.05,2.4,.14,.7)
+for m in (1.35,3.05):H.fonster('r',R,m,6.05,.95,1.2,1,2)
+bage(H,'f',0,6.45,6.2,.38,-1,helt=True)
+H.pa('f',4.4,6.3,3.4,.95,2.1,1,.1,VIT)
+# terrassen med vita murar och trappan ner mot vägen
+H.lada(VIT,7.15,D+1.7,.9,5.4,3.4,2.6);H.lada(0x9b978f,7.15,D+1.7,2.22,5.2,3.2,.06)
+for f,b in ((4.55,.18),(9.8,.18)):H.lada(VIT,f,D+1.7,2.6,b,3.4,.9)
+H.lada(VIT,8.4,D+3.35,2.6,2.8,.18,.9)
+for i in range(10):
+ t=2.1-i*.22;H.lada(0x8f8c86,5.7,D+3.55+i*.3,t/2-.3,2.1,.32,t+.6)
+ for f in (4.55,6.85):H.lada(VIT,f,D+3.55+i*.3,t/2+.1,.2,.32,t+1.3)
+H.fonster('r',D,6.2,4,1.5,1.4,1,2);H.fonster('r',D,8.4,4,1.3,1.4,1,2)
+for k in (-1,1):
+ for m in (-2.6,1.2):H.fonster('f',k*L,m,4,1.2,1.4,k,2)
+ for m in (-1,1):H.fonster('f',k*L,m,6.7,.8,1.2,k,2)
+for m in (-7,-3,3,7):H.fonster('r',-D,m,4,1.4,1.3,-1,2)
+H.lada(0x7a3c2c,-1,-1.2,8.9,.8,.8,1.4)
+
 b64=lambda t,v:base64.b64encode(struct.pack('<%d%s'%(len(v),t),*v)).decode()
 rader,antal=[],{}
 for i,H in enumerate(HUS):
@@ -142,4 +267,4 @@ for i,H in enumerate(HUS):
   me=bpy.data.meshes.new(H.namn);b.to_mesh(me);b.free();me.materials.append(material(c));o=bpy.data.objects.new('%s %06x'%(H.namn,c),me);o.location=((i%3)*28,-(i//3)*26,0);sc.collection.objects.link(o)
  rader.append('"%s":{%s}'%(H.namn,','.join(dl)))
 open(UT,'w',encoding='utf-8',newline='\n').write('// Oskar 0.237: husen längs Södra Kvicksundsvägen, byggda i Blender av bygg-sodravillor.py. Ändra dem där, inte här. Ritas av sodravillor.js.\n// Varje hus: färg: [punkter i mm (f, höjd, r) (Int16), index (Uint16)] i base64\nexport const VILLOR={'+',\n'.join(rader)+'}\n')
-result={'trianglar':antal,'bytes':os.path.getsize(UT)}
+result={'trianglar':antal,'bytes':os.path.getsize(UT)};print(result)

@@ -45,7 +45,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `mack.js` – bensinmacken: krockytor, elden, explosionen, kratern, Bilsalongens rutor och hur allt tonar in igen (meddelandet `mack`)
 - `garagelangan.js` – garagelängan vid vattnet nedanför Södra Kvicksundsvägen: huset, planen i slänten, grinden, stängslet och staketet vid Odd Jenny's (Odd Jenny's hus ritas i `premises()` i `world.js`)
 - `sodrahojd.js` – marken runt Södra Kvicksundsvägen och kullen efter Lantmäteriets höjder. `sodrahojd-data.js` görs av `bygg-sodrahojd.py` ur filen m659_57.tif (CC BY 4.0, källan ska stå kvar i `index.html`)
-- `sodravillor.js` – husen 131, 133, 135 och 136 vid Södra Kvicksundsvägen med garage, buskar och tujahäck. Modellerna ligger i `sodravillor-data.js` och byggs i Blender av `bygg-sodravillor.py` (ändra där, inte i datafilen)
+- `sodravillor.js` – husen 131, 133, 135 och 136 vid Södra Kvicksundsvägen med garage, buskar och tujahäck, och husen vid nr 27 med murar, häckar och infarter (`mot27`). Modellerna ligger i `sodravillor-data.js` och byggs i Blender av `bygg-sodravillor.py` (ändra där, inte i datafilen)
 - `m2m.js` + `m2m.bin` – figuren Mannekängen (väljs på Azitas, sist i kroppskoden): kroppens bitar (`DELAR`), skelettet och rörelserna från Mesh2Motion och dansen från Kimodo. `m2m.bin` byggs av `bygg-m2m.mjs` (ändra där, inte i binärfilen). Licenser i `m2m-LICENSE.txt`
 - `streetrace.js` – street racing: de tio racen (bil, bana och stjärntider ligger överst i filen), menyn, portarna, killarna och bilarna på Tegelviksparkeringen
 - `bilhall.js` – Bilsalongen: huset, bilarna i hallen, skyltarna och köpet (priserna står i `racing.js`)
