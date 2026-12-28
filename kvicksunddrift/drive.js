@@ -122,23 +122,32 @@ export function hit(P,force,nx,nz,arm=0,bil=false){   // bil: krock mot en annan
  let side=-Math.sin(P.a)*nx+Math.cos(P.a)*nz
  P.shake=Math.min(1,force/11)
  if(!bil)P.yaw+=Math.max(-1.6,Math.min(1.6,side*arm*force*.083))
- P.leanRate-=side*Math.min(1.5,force*.095)
- P.diveRate+=Math.cos(P.a-Math.atan2(nz,nx))*Math.min(1.25,force*.086)
+ // William 0.235: påhittad G-kraft. Karossen kastas mot det man krockar i, fjädrarna slungar sedan tillbaka den åt andra hållet
+ P.leanRate-=side*Math.min(3.4,force*.15)
+ P.diveRate+=Math.cos(P.a-Math.atan2(nz,nx))*Math.min(2.1,force*.12)
  P.heaveRate+=Math.min(1.45,force*.087)
+ P.gx=(P.gx||0)-nx*Math.min(1.5,force*.07);P.gz=(P.gz||0)-nz*Math.min(1.5,force*.07)   // kameran fortsätter framåt och fjädrar tillbaka (world.js)
  tumble(P,force*(bil?.55:1),nx,nz,side)
 }
-// Lekbil: en riktigt hård krasch (eller ibland en olycklig studs) kastar upp bilen i luften.
-// Hårt: bakdelen lyfter. Väldigt hårt: en hel volt framåt eller rullning åt sidan, och den landar på hjulen.
+// William 0.235: bilen är tyngre i luften än förut (9,81)
+export const TYNGD=12.5
+// En riktigt hård smäll: rakt framifrån lyfter bara bakdelen, från sidan kan bilen rulla. Inga volter framåt längre.
 function tumble(P,force,nx,nz,side){
  if(P.small||P.craft||P.park||P.splash||P.under||P.airTime>0||P.tumble)return
- if(force<24)return   // William 0.146: bara riktigt hårda smällar (över ca 85 km/h rakt in i något fast) lyfter bilen
- const k=Math.max(0,Math.min(1,(force-24)/20)),head=-(Math.cos(P.a)*nx+Math.sin(P.a)*nz)   // 1 = rakt framifrån
- const v0=2.6+k*6+Math.random(),T=2*v0/9.81
- const flip=force>30&&Math.random()<.2+k*.6,sideways=Math.abs(side)>.6
+ if(force<22)return
+ const k=Math.max(0,Math.min(1,(force-22)/20)),head=-(Math.cos(P.a)*nx+Math.sin(P.a)*nz)   // 1 = rakt framifrån
+ const sideways=Math.abs(side)>.6,v0=sideways?2.4+k*4.4:1.3+k*1.7,T=2*v0/TYNGD
  P.airTime=.001;P.vertical=v0;P.peak=0;P.launchPitch=0
- P.tumble={t:0,T,p:0,r:0,
-  np:flip&&!sideways?(head>0?-1:1):0,nr:flip&&sideways?(side>0?1:-1):0,
-  ap:sideways?0:(head>0?-1:1)*(.35+.5*k),ar:sideways?(side>0?.4:-.4):(Math.random()-.5)*.3}
+ P.tumble={t:0,T,p:0,r:0,np:0,nr:sideways&&force>28?(side>0?1:-1):0,
+  ap:sideways?0:(head>0?-1:1)*(.16+.22*k),ar:sideways?(side>0?.4:-.4):0}
+}
+// Över räcket: farten mot räcket var för stor. Bilen behåller farten och rullar över åt det hållet. fall = höjden ner på andra sidan
+export function tippa(P,force,nx,nz,fall){
+ const side=-Math.sin(P.a)*nx+Math.cos(P.a)*nz,v0=3.2+Math.min(2.2,force*.1)
+ globalThis.KVDdent?.(P,force*.6,nx,nz)
+ P.shake=1;P.tippar=1.1;P.airTime=.001;P.vertical=v0;P.peak=0;P.launchPitch=0
+ const T=(v0+Math.sqrt(v0*v0+2*TYNGD*Math.max(0,fall)))/TYNGD,tvars=Math.abs(side)>.35
+ P.tumble={t:0,T,p:0,r:0,np:0,nr:tvars?(side>0?1:-1)*(P.small?0:1):0,ap:tvars?0:-.5,ar:0}
 }
 // Kör varje bildruta: vinklarna under luftfärden, och sedan tillbaka på hjulen efter landningen
 export function tumbling(P,dt){
@@ -342,6 +351,13 @@ function vajning(cars,dt){
    stopp(q,hk,1.5)
   }}
 }
+// är det tomt bredvid? m = så långt åt sidan (meter) bilen ska flytta sig
+function fri(o,m,cars,c,s,hopp){
+ const koll=(x,z,L)=>{const u=x-o.x,v=z-o.z,f=u*c+v*s,r=v*c-u*s;return f>-6-L&&f<30&&Math.abs(r-m)<2.3}
+ for(const b of cars)if(b!==o&&b.x<5e4&&!(b.hideUntil>performance.now())&&koll(b.x,b.z,b.back||2))return false
+ for(const b of globalThis.KVstillbilar?.(o.x+c*8,o.z+s*8,16)||[])if((b.x!==hopp.x||b.z!==hopp.z)&&koll(b.x,b.z,2))return false
+ for(let k=2;k<13;k+=2.5)if(globalThis.KVbilBlocked?.(o.x+c*k-s*m,o.z+s*k+c*m))return false
+ const P=globalThis.KVPLAYER;return !(P&&koll(P.x,P.z,2))}
 export function advanceTraffic(cars,ME,dt,bumps){
  for(const o of cars){o.fx=o.x;o.fz=o.z;o.fa=o.a}
  cars.steg=dt
@@ -349,6 +365,7 @@ export function advanceTraffic(cars,ME,dt,bumps){
  globalThis.KVTR?.natt(dt,ME,cars)   // Kevin 0.159: ICA stänger på natten
  if((cars.vajT=(cars.vajT||0)+dt)>=.1){for(let i=0;i<cars.length;i++)cars[i].nr=i;vajning(cars,cars.vajT);cars.vajT=0}   // Kevin 0.209
  const buses=(globalThis.KVBUS?.list()||[]).concat(globalThis.KVKONV?.lador()||[])   // Kevin 0.208: och militärkonvojen
+ const stilla=(globalThis.KVCARS||[]).concat((globalThis.KVM?.leftRemote||[]).filter(e=>!globalThis.KVtakenUids?.has(e.who+e.uid)),globalThis.KVstillbilar?.flyttade()||[]).filter(q=>!q.tak).concat(ME.park&&!ME.park.gone&&!ME.rig?.hook&&Math.abs(ME.park.x)<1e5&&!ME.park.tak&&!ME.park.flak?[ME.park]:[])   // William 0.235: även kompisarnas bilar
  for(let o of cars){
   if(o.knuff){if(knuffTick(o,dt,cars)&&!(o.utan>performance.now())){o.knuff=null;globalThis.KVTR?.back(o)}continue}   // William 0.146: påkörd
   if(globalThis.KVTR?.busy(o,dt,ME,cars))continue
@@ -363,18 +380,30 @@ export function advanceTraffic(cars,ME,dt,bumps){
    const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
    if(Math.abs(z*c-x*s)<2.1&&f>0&&f<45)wanted=Math.min(wanted,Math.max(0,(f-o.front-6.5)*.74))
   }
-  for(const q of (globalThis.KVCARS||[]).concat(globalThis.KVstillbilar?.flyttade()||[])){   // William 0.82: bilar som står kvar där man lämnade dem
+  let hinder=null
+  for(const q of stilla){   // William 0.82: bilar som står kvar där man lämnade dem
    const x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
-   if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-o.front-2.9-extraBak(q))*.74))
+   if(o.runt&&o.runt.x===q.x&&o.runt.z===q.z)continue   // kör just om den
+   if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41){wanted=Math.min(wanted,Math.max(0,(f-o.front-2.9-extraBak(q))*.74));if(f<(hinder?.f??o.front+7+extraBak(q)))hinder={q,f,r:z*c-x*s}}
   }
+  // William 0.235: inga evighetsköer. Bilen svänger ut runt det som står i vägen om det är fritt, annars puttar den undan det
+  if(o.runt){const q=o.runt,x=q.x-o.x,z=q.z-o.z,f=x*c+z*s;wanted=Math.min(wanted,5.5);if(f<-o.front-(o.back||2)-2.5||f>30||(q.t+=dt)>14){o.runt=null;o.dodgeTo=0}}
+  else if(hinder&&o.speed<.7){
+   if((o.stopp=(o.stopp||0)+dt)>2.5){
+    const abs=(o.dodge||0)+hinder.r,sida=hinder.r>=0?-1:1,mal=[sida,-sida].map(k=>Math.max(-4.4,Math.min(4.4,abs+k*(o.W+2.2)))).find(m=>Math.abs(m-abs)>o.W+1&&fri(o,m-(o.dodge||0),cars,c,s,hinder.q))
+    if(mal!=null&&o.stopp<11){o.runt={x:hinder.q.x,z:hinder.q.z,t:0};o.dodgeTo=mal;o.stopp=0}
+    else if(o.stopp>7){o.stopp=4;const B=globalThis.KVstillbilar?.(hinder.q.x,hinder.q.z,1.5)?.find(b=>b.x===hinder.q.x&&b.z===hinder.q.z)||hinder.q===ME.park&&{knuff(vx,vz,va){Object.assign(ME.park,{vx,vz,va})}};if(B?.knuff){const k=hinder.r>=0?1:-1,v=o.kind==='truck'||o.kind==='bus'?5.5:4;B.knuff(c*v*.8-s*k*v,s*v*.8+c*k*v,k*.9);o.speed=1.5;globalThis.KVtuta?.(o)}}
+   }
+  }else if(!hinder)o.stopp=0
   if(ME.loan){
    let q=ME.loan.park,x=q.x-o.x,z=q.z-o.z,f=x*c+z*s
    if(Math.abs(z*c-x*s)<1.88&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5)*.74))
   }
   if(ME.park){
+   const kor=!!o.runt&&o.runt.x===ME.park.x&&o.runt.z===ME.park.z
    let u=ME.park.x-o.x,v=ME.park.z-o.z,f=u*c+v*s,w=ME.x-o.x,y=ME.z-o.z,g=w*c+y*s
-   if(Math.abs(v*c-u*s)<1.95&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5-extraBak(ME))*.73))
-   if(Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
+   if(!kor&&Math.abs(v*c-u*s)<1.95&&f>0&&f<41)wanted=Math.min(wanted,Math.max(0,(f-5-extraBak(ME))*.73))
+   if(!kor&&Math.abs(v*c-u*s)<1.95&&f>0&&f<5)o.speed=0
    else if(ME.roofOn!==o&&!ME.rag&&Math.abs(y*c-w*s)<1.55&&g>0&&g<9)o.speed=Math.max(0,o.speed-9*dt)   // William 0.145: tvärnitar, men hinner inte alltid
   }
   let still=Math.hypot(P.vx,P.vz)<1.5
@@ -436,8 +465,8 @@ export function flight(P,dt,ground){
   P.launchPitch=Math.atan(approach)*(vx*Math.cos(P.a)+vz*Math.sin(P.a))/speed
   P.peak=0;P.airTime=0
  }
- P.altitude+=P.vertical*dt-4.905*dt*dt
- P.vertical-=9.81*dt
+ P.altitude+=P.vertical*dt-TYNGD/2*dt*dt
+ P.vertical-=TYNGD*dt
  P.clearance=Math.max(0,P.altitude-y)
  if(P.clearance>0){
   P.airTime+=dt

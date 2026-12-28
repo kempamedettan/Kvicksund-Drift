@@ -6797,6 +6797,8 @@ else if(menu){
  if(P.level<.3&&[D.decks[0],D.decks[1]].some(([u,v])=>Math.hypot(x-u,z-v)<19))cam.position.y=Math.min(cam.position.y,h+3.65)
  if(P.level<.3&&h<3.5&&globalThis.KVPIR?.under(x,z))cam.position.y=Math.min(cam.position.y,h+1.95)
  // William 0.96: i luften (till exempel hopp över den öppna bron) följer kameran bilen och stannar inte kvar vid vägen
+ // William 0.235: vid en krock fortsätter kameran åt smällens håll och fjädrar tillbaka
+ if(P.gx||P.gz){const kg=Math.exp(-dt*5);cam.position.x+=P.gx;cam.position.z+=P.gz;P.gx*=kg;P.gz*=kg;if(Math.hypot(P.gx,P.gz)<.004)P.gx=P.gz=0}
  const carY=h+air;if(free||air>.4)cam.position.y=Math.max(cam.position.y,carY+2.3-.7*rush)
  globalThis.KVSKROT?.kamera(cam.position,x,z,h);globalThis.KVICAGAR?.kamera(cam.position,x,z,h)   // William 0.163: kameran stannar inne i garaget
  let targetAhead=P.rig?.hook?-2.8:4,tx=x+Math.cos(angle)*targetAhead,tz=z+Math.sin(angle)*targetAhead

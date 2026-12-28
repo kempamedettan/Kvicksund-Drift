@@ -137,7 +137,7 @@ function flygMissil(m,dt){
 function traff(k,x,y,z,namn){
  const m=k?var_(k):null,id=k.slice(1),jagSkot=!namn
  if(m){x=m.x;y=m.y;z=m.z}
- small(x,y,z)
+ small(x,y,z);if(jagSkot&&globalThis.KVMACK?.nara(x,z,8))globalThis.KVMACK.antand(true)   // William 0.235
  if(m){
   const fart=[m.vx,m.vz]
   if(k[0]==='t'){const o=A.cars[+id];vrakBil(A.modell(o.kind,o.look??+id),o.x,y-.7,o.z,o.a,fart);A.trafikBort(+id)}
@@ -317,6 +317,7 @@ function frame(cam,menu){
 
 export const RPG=globalThis.KVRPG={
  init(a){A=a;P=a.P},frame,klick,vaxla,undan,label,use,egen,annan,net,tvatta,LABEL,
+ minBil:()=>A.minBil(),fx:{puff,small,rok},   // William 0.235: röken och elden används av macken också
  vald:id=>pa&&id==='rpg',
  // vraken som hinder: trafiken köar bakom dem och bilar studsar mot dem
  vrak:()=>vrak.filter(w=>!w.plan&&w.vy==null&&!w.sank),

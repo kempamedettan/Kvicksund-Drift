@@ -13,6 +13,7 @@ import {GOTE} from './gote.js'
 import {SIXTEN} from './sixten.js'   // Filip 0.197
 import {OLLEB} from './ollebat.js'   // Oskar 0.194
 import './bjbord.js'   // Filip 0.158: blackjackbordet i casinot (KVBJ)
+import {golv as mackGolv} from './mack.js'   // William 0.235: bensinmackens krockytor
 import {bygg as skrotHall} from './skrot.js'   // Kevin 0.195: bilskroten
 import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget i ICAs baksida
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
@@ -1247,21 +1248,21 @@ function piren(D){
  const P=[[33.5,-238.4],[40.4,-245.6],[52,-250.4],[57.2,-241],[48,-236.2]]
  addPolyPad(P,2.7)
  // rampen: kanten mitt på norra sidan, rakt ut från piren
- const th=-1.96,c=cos(th),s=sin(th),lip=[46.2,-248],len=5.4,rise=1.75,wd=3.4,top=2.7,ang=atan2(rise,len)
+ const th=-1.96,c=cos(th),s=sin(th),lip=[46.2,-248],len=5.4,rise=1.75,wd=3.97,osyn=.6,top=2.7,ang=atan2(rise,len)
  const at=(f,r)=>[lip[0]+c*f-s*r,lip[1]+s*f+c*r]
- const [rx,rz]=at(-len/2,0),o=addPad(rx,rz,th,len,wd,top,top+rise)
- RAMPS.push({o,c,s,ang:.42})   // Kevin 0.64: samma hopp som med den gamla stålrampen
+ const [rx,rz]=at(-len/2,0),o=addPad(rx,rz,th,len,wd+osyn*2,top,top+rise)   // William 0.235: sju plankor, och en osynlig planka på varje sida
+ RAMPS.push({o,c,s,ang:.47,max:19})   // Kevin 0.64: samma hopp som med den gamla stålrampen
  for(let i=0;i<3;i++){const [x,z]=P[i],[X,Z]=P[i+1],a=atan2(Z-z,X-x),l=hypot(X-x,Z-z)
   // räcket mot norr har ett hål där rampen står (räcket är bara 1,3 m högt, så i luften flyger man över det)
-  const parts=i===1?[[0,l/2-wd/2-.4],[l/2+wd/2+.4,l]]:[[0,l]]
+  const parts=i===1?[[0,l/2-wd/2-osyn-.4],[l/2+wd/2+osyn+.4,l]]:[[0,l]]
   for(const [f0,f1] of parts){const m=(f0+f1)/2
    D.fixtures.push([x+cos(a)*m-sin(a)*.3,z+sin(a)*m+cos(a)*.3,f1-f0+.3,.3,a,1.3])}}
  const b=(f,r,h,w,l,d,col,rz=0,yaw=0)=>{const [u,v]=at(f,r);BOX.push([u,h,v,w,l,d,col,-(th+yaw),0,rz])}
  // Kevin 0.64: rampen är ett trasigt picknickbord som ligger lutat mot det blå staketet
  const mid=-len/2,hy=top+rise/2,L=hypot(len,rise),sl=f=>top+rise*(len+f)/len
  const WOOD=[0x9a6b45,0x8f6340,0xa2744c,0x94663f,0x9d7048,0x8a5f3c]
- // bordsskivan: sex breda plankor, två avbrutna i nedre änden
- for(let k=0;k<6;k++){const r=-wd/2+.29+k*.565,cut=[0,.35,0,.1,.7,.05][k],l=L-cut,f=mid+cut/2*cos(ang);b(f,r,sl(f)-.05,l,.1,.54,WOOD[k],ang)}
+ // bordsskivan: sju breda plankor, två avbrutna i nedre änden
+ for(let k=0;k<7;k++){const r=-wd/2+.29+k*.565,cut=[0,.35,0,.1,.7,.05,.25][k],l=L-cut,f=mid+cut/2*cos(ang);b(f,r,sl(f)-.05,l,.1,.54,WOOD[k%6],ang)}
  for(const f of [-.7,-2.7,-4.4])b(f,0,sl(f)-.15,.16,.12,wd-.1,0x6b4a31,ang)
  // benen under skivan: ett helt kryss vid staketet och ett som har knäckts
  for(const r of [-1.25,1.25]){b(-.75,r,top+.68,.14,1.36,.14,0x6b4a31,.12);b(-1.7,r,top+.52,.12,1.1,.12,0x6b4a31,-.5)}
@@ -1283,6 +1284,9 @@ function piren(D){
 function tagbron(D){
  const S=[9.79,-187.56],A=-1.92865,Y=4.85,ca=cos(A),sa=sin(A),rr=s=>-11.14+.00146*s,L=194.5,RAIL=[79,148.2]
  const at=(s,r)=>[S[0]+ca*s-sa*r,S[1]+sa*s+ca*r]
+ // William 0.235: ledverken (träbryggorna ute i vattnet) och den runda stenpiren med fyren går att köra och stå på
+ for(const [[s0,r0],[s1,r1]] of [[[91,21],[85.1,48.5]],[[140.6,13.8],[134.6,37.8]],[[145.6,-13.6],[153.2,-38.1]],[[98.9,-13.8],[102.5,-38.5]]]){const [x0,z0]=at(s0,r0),[x1,z1]=at(s1,r1);addPad((x0+x1)/2,(z0+z1)/2,atan2(z1-z0,x1-x0),hypot(x1-x0,z1-z0)+.6,2.6,1.25)}
+ {const [hx,hz]=at(79.9,52.1);addPolyPad(Array.from({length:18},(_,i)=>[hx+cos(i*PI/9)*5.6,hz+sin(i*PI/9)*5.6]),1.26);D.fixtures.push([hx,hz,.7,.7,0,4])}
  const deck=(s0,s1,on)=>{const m=(s0+s1)/2,o=addPad(...at(m,rr(m)),A,s1-s0,4.5,Y-.03);if(on)o.on=on}
  // över cykeltunneln (s 2,5–8) är golvet bara på för den som redan är uppe på banvallen
  deck(-2,10.6,()=>(globalThis.KVPLAYER?.alt??0)>3);deck(10.6,RAIL[0]);deck(RAIL[0],RAIL[1],()=>!(globalThis.KB?.leaf>.02));deck(RAIL[1],L+2)
@@ -2498,7 +2502,7 @@ export function prepare(D,{wet}){
  G.cottages.forEach((c,i)=>cottage(c,i,D))
  labels.push(['Gösholmen',-1010,-640],['Götes fiskebåt',-985,-528])
  piers(D,wet)
- piren(D);hoppGolv(D,addPad,RAMPS);tagbron(D)
+ piren(D);mackGolv(D);hoppGolv(D,addPad,RAMPS);tagbron(D)
  // Grillen (Kvicksunds Restaurang) går att gå in i: det gamla massiva huset ersätts
  grillen(D);papaJun(D);ica(D);casino(D)
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true

@@ -4,6 +4,9 @@
 import {groundAt,heightAt} from './terrain.js'
 const C=12,NA=11,rutor=new Map(),kanter=[],torra=new Map(),key=(i,j)=>i*100000+j
 export const DJUP=-.55
+// William 0.235: stenskoningen runt Stensjöpärlan (samma linje som LAND i stensjostrand.js). Man står och kör ovanpå stenarna
+const STEN=[[43.07,-458.59],[61.07,-416.09],[55.78,-362.52],[48.76,-353.66],[37.68,-348.87],[-22,-338.94]],STENH=.36
+const stensatt=(x,z)=>x>-24&&x<64&&z>-461&&z<-336&&!(z>-430.5&&z<-396.8&&x>50)&&STEN.some(([a,b],i)=>{if(!i)return false;const [c,d]=STEN[i-1],u=a-c,v=b-d,t=klamp(((x-c)*u+(z-d)*v)/(u*u+v*v),0,1);return Math.hypot(x-c-u*t,z-d-v*t)<1.6})
 let D=null,vatten=null
 const klamp=(v,a,b)=>v<a?a:v>b?b:v
 const kanal=(u,v)=>v<-2760&&u>-2290&&u<690
@@ -22,7 +25,7 @@ export const STRAND=globalThis.KVSTRAND={DJUP,kanter,
     if(!s){rad.push(null);continue}
     const n=Math.max(1,Math.ceil(l/8))
     for(let i=0;i<n;i++){const ax=x+(X-x)*i/n,az=z+(Z-z)*i/n,bx=x+(X-x)*(i+1)/n,bz=z+(Z-z)*(i+1)/n
-     const e={ax,az,ux:bx-ax,uz:bz-az,g0:Math.max(.1,groundAt(D,ax,az)),g1:Math.max(.1,groundAt(D,bx,bz)),kan:kanal(u,v),nx:nx*s,nz:nz*s,s}
+     const e={ax,az,ux:bx-ax,uz:bz-az,g0:Math.max(.1,groundAt(D,ax,az)),g1:Math.max(.1,groundAt(D,bx,bz)),kan:kanal(u,v),nx:nx*s,nz:nz*s,s,sten:stensatt((ax+bx)/2,(az+bz)/2)}
      if(hoppa((ax+bx)/2,(az+bz)/2)){rad.push(null);continue}
      rad.push(e)
      for(let g=Math.floor((Math.min(ax,bx)-NA)/C);g<=Math.floor((Math.max(ax,bx)+NA)/C);g++)for(let h=Math.floor((Math.min(az,bz)-NA)/C);h<=Math.floor((Math.max(az,bz)+NA)/C);h++){
@@ -40,7 +43,7 @@ export const STRAND=globalThis.KVSTRAND={DJUP,kanter,
   if(finmark(x,z)&&!(x>21&&x<52&&z<-236)){const g=groundAt(D,x,z);if(g<1.2)y=Math.max(y,g)}
   for(const e of rutor.get(key(Math.floor(x/C),Math.floor(z/C)))||[]){
    const t=klamp(((x-e.ax)*e.ux+(z-e.az)*e.uz)/(e.ux*e.ux+e.uz*e.uz),0,1),d=Math.hypot(x-e.ax-t*e.ux,z-e.az-t*e.uz);if(d>NA)continue
-   const g=e.g0+(e.g1-e.g0)*t,w=bredd(g,e.kan),h=d<w?g+(-.1-g)*d/w:-.1-(d-w)*.17
+   const g=e.g0+(e.g1-e.g0)*t,w=bredd(g,e.kan),h=e.sten&&d<w+.7?Math.max(.04,g+(.04-g)*d/w)+STENH*Math.min(1,d/.8):d<w?g+(-.1-g)*d/w:-.1-(d-w)*.17
    if(h>y)y=h}
   return y
  },

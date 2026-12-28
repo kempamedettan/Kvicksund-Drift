@@ -6,7 +6,7 @@ import {bygge} from './tag.js'
 const {cos,sin,atan2,hypot,PI}=Math
 const S=[9.79,-187.56],A=-1.92865   // samma som bron: s längs bron, r åt öster
 const at=(s,r)=>[S[0]+cos(A)*s-sin(A)*r,S[1]+sin(A)*s+cos(A)*r]
-const KANT=at(165,31),MAL=[66,-143],TH=atan2(MAL[1]-KANT[1],MAL[0]-KANT[0]),LEN=8.5,LYFT=2.6,BRED=3.8,PLAT=[175,221]
+const KANT=at(165,31),MAL=[66,-143],TH=atan2(MAL[1]-KANT[1],MAL[0]-KANT[0]),LEN=8.5,LYFT=1.6,BRED=3.8,PLAT=[175,221]
 export const HOPP={kant:KANT,mitt:[KANT[0]-cos(TH)*LEN/2,KANT[1]-sin(TH)*LEN/2],a:TH,
  // plåtarna räknas som hårt underlag
  plat(x,z){const dx=x-S[0],dz=z-S[1],s=dx*cos(A)+dz*sin(A),r=dz*cos(A)-dx*sin(A);return s>163&&s<PLAT[1]+2&&Math.abs(r-31)<2.6},
@@ -14,7 +14,7 @@ export const HOPP={kant:KANT,mitt:[KANT[0]-cos(TH)*LEN/2,KANT[1]-sin(TH)*LEN/2],
 // ang och max: utgångsvinkeln och hur högt man får åka upp (m/s)
 export function golv(D,addPad,RAMPS){
  const [x,z]=HOPP.mitt,y=heightAt(D,x,z),o=addPad(x,z,TH,LEN,BRED,y+.05,y+LYFT)
- RAMPS.push({o,c:cos(TH),s:sin(TH),ang:.47,max:26,hopp:'stensjo'})
+ RAMPS.push({o,c:cos(TH),s:sin(TH),ang:.36,max:23,hopp:'stensjo'})
  const B=BIL;D.fixtures.push([B.x,B.z,8.4,2.6,B.a,3])
 }
 const BIL=(()=>{const [x,z]=at(176,22.5);return {x,z,a:TH+.32}})()
@@ -35,7 +35,7 @@ export function hopp({T,scene,D}){
   // draget hänger ner från nosen
   const n=-LEN/2;for(const s of [-1,1])B.quad([s*1.1-.06,LYFT-.2,n],[s*1.1+.06,LYFT-.2,n],[.06,.35,n-2.1],[-.06,.35,n-2.1],ST);B.box(0,.3,n-2.15,.22,.2,.35,SV)
   // lastpallarna under nosen
-  for(let k=0;k<13;k++){const y=.02+k*.155,q=((k*37)%7-3)*.03;for(const j of [-.4,0,.4])B.box(q+j,y+.05,n+.75,.12,.09,1.1,0x8a6a45);for(let i=0;i<4;i++)B.box(q,y+.115,n+.3+i*.3,1.25,.03,.18,k%3?0xb08d5f:0xa37f52)}
+  for(let k=0;k<8;k++){const y=.02+k*.155,q=((k*37)%7-3)*.03;for(const j of [-.4,0,.4])B.box(q+j,y+.05,n+.75,.12,.09,1.1,0x8a6a45);for(let i=0;i<4;i++)B.box(q,y+.115,n+.3+i*.3,1.25,.03,.18,k%3?0xb08d5f:0xa37f52)}
   lagg(B,x,Y(x,z),z,TH)}
  // ---- körplåtarna över gräset och rabatten
  // en enda form i världens mått, utan ingenSno: då växer inget gräs där (natur.js) och snön lägger sig på dem

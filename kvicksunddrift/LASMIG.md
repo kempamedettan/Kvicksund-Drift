@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `mack.js` – bensinmacken: krockytor, elden, explosionen, kratern, Bilsalongens rutor och hur allt tonar in igen (meddelandet `mack`)
 - `garagelangan.js` – garagelängan vid vattnet nedanför Södra Kvicksundsvägen: huset, planen i slänten, grinden, stängslet och staketet vid Odd Jenny's (Odd Jenny's hus ritas i `premises()` i `world.js`)
 - `streetrace.js` – street racing: de tio racen (bil, bana och stjärntider ligger överst i filen), menyn, portarna, killarna och bilarna på Tegelviksparkeringen
 - `bilhall.js` – Bilsalongen: huset, bilarna i hallen, skyltarna och köpet (priserna står i `racing.js`)
