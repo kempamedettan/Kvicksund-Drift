@@ -5139,7 +5139,7 @@ const KVM=(()=>{
   const KB=globalThis.KB,rail=KB?.rail
   return {t:'v',ts:Math.round(clock()),day:r2(P.day||0),on:P.traffic?1:0,
    kb:KB?[KB.target?1:0,Math.round(KB.p*1000)/1000,KB.stuck?1:0]:null,sh:globalThis.KVS?.pack()||0,
-   rl:rail?.front?[r2(rail.front[0]),r2(rail.front[1]),r2(rail.v[0]),r2(rail.v[1])]:null,
+   rl:rail?.pack?.()||null,
    c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet(),
    dr:globalThis.PL?.packDoors?.()||'',   // Kevin 0.64: dörrarnas läge
    va:globalThis.KVVADER?.pack()||0,   // Kevin 1.15: vädret, samma för alla i rummet
@@ -5156,7 +5156,7 @@ const KVM=(()=>{
   const w={ts:num(+d.ts,0,1e14),day:num(+d.day,0,1e9),on:!!d.on,
    kb:Array.isArray(d.kb)?[d.kb[0]?1:0,num(+d.kb[1],0,1),d.kb[2]?1:0]:null,
    sh:Array.isArray(d.sh)?[d.sh[0]>0?1:-1,num(+d.sh[1],-100,2e4),num(+d.sh[2],0,20),d.sh[3]?1:0]:0,
-   rl:Array.isArray(d.rl)&&d.rl.length===4?d.rl.map(v=>num(+v,0,1e7)):null,
+   rl:Array.isArray(d.rl)&&d.rl.length===3?d.rl.map(v=>num(+v,0,1500)):null,
    c:Array.isArray(d.c)?d.c.slice(0,600).map(a=>Array.isArray(a)?[num(+a[0],0,1e6),num(+a[1],0,80),num(+a[2],-6,6),a[3]?1:0,num(+a[4]||0,0,99)|0,num(+(a[5]??-1),-1,1e4)|0,cleanB(a[6])]:null):[]}
   if(world&&w.ts<world.ts)return
   world=w;world.at=performance.now()
@@ -5214,14 +5214,7 @@ const KVM=(()=>{
    kbSeen=KB.target;stSeen=!!KB.stuck
   }
   const rail=KB?.rail
-  if(rail?.front&&world.rl){
-   const L=rail.length
-   for(let j=0;j<2;j++){
-    const want=(world.rl[j]+world.rl[2+j]*age)%L,d=wrap(want-rail.front[j],L)
-    if(Math.abs(d)>60)rail.front[j]=want;else rail.front[j]=((rail.front[j]+d*Math.min(1,dt*4))%L+L)%L
-    rail.v[j]=world.rl[2+j]
-   }
-  }
+  if(rail?.fran&&world.rl)rail.fran(world.rl)
  }
  function hostAsk(d){
   const KB=globalThis.KB

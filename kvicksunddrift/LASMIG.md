@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `tag.js` – tågen (tidtabellen `TIDER`), vagnarna och bommarna vid plankorsningarna (`KORS`). Allt räknas ur `KVM.now`, så att alla ser samma sak. `KVTAG.till(minut)` hoppar till en minut i timmen när man testar
 - `falgar.js` – fälgarna som går att köpa
 - `verkstad.js` – verkstaden i garaget: menyer, priser, krav, köp, uppgraderingar, inrullningen och tutorna
 - `racing.js` – racinglevel (0–30, stjärnor från racen) och bilarnas priser och krav

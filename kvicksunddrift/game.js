@@ -2596,6 +2596,7 @@ function buyItem(q,who){
 const SVAMP=80
 // Isak 1.09: klubben får det den behöver härifrån
 // Andersson 1.41: polisen (polis.js) får det den behöver härifrån
+globalThis.KVljud=()=>home||!playing?null:sound   // William 0.224: tågen
 const KONV=globalThis.KVKONV=konvoj({P,D,nav,cars,trafik:()=>traffic,notify:(t,s=2.6)=>{notify(t);message=s},ljud:()=>sound,home:()=>home,tyst:()=>home||!playing,bilar:()=>KVCARS,spara:()=>saveCars(),tom:()=>{keys={}},
  ut:()=>{if(!P.park||P.small||P.loan)slappBil()},flytta:(x,z)=>{wb=walkBoxes();walkUp=0;Object.assign(P,walkSurface(x,z,true)||{x,z,roadId:-1,level:0,under:false});P.jumpY=P.jumpV=0;P.warp=true}})   // Kevin 0.208: militärkonvojen
 POLIS.init({P,cars,home:()=>home,dold:()=>home||!$('overlay').hidden,trafik:()=>traffic,ljud:()=>sound,nearest:(x,z)=>nearest(x,z),hojd:(x,z)=>heightAt(D,x,z),

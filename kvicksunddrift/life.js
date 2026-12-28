@@ -1,3 +1,4 @@
+import {tagen} from './tag.js'   // William 0.224
 import {sittare} from './sittare.js'   // William 0.150
 import {hamnen} from './hamnen.js'   // William 0.160
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
@@ -27,30 +28,9 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   return {length,at}
  }
- let rail=route(D.train),trains=[]
+ const rail=route(D.train)
  const stop=route(D.train.slice(0,D.train.findIndex(([x,z])=>z>0&&x>40)+0).concat([[58.13,-26]])).length
- const dwell=12,ramp=11,period=dwell+ramp+rail.length/24
- function journey(t){
-  let q=(t%period+period)%period
-  if(q<dwell)return 0
-  if(q<dwell+ramp)return 12*(q-dwell)**2/ramp
-  if(q>period-ramp)return rail.length-12*(period-q)**2/ramp
-  return 24*(q-dwell-ramp/2)
- }
- for(let j=0;j<2;j++)for(let n=0;n<4;n++){
-  let g=group(),paint=j?0x14748e:0x264278
-  piece(g,0,1.94,0,2.95,2.91,16.9,0xedeee9)
-  piece(g,0,2.38,0,3.01,1.04,16.97,0x243848)
-  piece(g,0,1.11,0,3.04,.5,16.91,paint)
-  piece(g,0,3.57,0,2.54,.35,14.4,0x8e989e)
-  for(let sign of [-1,1]){
-   piece(g,0,.47,sign*5.7,2.66,.94,3.9,0x333b42)
-   for(let f=-6;f<7;f+=2)piece(g,1.51*sign,2.31,f,.05,1.22,.19,0xf6f7ed)
-   piece(g,1.51*sign,1.82,-6.79,.075,2.67,1.33,paint)
-   piece(g,sign,1.37,-8.49,.47,.36,.15,0xffffbf)
-  }
-  trains.push({g,j,n})
- }
+ const TAG=tagen({T,scene,D,heightAt,rail,stop})   // William 0.224: tågen och bommarna
  // Simplified sector light on Kattskär, OSM 11336027442.
  const beacon=group()
  beacon.position.set(2165.94,heightAt(D,2165.94,-493.87),-493.87)
@@ -1519,38 +1499,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  return function animate(P,menu,t){
   stroll(P,P.day);skvattTick()
   let time=P.day
-  // Trains: Backastigen's timetable (12 s at Kvicksund station) with Kevin's bridge stop.
-  // Each train has a front position and a speed so that Spela tillsammans can share them (KB.rail).
-  const KB=globalThis.KB,L=rail.length
-  if(!rail.front||rail.arrival!==P.arrival){
-   rail.arrival=P.arrival
-   rail.front=[0,1].map(j=>(stop+journey(time-(P.arrival??0)-5+j*period/2))%L)
-   rail.v=rail.front.map(f=>(stop-f+L)%L<1?0:24);rail.wait=[0,0];rail.left=[false,false];rail.last=time
-   if(!rail.spans){rail.spans=[];if(KB){let inside=false,start=0;for(let d=0;d<=L;d+=2){let on=KB.onRail(...rail.at(d));if(on&&!inside){start=d;inside=true}if(!on&&inside){rail.spans.push([start,d]);inside=false}}}}
-  }
-  let dt=Math.min(.5,Math.max(0,time-rail.last)),busy=false;rail.last=time
-  for(let j=0;j<2;j++){
-   let want=24,st=(stop-rail.front[j]+L)%L
-   if(rail.wait[j]>0){want=0;rail.wait[j]-=dt;if(rail.wait[j]<=0)rail.left[j]=true}
-   else if(!rail.left[j]&&st<260){want=Math.min(want,Math.sqrt(4.4*st));if(st<.6&&rail.v[j]<.4){rail.v[j]=0;rail.wait[j]=dwell}}
-   if(rail.left[j]&&st>260)rail.left[j]=false
-   if(KB&&KB.p>0)for(let [a] of rail.spans){let ds=(a-rail.front[j]+L)%L;if(ds<200)want=Math.min(want,ds>14?Math.sqrt(10*(ds-14)):0)}
-   rail.v[j]+=Math.max(-6*dt,Math.min(2.2*dt,want-rail.v[j]));if(want===0&&rail.v[j]<.5)rail.v[j]=0
-   rail.front[j]=(rail.front[j]+rail.v[j]*dt)%L
-   for(let n=0;n<4;n++){let d=(rail.front[j]-n*17.54+L)%L;for(let [a,b] of rail.spans)if(d>a-10&&d<b+10)busy=true}
-  }
-  if(KB){KB.trainBusy=busy;KB.rail=rail}
-  // Tågets vagnar som hinder (game.js krockar mot dem): mitt, riktning och fart längs spåret
-  const tb=globalThis.KVTRAINBOX||(globalThis.KVTRAINBOX=[]);tb.length=0
-  for(let {g,n,j}of trains){
-   let d=(rail.front[j]-n*17.54+L)%L
-   let [x,z]=rail.at(d)
-   {const [u,v]=rail.at(d-7),[m,w]=rail.at(d+7),l=Math.hypot(m-u,w-v)||1;tb.push({x,z,cx:(m-u)/l,cz:(w-v)/l,v:rail.v[j]})}
-   if(!(g.visible=Math.hypot(x-P.x,z-P.z)<520))continue
-   let a=rail.at(d-7),b=rail.at(d+7),h=heightAt(D,...a)+(D.tun?D.tun(-99,...a):0),k=heightAt(D,...b)+(D.tun?D.tun(-99,...b):0)
-   g.position.set(x,.07+(h+k)/2,z)
-   g.rotation.set(Math.atan2(k-h,14),-Math.atan2(b[1]-a[1],b[0]-a[0])-Math.PI/2,0,'YXZ')
-  }
+  const dt=Math.min(.5,Math.max(0,time-(TAG.dag??time)));TAG.dag=time;TAG.tick(P)
   beacon.visible=Math.hypot(P.x-2165.94,P.z+493.87)<530
   if(beacon.visible){
    let bearing=(Math.atan2(2165.94-P.x,P.z+493.87)*180/Math.PI+360)%360

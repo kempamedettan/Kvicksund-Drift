@@ -392,6 +392,7 @@ export function advanceTraffic(cars,ME,dt,bumps){
   for(let b of cars)if(b.knuff){const x=b.x-o.x,z=b.z-o.z,f=x*c+z*s;if(Math.abs(z*c-x*s)<2.2&&f>0&&f<40)wanted=Math.min(wanted,Math.max(0,(f-o.front-3.2)*.7))}   // köar bakom en krockad bil
   else if(b!==o&&(!b.busy||b.busy.wait!=null)&&!b.lot&&b.x<5e4&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
   let kb=globalThis.KB?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)
+  kb=globalThis.KVTAG?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)   // William 0.224: bommarna är nere
   if(bumps&&o.index>=4)for(let [x,z] of bumps)if(Math.abs(x-o.x)<13&&Math.abs(z-o.z)<13)wanted=Math.min(wanted,4.6)
   if(o.vaj!=null)wanted=Math.min(wanted,o.vaj)   // Kevin 0.209
   o.braking=wanted<o.speed-1
