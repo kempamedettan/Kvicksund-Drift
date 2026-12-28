@@ -31,12 +31,14 @@ function stall(s){
  const ut=Math.min(1.7,b*.5)+(Math.max(0,b-1.1)-Math.min(1.7,b*.5))*Math.max(0,1-(k.hela-s)/16)   // högra körfältet, och in mot kanten på slutet
  return {x:x-Math.sin(a)*ut,z:z+Math.cos(a)*ut,a,roadId:q&&q.dist<9?q.s.id:-1}
 }
-function ring(){
+// i = vilken av mina bilar hen ska köra fram (William 0.221). Den blir min personliga bil. Utan i: den jag har nu
+function ring(i=globalThis.KVGARAGE?.personlig??P.model){
+ const samma=!P.fram&&!P.loan&&P.model===i
  if(k?.steg==='kor')return 'Lugn, jag är på väg!'
  if(k?.xl&&k.steg==='av')return 'Jag är ju redan här!'
  const nej=A.upptagen();if(nej)return nej
  if(!P.park)return P.loan||P.fram||P.small?'Kliv ur det du kör först, så kommer jag med din bil.':'Du sitter ju i bilen!'
- if(!P.lost&&!P.loan&&!P.fram&&!P.park.gone&&hyp(P.park.x-P.x,P.park.z-P.z)<35)return 'Den står ju precis där borta!'
+ if(samma&&!P.lost&&!P.park.gone&&hyp(P.park.x-P.x,P.park.z-P.z)<35)return 'Den står ju precis där borta!'
  if(snodd()&&A.kr()<A.pris)return 'Någon har snott din bil. En ny kostar '+A.pris+' kr, och så mycket har du inte.'
  const v=A.vag(P.x,P.z);if(!v||v.dist>120)return 'Dit kan jag inte köra. Gå till en väg och ring igen.'
  let bast=null
@@ -48,7 +50,7 @@ function ring(){
  const pts=bast?bast.pts.map(p=>[p[0],p[1]]):[[v.x-Math.cos(v.a)*30,v.z-Math.sin(v.a)*30],[v.x,v.z]]
  if(hyp(pts.at(-1)[0]-v.x,pts.at(-1)[1]-v.z)>1)pts.push([v.x,v.z])
  const m=[0];for(let i=1;i<pts.length;i++)m.push(m[i-1]+hyp(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))
- const ny=snodd();A.hamta(ny?A.pris:0)
+ const ny=snodd();A.hamta(ny?A.pris:0,i)
  k={pts,m,hela:m.at(-1),s:0,v:8,steg:'kor',t:0,vanta:0}
  if(!EGNA.includes(P.model)){k.xl=true;k.last=true;k.u=k.w=0;k.hela=platsAv()}
  P.park={...stall(0),level:0,under:false,far:0};k.bil=P.park

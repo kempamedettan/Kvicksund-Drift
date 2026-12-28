@@ -1,5 +1,6 @@
 import {deck,trafficRoad} from './terrain.js'
 import {RB1} from './livery.js'
+import {BILPRIS as PRIS,BILRACE,RACE} from './racing.js'   // William 0.221
 export const vehicles=[
  ['Sund 56','Sport • balanserad',10.7,175,1,1,1,1,1,1,1],
  ['Pilen RS','Sportbil • 280 km/h, rollbur',19.5,280,.93,1.35,1.08,.72,1,1,1],
@@ -26,26 +27,29 @@ export function garage(P,ui){
  // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i fartkameran. William 1.07: 270 km/h, achievementet Fartdåre
  // Filip 1.42: Tjuren V12 köps för pengarna i plånboken (PRIS: bil -> kronor). Köpet sparas i kvd.bilar och gäller för alltid.
  // William 0.144: köpen ligger i kvd.kopta. De låg i kvd.bilar, där game.js sparar bilar man lämnat, så köpet skrevs över.
- const PRIS={9:1000,11:800},kopta=new Set();for(const k of ['kvd.kopta','kvd.bilar'])try{for(const i of JSON.parse(localStorage.getItem(k)||'[]'))if(typeof i==='number'&&PRIS[i])kopta.add(i)}catch{}
+ const kopta=new Set();for(const k of ['kvd.kopta','kvd.bilar'])try{for(const i of JSON.parse(localStorage.getItem(k)||'[]'))if(typeof i==='number'&&PRIS[i])kopta.add(i)}catch{}
  if(kopta.size)try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]))}catch{}
  const kronor=()=>globalThis.KVCASH?.get()??(()=>{try{const v=localStorage.getItem('kvd.pengar');return v===null?500:Math.max(0,Math.floor(+v)||0)}catch{return 0}})()
  let fraga=-1,fragaT=0,fragaNar=0   // första trycket frågar, andra trycket köper (ett snabbt dubbelklick räknas inte)
+ // William 0.221: alla bilar utom Sund 56 köps eller låses upp. Köpta bilar har man kvar för alltid. sparr = det som måste vara klart innan man får köpa
+ const radarOk=()=>(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
+ const sparr=i=>i===4&&!radarOk()?'270 km/h i fartkameran':RACE.lv<(BILRACE[i]||0)?'racinglevel '+BILRACE[i]+' (du har '+RACE.lv+')':''
  function kop(i){
-  if(kronor()<PRIS[i]||!globalThis.KVCASH){locks();return false}
+  if(sparr(i)||kronor()<PRIS[i]||!globalThis.KVCASH){locks();return false}
   if(fraga!==i){fraga=i;fragaNar=performance.now();clearTimeout(fragaT);fragaT=setTimeout(()=>{fraga=-1;locks()},5000);locks();return false}
   if(performance.now()-fragaNar<500)return false
   clearTimeout(fragaT);fraga=-1;KVCASH.add(-PRIS[i]);kopta.add(i)
   try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]));localStorage.setItem('kvd.pengar',String(KVCASH.get()))}catch{}
   locks();return true
  }
- const open=i=>PRIS[i]?kopta.has(i):i===8?globalThis.KVTJANST.niva('last')>1:i===10?!!globalThis.KVachHas?.('fiskopedia')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('fiskopedia')}catch{return false}})():i!==4||(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
+ const open=i=>PRIS[i]?kopta.has(i):i===8?globalThis.KVTJANST.niva('last')>1:i===10?!!globalThis.KVachHas?.('fiskopedia')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('fiskopedia')}catch{return false}})():i===0
  // William 1.07: Coral Ivory-lacken (orangeröd med "Coral Ivory" på sidan), bara till Pilen RS, låst tills man landat på båten
  const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
  // Kevin 1.40: ICA-lacken. Pilen RS: handla för 1000 kr på ICA. Lastbilen: kör 10 leveranser
  const ICARED='#e2001a',ICAKRAV={1:'ica',8:'icalast'},icaBil=()=>!!ICAKRAV[P.model],icaOk=()=>{const k=ICAKRAV[P.model];return !!k&&(!!globalThis.KVachHas?.(k)||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes(k)}catch{return false}})())}
  // Isak 0.167: RB1-liveryn (livery.js), till alla bilar. Låst tills man har dansat hemma hos Isak
  const rbOk=()=>!!globalThis.KVachHas?.('isak')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('isak')}catch{return false}})()
- if(!open(P.model))P.model=0
+ if(!open(P.model)){P.model=0;P.tint=finishes[0]||palette[0]}
  let buttons=vehicles.map(([name,desc],i)=>{
   let b=document.createElement('button')
   b.innerHTML='<strong>'+name+'</strong><span>'+desc+'</span>'
@@ -72,6 +76,9 @@ export function garage(P,ui){
  icaBtn.onclick=()=>{if(!icaOk()||!icaBil())return;P.tint=ICARED;change()};ui('swatches').append(icaBtn)
  const rbBtn=document.createElement('button');rbBtn.className='coral';rbBtn.style.background='url(marken/rb1.png) center/84% no-repeat '+RB1;rbBtn.setAttribute('aria-label','RB1')
  rbBtn.onclick=()=>{if(!rbOk())return;P.tint=RB1;change()};ui('swatches').append(rbBtn)
+ // William 0.221: den personliga bilen = den man senast ringde Micke efter. Den står på ICA-parkeringen när man börjar. Aldrig ringt: Sund 56
+ let personlig=0;try{const v=parseInt(localStorage.getItem('kvd.personlig'));if(vehicles[v]&&open(v))personlig=v}catch{}
+ const valj=i=>{if(!open(i))return false;if(P.model!==i){finishes[P.model]=P.tint;P.model=i;P.tint=finishes[i]||palette[0];change()}return true}
  let egen=null   // Kevin 0.183: min egen bil, som den ser ut i garaget. Den ändras aldrig av bilar man lånar
  function change(){
   if(P.fram)return
@@ -116,18 +123,19 @@ export function garage(P,ui){
   ui('garVy').onclick=e=>{const b=e.target.closest('button');if(b){G.goal=+b.dataset.v;G.auto=false}}}
  ui('garageBtn').onclick=()=>{fraga=-1;locks();change();ui('plate').value=P.reg;steg(1);Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
  function locks(){tjanstLocks();buttons.forEach((b,i)=>{const l=!open(i)
-  if(PRIS[i]){const kr=kronor(),rad=kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
-   b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
-  if(i===10){b.classList.toggle('locked',l);b.classList.toggle('kontur',l);b.title=l?'Låst':'';b.querySelector('strong').innerHTML=l?'<svg viewBox="0 0 120 50"><path d="M3 40V27q1-4 6-5l14-4L39 5q3-3 8-3h64q5 0 5 5v33h-8a10 10 0 0 0-20 0H36a10 10 0 0 0-20 0z"/><circle cx="26" cy="41" r="7.500"/><circle cx="98" cy="41" r="7.500"/></svg>':vehicles[i][0];b.querySelector('span').textContent=l?'🔒 Klara ut Fiskopedia':vehicles[i][1];return}   // William 0.180: bara konturen syns
-  b.classList.toggle('locked',l);const krav=i===8?'klara 5 lastbilsuppdrag för Olles åkeri':'270 km/h i fartkameran';b.title=l?'Låst · '+krav:'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · '+krav;else sp.textContent=vehicles[i][1]})}
- globalThis.KVGARAGE={refresh(){locks();if(!P.fram&&!P.loan&&!P.small)change()}}
+  if(PRIS[i]){const kr=kronor(),sp=sparr(i),rad=!sp&&kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
+   b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':sp?'🔒 '+PRIS[i]+' kr · kräver '+sp:(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
+  if(i===10){b.classList.toggle('locked',l);b.classList.toggle('kontur',l);b.title=l?'Låst':'';b.querySelector('strong').innerHTML=l?'<svg viewBox="0 0 120 50"><path d="M3 40V27q1-4 6-5l14-4L39 5q3-3 8-3h64q5 0 5 5v33h-8a10 10 0 0 0-20 0H36a10 10 0 0 0-20 0z"/><circle cx="26" cy="41" r="7.500"/><circle cx="98" cy="41" r="7.500"/></svg>???':vehicles[i][0];b.querySelector('span').textContent=l?'🔒 Klara ut Fiskopedia':vehicles[i][1];return}   // William 0.180: bara konturen syns
+  b.classList.toggle('locked',l);const krav='klara 5 lastbilsuppdrag för Olles åkeri';b.title=l?'Låst · '+krav:'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · '+krav;else sp.textContent=vehicles[i][1]})}
+ globalThis.KVGARAGE={valj,open,get personlig(){return personlig},mina:()=>vehicles.map((v,i)=>({i,n:v[0],c:i===P.model&&!P.fram?P.tint:finishes[i]||palette[0]})).filter(q=>open(q.i)),
+  personligBil(i){personlig=i;try{localStorage.setItem('kvd.personlig',String(i))}catch{}},refresh(){locks();if(!P.fram&&!P.loan&&!P.small)change()}}
  // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)
  globalThis.KVegenBil=()=>{const q=egen
   if(!q||!vehicles[q.id]||!open(q.id))return false
   P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,8);const sp=P.spec,w=P.warp;change();P.warp=w;if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
  locks()
  ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
- change()
+ change();valj(personlig)
 }
 export function points(){
  let best=0

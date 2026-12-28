@@ -1090,7 +1090,7 @@ function missionUI(dt,hide){
  el.hidden=hide||ok&&mission.done<=0
  if(el.hidden)return
  el.classList.toggle('done',ok)
- $('missionText').textContent=ok?'Klart! Sidvind GT är upplåst':'Kom upp i '+MISSION+' km/h i fartkameran'
+ $('missionText').textContent=ok?'Klart! Sidvind GT går att köpa':'Kom upp i '+MISSION+' km/h i fartkameran'
  $('missionBar').style.width=Math.min(100,trap.best/MISSION*100)+'%'
  $('missionInfo').textContent=ok?'Välj den i garaget':(trap.best?'Ditt rekord: '+trap.best+' km/h':'Inget rekord än')+' · Belöning: Sidvind GT'
 }
@@ -3834,15 +3834,16 @@ function menu(on){
  if(on){P.dragging=false;P.aerial=null;P.orbit=P.look=0}
  if(on)$('ready').textContent='Fortsätt'}
 let startTips=true
-$('start').onclick=()=>{menu(false);if(startTips&&P.lost){startTips=false;notify('Ring Micke i telefonen (P) så kör mekanikern fram din bil');message=7}}
+$('start').onclick=()=>{if(startTips&&startBil&&P.park===startBil)stallStartbil();menu(false);if(startTips){startTips=false;if(P.park!==startBil||P.lost)notify('Ring Micke i telefonen (P) så kör mekanikern fram din bil');else notify('Din '+P.spec[0]+' står på ICA-parkeringen');message=7}}
 $('pause').onclick=()=>menu(true)
 // William 0.72 (Kevins lista): att byta startplats på kartan mitt i spelet kostar MOVE_COST. Från startmenyn är det gratis.
 $('go').onclick=()=>{
+ const orord=home&&startBil&&P.park===startBil;if(orord){P.lost='hemma';P.park=borta();startBil=null}   // William 0.221: startplatsen byts innan man har rört bilen
  if(P.park&&!P.lost){notify('Sätt dig i en bil först · du kan bara byta startplats när du sitter i en bil');return}   // William 0.84
  if(jobbSparr())return
  if(!home){if(junCash<MOVE_COST){notify('Du har inte '+MOVE_COST+' kr för att byta startplats');return}
   junCash-=MOVE_COST;saveWallet();notify('Bytte startplats · −'+MOVE_COST+' kr')}
- if(P.park&&P.lost)slappBil();repair();if(selected===0)starts[0]=icaSpawn();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6){if(P.lost)P.park=null;ride(selected-extras-4)};menu(false)}
+ if(P.park&&P.lost)slappBil();repair();if(selected===0)starts[0]=icaSpawn();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6){if(P.lost)P.park=null;ride(selected-extras-4)};if(orord&&selected===0)stallStartbil();menu(false)}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 // Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och bärgningsbilen en stor diesel.
@@ -4164,7 +4165,7 @@ const partNames=['Tröjtryck','Byxtryck','Skotryck','Kepstryck']
 // ===== William 1.07: ACHIEVEMENTS (appen "Achievements" i telefonen) =====
 // Uppgifter som låser upp saker. Klarade sparas i kvd.ach. KVach(id) klarar en (anropas där det händer i spelet).
 const ACH=[
- {id:'speed',i:'📸',n:'Fartdåre',how:'Kör förbi fartkameran på Kvicksundsvägen i '+MISSION+' km/h.',gives:'Sidvind GT i garaget'},
+ {id:'speed',i:'📸',n:'Fartdåre',how:'Kör förbi fartkameran på Kvicksundsvägen i '+MISSION+' km/h.',gives:'Du får köpa Sidvind GT i garaget'},
  {id:'coral',i:'🚢',n:'Ombord!',how:'Landa bilen på lastdäcket på Coral Ivory.',gives:'Coral Ivory-lacken till Pilen RS'},
  {id:'dealer',i:'🌿',n:'Känner en kille',how:'Hitta snubben i skjulet i skogen vid Tumbo.',gives:'Tröjan "Weed" i merch-appen'},
  {id:'candy',i:'🍭',n:'Candy trip',how:'Var full och hög på samma gång.',gives:'Hippieglasögon i merch-appen'},
@@ -4381,7 +4382,7 @@ GARAGE.init({T});MEK.init({P,nav,pris:CAR_COST,ute:()=>KVCARS.some(minBil),kr:()
  vag:(x,z)=>nearest(x,z,bilVagar??=segments.filter(s=>!s.cycle&&!s.bridge)),hinder:q=>[3.4,0,-3.4].some(f=>solidAt(q.x+cos(q.a)*f,q.z+sin(q.a)*f,1))||KVCARS.concat(remoteLeft(),globalThis.KVM?.rides||[]).some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4.4),   // Kevin 0.198
  level:b=>deck(D,b.roadId,b.x,b.z),hojd:b=>roadHeight(D,b.roadId,b.x,b.z),
  upptagen:()=>P.boj||P.cell?'Du sitter ju hos polisen. Ring när du är ute.':P.craft||P.swim||P.ship||P.dack?'Jag kan inte köra bil på vattnet!':P.passenger||P.bus||P.jet||P.gote?'Kliv av först, så kommer jag.':P.under||P.casino||P.shop?'Gå ut först, så att jag hittar dig.':'',
- hamta:pris=>{if(pris){junCash-=pris;saveWallet()}slappBil();P.lost=false;ingenKopia();repair()},notify:(t,s=2.6)=>{notify(t);message=s}})
+ hamta:(pris,i)=>{if(pris){junCash-=pris;saveWallet()}slappBil();P.lost=false;ingenKopia();KVGARAGE.valj(i);KVGARAGE.personligBil(i);repair()},notify:(t,s=2.6)=>{notify(t);message=s}})
 $('done').addEventListener('click',()=>{if(!P.loan)ingenKopia();if(garUte){garUte=false;menu(false)}})   // Kevin 1.24   // William 0.84
 // Kevin: kugghjulet i startmenyn visar/döljer de mindre valen (trafik, spelgupp, skador, ljus, slumphändelser)
 $('gear').onclick=()=>{const o=$('options');o.hidden=!o.hidden;$('gear').setAttribute('aria-expanded',!o.hidden)}
@@ -4511,6 +4512,16 @@ for(let b of document.querySelectorAll('[data-key]')){
  b.onlostpointercapture=()=>{pedal(b.dataset.key,false);b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}
 P.lost='hemma'   // William 0.154: man börjar till fots och bilen står i garaget
 starts[0]=icaSpawn();warp(...(BOSTAD.start()||starts[0]).slice(1));ingenKopia()   // Oskar 0.187: man börjar vid sitt hus om man äger ett
+// William 0.221: den personliga bilen (den man senast ringde Micke efter) står på ICA-parkeringen, i den lediga ruta som är närmast dörrarna,
+// och man står vänd mot den. Rutan väljs om när man trycker på Starta, för först då vet man var de andra har ställt sina bilar.
+let startBil=null
+function stallStartbil(){
+ const l=KVTR.start().sort((a,b)=>Math.hypot(a.x-58,a.z+147)-Math.hypot(b.x-58,b.z+147)),M=globalThis.KVM,bilar=KVCARS.concat(remoteLeft(),(M?.spots||[]).map(q=>({x:q[0],z:q[1]})),M?.rides||[],M?.spelare||[],cars)
+ const s=l.find(s=>!bilar.some(e=>Math.hypot(e.x-s.x,e.z-s.z)<2.6));if(!s)return
+ P.park=startBil={x:s.x,z:s.z,a:s.a,roadId:-1,level:0,under:false,far:0};P.lost=false
+ if(Math.hypot(P.x-58,P.z+147)<8){P.a=Math.atan2(s.z-P.z,s.x-P.x);P.warp=true}
+}
+stallStartbil()
 function topDown(P,menu){
  const cv=$('view');cv.width=innerWidth;cv.height=innerHeight;let c=cv.getContext('2d')
  if(P.golf){

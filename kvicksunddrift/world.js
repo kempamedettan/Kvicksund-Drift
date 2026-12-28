@@ -5793,6 +5793,7 @@ const KVP=(()=>{
 #kvp .broacts{display:flex;flex-direction:column;gap:6px;padding:8px 10px 14px;background:#f8f8fa;border-top:1px solid #0001}
 #kvp .broacts button{border:0;border-radius:12px;padding:9px;font-size:13px;font-weight:600;cursor:pointer;color:#fff;background:#0a84ff}
 #kvp .broacts .bc{background:#ff3b30}
+#kvp .mkl{display:flex;flex-direction:column;gap:6px;max-height:168px;overflow-y:auto}#kvp .mkl button{display:flex;align-items:center;gap:8px;text-align:left;padding:8px 10px}#kvp .mkl i{width:13px;height:13px;border-radius:50%;border:2px solid #fff;flex:none}#kvp .mkl small{margin-left:auto;font-size:11px;font-weight:500;opacity:.9}
 #kvp .broacts .bk{background:#1c1c1e}
 #kvp .broacts button:disabled{opacity:.45;cursor:default}
 
@@ -5890,7 +5891,7 @@ ${KALCSS}
  <div class="page light" data-p="mek"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t">Micke</span></div>
   <div class="brostat"><div class="av" style="background:#e08a1e">🔧</div><div><div class="n">Micke</div><div class="l ms">Mekaniker</div></div></div>
   <div class="msgs mekmsgs"></div>
-  <div class="broacts"><button class="mk">Ring · kör fram min bil</button><button class="mg">Visa vägen till garaget</button></div></div>
+  <div class="broacts"><div class="mkl"></div><button class="mg">Visa vägen till garaget</button></div></div>
  <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
  <div class="page light" data-p="kal"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kalender</span></div><div class="list kal"></div></div>
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
@@ -5989,6 +5990,7 @@ ${KALCSS}
   const bar=(v,max,c)=>`<div style="height:7px;border-radius:4px;background:#0000001a;margin-top:4px"><div style="height:100%;width:${Math.max(0,Math.min(100,v/max*100)).toFixed(0)}%;background:${c};border-radius:4px"></div></div>`
   const row=(ico,bg,n,val,extra='')=>`<div class="row" style="cursor:default"><div class="av" style="background:${bg}">${ico}</div><div style="flex:1"><div class="n">${n} <span style="float:right;font-weight:700">${val}</span></div>${extra}</div></div>`
   box.innerHTML=row('★','#6b5bd6','Level',S.lv)
+   +row('🏁','#c8231a','Racinglevel',KVRACE.lv+' / '+KVRACE.max,bar(KVRACE.lv,KVRACE.max,'#ff6a3a')+'<div class="l" style="white-space:normal;max-width:none">Låser upp motordelar och några bilar. Racen kommer senare</div>')
    +row('♥','#d93b30','Hälsa (HP)',S.hp+' / '+S.hpMax,bar(S.hp,S.hpMax,'#5be36b')+'<div class="l" style="white-space:normal;max-width:none">100 från början, +1 för varje level</div>')
    +row('⚡','#1e88d6','Stamina',S.st+' / '+S.stMax,bar(S.st,S.stMax,'#4fc3ff')+`<div class="l" style="white-space:normal;max-width:none">100 från början, +1 för varje level. Räcker till ${S.sprint} s sprint</div>`)
    +row('👊','#e07b20','Styrka',S.dmg+' skada per slag','<div class="l" style="white-space:normal;max-width:none">5 från början, blir högre när du tränar på gymmet</div>')
@@ -6201,14 +6203,14 @@ ${KALCSS}
   },900+Math.random()*700)
  }
  // William 0.154: Micke, mekanikern (mekaniker.js)
- const mekLog=[{me:false,text:'Hej! Ring mig så kör jag fram din bil. Vill du byta bil får du åka till garaget i ICAs baksida.',ts:Date.now()}]
+ const mekLog=[{me:false,text:'Hej! Säg vilken av dina bilar du vill ha, så kör jag fram den. Den du ringer efter sist står på ICA-parkeringen nästa gång. Nya bilar köper du i garaget i ICAs baksida.',ts:Date.now()}]
  let mekSig=''
- function mekDraw(){const st=globalThis.KVMEK?.status()||'Mekaniker',sig=st+mekLog.length;if(sig===mekSig)return;mekSig=sig
-  q('.ms').textContent=st;q('.broacts .mk').disabled=!!globalThis.KVMEK?.pa
+ function mekDraw(){const st=globalThis.KVMEK?.status()||'Mekaniker',G=globalThis.KVGARAGE,mina=G?.mina()||[],sig=st+mekLog.length+G?.personlig+mina.map(q=>q.i+q.c);if(sig===mekSig)return;mekSig=sig
+  q('.ms').textContent=st;{const l=q('.mkl');l.innerHTML='';for(const c of mina.sort((a,b)=>(b.i===G.personlig)-(a.i===G.personlig))){const b=document.createElement('button');b.innerHTML='<i></i>Kör fram '+c.n+(c.i===G.personlig?'<small>★ personlig</small>':'');b.firstChild.style.background=c.c;b.disabled=!!globalThis.KVMEK?.pa;b.onclick=()=>mekRing(c);l.append(b)}}
   const box=q('.mekmsgs');box.innerHTML='';for(const m of mekLog){const b=document.createElement('div');b.className='msg '+(m.me?'me':'them');b.textContent=m.text;box.appendChild(b)}box.scrollTop=box.scrollHeight}
  setInterval(()=>{if(isOpen&&page==='mek')mekDraw()},500)
- q('.broacts .mk').onclick=()=>{mekLog.push({me:true,text:'📞 Kan du köra fram min bil?',ts:Date.now()});mekDraw()
-  setTimeout(()=>{const t=globalThis.KVMEK.ring();mekLog.push({me:false,text:t,ts:Date.now()});if(mekLog.length>30)mekLog.splice(1,2)
+ const mekRing=c=>{mekLog.push({me:true,text:'📞 Kan du köra fram min '+c.n+'?',ts:Date.now()});mekDraw()
+  setTimeout(()=>{const t=globalThis.KVMEK.ring(c.i);mekLog.push({me:false,text:t,ts:Date.now()});if(mekLog.length>30)mekLog.splice(1,2)
    if(isOpen&&page==='mek')mekDraw();else banner('MICKE · nu','Micke: '+t,()=>go('mek'));ping('msg')},900)}
  q('.broacts .mg').onclick=()=>{globalThis.KVMEK.garage();globalThis.KVP?.close?.()}
  q('.broacts .bo').onclick=()=>askBro(true)
