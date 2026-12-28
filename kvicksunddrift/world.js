@@ -1266,18 +1266,6 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const [gx,gz]=S.fence[0],gy=H(gx,gz)
  box(gx,gy+.07,gz,.54,.14,.56,0x939390)
  box(gx,gy+1.19,gz,.19,2.38,.21,0x707777)
- // Båtar på bockar, i rader som kompisens
- const cols=[0x1f4e8c,0xb83a2e,0x2a2f36,0x1d6b5a,0xd9d4c4,0x3b6fb0]
- S.boats.forEach(([x,z,a],i)=>{
-  const y=H(x,z),b=(f,r,hh,w,l,d,c)=>{const [u,v]=point(x,z,a,f,r);box(u,y+hh,v,w,l,d,c,-a)}
-  for(const f of [-2.2,0,2.2])for(const r of [-.85,.85])b(f,r,.42,.12,.84,.12,0x3a3f44)
-  b(0,0,.92,5.8,.28,1.1,0xeeece4)
-  b(-.2,0,1.3,6.2,.56,2.35,0xf8f7f2)
-  b(3.15,0,1.36,1,.46,1.45,0xf8f7f2)
-  b(-.2,0,1.46,6.22,.12,2.37,cols[(i*7)%6])
-  if(i%3){b(-.9,0,1.88,2.2,.5,1.9,0xe9e6dc);b(.25,0,1.86,.08,.4,1.7,0x2b3a48)}
-  else if(i%2)b(-.4,0,1.66,5.2,.1,2.25,0x2f4f7a)
- })
 })()
 layer=-1
 placesGround({area})
@@ -4536,7 +4524,7 @@ const KVM=(()=>{
    dm:lent?0:dmNet(P.dmg),sp:P.splash&&!walk?r3(Math.min(9,P.splash)):0,sw:walk&&P.swim?r3(P.swimPh||0)||.001:0,bu:P.bus&&P.park?[P.bus.id,P.bus.seat]:0,kr:walk&&(P.krymp??1)<1?r3(P.krymp):1,   // Kevin 0.156: bucklor, plask, simning, bussen och krympt
    sk:globalThis.KVSKROT?.net()||0,   // Kevin 0.195: det jag skrotar just nu
    bl:flakNet(P.last,P.flak),   // Kevin 0.152: flaket på bärgningsbilen och det som står på det
-   ps:P.passenger?String(P.passenger.who):0,   // Kevin 1.11: vems bil jag sitter bredvid i
+   ps:P.passenger&&!P.passenger.lc?String(P.passenger.who):0,   // Kevin 1.11: vems bil jag sitter bredvid i
    lc:(globalThis.KVCARS||[]).map(e=>[e.uid||'',r3(e.x),r3(e.z),r3(e.a),e.traffic!=null?0:e.m|0,e.c||'#ed3925',e.r||'',e.traffic??-1,r3(e.level||0),e.k||'',flakNet(e.b),e.traffic!=null?0:dmNet(e.dmg),r3(e.tb||0),e.traffic!=null?'':e.ag||'']),   // William 0.83: mina lämnade bilar
    tj:globalThis.KVTJANST?.stallning?.()||0,lv:globalThis.KVSTATS?.lv||1,pg:globalThis.KVSTATS?.pg||0,sc:globalThis.KVSTATS?.sc||0,   // William 0.75: poängtavlan (level, pengar, bästa drift)
    rg:null,
@@ -4861,7 +4849,7 @@ const KVM=(()=>{
   for(const o of others.values())if(o.r?.bp)o.r.bp.g.visible=false
   for(const o of others.values()){const p=o.s?.ps;if(!p)continue;if(p===net.me){myBud={ou:o.s.ou};continue}
    const d=others.get(p);if(d?.r?.bp&&d.s?.m!==8){d.r.bp.g.visible=true;d.r.bp.dress(o.s.ou||globalThis.KVOUTFIT)}}
-  if(P.passenger){const d=others.get(P.passenger.who);if(d?.r?.bp&&d.s?.m!==8){d.r.bp.g.visible=!P.eye;d.r.bp.dress(P.style||globalThis.KVOUTFIT)}}
+  if(P.passenger&&!P.passenger.lc){const d=others.get(P.passenger.who);if(d?.r?.bp&&d.s?.m!==8){d.r.bp.g.visible=!P.eye;d.r.bp.dress(P.style||globalThis.KVOUTFIT)}}
   for(const [id,o] of others){
    if(now-o.at>8000){remove(id);continue}   // ingen kontakt på länge
    const s=o.s;if(!s)continue
@@ -5645,7 +5633,7 @@ const KVM=(()=>{
   return true
  }
  function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
- return {ach(id){achRad(myName||'Du',id);send('*','ach',id)},now:clock,buddyOf:()=>myBud,carOf:who=>{const o=others.get(who);return o?.r&&o.s&&!o.s.f?o.r:null},   // Kevin 1.11: passagerare
+ return {ach(id){achRad(myName||'Du',id);send('*','ach',id)},now:clock,buddyOf:()=>myBud,carOf:(who,tom)=>{const o=others.get(who);return o?.r&&o.s&&(tom||!o.s.f)?o.r:null},   // Kevin 1.11: passagerare
   get online(){return !!net},get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,!!o.s?.f&&!o.s.bu])}return l},
   get olleRiders(){const l=[];for(const [id,o] of others)if(o.s?.ob&&o.s.f)l.push([id,o.s.ob[0],o.s.ob[1]]);return l},   // Oskar 0.194
   get sixRiders(){const l=[];for(const [id,o] of others)if(o.s?.ub&&o.s.f)l.push([id,o.s.ub[0],o.s.ub[1]]);return l},   // Filip 0.197
@@ -5665,7 +5653,7 @@ const KVM=(()=>{
    if(s.mx&&s.mx[6]&1)continue   // Kevin 0.198: bilen står på Mickes flak
    const g=o.r.g;e.setFromQuaternion(g.quaternion,'YXZ');const bg=s.ln===globalThis.KVBERGID,tj=globalThis.KVTJANST?.lastbil(s.ln),big=s.m===8&&!(s.ln>=0)||bg||tj,barg=s.m===5&&!(s.ln>=0)
    if(bg)l.push({...globalThis.KVBERG.lada(g.position.x,g.position.z,-e.y-Math.PI/2,o.bt||0),vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,trailer:true})   // Kevin 0.161: Berglunds släp
-   l.push({x:g.position.x,z:g.position.z,a:-e.y-Math.PI/2,L:barg?4.58:big?3.3:2.2,W:barg?1.3:big?1.25:.95,h:barg?2.6:big?3.15:1.45,k:s.k,bl:s.bl,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
+   l.push({x:g.position.x,y:g.position.y,z:g.position.z,a:-e.y-Math.PI/2,L:barg?4.58:big?3.3:2.2,W:barg?1.3:big?1.25:.95,h:barg?2.6:big?3.15:1.45,k:s.k,bl:s.bl,vx:s.f?0:s.vx||0,vz:s.f?0:s.vz||0,
     who,name:o.name,m:s.m|0,c:s.c,r:s.r,ag:s.ag,dm:s.dm,empty:!!s.f,small:!!s.v||s.ln>=0,berg:bg&&!s.v,rel:o.bt||0})
    // Kevin 1.11: släpet efter de andras lastbil är också en låda man krockar med (utan who, så att man inte kan ta det eller sätta sig i det)
    if(o.trl?.visible){const b=-o.trl.rotation.y-Math.PI/2,m=SL.mid??4.8;l.push({x:o.trl.position.x-Math.cos(b)*m,z:o.trl.position.z-Math.sin(b)*m,a:b,L:SL.half??5.8,W:1.3,h:3.9,vx:s.vx||0,vz:s.vz||0,trailer:true})}
@@ -6748,9 +6736,9 @@ else if(menu){
   cam.fov=65
   cam.position.set(personX+c*.64,personHeight+2.92,personZ+s*.64)
   cam.lookAt(personX-c*.62,personHeight+.36,personZ-s*.62)
- }else if(P.passenger&&globalThis.KVM?.carOf?.(P.passenger.who)){
+ }else if(P.passenger&&!P.passenger.lc&&globalThis.KVM?.carOf?.(P.passenger.who,1)){
   // Kevin 1.11: sitter bredvid någon: förstaperson från passagerarstolen, annars bakom förarens bil
-  const r=globalThis.KVM.carOf(P.passenger.who),g=r.g,fw=new T.Vector3(0,0,-1).applyQuaternion(g.quaternion),yaw=Math.atan2(fw.z,fw.x)+(P.camA||0)
+  const r=globalThis.KVM.carOf(P.passenger.who,1),g=r.g,fw=new T.Vector3(0,0,-1).applyQuaternion(g.quaternion),yaw=Math.atan2(fw.z,fw.x)+(P.camA||0)
   if(P.eye&&r.bp&&r.cab?.visible!==false){const h=r.bp.head[0]||r.bp.g;h.getWorldPosition(cam.position);cam.position.y+=.08
    cam.fov=73;cam.lookAt(cam.position.x+Math.cos(yaw)*9,cam.position.y-.5+uppLut(P.look)*9,cam.position.z+Math.sin(yaw)*9)}
   else{const d=g.scale.z>1.6?11:6.2,cx=g.position.x-Math.cos(yaw)*d,cz=g.position.z-Math.sin(yaw)*d

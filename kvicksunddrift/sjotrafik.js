@@ -19,7 +19,15 @@ const BATAR=[
  {s:'skoter',v:14,f:0xd8a025,p:[[90,-330],[180,-360],[240,-430],[160,-450],[80,-400]]},
  {s:'skoter',v:15,f:0xc0392b,fas:.35,p:[[90,-330],[180,-360],[240,-430],[160,-450],[80,-400]]},
  {s:'skoter',v:13,f:0x1f7f8c,p:[[-160,-290],[-260,-300],[-330,-360],[-230,-360],[-140,-330]]},
- {s:'skoter',v:14,f:0x6d4a8f,p:[[-560,-260],[-660,-270],[-700,-330],[-600,-340],[-520,-310]]}]
+ {s:'skoter',v:14,f:0x6d4a8f,p:[[-560,-260],[-660,-270],[-700,-330],[-600,-340],[-520,-310]]},
+ // William 0.236: motorbåtar som drar vattenskidåkare (drag: 'skidor') och badringar (drag: 'tub'). Nya läggs sist
+ {s:'motor',v:11.5,f:0xf3f1ea,drag:'skidor',p:[[-1400,-420],[-1150,-380],[-900,-400],[-950,-470],[-1200,-490],[-1400,-480]]},
+ {s:'motor',v:9.5,f:0xb63a2e,drag:'tub',p:[[-640,-440],[-480,-390],[-330,-400],[-300,-450],[-440,-480],[-600,-490]]},
+ {s:'motor',v:10,f:0x23272f,drag:'skidor',p:[[120,-420],[260,-450],[420,-540],[480,-640],[360,-650],[200,-520]]},
+ {s:'motor',v:10,f:0x1f7f8c,drag:'tub',fas:.5,p:[[120,-420],[260,-450],[420,-540],[480,-640],[360,-650],[200,-520]]},
+ {s:'motor',v:9.5,f:0xe0b030,drag:'tub',p:[[900,-700],[1200,-650],[1500,-700],[1450,-800],[1150,-830],[950,-790]]},
+ {s:'motor',v:12,f:0x1f5e8c,drag:'skidor',p:[[1700,-900],[2000,-850],[2300,-900],[2250,-1000],[1950,-1040],[1750,-980]]}]
+const LINA=15   // draglinan i meter
 export function sjotrafik({T,scene,person,speak}){
  const klocka=()=>(globalThis.KVM?.now?.()??Date.now())/1000,mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),geo={}
  const cr=(p,n,t)=>{const N=p.length,[a,b,c,d]=[-1,0,1,2].map(k=>p[(n+k+N)%N]);return [0,1].map(i=>.5*(2*b[i]+(c[i]-a[i])*t+(2*a[i]-5*b[i]+4*c[i]-d[i])*t*t+(3*b[i]-a[i]-3*c[i]+d[i])*t*t*t))}
@@ -56,17 +64,34 @@ export function sjotrafik({T,scene,person,speak}){
    for(const [arm,,e] of b.arms){arm.rotation.set(sort===3?-1.1:sort===0?-1:-.6,0,0);e.rotation.x=-.4}
    b.g.traverse(o=>{o.castShadow=false});return b})
  }
+ // det som dras efter båten, i en egen grupp: skidåkaren eller badringen, och linan
+ function byggDrag(q){const g=q.dg=new T.Group();g.userData.ingenSno=true;scene.add(g);const B=bygge(T),nr=700+BATAR.indexOf(q)*5
+  const pers=(i,S)=>{const b=person(nr+i);b.g.scale.setScalar(S);b.g.traverse(o=>{o.castShadow=false});g.add(b.g);return b}
+  if(q.drag==='skidor'){for(const s of [-1,1]){B.box(s*.17,.03,-.1,.13,.035,1.7,q.f===0xf3f1ea?0xd23a2c:0xe0b030);B.quad([s*.17-.065,.04,-.95],[s*.17+.065,.04,-.95],[s*.17+.065,.24,-1.25],[s*.17-.065,.24,-1.25],0xf3f1ea)}B.box(0,1.3,-.66,.5,.045,.045,0x23272f)
+   const b=pers(0,.95);b.g.position.set(0,.05,.12);b.g.rotation.set(.2,PI,0)   // lutar sig bakåt med böjda knän
+   for(const [hip,knee,k] of b.legs){hip.rotation.set(-.62,0,k*.05);knee.rotation.x=.7}for(const [arm,,e] of b.arms){arm.rotation.set(-1.35,0,0);e.rotation.x=-.12}q.akare=[b]}
+  else{const N=14;for(let i=0;i<N;i++)for(let j=0;j<6;j++){const p=(a,b)=>{const u=a/N*PI*2,v=b/6*PI*2,r=.95+.34*cos(v);return [r*cos(u),.3+.34*sin(v),r*sin(u)]};B.quad(p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1),i%4<2?q.f===0xb63a2e?0xf0b43a:0xe2543a:0xf3f1ea)}B.box(0,.32,0,1.5,.06,1.5,0x23272f)
+   q.akare=[0,1].map(i=>{const b=pers(i,.82);b.g.position.set(i?.36:-.36,.5-.874*.82,.25);b.g.rotation.set(-.35,PI,0);for(const [hip,knee,k] of b.legs){hip.rotation.set(-1.5,0,k*.12);knee.rotation.x=.75}for(const [arm,,e] of b.arms){arm.rotation.set(-.5,0,0);e.rotation.x=-.4}return b})}
+  const m=new T.Mesh(B.klar(),mat);m.castShadow=true;g.add(m)
+  q.lina=new T.Mesh(new T.BoxGeometry(1,.035,.035),new T.MeshBasicMaterial({color:0xf4f2e8}));q.lina.userData.ingenSno=true;scene.add(q.lina)
+  const W=bygge(T);for(const s of [-1,1])for(let i=0;i<4;i++)W.quad([s*(.2+i*.22),.04,.6+i*.9],[s*(.5+i*.22),.04,.6+i*.9],[s*(.72+i*.22),.04,1.5+i*.9],[s*(.42+i*.22),.04,1.5+i*.9],0xf4fbff);g.add(new T.Mesh(W.klar(),new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.5,depthWrite:false})))}
+ function dra(q,i,d,t,a,x,z,y,SJ){if(!q.dg)byggDrag(q);const g=q.dg,tub=q.drag==='tub',w=tub?.75:.5,ut=(tub?3.6:4.6)*sin(t*w+i),[bx,bz]=at(q,d-3-LINA),[fx,fz]=at(q,d-LINA+1),b=atan2(fz-bz,fx-bx),X=bx-sin(b)*ut,Z=bz+cos(b)*ut
+  const s=SJ?.pa?SJ.flyt(X,Z,b,2,1.4):{y:0,stamp:0,rull:0},hopp=tub?max(0,sin(t*2.3+i))**6*.55:0,sv=cos(t*w+i)   // svänger ut åt sidorna och studsar till
+  g.visible=q.lina.visible=true;g.position.set(X,s.y+.02+hopp,Z);g.rotation.set(s.stamp+hopp*.3,-b-PI/2-sv*.35,-s.rull-sv*(tub?.12:.3),'YXZ')
+  const ax=x-cos(a)*3.1,az=z-sin(a)*3.1,ay=y+1.1,hy=s.y+hopp+(tub?.35:1.3),k=tub?1.2:.66,hx=X+cos(b)*k,hz=Z+sin(b)*k,l=hypot(ax-hx,az-hz);q.lina.position.set((ax+hx)/2,(ay+hy)/2,(az+hz)/2);q.lina.rotation.set(0,-atan2(az-hz,ax-hx),atan2(ay-hy,l),'YXZ');q.lina.scale.x=hypot(l,ay-hy)
+  for(const [n,o] of q.akare.entries()){if(tub){for(const [arm,,e] of o.arms){const upp=max(0,sin(t*.9+n*2+i));arm.rotation.x=n?-.5:-.5-2*upp**4;e.rotation.x=-.4}}else o.g.rotation.x=.2+.05*sin(t*3+i)}}
  let sist=0
  function tick(P,dt){const t=klocka(),SJ=globalThis.KVSJO
   for(const [i,q] of BATAR.entries()){
    if(q.stopp){q.stopp.t+=dt}
    const stannad=q.stopp?q.stopp.d:null,d=stannad??(t*q.v+(q.fas||0)*q.L+i*37);let [x,z]=at(q,d);const av=hypot(x-P.x,z-P.z)
-   if(av>620){if(q.g)q.g.visible=false;continue}
+   if(av>620){if(q.g)q.g.visible=false;if(q.dg)q.dg.visible=q.lina.visible=false;continue}
    if(!q.g)bygg(q);const g=q.g,nyss=!g.visible;g.visible=true;const [u,v]=at(q,d+3),[m,n]=at(q,d-3),a=atan2(v-n,u-m)
    const [LB,BB]=q.s==='segel'?[7.4,2.4]:q.s==='motor'?[6,2.2]:[3.2,1.1],s=SJ?.pa?SJ.flyt(x,z,a,LB,BB):{y:0,stamp:0,rull:0}
    const [e,f]=at(q,d+12),kurva=atan2(sin(atan2(f-v,e-u)-a),cos(atan2(f-v,e-u)-a))
    g.position.set(x,s.y+(q.s==='motor'||q.s==='skoter'?.06:0),z);g.rotation.set(s.stamp+(q.stopp?0:q.v>5?.07:0),-a-PI/2,-s.rull+(q.s==='segel'?.16:q.v>5?-kurva*.9:0),'YXZ')
    if(!q.stopp&&q.v>5&&av<220)SJ?.bat?.(x,z,a,LB,BB,q.v);if(q.svall)q.svall.visible=!q.stopp
+   if(q.drag)av<420?dra(q,i,d,t,a,x,z,s.y,SJ):q.dg&&(q.dg.visible=q.lina.visible=false)
    if(q.ar){const w=t*1.7+i,k=sin(w);for(const [o,s] of q.ar)o.rotation.set(0,s*(-.1+k*.5),s*(-.16-max(0,cos(w))*.18));const b=q.gubbar[0];b.g.rotation.x=-k*.22;for(const [arm,,e] of b.arms){arm.rotation.x=-1.15+k*.35;e.rotation.x=-.5-k*.45}}
    if(q.s!=='skoter')continue
    // vattenskotern: kör jag på den i fart flyger föraren i vattnet och får simma tillbaka

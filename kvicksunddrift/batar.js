@@ -237,14 +237,14 @@ function rita(T,scen,dt){
  const pose=(t,m,i,y)=>{const c=cos(t.a),s=sin(t.a),h=k=>A.mark(t.x+c*k,t.z+s*k);O.position.set(t.x,A.mark(t.x,t.z)+t.level+y,t.z);O.rotation.set(0,-t.a,atan2(h(1.5)-h(-1.5),3),'YXZ');O.scale.setScalar(1);O.updateMatrix();m.setMatrixAt(i,O.matrix)}
  // båtar långt bort som ligger still behöver inte räknas om varje bildruta
  const alla=!R.klar||(R.n=(R.n||0)+1)%240===0;R.klar=1
- const ror=b=>alla||b.agare||b.slap?.agare||b.slap!==b.slapV||b.var||hypot(b.x-P.x,b.z-P.z)<170
- for(const {l,m} of R.slap){m.instanceMatrix.needsUpdate=true;l.forEach((t,i)=>{if(alla||t.agare||hypot(t.x-P.x,t.z-P.z)<170)pose(t,m,i,.01)})}
+ const ror=b=>alla||b.agare||b.slap?.agare||b.slap!==b.slapV||b.var||!b.slap&&hypot(b.x-P.x,b.z-P.z)<170||b.slap?.ritV
+ for(const {l,m} of R.slap){m.instanceMatrix.needsUpdate=true;l.forEach((t,i)=>{if(alla||t.agare||t.ritV)pose(t,m,i,.01)})}
  for(const {l,m,ned} of R.grupp){let andr=false;l.forEach((b,i)=>{if(!ror(b))return;andr=true;if(!ned&&finns(b)&&!(b.agare&&(b.hopp?.luft>.08||gr(b)>.7)))SJ()?.bat(b.x,b.z,b.a,b.t.L,b.t.W,b.v);b.slap&&(b.typ!=='segel'||ned)?pose(b.slap,m,i,b.t.L<4?.86:.96):finns(b)&&!ned?lagg(b,m,i):m.setMatrixAt(i,R.noll)});if(andr)m.instanceMatrix.needsUpdate=true}
  for(const {l,m,ute} of R.seg){l.forEach((b,i)=>{if(!ror(b))return;const u=!!b.agare&&(!!b.kor||abs(b.v)>.5);u===ute&&finns(b)?lagg(b,m,i):m.setMatrixAt(i,R.noll)});m.instanceMatrix.needsUpdate=true}
  {const m=R.lin.m;R.lin.l.forEach((b,i)=>{if(!ror(b))return;for(const s of [0,1]){if(b.agare){m.setMatrixAt(i*2+s,R.noll);continue}
    const k=b.rygg,r=s?1:-1,p=[...varld(b,k*(b.t.L/2-.35),r*.3*(k<0?b.t.W*.35/.3:1))],q=varld(b,k*(b.t.L/2+.75),r*1.05),h0=b.t.H*(k>0?1.2:1)+gung(b),h1=.66,dx=q[0]-p[0],dz=q[1]-p[1],l=hypot(dx,dz);O.position.set((p[0]+q[0])/2,(h0+h1)/2,(p[1]+q[1])/2);O.rotation.set(0,-atan2(dz,dx),atan2(h1-h0,l),'YXZ');O.scale.set(hypot(l,h1-h0),1,1);O.updateMatrix();m.setMatrixAt(i*2+s,O.matrix)}});m.instanceMatrix.needsUpdate=true}
  {let n=0;for(const b of lista)if(b.agare&&abs(b.v)>1){const t=b.t,k=min(1,abs(b.v)/12);O.position.set(b.x+cos(b.a)*t.L*.2,.06,b.z+sin(b.a)*t.L*.2);O.rotation.set(0,-b.a+(b.v<0?PI:0),0,'YXZ');O.scale.set(t.L*(.9+1.5*k),1,t.W*(.8+1.1*k));O.updateMatrix();R.vag.setMatrixAt(n++,O.matrix)}R.vag.count=SJ()?.pa?0:n;R.vag.instanceMatrix.needsUpdate=true}
- for(const b of lista){b.var=!!b.agare;b.slapV=b.slap}
+ for(const b of lista){b.var=!!b.agare;b.slapV=b.slap}for(const t of globalThis.KVBTR?.T||[])t.ritV=!!t.agare   // William 0.236: släp som står still räknas inte om
  ljud(dt)}
 // motorljudet från den närmaste båten som är i gång (segelbåten hörs inte)
 let L=null

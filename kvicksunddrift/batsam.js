@@ -3,6 +3,14 @@
 export const PLAN=[[-138,-1285],[-104,-1285],[-104,-1249],[-119,-1243.6],[-138,-1243.6]]
 // det man inte kan köra igenom: [x,z,längd,bredd,a]
 export const FAST=[[-101.6,-1262,3.6,4.2,0],[-140.6,-1277.6,.4,.4,0],[-125.4,-1277.6,.4,.4,0],[-105,-1247.2,.5,.5,0],[-139.6,-1266,.35,.35,0],[-103.4,-1280.5,1.2,3.4,0]]
+// William 0.236: båtupplaget och platserna framför butiken. Varje båt står på ett riktigt släp som går att koppla (battrailer.js).
+// Raderna står rygg mot rygg med en körgång mellan dragen: [z, första x, antal, nos (1 = söderut, -1 = norrut), sorterna i tur och ordning]
+export const UPPLAG=[]
+{const M=['liten','liten','eka','liten','jetski','liten'],S=['stor','liten','segel','liten','stor','liten','segel','eka']
+ const rad=(z,x,n,nos,typer,lut=.0693)=>{for(let i=0;i<n;i++)UPPLAG.push([typer[i%typer.length],x+i*3.93,z+i*3.93*lut,nos*1.64])}
+ rad(-1295,-216,12,1,M);rad(-1279.4,-207.8,8,-1,M);rad(-1272.2,-208.8,8,1,['liten','eka','liten','liten']);rad(-1255.3,-226,16,-1,M);rad(-1245.6,-227,14,1,S)
+ rad(-1283,-162,6,1,M);rad(-1280.3,-122.7,2,1,['liten'])
+ rad(-1424.3,-207.8,6,1,['liten','jetski','liten','eka'],-.0716);rad(-1408.3,-206.8,6,-1,['liten','eka','liten','liten','jetski','liten'],-.0716)}
 export function batsam({frame,box,beam,H,PLATSER}){
  const INK=0x22303a,VIT=0xf6f4ec,BLA=0x124670,ROD=0xc93a2c,GUL=0xf0b43a,STAL=0x8f989c
  // rampen: betong med räfflor och en låg kant på sidorna
@@ -14,7 +22,7 @@ export function batsam({frame,box,beam,H,PLATSER}){
  {const m=frame(-133,-1277.6,0);for(const k of [-1,1]){m.b(k*7.6,0,2.6,.3,5.2,.3,INK);m.b(k*7.6,0,.25,.6,.5,.6,0x9a978c)}
   m.b(0,0,5.1,15.5,.16,.2,INK);for(const k of [-1,1])m.sign('BÅT-SAM  ·  RAMP OCH SLÄP',0,k*.13,4.45,10.6,1.05,k>0?0:2,'#124670','#ffffff')}
  // platserna för släpen: vita linjer och nummer
- PLATSER.filter(p=>p[1]>-120&&p[2]>-1280).forEach(([typ,x,z,a],i)=>{const L={stor:9.4,segel:8.8,liten:6.4,eka:4.3,jetski:3.3}[typ],W={stor:2.1,segel:2.05,liten:1.8,eka:1.5,jetski:1.35}[typ];for(const k of [-1,1])beam(x,z,a,0,k*W,.08,L+1.2,.03,.1,VIT);beam(x,z,a,-L/2-.6,0,.08,.1,.03,W*2,VIT)})
+ PLATSER.filter(p=>p[1]>-120&&p[2]>-1279).forEach(([typ,x,z,a],i)=>{const L={stor:9.4,segel:8.8,liten:6.4,eka:4.3,jetski:3.3}[typ],W={stor:2.1,segel:2.05,liten:1.8,eka:1.5,jetski:1.35}[typ];for(const k of [-1,1])beam(x,z,a,0,k*W,.08,L+1.2,.03,.1,VIT);beam(x,z,a,-L/2-.6,0,.08,.1,.03,W*2,VIT)})
  // jetski-hyran: ett litet randigt hus med disk, västar på en ställning och flaggor
  {const m=frame(-101.6,-1262,Math.PI);m.b(0,0,1.25,3.6,2.5,4.2,0xf4efe0);for(let i=-2;i<=2;i++)m.b(1.82,i*.84,1.25,.04,2.5,.42,i%2?ROD:0xf4efe0);m.b(.2,0,2.62,4.6,.16,4.9,ROD);m.b(1.86,0,1.55,.06,1.1,2.4,0x223a48);m.b(2.05,0,1,.5,.1,2.8,0xb98a5c)
   m.sign('JETSKI',2.55,0,3.2,3.4,.9,1,'#c93a2c','#ffffff');m.b(2.4,0,2.86,.1,.5,3.2,INK)

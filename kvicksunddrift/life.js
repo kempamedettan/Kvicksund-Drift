@@ -1544,6 +1544,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(!(g.visible=Math.hypot(x-P.x,z-P.z)<540))continue
    let [u,v]=r.at(d-dir*4),[m,n]=r.at(d+dir*4)
    if(q.bat)q.pos={x,z,a:Math.atan2(n-v,m-u)}
+   if(!q.folk)q.folk=(q.bat?[[.55,1.05,2.2],[-.55,1.05,1.75]]:[]).map(([x,y,z],k)=>{const b=person(640+i*3+k);b.g.position.set(x,y-.79,z);b.g.rotation.y=Math.PI;for(const [hip,knee,s] of b.legs){hip.rotation.set(-1.5,0,s*.06);knee.rotation.x=1.2}for(const [arm,,e] of b.arms){arm.rotation.set(-.6,0,0);e.rotation.x=-.4}b.g.scale.setScalar(.92);g.add(b.g);return b})   // William 0.236: folk ombord
    const SJ=globalThis.KVSJO,A=Math.atan2(n-v,m-u),s=SJ?.pa?SJ.flyt(x,z,A,q.bat?7:3.3,q.bat?2.4:1.3):{y:0,stamp:0,rull:0},w=SJ?.gung()??1   // Oskar: följer vågorna
    SJ?.bat(x,z,A,q.bat?7:3.3,q.bat?2.4:1.3,i%2?16:9)
    g.position.set(x,.065+.042*w*Math.sin(time*4+i)+s.y,z)

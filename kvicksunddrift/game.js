@@ -16,7 +16,7 @@ import {damm} from './damm.js'
 import {STRAND} from './strand.js'   // William 0.157: strandkanterna
 import {TAXI,AKERI} from './tjansteplatser.js'   // William 0.181
 import {storkarta} from './storkarta.js'   // William 0.182
-import {PLAN as SLAPPLAN,FAST as SLAPFAST} from './batsam.js'
+import {PLAN as SLAPPLAN,FAST as SLAPFAST,UPPLAG} from './batsam.js'
 import {BTR} from './battrailer.js'   // William 0.220: båtar på släp
 import {BAT} from './batar.js'   // William 0.180: båtarna man kan ta
 import {hamnPlatser} from './hamnen.js'
@@ -109,13 +109,12 @@ D.closures=KX.closures
 // Läget efter OpenStreetMap (verkstaden och Småbåtsvägen) och satellitbilder. Infarten från Småbåtsvägen vid verkstaden är öppen.
 // Gilliniels 0.168: Nätet följer insidan av Småbåtsvägen. Grinden står öppen längs butiken.
 {const fence=[[-204.2,-1325.3],[-207.7,-1321.5],[-221.5,-1290.5],[-229.8,-1270],[-232.7,-1252.5],[-233.2,-1237],[-233,-1228],[-172,-1228],[-152,-1266],[-118,-1272],[-104,-1281],[-116,-1292],[-138,-1305]]
- const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=[]
- for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)if(Math.abs(x+133)>8)boats.push([x,z0+(x-x0)*.0693,1.64])
+ const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=UPPLAG
  // Infarten till båtrampen (släpet står vid x -133) är öppen: varken stängsel eller båtar i vägen
  const ramp=(x,z)=>Math.abs(x+133)<9&&z>-1300&&z<-1220||x>-150&&x<-103&&z>-1286&&z<-1230   // William 0.220: hela planen är öppen
  for(const p of D.parks)if(p[0][0]===-207&&p[0][1]===-1327)p.race='batsam'
  yard.race='batsam';D.parks.push(yard);const plan=SLAPPLAN.map(p=>[...p]);plan.race='batsam';D.parks.push(plan);D.fixtures.push(...SLAPFAST)   // William 0.220: planen vid rampen (batsam.js)
- for(const [x,z,a] of boats)D.fixtures.push([x,z,7,2.64,a])
+ D.berths=[];D.fixtures=D.fixtures.filter(q=>q[2]!==7||q[3]!==2.64)   // William 0.236: båtarna är riktiga släp nu (UPPLAG i batsam.js)
  const gates=[[[-197.9,-1328.35],[-193.2,-1323.2]]]
  for(const path of [fence,...gates])for(let i=1;i<path.length;i++){const [x1,z1]=path[i-1],[x2,z2]=path[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
   for(let k=0;k<n;k++){const f=(k+.5)/n,x=x1+(x2-x1)*f,z=z1+(z2-z1)*f;if(!ramp(x,z))D.fixtures.push([x,z,L/n+.2,.3,Math.atan2(z2-z1,x2-x1)])}}
@@ -763,7 +762,7 @@ STRAND.init(D,(x,z)=>KM.wet(x,z));D.sandpa=STRAND.sand   // William 0.157, 0.223
 glanta(D)   // Kevin 0.178
 BAT.init({P,D,hamn:hamnPlatser(),mark:(x,z)=>heightAt(D,x,z),hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),keys:()=>keys,fri:()=>!home&&$('overlay').hidden&&!globalThis.KVP?.isOpen,ljud:()=>sound,small:()=>punchSound(true),notify:(t,s=2)=>{notify(t);message=s},   // William 0.180
  stopp:(x,z,r)=>CORAL.vagg(x,z,r)||rockHit(x,z,r)||bridgeHit(x,z,r)||Math.abs(x)>=2990||z>=2622||z<=-4280||landStopp(x,z,r)||KVHAMN.brygga(x,z,r)||GOTE.inne(x,z)||OLLEB.inne(x,z)||z< -1092&&z> -1270&&x> -197&&x< -20&&harbor.some(b=>{const dx=x-b.x,dz=z-b.z,h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d);return h*h+k*k<r*r})})
-BTR.init({P,tow:()=>tow(),lang(){far=1},notify:(t,s=2)=>{notify(t);message=s}})   // William 0.220
+BTR.init({P,fler:UPPLAG,tow:()=>tow(),lang(){far=1},notify:(t,s=2)=>{notify(t);message=s}})   // William 0.220
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
 hemHus(D)   // Oskar 0.184
@@ -2117,22 +2116,37 @@ function takeRemote(R){
  climbIn()
 }
 function sitBeside(R){
- P.passenger={who:R.who,name:R.name};P.walkV=0;P.jumpY=0
+ P.passenger={who:R.who,name:R.name,ag:R.ag||''};P.walkV=0;P.jumpY=0
  globalThis.KVM?.x.send(R.who,'pass','')
  notify('Du sitter bredvid '+(R.name||'föraren')+'  ·  F kliver ur');message=2
 }
-function passengerTick(){   // följ med i bilen, på passagerarplatsen
- const R=(globalThis.KVM?.rides||[]).find(r=>r.who===P.passenger.who)
- if(!R||R.empty&&!P.boj){getOut();return}
- P.x=R.x-sin(R.a)*.42;P.z=R.z+cos(R.a)*.42;P.a=R.a;P.walkV=0;P.jumpY=0;P.vx=R.vx;P.vz=R.vz
+// William 0.236: passageraren hör till bilen, inte till föraren. Kliver föraren ur, eller tar någon annan över ratten, sitter man kvar i samma bil.
+function minSkjuts(){
+ const p=P.passenger;if(!p)return null
+ const l=(globalThis.KVM?.rides||[]).filter(r=>r.who&&!r.small||r.berg),R=l.find(r=>r.who===p.who&&(!p.ag||r.ag===p.ag))||p.ag&&l.find(r=>r.ag===p.ag)
+ if(R){if(R.who!==p.who){p.who=R.who;p.name=R.name}p.lc=null;return R}
+ const e=p.ag&&remoteLeft().concat(KVCARS).find(e=>e.traffic==null&&e.ag===p.ag&&Math.hypot(e.x-P.x,e.z-P.z)<30)   // föraren har lämnat bilen och har en annan nu
+ if(e){p.lc=e.uid||'x';return {x:e.x,z:e.z,a:e.a,vx:0,vz:0,empty:true,level:e.level||0}}
+ return null
 }
-function getOut(){
- const R=(globalThis.KVM?.rides||[]).find(r=>r.who===P.passenger?.who)
+function passengerTick(){   // följ med i bilen, på passagerarplatsen
+ const p=P.passenger,R=minSkjuts()
+ if(!R){if(P.boj||(p.borta=(p.borta||0)+1)>25)getOut();return}   // en kort lucka i nätet räknas inte
+ p.borta=0
+ if(!!R.empty!==!!p.tom){p.tom=!!R.empty;if(p.tom&&!P.boj){notify((p.name||'Föraren')+' klev ur · du sitter kvar  ·  F kliver ur');message=3}}
+ P.x=R.x-sin(R.a)*.42;P.z=R.z+cos(R.a)*.42;P.a=R.a;P.walkV=0;P.jumpY=0;P.vx=R.vx;P.vz=R.vz
+ P.level=R.level??Math.max(0,R.y-heightAt(D,R.x,R.z));if(P.level<.12)P.level=0
+ P.under=false;P.strand=P.swim=P.djupt=false;P.roadId=nearRoad(R.x,R.z,P.level)
+}
+const nearRoad=(x,z,lv)=>{const r=nearest(x,z,grid.get(cell(x,z))?.r||[],null,lv);return r&&r.dist<r.s.w*.5+.15?r.s.id:-1}
+function getOut(){   // man hamnar bredvid bilen, där den är nu
+ const R=minSkjuts(),x=R?R.x:P.x,z=R?R.z:P.z,a=R?R.a:P.a,L=R?.L>3?1.4:1
  P.passenger=null;P.vx=P.vz=0
  wb=walkBoxes();walkUp=0
- const a=R?R.a:P.a,q=walkSurface(P.x-sin(a)*1.5,P.z+cos(a)*1.5,true)||walkSurface(P.x,P.z,true)
- if(q)Object.assign(P,q)
- notify('Klev ur')
+ const at=(f,r)=>[x+cos(a)*f*L-sin(a)*r*L,z+sin(a)*f*L+cos(a)*r*L]
+ let q=null;for(const [f,r] of [[0,1.55],[0,-1.55],[-2.9,0],[2.9,0],[0,2.4],[0,-2.4]]){q=walkSurface(...at(f,r),true);if(q)break}
+ if(q)Object.assign(P,q);else{const [u,v]=at(0,1.55);P.x=u;P.z=v}
+ P.a=a;notify('Klev ur')
 }
 // någon annan tog bilen jag sitter i (kick), tog min tomma bil (grab) eller satte sig bredvid mig (pass)
 globalThis.KVkicked=(k,name,ag)=>{
