@@ -31,15 +31,12 @@ export function garage(P,ui){
  const kopta=new Set();for(const k of ['kvd.kopta','kvd.bilar'])try{for(const i of JSON.parse(localStorage.getItem(k)||'[]'))if(typeof i==='number'&&PRIS[i])kopta.add(i)}catch{}
  if(kopta.size)try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]))}catch{}
  const kronor=()=>globalThis.KVCASH?.get()??(()=>{try{const v=localStorage.getItem('kvd.pengar');return v===null?500:Math.max(0,Math.floor(+v)||0)}catch{return 0}})()
- let fraga=-1,fragaT=0,fragaNar=0   // första trycket frågar, andra trycket köper (ett snabbt dubbelklick räknas inte)
  // William 0.221: alla bilar utom Sund 56 köps eller låses upp. Köpta bilar har man kvar för alltid. sparr = det som måste vara klart innan man får köpa
  const radarOk=()=>(parseInt(localStorage.getItem('kvd.radar56'))||0)>=270||!!globalThis.KVachHas?.('speed')
  const sparr=i=>i===4&&!radarOk()?'270 km/h i fartkameran':RACE.lv<(BILRACE[i]||0)?'racinglevel '+BILRACE[i]+' (du har '+RACE.lv+')':''
  function kop(i){
   if(sparr(i)||kronor()<PRIS[i]||!globalThis.KVCASH){locks();return false}
-  if(fraga!==i){fraga=i;fragaNar=performance.now();clearTimeout(fragaT);fragaT=setTimeout(()=>{fraga=-1;locks()},5000);locks();return false}
-  if(performance.now()-fragaNar<500)return false
-  clearTimeout(fragaT);fraga=-1;KVCASH.add(-PRIS[i]);kopta.add(i)
+  KVCASH.add(-PRIS[i]);kopta.add(i)
   try{localStorage.setItem('kvd.kopta',JSON.stringify([...kopta]));localStorage.setItem('kvd.pengar',String(KVCASH.get()))}catch{}
   locks();return true
  }
@@ -57,7 +54,7 @@ export function garage(P,ui){
   let b=document.createElement('button')
   b.innerHTML='<strong>'+name+'</strong><span>'+desc+'</span>'
   b.onclick=()=>{
-   if(!open(i)&&!(PRIS[i]&&kop(i)))return
+   if(!open(i))return   // William 0.229: bilarna köps i Bilsalongen (bilhall.js)
    finishes[P.model]=P.tint
    P.model=i;P.tint=finishes[i]||P.tint;change()
   }
@@ -129,13 +126,13 @@ export function garage(P,ui){
   box.onpointerup=box.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0}
   box.addEventListener('wheel',e=>{e.preventDefault();G.zoom=Math.max(.7,Math.min(2.2,G.zoom*Math.exp(-e.deltaY*.0011)))},{passive:false})
   ui('garVy').onclick=e=>{const b=e.target.closest('button');if(b){G.goal=+b.dataset.v;G.auto=false}}}
- ui('garageBtn').onclick=()=>{fraga=-1;locks();change();ui('plate').value=P.reg;Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true;steg(P.gar.direkt?2:1);P.gar.direkt=false}
+ ui('garageBtn').onclick=()=>{locks();change();ui('plate').value=P.reg;Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true;steg(P.gar.direkt?2:1);P.gar.direkt=false}
  function locks(){tjanstLocks();buttons.forEach((b,i)=>{const l=!open(i)
-  if(PRIS[i]){const kr=kronor(),sp=sparr(i),rad=!sp&&kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
-   b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':sp?'🔒 '+PRIS[i]+' kr · kräver '+sp:(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
+  if(PRIS[i]){const kr=kronor(),sp=sparr(i),rad=!sp&&kr>=PRIS[i];b.classList.toggle('locked',l);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
+   b.querySelector('span').textContent=!l?vehicles[i][1]:sp?'🔒 '+PRIS[i]+' kr · kräver '+sp:'🔒 '+PRIS[i]+' kr · '+(rad?'köp den i Bilsalongen':'du har '+kr+' kr');return}
   if(i===10){b.classList.toggle('locked',l);b.classList.toggle('kontur',l);b.title=l?'Låst':'';b.querySelector('strong').innerHTML=l?'<svg viewBox="0 0 120 50"><path d="M3 40V27q1-4 6-5l14-4L39 5q3-3 8-3h64q5 0 5 5v33h-8a10 10 0 0 0-20 0H36a10 10 0 0 0-20 0z"/><circle cx="26" cy="41" r="7.500"/><circle cx="98" cy="41" r="7.500"/></svg>???':vehicles[i][0];b.querySelector('span').textContent=l?'🔒 Klara ut Fiskopedia':vehicles[i][1];return}   // William 0.180: bara konturen syns
   b.classList.toggle('locked',l);const krav='klara 5 lastbilsuppdrag för Olles åkeri';b.title=l?'Låst · '+krav:'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · '+krav;else sp.textContent=vehicles[i][1]})}
- globalThis.KVGARAGE={spec,valj,open,get personlig(){return personlig},mina:()=>vehicles.map((v,i)=>({i,n:v[0],c:i===P.model&&!P.fram?P.tint:finishes[i]||palette[0]})).filter(q=>open(q.i)),
+ globalThis.KVGARAGE={spec,valj,open,kop,sparr,get personlig(){return personlig},mina:()=>vehicles.map((v,i)=>({i,n:v[0],c:i===P.model&&!P.fram?P.tint:finishes[i]||palette[0]})).filter(q=>open(q.i)),
   personligBil(i){personlig=i;try{localStorage.setItem('kvd.personlig',String(i))}catch{}},refresh(){locks();if(!P.fram&&!P.loan&&!P.small)change()}}
  // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)
  globalThis.KVegenBil=()=>{const q=egen

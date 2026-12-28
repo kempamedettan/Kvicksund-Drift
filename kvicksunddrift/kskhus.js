@@ -34,8 +34,8 @@ export function klubbhus(D,{site,span,area,labels,GLANTOR}){
  for(let i=0;i<22;i++)glow(-9.8+i*.686,-8.35,H-.12-abs(sin(i*PI/7.33))*.14,.09,.09,.09,[0xffd27a,0xff6f91,0x7ad1ff,0x9cff8a][i%4])
  // dörrbladen står uppslagna mot väggen
  for(const f of [-4.45,-.75]){b(f,-W/2-.16,1.2,1.15,2.35,.05,0x2f6db5);b(f,-W/2-.2,1.5,.7,1.1,.02,0x9cc4dc)}
- sign('KSK',4.2,-W/2-.9,H+1,3.4,1.15,-1,'#123c7a','#f5d34c');for(const f of [2.8,5.6])b(f,-W/2-.8,H+.5,.08,1,.08,0x1b1d20)
- sign('KVICKSUNDS SK',9.7,-W/2-.24,2.75,3.8,.5,-1,'#8e3d2c','#f5d34c');sign('LOKALFEST',-2.6,-8.68,H+.46,3.2,.6,-1,'#15171a','#ff5ccf')
+ sign('KSK',4.2,-W/2-.9,H+1,3.4,1.15,2,'#123c7a','#f5d34c');for(const f of [2.8,5.6])b(f,-W/2-.8,H+.5,.08,1,.08,0x1b1d20)
+ sign('KVICKSUNDS SK',9.7,-W/2-.24,2.75,3.8,.5,2,'#8e3d2c','#f5d34c');sign('LOKALFEST',-2.6,-8.68,H+.46,3.2,.6,2,'#15171a','#ff5ccf')
  // inne: baren i öster, dj:n i väster, vimplar och bord
  b(8.6,0,.55,.8,1.1,6,0x3a2a1c);b(8.55,0,1.13,1.05,.07,6.2,0xb58a56);solid(8.6,0,.9,6.1);b(11.7,0,1.5,.35,2.1,5,0x2a1e14)
  for(let h=0;h<3;h++){b(11.55,0,.75+h*.62,.45,.05,5,0xb58a56);for(let i=0;i<13;i++)cyl(11.5,-2.3+i*.38,.93+h*.62,.05,.3,[0x2c7a3c,0x7a4a1c,0xc8d6dc,0xb8322c,0xe0b030][(i+h*2)%5])}
@@ -45,7 +45,7 @@ export function klubbhus(D,{site,span,area,labels,GLANTOR}){
  for(const r of [-2.4,3.2]){b(-11.2,r,1,.8,2,.85,0x0f1012);for(const h of [.55,1.35])cyl(-10.79,r,h,.28,.04,0x2b2d32,0,PI/2);solid(-11.2,r,.8,.85)}
  for(const [f,r] of [[2.6,3.7],[5.2,3.9],[3.4,-3.6]]){cyl(f,r,.52,.05,1.02,0x5a5f66);cyl(f,r,1.05,.4,.05,0xd9d4c8);cyl(f+.12,r,1.15,.04,.15,0xe8a628);cyl(f-.14,r+.1,1.15,.035,.16,0x2c7a3c);solid(f,r,.7,.7)}
  for(let k=0;k<3;k++)for(let i=0;i<15;i++)b(-9.5+i*1.15,-3+k*3,H-.32-abs(sin(i*PI/3.75))*.12,.22,.3,.02,[0xf5d34c,0x2f6db5][i%2],0,0,.2)
- sign('KSK',-11.86,.4,2.55,2.2,.75,0,'#123c7a','#f5d34c')
+ sign('KSK',-11.86,.4,2.55,2.2,.75,1,'#123c7a','#f5d34c')
  light(-6.4,.4,H-.5,0xff5ccf,.9);light(0,0,H-.5,0x7ab0ff,.7);light(7,0,H-.5,0xffc27a,.9);light(-2.6,-7,H-.4,0xffd9a0,.7)
  labels.push(['Klubbhuset',...at(0,-4)])
 }

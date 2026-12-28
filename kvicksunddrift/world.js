@@ -2350,13 +2350,7 @@ function premises(x,z,w,d,a,type){
   }
   {
    // Gilliniels 0.164: Xtreme Cargo bakom automaten, butiken vetter mot marinan.
-   const m=frame(-223.64,-1426.01,-1.6423),front=frame(...m.pos(-29.97,0),-.0715,H(-223.64,-1426.01))
-   front.b(5.85,.17,3.8,6.52,.98+6.6,.47,0xad5943)
-   for(let h of [2.16,5.25])front.pane(6.14,.45,h,2.4,1.42,1)
-   for(let f=-8;f<1;f+=2)for(let h of [1.71,4.49])front.pane(f,.21,h,2,2.78,1)
-   front.sign('XTREME CARGO',4,.47,6.39,7.36,1.16,0,'#f8f6ec','#96382c')
-   for(const k of [-1,1])m.b(0,k*4.54,7.93,60.27,.13,9.34,0x454b4d,k*.064)
-   bays(...front.pos(0,4.39),-.0715,6)
+   // William 0.229: huset är Bilsalongen nu (bilhall.js)
    // Gilliniels 0.164: Mörk panel, skyltfönster, skärmtak och märkesraden på Båt-Sams gavel.
    const shop=frame(...point(-168,-1318.14,.8196,-27.92,0),.8196+Math.PI/2,H(-168,-1318.14))
    shop.b(0,.05,3.5,28.2,7.34,.24,0x372f2e)
@@ -2804,7 +2798,7 @@ function premises(x,z,w,d,a,type){
  flush()
 }
 
-for(let o of D.houses)if(o[5]>=20&&o[5]<30)premises(...o)
+for(let o of D.houses)if(o[5]>=20&&o[5]<30&&!o.bilhall)premises(...o)   // William 0.229: bilhall.js
 premises(-225.9,-1370.68,11.66,8.03,-.1364,25)
 {
  // Water court, floating landing and small rental boats

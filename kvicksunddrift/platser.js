@@ -23,6 +23,7 @@ import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {plats as nodPlats} from './fibernod.js'
+import {bilhall} from './bilhall.js'   // William 0.229
 import {klubbhus} from './kskhus.js'   // William 0.227
 import {golv as hoppGolv} from './stensjohopp.js'   // William 0.226
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
@@ -2504,7 +2505,7 @@ export function prepare(D,{wet}){
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
  {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K)}   // William 0.160
- nodPlats(D,GLANTOR);klubbhus(D,{site,span,area,labels,GLANTOR})   // William 0.227: ingen dörr, så numren flyttas inte
+ nodPlats(D,GLANTOR);klubbhus(D,{site,span,area,labels,GLANTOR});bilhall(D,{site,span,area,labels,GLANTOR})   // William 0.227: ingen dörr, så numren flyttas inte
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
