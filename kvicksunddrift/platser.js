@@ -19,6 +19,7 @@ import {bygg as icaGarage,RUM} from './icagarage.js'   // William 0.163: garaget
 import {lindstrom,smabat} from './hamnen.js'   // William 0.160
 import {akeri,taxistation,gata} from './tjansteplatser.js'   // William 0.169
 import {garagelangan} from './garagelangan.js'   // Oskar 0.232
+import {sodravillor} from './sodravillor.js'   // Oskar 0.237
 import {ramsjo} from './ramsjo.js'   // William 0.175
 import {stensjo,OLLES_PORT} from './stensjo.js'   // Oskar 0.188
 import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
@@ -2157,10 +2158,10 @@ function sodra(D){
   D.realSigns.push([ex,ez,ea,'hump',119,2.21],[ex,ez,ea,'plaque',119,1.42,'Farthinder'])
   D.realSigns.push([vx,vz,va+PI,'hump',119,2.21],[vx,vz,va+PI,'plaque',119,1.42,'Farthinder'])}
  // ---- stenmur med häck ovanpå (nr 10) och fler häckar längre fram, på sidan bort från vattnet
- for(let f=50;f<110;f+=3){const [x,z,a]=at(p1,f+1.5,w1/2+.8);if(gap(x,z,4))continue
+ for(let f=50;f<77;f+=3){const [x,z,a]=at(p1,f+1.5,w1/2+.8);if(gap(x,z,4))continue
   piece(x,z,a,.45,3.05,.9,.55,0x8d8a83);piece(x,z,a,.93,3.05,.06,.6,0x9b978f)
   const [u,v]=at(p1,f+1.5,w1/2+1.45);piece(u,v,a,1.2,3.1,2.4,.9,0x3f7a35);S.solid(x,z,3.05,.6,a);D.fixtures.at(-1).fast=true}   // William 0.218: muren är hård, häcken bakom mjuk
- for(let f=150;f<225;f+=3.5){const [x,z,a]=at(p1,f+1.75,w1/2+1.6);if(gap(x,z,5))continue;piece(x,z,a,.9,3.6,1.8,1.1,0x3d7334);S.solid(x,z,3.6,1.1,a)}
+ for(let f=150;f<225;f+=3.5){const [x,z,a]=at(p1,f+1.75,w1/2+1.6);if(gap(x,z,5)||f>169&&f<187)continue;piece(x,z,a,.9,3.6,1.8,1.1,0x3d7334);S.solid(x,z,3.6,1.1,a)}
  // soptunnor vid infarterna (två gröna och en brun) och en flaggstång på vattensidan
  for(const f of [188,236]){const [x,z,a]=at(p1,f,w1/2+1.1);[0x2f6b3a,0x2f6b3a,0x6b4a2e].forEach((c,i)=>{const [u,v]=pt(x,z,a,(i-1)*.75,0);kross('tunna',u,v,()=>{piece(u,v,a,.52,.62,1.04,.72,c);piece(u,v,a,1.06,.66,.06,.76,c)})})}
  {const [x,z]=at(p1,182,-(w1/2+4.5));piece(x,z,0,4.5,.12,9,.12,0xf2f2ee);piece(x+.7,z,0,8.3,1.3,.8,.04,0x2a63b8);piece(x+.7,z,0,8.3,1.32,.16,.05,0xf2c230);piece(x+.45,z,0,8.3,.16,.82,.05,0xf2c230)}
@@ -2511,7 +2512,7 @@ export function prepare(D,{wet}){
  D.realBumps=[];D.realSigns=[];D.paint=[];skrotHall(D,{site,zon,heightAt});sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
- {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);garagelangan(D,K)}   // William 0.160
+ {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);garagelangan(D,K);sodravillor(D,K)}   // William 0.160
  nodPlats(D,GLANTOR);klubbhus(D,{site,span,area,labels,GLANTOR});bilhall(D,{site,span,area,labels,GLANTOR});racePlats(D)   // William 0.227: ingen dörr, så numren flyttas inte
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).

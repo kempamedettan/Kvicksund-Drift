@@ -39,6 +39,9 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `life.js` – folk, trafik och fordonen man åker
 - `mack.js` – bensinmacken: krockytor, elden, explosionen, kratern, Bilsalongens rutor och hur allt tonar in igen (meddelandet `mack`)
 - `garagelangan.js` – garagelängan vid vattnet nedanför Södra Kvicksundsvägen: huset, planen i slänten, grinden, stängslet och staketet vid Odd Jenny's (Odd Jenny's hus ritas i `premises()` i `world.js`)
+- `sodrahojd.js` – marken runt Södra Kvicksundsvägen och kullen efter Lantmäteriets höjder. `sodrahojd-data.js` görs av `bygg-sodrahojd.py` ur filen m659_57.tif (CC BY 4.0, källan ska stå kvar i `index.html`)
+- `sodravillor.js` – husen 131, 133, 135 och 136 vid Södra Kvicksundsvägen med garage, buskar och tujahäck. Modellerna ligger i `sodravillor-data.js` och byggs i Blender av `bygg-sodravillor.py` (ändra där, inte i datafilen)
+- `m2m.js` + `m2m.bin` – figuren Mannekängen (väljs på Azitas, sist i kroppskoden): kroppens bitar (`DELAR`), skelettet och rörelserna från Mesh2Motion och dansen från Kimodo. `m2m.bin` byggs av `bygg-m2m.mjs` (ändra där, inte i binärfilen). Licenser i `m2m-LICENSE.txt`
 - `streetrace.js` – street racing: de tio racen (bil, bana och stjärntider ligger överst i filen), menyn, portarna, killarna och bilarna på Tegelviksparkeringen
 - `bilhall.js` – Bilsalongen: huset, bilarna i hallen, skyltarna och köpet (priserna står i `racing.js`)
 - `fibernod.js` – den gröna boden i Tumbo (används i ett taxiuppdrag)
@@ -146,7 +149,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `konvoj.js` – militärkonvojen på väg 56: körningen (ur rummets klocka), soldaterna, avspärrningarna vid Tumbo och i norr, gripandet och resan till Hällbyanstalten. Tiden mellan konvojerna är `VAR`, straffet `STRAFF`
 - `kalender.js` – spelets tid (`speltid`, `veckodag`) och appen Kalender (Kevin 0.213). Ska något visa klockan eller veckodagen i spelet, hämta den därifrån
 - `flygshow.js` – flyguppvisningen över Kvicksundsbron (Kevin 0.215). Banan är färdig och beror bara på rummets klocka. När den är bestäms i `kalender.js` (`visning`), och admins inställda klocka ligger i `KVT.skjut`
-- `rpg.js` – överraskningen i 0.230 (Oskar). Skrivs bara som "Suprise" i patch notes. Vad som skickas online står överst i filen.
+- `rpg.js` – överraskningen i 0.230 (Oskar). **Avstängd sedan 0.234:** sätt `PAKOPPLAD=true` överst i filen för att få tillbaka den. Skrivs bara som "Suprise" i patch notes. Vad som skickas online står överst i filen.
 - `bunt.js` – ritar smådelar med samma form och yta tillsammans, så att det laggar mindre (Kevin 0.211). `KVBUNT.pa=false` i konsolen stänger av det
 - `militar-data.js` – militärfordonens modeller (byggda i Blender)
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)

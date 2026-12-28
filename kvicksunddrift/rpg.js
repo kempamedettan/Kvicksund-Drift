@@ -6,6 +6,7 @@
 // Online (meddelandet 'rpg'): ['s',nr,x,y,z,dx,dy,dz,mål] när någon skjuter och ['b',nr,mål,x,y,z] när det smäller. Den som sköt avgör
 // träffen, alla ritar sin egen missil. Värden flyttar trafikbilen, och ägaren tar bort sin egen lämnade bil.
 import * as T from './three.js'
+const PAKOPPLAD=false   // Oskar 0.237: RPG:n är avstängd tills vidare. Sätt true för att få tillbaka den, inget annat behöver ändras
 const {PI,sin,cos,min,max,abs,hypot,exp,atan2,random}=Math,klamp=(v,a,b)=>max(a,min(b,v))
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 
@@ -265,7 +266,7 @@ function hall(b,visa,skott){
 }
 const egen=b=>{if(pa||b.rpg)hall(b,pa&&!!P.park&&!P.swim&&!P.passenger&&!P.bus&&!P.jet&&!P.emote&&!P.rag&&!(P.knock>0)&&!P.boj&&!globalThis.KVselfie?.(),laddT<=.5)}
 const annan=(b,s)=>{if(s.rp||b.rpg)hall(b,!!s.rp&&!!s.f&&!s.em&&!s.ra&&!s.sw,s.rp===1)}
-const net=()=>pa&&P.park?laddT<=.5?1:2:0,tvatta=v=>v===1||v===2?v:0
+const net=()=>pa&&P.park?laddT<=.5?1:2:0,tvatta=v=>PAKOPPLAD&&(v===1||v===2)?v:0
 function forstaPerson(){   // röret syns i kanten av bilden när man ser ur gubbens ögon
  const syns=kan()&&(P.eye||P.closeCam);if(!egenRor){if(!syns)return;egenRor=rorModell();scen().add(egenRor)}
  egenRor.visible=syns;if(!syns)return
@@ -273,7 +274,7 @@ function forstaPerson(){   // röret syns i kanten av bilden när man ser ur gub
 }
 
 // ---------------------------------------------------------------- saken på bänken i Grillens förråd
-const PLATS=()=>globalThis.KVRPGPLATS
+const PLATS=()=>PAKOPPLAD?globalThis.KVRPGPLATS:null
 const nara=()=>!!PLATS()&&!!P.park&&!P.passenger&&!P.jet&&!P.bus&&!P.swim&&hypot(P.x-PLATS().sx,P.z-PLATS().sz)<1.55
 const LABEL='Ta RPG:n'
 const label=()=>nara()&&!A.har('rpg')?LABEL:''
@@ -300,7 +301,7 @@ function lyssna(){
 // ---------------------------------------------------------------- varje bildruta, när kameran står rätt (world.js)
 let sist=0
 function frame(cam,menu){
- if(!A)return
+ if(!A||!PAKOPPLAD)return
  kam=cam;const t=nu(),dt=min(.1,(t-(sist||t))/1000);sist=t;lyssna()
  if(PLATS()){const n=hypot(P.x-PLATS().x,P.z-PLATS().z)<60;if(n&&!ror)byggSaken();if(ror)ror.visible=n&&!A.har('rpg')}
  cam.updateMatrixWorld();laddT=max(0,laddT-dt)
@@ -315,7 +316,7 @@ function frame(cam,menu){
  vrakTick(dt);ritaPuffar(dt);ritaBlixt(dt);hudTick();forstaPerson()
 }
 
-export const RPG=globalThis.KVRPG={
+export const RPG=globalThis.KVRPG={PAKOPPLAD,
  init(a){A=a;P=a.P},frame,klick,vaxla,undan,label,use,egen,annan,net,tvatta,LABEL,
  minBil:()=>A.minBil(),fx:{puff,small,rok},   // William 0.235: röken och elden används av macken också
  vald:id=>pa&&id==='rpg',

@@ -12,6 +12,7 @@ import {hamnen} from './hamnen.js'   // William 0.160
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
 import {arenden} from './arenden.js'   // Oskar 0.204
+import {mannekang,gang as gangM,emoteM} from './m2m.js'   // Oskar 0.237: figuren från Mesh2Motion
 export function life(T,scene,D,cube,ball,heightAt){
  function group(){let g=new T.Group();g.userData.ingenSno=true;scene.add(g);return g}   // Kevin 0.152: ingen snö på folk, båtar och fordon
  const colors=new Map()
@@ -280,6 +281,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    elbow.rotation.z=k>0?wave*(.87+.34*Math.sin(phase*1.48)):0
   }
   head.rotation.x=-lean*.73;head.rotation.y=.064*Math.sin(phase*.4)
+  gangM(g,phase,stride,run,body.luft,.018+stride*((.026+run*.056)*lift+.014+run*.038))   // Oskar 0.237: mannekängens egna steg
  }
  globalThis.KVpose=pose   // Kevin 0.208: soldaterna i konvoj.js
  // Kevin 0.49: tio emotes (X till fots). Ställer om lederna efter pose(); t = sekunder sedan emoten började.
@@ -351,7 +353,9 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(const k in L){const l=L[k];l.hip.rotation.set(l.x,0,l.hz);l.hip.position.z=0;l.knee.rotation.x=l.kx}
   head.rotation.set(hx,hy,hz)
   g.rotation.x=tiltX;g.rotation.z=tiltZ;g.rotation.y+=turn
-  return dy<0?dy*(body.langd||1):dy   // Andersson 1.33: långa gubbar sjunker mer när de sätter sig
+  if(dy<0)dy*=body.langd||1
+  emoteM(g,id,t,turn,dy)   // Oskar 0.237: mannekängens dans
+  return dy   // Andersson 1.33: långa gubbar sjunker mer när de sätter sig
  }
  // Andersson 0.63: slag med vänster musknapp. side 1 = vänster hand, -1 = höger hand, t = sekunder sedan slaget började.
  // Som ett boxningsslag: båda händerna i garde vid hakan, slagarmen sträcks ut helt i axelhöjd mot mitten,
@@ -683,8 +687,13 @@ export function life(T,scene,D,cube,ball,heightAt){
   const L=R[R.length-1],F=R[0];for(let i=0;i<N;i++){P.push(0,L[0],0,...pt(L,i+1),...pt(L,i));P.push(0,F[0],0,...pt(F,i),...pt(F,i+1))}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.computeVertexNormals();return g
  }
+ // Oskar 0.237: ett tionde tal i koden är modellen: 0 = vanlig gubbe, 1 = mannekängen (m2m.js)
  function bodyOn(r,code){
-  code=typeof code==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4})?$/.test(code)?code:'180.78.1.0.0'
+  if(!r.egnaBitar){r.egnaBitar=[];r.g.traverse(m=>{if(m.isMesh)r.egnaBitar.push(m)})}
+  kroppOn(r,code);mannekang(r,typeof code==='string'&&/^\d{3}\.\d{2,3}(\.\d){7}\.1$/.test(code))
+ }
+ function kroppOn(r,code){
+  code=typeof code==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4,5})?$/.test(code)?code:'180.78.1.0.0'
   const sits=!!r.sits||r.g.parent!==scene,key=code+sits;if(r.bodyKey===key)return
   r.bodyKey=key
   if(!r.bodyParts){
@@ -1424,7 +1433,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    P.wardrobeChange=P.style
   }
   if(P.shop){
-   player.g.visible=true
+   player.g.visible=true;player.luft=false
    pose(player,0,0,400,P.turntable,0,0,0)
    // Andersson 1.33: man står på Azitas, och frisörstolen (William 0.99) står bredvid
    if(!player.chair){const c=player.chair=new T.Group();room.add(c);c.position.set(1.2,0,-.62);c.rotation.y=-.55
@@ -1440,6 +1449,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(P.rag)P.rag.sim.apply()
   else if(player.g.visible){
    let v=Math.hypot(P.vx,P.vz)
+   player.luft=P.jumpY>(P.roofY||0)+.02
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
    // William 1.03: simmar: liggande i vattenytan, crawl med armarna och fladdrande ben

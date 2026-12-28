@@ -1,15 +1,21 @@
 // Oskar 0.232: garagelängan vid vattnet nedanför Södra Kvicksundsvägen, byggd efter gatubilder.
 // Låg gråblå länga med portar på rad och svart tak, grusplan, grind, trådstängsel och en släpkärra.
-// jamna(x,z,h) körs i game.js (planen skärs in i slänten), garagelangan(D,K) körs i platser.js.
+// plan(D) körs i game.js (planen skärs in i slänten; backens höjder kommer från Lantmäteriet, sodrahojd.js), garagelangan(D,K) körs i platser.js.
 // f = längs längan mot vattnet, r = ut från portarna mot vägen.
 import {heightAt} from './terrain.js'
 import {stangsel} from './tumbo.js'
 const {cos,sin,hypot,max,min}=Math
-const X=77.63,Z=-238.97,A=-.8655,L=19.1,W=9.67,Y=3.2
+const X=77.63,Z=-238.97,A=-.8655,L=19.1,W=9.67,Y=2.35
 const P=(f,r)=>[X+cos(A)*f-sin(A)*r,Z+sin(A)*f+cos(A)*r]
-const PLAN=[-11,11,-6,14],SLANT=4.5   // den plana ytan (f0,f1,r0,r1) och hur bred slänten runt om är
-export function jamna(x,z,h){
+const PLAN=[-11,11,-6,14],SLANT=6   // den plana ytan (f0,f1,r0,r1) och hur bred slänten runt om är
+export function plan(D){
+ for(const v of D.roads)if(hypot(v[0][0][0]-116.53,v[0][0][1]+203.51)<.1&&v[0].length===12)v[4]=1   // infarten är grus
+ const forr=D.bank,nara=(x,z)=>x>50&&x<106&&z>-275&&z<-203
+ D.bank=(x,z,y)=>{if(forr)y=forr(x,z,y);return nara(x,z)?jamna(x,z,y):y}
+}
+function jamna(x,z,h){
  const u=x-X,v=z-Z,f=u*cos(A)+v*sin(A),r=v*cos(A)-u*sin(A)
+ if(f>PLAN[1])h=min(h,h+(Y-h)*(1-min(1,max(PLAN[2]-r,r-PLAN[3],0)/SLANT)))   // mot sjön: ingen vall kvar mellan planen och stranden
  const t=hypot(max(PLAN[0]-f,f-PLAN[1],0),max(PLAN[2]-r,r-PLAN[3],0))/SLANT
  return t>=1?h:h+(Y-h)*(1-t*t*(3-2*t))
 }

@@ -4,7 +4,8 @@ import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,
 import './ragdoll.js'
 import './tjanstebilar.js'   // William 0.169
 import {bygg as byggBro} from './bro.js'
-import {jamna as garagePlan} from './garagelangan.js'   // Oskar 0.232
+import {plan as garagePlan} from './garagelangan.js'   // Oskar 0.232
+import {sodrahojd} from './sodrahojd.js'   // Oskar 0.237
 import {mark as gardMark} from './ramsjo.js'   // William 0.175   // William 0.170
 import {TAK} from './tak.js'
 import {OLLEB} from './ollebat.js'   // Oskar 0.194: Olles båt vid Stensjöpärlan
@@ -79,7 +80,7 @@ const unb=(s,n)=>{const b=atob(s),a=new Uint8Array(n);for(let k=0;k<n;k++)a[k]=b
 const solid=unb(KX.solid,nx*nz),wood=unb(KX.wood,nx*nz),oc=atob(D.solidCells),ow=atob(D.cover),ON=old[0].length-1,OZ=old.length-1
 for(let j=0;j<OZ;j++)for(let i=0;i<ON;i++){const n=j*ON+i,m=(oj+j)*nx+oi+i;solid[m]=oc.charCodeAt(n>>3)>>(n%8)&1;wood[m]=ow.charCodeAt(n>>3)>>(n%8)&1}
 D.grid={x0,z0,nx,nz,solid,wood};globalThis.KVkarta=D
-D.mark=(x,z)=>{const b=D.bank;D.bank=null;const y=groundAt(D,x,z);D.bank=b;return y};byggBro(D);gardMark(D);damm(D)   // D.mark: marken utan banken
+D.mark=(x,z)=>{const b=D.bank;D.bank=null;const y=groundAt(D,x,z);D.bank=b;return y};byggBro(D);gardMark(D);sodrahojd(D);garagePlan(D);damm(D)   // D.mark: marken utan banken
 // Strandbitar (rutor som är delvis land), indexerade per ruta för vattentestet
 const oldLand=D.land.slice(),coastAt=new Map()
 for(const p of KX.coast){let sx=0,sz=0;for(const q of p){sx+=q[0];sz+=q[1]}
@@ -263,7 +264,6 @@ return KM
   // Kevin 0.64: en jämn infart genom grinden ner till gården och huset i sluttningen
   {const dx=x-37.7,dz=z+213.35,k=dx*.42+dz*.907,q=Math.abs(dx*.907-dz*.42),w=sm(6,3.6,q)*sm(11.5,9,k)*sm(-7,-5,k)
    if(w>0)h+=(1.15+1.7*Math.max(0,Math.min(1,(k+4.5)/14))-h)*w}
-  h=garagePlan(x,z,h)   // Oskar 0.232: garagelängans plan ligger inskuren i slänten
   if(noPath)return h
   const [d,t,side]=line(x,z,PATH)
   if(d<16){const P=prof(t),w=sm(0,5,t)*sm(0,5,LEN-t),half=1.7,k=side>0?2.5:t<CUM[MOUTH]?.3:.7   // Kevin 0.37: flack slänt på norra sidan (stödmuren står på den andra)
@@ -2412,7 +2412,7 @@ const SAKER={
  sorja:{n:'Grön sörja',k:'Sörja',i:'🧉',v:'Drick',use:()=>KLUBB.drick('sorja')},
  myst:{n:'Mystisk drink',k:'Mystisk',i:'🧪',v:'Drick',use:()=>KLUBB.drick('myst')},
  nattsvart:{n:'Nattsvart shot',k:'Nattsvart',i:'🖤',v:'Drick',use:()=>KLUBB.drick('nattsvart')},
- rpg:{n:'RPG',i:'🚀',v:'Ta fram',behall:true,use:()=>RPG.vaxla()},   // Oskar 0.230: i Grillens förråd (rpg.js)
+ ...RPG.PAKOPPLAD&&{rpg:{n:'RPG',i:'🚀',v:'Ta fram',behall:true,use:()=>RPG.vaxla()}},   // Oskar 0.230: i Grillens förråd. Slås på och av överst i rpg.js
  svamp:{n:'Svamp',i:'🍄',v:'Ät',use:()=>eatShroom()},   // William 1.05: samma snubbe
  ...FISKSAKER,   // William 0.160: fiskar, spön och beten (fiske.js). behall = saken försvinner inte när man använder den
 }
@@ -4409,7 +4409,7 @@ const HAIRS=['Kort','Rakad','Lång','Tuppkam','Afro','Hästsvans','Lugg','Lockig
 var HAIRKON=[[0,1,13,21,19,3,12,20,11,6,7,4,14,2,9],[2,18,15,8,11,5,17,10,9,16,6,7,4,14,0,1]],hairAlla=false
 var hair='0.0',hairPick='0.0';try{const v=localStorage.getItem('kvd.hair');if(/^\d{1,2}\.\d$/.test(v||'')&&HAIRS[+v.split('.')[0]])hair=v}catch{}
 // Andersson 1.33: kroppen väljs gratis på Azitas (fliken Kropp i karaktar.js, ritas i bodyOn i life.js)
-var kropp='180.78.1.0.0';try{const v=localStorage.getItem('kvd.kropp');if(/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4})?$/.test(v||''))kropp=v}catch{}
+var kropp='180.78.1.0.0';try{const v=localStorage.getItem('kvd.kropp');if(/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4,5})?$/.test(v||''))kropp=v}catch{}
 // William 1.04: glasögon. Solglasögon köps på Azitas (inga bakis). Fler låses upp med achievements (merch-appen).
 var GLASSES=[{id:'',n:'Inga'},{id:'sun',n:'Solglasögon',pris:150},{id:'hippie',n:'Hippieglasögon'},{id:'googly',n:'Googly eyes'}]
 var glassOwned=[],glassOn=''

@@ -28,7 +28,8 @@ body:has(#salon:not([hidden])) :is(#tools,#pause,#mapbtn,#camera,#air,#reset,#kv
 `
 const FLIKAR=[['fris','Frisyr'],['kropp','Kropp'],['stil','Stil'],['stats','Stats'],['ach','Achievements']]
 // Kroppen är texten "längd.vikt.axlar.hud.skägg.kön.figur.smink.örhängen" (kön 0 = manlig, 1 = kvinnlig). Gamla sparningar har bara de fem första. Hudfärgerna är samma lista som SKIN i life.js.
-const STANDARD=['180.78.1.0.0.0.0.0.0','168.63.1.0.0.1.1.1.0'],KON=['Manlig','Kvinnlig'],
+// Oskar 0.237: sist kommer ".modell" (0 = vanlig, 1 = mannekängen från Mesh2Motion, m2m.js).
+const STANDARD=['180.78.1.0.0.0.0.0.0.0','168.63.1.0.0.1.1.1.0.0'],MODELL=['Vanlig','Mannekäng'],KON=['Manlig','Kvinnlig'],
  FIGUR=[['Normal','Atletisk','Muskulös'],['Rak','Timglas','Päron','Atletisk']],SMINK=['Inget','Naturligt','Rött läppstift','Fest'],RINGAR=['Inga','Stift','Ringar','Hängande'],
  AXLAR=['Smala','Normala','Breda'],SKAGG=['Inget','Mustasch','Getskägg','Helskägg','Långt'],
  HUD=[['Mellanljus','#e6b184'],['Ljus','#f3cfae'],['Solbränd','#c6845a'],['Brun','#a8683f'],['Mörkbrun','#86543a'],['Mörk','#5a3524']]
@@ -50,19 +51,21 @@ export function karaktar(P,spel){
  const body=document.createElement('div');body.id='kkBody'
  const kr=document.createElement('div');kr.id='kkKropp'
  const val=(i,l)=>'<div class="pick" data-i="'+i+'">'+l.map((n,j)=>'<button data-v="'+j+'">'+n+'</button>').join('')+'</div>'
- kr.innerHTML='<label><span>Längd<b id="kkCm"></b></span><input type="range" data-i="0" min="150" max="210"></label>'+
-  '<label><span>Vikt<b id="kkKg"></b></span><input type="range" data-i="1" min="45" max="160"></label>'+
+ kr.innerHTML='<b class="sh">Modell</b>'+val(9,MODELL)+'<small id="kkManne">Mannekängen kommer från Mesh2Motion. Kläder, frisyr och glasögon syns inte på den, men dina val sparas.</small>'+
+  '<label><span>Längd<b id="kkCm"></b></span><input type="range" data-i="0" min="150" max="210"></label>'+
+  '<div id="kkMer"><label><span>Vikt<b id="kkKg"></b></span><input type="range" data-i="1" min="45" max="160"></label>'+
   FIGUR.map((l,j)=>'<div data-bara="'+j+'"><b class="sh">Figur</b>'+val(6,l)+'</div>').join('')+
   '<b class="sh">Axlar</b>'+val(2,AXLAR)+
   '<div data-bara="0"><b class="sh">Skägg</b>'+val(4,SKAGG)+'</div><div data-bara="1"><b class="sh">Smink</b>'+val(7,SMINK)+'</div>'+
   '<b class="sh">Örhängen</b>'+val(8,RINGAR)+
-  '<b class="sh">Hudfärg</b><div class="pick" data-i="3">'+HUD.map(([n,c],j)=>'<button class="kkHud" data-v="'+j+'" title="'+n+'" aria-label="'+n+'" style="background:'+c+'"></button>').join('')+'</div>'+
+  '<b class="sh">Hudfärg</b><div class="pick" data-i="3">'+HUD.map(([n,c],j)=>'<button class="kkHud" data-v="'+j+'" title="'+n+'" aria-label="'+n+'" style="background:'+c+'"></button>').join('')+'</div></div>'+
   '<b class="sh">Börja om</b><div class="pick"><button id="kkNoll">Standardkropp</button></div>'
- const falt=()=>{const k=spel.kropp().split('.');while(k.length<9)k.push('0');return k}
+ const falt=()=>{const k=spel.kropp().split('.');while(k.length<10)k.push('0');return k}
  function kroppRita(){
   const k=falt()
   for(const b of $('kkKon').children){const on=b.dataset.kon===k[5];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
   for(const n of kr.querySelectorAll('[data-bara]'))n.hidden=n.dataset.bara!==k[5]
+  $('kkMer').hidden=k[9]==='1';$('kkManne').hidden=k[9]!=='1'
   $('kkCm').textContent=k[0]+' cm';$('kkKg').textContent=k[1]+' kg'
   for(const n of kr.querySelectorAll('input'))n.value=k[n.dataset.i]
   for(const b of kr.querySelectorAll('[data-v]')){const on=b.dataset.v===k[b.parentNode.dataset.i];b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
@@ -73,12 +76,12 @@ export function karaktar(P,spel){
   const k=falt();if(k[5]===v)return
   let spar={};try{spar=JSON.parse(localStorage.getItem('kvd.kroppar')||'{}')||{}}catch{}
   spar[k[5]]=k.join('.');try{localStorage.setItem('kvd.kroppar',JSON.stringify(spar))}catch{}
-  const ny=(typeof spar[v]==='string'&&/^\d{3}\.\d{2,3}(\.\d){7}$/.test(spar[v])?spar[v]:STANDARD[v]).split('.')
-  ny[3]=k[3];ny[5]=v;spel.valjKropp(ny.join('.'));kroppRita()
+  const ny=(typeof spar[v]==='string'&&/^\d{3}\.\d{2,3}(\.\d){7,8}$/.test(spar[v])?spar[v]:STANDARD[v]).split('.')
+  ny[3]=k[3];ny[5]=v;ny[9]=k[9];spel.valjKropp(ny.join('.'));kroppRita()
  }
  kr.oninput=e=>satt(e.target.dataset.i,e.target.value)
  kr.onclick=e=>{const b=e.target.closest('button');if(!b)return
-  if(b.id==='kkNoll'){spel.valjKropp(STANDARD[falt()[5]]);kroppRita()}else satt(b.parentNode.dataset.i,b.dataset.v)}
+  if(b.id==='kkNoll'){const k=falt(),ny=STANDARD[k[5]].split('.');ny[9]=k[9];spel.valjKropp(ny.join('.'));kroppRita()}else satt(b.parentNode.dataset.i,b.dataset.v)}
  box.querySelector('p').after(top,fris,kr,body)
  box.append(klipp[0],twist,klipp[1])
  $('kkKon').onclick=e=>{const v=e.target.dataset.kon;if(v)bytKon(v)}
