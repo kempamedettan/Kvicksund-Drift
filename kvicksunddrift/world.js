@@ -18,6 +18,7 @@ import * as NPCBIL from './trafikbilar.js'   // William 0.148
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {KR} from './krossbart.js'   // William 0.218: saker som går sönder
 import {ground as placesGround,build as placesBuild} from './platser.js'
+import {RUM as BRUM,butikKamera} from './butiker.js'   // William 0.239
 import {lackAv,lackMaterial} from './lacker.js'   // William 0.238
 import {livery,arRb1} from './livery.js'   // Isak 0.167: RB1-liveryn
 import {vehicles} from './garage.js'
@@ -1867,9 +1868,10 @@ function premises(x,z,w,d,a,type){
   let gym=type===20,top=gym?4.12:6.42
   // Kevin 0.79: gymmet går att gå in i. Väggarna ritas var för sig och östra gaveln med dörren byggs i platser.js (gym).
   if(gym){for(const k of [-1,1])b(0,k*(d/2-.06),top/2,w,top,.12,0xdedfd6);b(-w/2+.06,0,top/2,.12,top,d,0xdedfd6)}
-  else b(0,0,top/2,w,top,d,0xdedfd6)
+  else{   // William 0.239: hålet för Navet och Azitas (butiker.js)
+   const {f1,r1,h}=BRUM,C=0xdedfd6;b(0,0,(h+top)/2,w,top-h,d,C);b((f1-w/2)/2,(r1+d/2)/2,h/2,f1+w/2,h,d/2-r1,C);b((f1+w/2)/2,0,h/2,w/2-f1,h,d,C);b(-w/2+.05,0,h/2,.1,h,d,C)}
   b(0,0,top+.11,w+.56,.29,d+.59,0x37414a)
-  for(let j=-w/2;j<=w/2;j+=.42)b(j,-d/2-.025,top/2,.055,top,.06,0xbec5ba)
+  for(let j=-w/2;j<=w/2;j+=.42)if(!gym&&j<BRUM.f1)b(j,-d/2-.025,(top+BRUM.h)/2,.055,top-BRUM.h,.06,0xbec5ba);else b(j,-d/2-.025,top/2,.055,top,.06,0xbec5ba)
   if(gym){
    for(let j of [-9,-6,-3,0,3])pane(j,-d/2-.12,1.96,2.36,1.83,-1)
    for(let j of [6.5,9])pane(j,-d/2-.12,1.96,2.36,1.83,-1)   // Kevin 0.79: ingången är flyttad till gaveln mot Tumbovägen
@@ -1878,7 +1880,7 @@ function premises(x,z,w,d,a,type){
    for(let j of [-5,0,5])pane(j,d/2+.13,2.2,2.22,1.72,1)
   }else{
    for(let j of [-6,-2,2,6,10,13])for(let s of [-1,1])pane(j,s*(d/2+.13),4.97,1.38,1.48,s)
-   for(let j of [-4,0,4,8,13])pane(j,-d/2-.13,1.87,1.82,1.67,-1)
+   for(let j of [8,13])pane(j,-d/2-.13,1.87,1.82,1.67,-1)
    b(10.49,-d/2-.1,1.62,1.64,2.72,.23,white);b(10.49,-d/2-.25,1.95,.58,.58,.06,ink)
    b(10.5,-d/2-1,4.05,8.44,.2,2.55,cream)
    b(10.5,-d/2-1,.04,8.5,.57,2.59,0xb59372)
@@ -2184,27 +2186,10 @@ function premises(x,z,w,d,a,type){
  // Street frontage of the salon and the grocery store loading side.
  {
   let m=frame(96.1,-56.5,1.479)
-  m.b(-10.52,-4.29,1.58,7.45,3.13,.14,0x272d36)
-  for(let k of [-13,-10.55,-8.1]){
-   m.b(k,-4.4,1.64,2.14,2.53,.12,0x527483)
-   m.b(k,-4.48,2.59,2.14,.45,.05,0xb6cbd0)
-  }
   m.b(-10.5,-4.94,3.15,7.85,.16,1.72,0x724451)
   m.sign('Azitas Salong',-10.54,-4.41,3.85,7.55,1.16,2,'#372835','#ffe2c4')
   for(let j of [-14.45,-6.61]){m.b(j,-4.92,.36,.71,.72,.68,ink);m.s(j,-4.92,1.02,1.06,1.17,1.04,0x496636)}
   // The old station block. Shopfront facing the street, meeting room at the rear.
-  m.b(-.35,-4.38,1.58,10.5,3.16,.22,0x213d39)
-  for(let f of [-3.61,2.95]){
-   m.b(f,-4.54,1.64,3.72,2.37,.1,0x8db3b7)
-   m.b(f,-4.64,1.42,.09,2.49,.12,0xffefd7)
-   for(let j of [-.85,.85]){
-    m.b(f+j,-4.64,1.5,.76,.92,.07,j<0?0xc5714c:0xf5ebd2)
-    m.b(f+j,-4.64,1.81,1.21,.34,.07,j<0?0xc5714c:0xf5ebd2)
-   }
-  }
-  m.b(-.35,-4.59,1.36,1.96,2.73,.11,0xf4e8d0)
-  m.b(-.35,-4.66,1.44,1.7,2.4,.08,0x294750)
-  m.b(.26,-4.77,1.25,.06,.47,.08,0xd5a64c)
   m.b(-.35,-5.02,2.94,10.67,.15,1.68,0x1b443d)
   m.b(-.35,-5.81,2.82,10.67,.23,.09,0xe0b886)
   m.sign('NAVET',-.35,-4.52,3.77,6.12,1.42,2,'#163a34','#fff1d2')
@@ -2604,9 +2589,6 @@ function premises(x,z,w,d,a,type){
    }
    if(type===21){
     for(let f of [-13.76,-7.16,8.83,12.32])m.b(f,-4.49,2.48,.21,.16,.41,0xffe6ba)
-    m.b(-10.51,-4.62,1.3,1.77,2.69,.13,steel)
-    m.b(-10.51,-4.72,1.6,1.49,1.82,.11,0x829fa3)
-    m.b(-9.96,-4.85,1.17,.071,.46,.085,cream)
     m.b(10.49,-4.5,1.14,.42,.061,.16,iron)
    }
   }
@@ -4486,7 +4468,7 @@ const KVM=(()=>{
  function myState(){
   const q=P.loan&&!P.loan.ride&&borrowed.has(P.loan.id)?borrowed.get(P.loan.id).m.quaternion:car.quaternion,w=PK.walker.g,r3=v=>Math.round(v*1000)/1000
   // Gubben man går med (P.park betyder att bilen står parkerad och man går), och fordonet man åker på
-  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!P.shop&&!P.passenger&&!P.bus&&!P.jet,   // Kevin 0.64: go = golfrundan
+  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!(P.shop&&!P.shopAt)&&!P.passenger&&!P.bus&&!P.jet,   // Kevin 0.64: go = golfrundan
    ride=P.small&&!P.park?P.small:0
   // Kevin 1.16: har jag tagit en trafikbil är det den som skickas (min egen bil finns inte då)
   const lent=!!P.loan&&!P.loan.ride&&borrowed.has(P.loan.id),cp=lent?borrowed.get(P.loan.id).m.position:car.position
@@ -6712,7 +6694,8 @@ else if(menu){
   let size=r*(P.zoom||1)*Math.max(1,1.26/cam.aspect),baseY=heightAt(D,u,v)
   cam.position.set(u+Math.cos(ang)*size*Math.cos(alt),baseY+size*Math.sin(alt)+1.2,v+Math.sin(ang)*size*Math.cos(alt))
   cam.lookAt(u,baseY+1.1,v)
- }else if(P.shop){
+ }else if(P.shop&&P.shopAt)butikKamera(cam,P,dt,T)   // William 0.239
+ else if(P.shop){
   cam.fov=38
   let offset=cam.aspect<.87?.49:.43
   let zoom=Math.max(3.72,2.83/cam.aspect)*Math.max(1,P.langd||1)
@@ -6811,7 +6794,7 @@ else if(menu){
   cam.lookAt(x+2*Math.cos(a),h+(z< -600?1.64:2.15),z+2*Math.sin(a));cam.fov=76
  }
  if(P.craft&&!menu){x=P.x;z=P.z;h=0}
- if(P.shop){x=0;z=0;h=400}
+ if(P.shop&&!P.shopAt){x=0;z=0;h=400}
  placeGolf(P.golf)
  if(P.golf){
   [x,z]=P.golf.ball;h=P.golf.y

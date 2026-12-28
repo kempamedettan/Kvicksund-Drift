@@ -122,7 +122,7 @@ export function karaktar(P,spel){
   for(const n of klipp)n.hidden=fris.hidden
   body.innerHTML=html
  }
- function visa(f){flik=f;kroppRita();draw();body.scrollTop=0}
+ function visa(f){flik=f;spel.flik?.(f);kroppRita();draw();body.scrollTop=0}
  $('kkTabs').onclick=e=>{const f=e.target.dataset.f;if(f)visa(f)}
  body.onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return
   spel.valjTryck(+d.del,d.tryck);draw()

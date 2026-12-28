@@ -57,6 +57,7 @@ import {HOPP} from './stensjohopp.js'   // William 0.226
 import {GRUPP} from './gruppen.js'   // William 0.205: Kvicksundsgruppen
 import {gangvagar,SITTER} from './avkast.js'   // William 0.225
 import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
+import {BUTIK} from './butiker.js'   // William 0.239
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
 import {jord} from './speedway.js'   // Kevin 1.43
@@ -2970,8 +2971,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(P.park&&!P.foot&&globalThis.KVgang?.near(P))return 'Prata med kidsen'   // Isak 0.66
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
- if(P.park&&marinaDistance(100.9,-56.9)<3.15&&P.x>99.9)return 'Gå in på Navet'
- if(P.park&&marinaDistance(101.3,-67.2)<3.4&&P.x>99.6)return 'Gå in på Azitas'   // William 0.99
+ {const l=BUTIK.label(P);if(l)return l}   // William 0.239: ställen på Navet och stolarna på Azitas
  if(P.park&&globalThis.KVresetSpot&&marinaDistance(...KVresetSpot)<2.2)return 'Tryck på den röda knappen'   // William 0.97
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
  if(!bil){const l=SR.label();if(l)return l}   // William 0.230: street racing
@@ -3124,7 +3124,7 @@ function interact(bil){
  if(label==='Prata med kidsen'){globalThis.KVgang.talk(P);return}
  if(casinoUse(label))return
  if(label==='Spela golf')return openGolf()
- if(label==='Gå in på Azitas')return salon(true)
+ if(label&&label===BUTIK.label(P)){const q=BUTIK.har(P);BUTIK.borja(P,q);return q.typ==='azitas'?salon(true):dress(true,false,q.del)}   // William 0.239
  if(label==='Tryck på den röda knappen'){globalThis.KVM?.x.send('*','reset','');return KVresetWorld()}   // William 0.97
  if(label==='Kliv in')return enterLeft(nearbyLeft())
  if(label==='Kliv ur'&&P.passenger)return getOut()
@@ -3136,7 +3136,7 @@ function interact(bil){
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
  if(PL.use(label,P,takeRide))return
- if(P.park)return dress(true)
+
 }
 function sail(dt){
  const jet=P.craft==='Vattenskoter'
@@ -4377,7 +4377,7 @@ function fit(){
  P.style.push(printNow().join('.'))
  P.style.push((P.salon?hairPick:hair||'0.0')+glassCode())   // William 0.99: frisyren från Azitas (st[5] = "frisyr.färg.glasögon")
  P.style.push(kropp||'180.78.1.0.0')   // Andersson 1.33: kroppen från Azitas (st[6] = "längd.vikt.axlar.hud.skägg")
- if(P.shop&&!P.salon){const n=fields.filter((k,i)=>$(k).selectedIndex!==look[i]).length;$('lookCost').textContent=n?n+' plagg · '+n*100+' kr (du har '+junCash+' kr)':'Välj plagg från ställen'}
+ if(P.shop&&!P.salon){const n=fields.filter((k,i)=>$(k).selectedIndex!==look[i]).length;$('lookCost').textContent=n?n+' plagg · '+n*100+' kr (du har '+junCash+' kr)':'Tryck på en färg för att prova'}
 }
 function saveMerch(){try{localStorage.setItem('kvd.merch',JSON.stringify(owned));localStorage.setItem('kvd.prints',JSON.stringify(prints));localStorage.setItem('kvd.look',JSON.stringify(look))}catch{}}
 // paketet är hämtat: ta på plagget direkt
@@ -4445,12 +4445,20 @@ function salon(open,save=false){
  keys={};P.dragging=false;P.shop=open;P.salon=open;P.turntable=-.16;hairPick=hair
  $('salon').hidden=!open;$('hud').classList.toggle('shopOn',open)
  if(open){hairDraw();KARAKTAR.oppna()}fit()   // Andersson 1.33: karaktären
- if(!open&&!save)notify('Tillbaka utanför Azitas')
+ if(!open)BUTIK.sluta(P)
 }
 $('hairOK').onclick=()=>salon(false,true)
 $('hairExit').onclick=()=>salon(false)
 $('hairTurn').onclick=()=>P.turntable+=Math.PI/2
-function dress(open,saveLook=false){
+let klader=0
+// William 0.239: bara det man står vid. Färgerna är rutor att trycka på, och trycken man har köpt syns under
+function kladDraw(){
+ const n=['Tröjor','Byxor','Skor','Kepsar'][klader],k=$(fields[klader]),l=klader===3?[...fabrics,['Utan keps',null]]:fabrics;$('kladNamn').textContent=n.toUpperCase()
+ $('kladVal').innerHTML=l.map(([t,c],i)=>'<button data-i="'+i+'" class="'+(i===k.selectedIndex?'on':'')+'"><i style="background:'+(c||'repeating-linear-gradient(45deg,#fff3 0 4px,transparent 4px 8px)')+'"></i>'+t+(i===look[klader]?' <small>har på dig</small>':'')+'</button>').join('')
+ for(const b of $('kladVal').children)b.onclick=()=>{k.selectedIndex=+b.dataset.i;kladDraw();fit()}
+ fields.forEach((f,i)=>{const p=$('print'+i);if(p)p.closest('label').hidden=i!==klader})
+}
+function dress(open,saveLook=false,del=0){   // del: vilket ställ man står vid (William 0.239)
  if(saveLook){   // William 0.99: varje nytt plagg kostar 100 kr
   const n=fields.filter((k,i)=>$(k).selectedIndex!==look[i]).length
   if(junCash<n*100){notify('Du har inte råd · '+n+' plagg kostar '+n*100+' kr');return}
@@ -4461,8 +4469,7 @@ function dress(open,saveLook=false){
  }
  keys={};P.dragging=false;P.shop=open;P.turntable=-.16
  $('boutique').hidden=!open;$('hud').classList.toggle('shopOn',open)
- fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();fit()
- if(!open&&!saveLook)notify('Tillbaka utanför Navet')
+ klader=del;fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();if(!open)BUTIK.sluta(P);fit();if(open)kladDraw()
 }
 // Andersson 1.33: karaktären på Azitas (karaktar.js): flikarna Stats, Stil och Achievements bredvid Frisyr
 const KARAKTAR=karaktar(P,{
@@ -4470,6 +4477,7 @@ const KARAKTAR=karaktar(P,{
   return {...s,namn:globalThis.KVM?.board?.[0]?.n||'Du',level:levelOf(xp),hopp,fart:Math.round((100+buffs().spd)*(hopp?1.2:1)),drift:score.s.bestDrift||0,pengar:junCash}},
  stil:()=>['Tröja','Byxor','Skor','Keps'].map((del,i)=>({i,del,namn:fabrics[look[i]]?.[0]||'Ingen',farg:fabrics[look[i]]?.[1],valt:prints[i],
   tryck:MERCH.filter(m=>m.part===i&&owned.includes(m.id)).map(m=>[m.id,m.n.replace(/^\S+ /,'').replaceAll('"','')])})),
+ flik:f=>BUTIK.flik(P,f),   // William 0.239
  kropp:()=>kropp,
  valjKropp(k){const byt=k.split('.')[5]!==kropp.split('.')[5];kropp=k;if(byt){hairAlla=false;hairDraw()}try{localStorage.setItem('kvd.kropp',k)}catch{}fit()},
  achievements:()=>ACH.map(a=>({...a,klar:achHas(a.id)})),
@@ -4746,7 +4754,7 @@ function updateMode(speed){
  let label=action()
  $('use').hidden=!label;$('use').textContent=label?(CARL.includes(label)?'F · ':'E · ')+label:''
  $('hud').classList.toggle('onSea',!!P.craft)
- const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'':P.craft?seaGuide():P.rig.hook&&!P.park?BTR.hint():P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
+ const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'':P.craft?seaGuide():P.rig.hook&&!P.park?BTR.hint():P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15&&!BUTIK.inne(P.x,P.z)?'Navet · Gå till den gröna entrén':''
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':!hotFits(['raket'])?' · Hotbaren är full':''):''
  const warning=false

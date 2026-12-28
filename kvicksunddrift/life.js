@@ -7,6 +7,7 @@ import {racescen} from './streetrace.js'   // William 0.230
 import {bilsalong} from './bilhall.js'   // William 0.229
 import {GRABBAR} from './grabbar.js'   // William 0.227
 import {hopp as stensjohopp} from './stensjohopp.js'   // William 0.226
+import {BUTIK,butikFolk} from './butiker.js'   // William 0.239
 import {sittare} from './sittare.js'   // William 0.150
 import {hamnen} from './hamnen.js'   // William 0.160
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
@@ -925,6 +926,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  const cyclists=globalThis.KVcyclists=[]
  // Oskar 0.204: alla gående och cyklister har ett ärende (arenden.js), ingen går bara fram och tillbaka
  const AR=arenden({T,D,scene,person,azitasSlump,route,heightAt,nyCykel,pose});walkers.push(...AR.walkers);cyclists.push(...AR.cyclists)
+ const butikTick=butikFolk({person,slump:azitasSlump,pose,speak})   // William 0.239
  const sittTick=sittare({T,D,person,speak,heightAt}),hamnTick=hamnen({T,D,person,speak})
  // Kevin 0.156: står en annan spelare i vägen stannar cyklisten för den också
  const stoppad=c=>(globalThis.KVM?.spots||[]).some(q=>{if(!q[2])return false;const dx=q[0]-c.at[0],dz=q[1]-c.at[1],f=dx*Math.sin(c.at[2])+dz*Math.cos(c.at[2]);return f>-.8&&f<4&&Math.abs(dx*Math.cos(c.at[2])-dz*Math.sin(c.at[2]))<1.7})
@@ -1422,7 +1424,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     b.hitAt=hit;b.hside=hs;b.downAt=dn;b.pu=pu?{side:ps,t0:pu}:null
     struckPose(b,{hit:!!hit&&now-hit<HURT*1000,down:!!dn&&now-dn<4000,gu},now,dt)
    }}
-  room.visible=!!P.shop;{const n=performance.now();bubTick(Math.min(.1,(n-(bubTick.at||n))/1000));bubTick.at=n}
+  room.visible=!!P.shop&&!P.shopAt;{const n=performance.now();bubTick(Math.min(.1,(n-(bubTick.at||n))/1000));bubTick.at=n}
   if(P.wardrobeChange!==P.style||!P.style){
    for(let [m,i] of wardrobe){
     const c=(P.style||outfit)[i]
@@ -1431,6 +1433,12 @@ export function life(T,scene,D,cube,ball,heightAt){
    for(const b of [player,rider]){printOn(b,P.style||outfit);hairOn(b,(P.style||outfit)[5],!!(P.style||outfit)[3])}   // Isak 0.58: trycken på merch-kläderna
    rider.sits=sailor.sits=true;for(const b of [player,rider,sailor])bodyOn(b,(P.style||outfit)[6]);P.langd=player.langd   // Andersson 1.33: kroppen från Azitas
    P.wardrobeChange=P.style
+  }
+  if(P.shop&&P.shopAt){   // William 0.239: man står i butiken på riktigt (butiker.js)
+   const s=P.shopAt;player.g.visible=true;player.luft=false;player.g.scale.setScalar(1.035)
+   pose(player,s.x,s.z,BUTIK.y,Math.PI/2-s.mot+P.turntable+.16,0,0,0);if(s.sitt)player.g.position.y+=emote(player,6,0)
+   if(player.chair)player.chair.visible=false
+   return
   }
   if(P.shop){
    player.g.visible=true;player.luft=false
@@ -1531,7 +1539,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   bitsTick(dt);cyclistsTick(P,dt)
   gangTick(P,dt)   // Isak 0.66: kidsgänget
-  glinTick(P,dt);sittTick(P,dt);hamnTick(P,dt);chatPlace()
+  glinTick(P,dt);sittTick(P,dt);butikTick(P,performance.now()/1000);hamnTick(P,dt);chatPlace()
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
  const AV=avkast({D,heightAt,person,pose,ragStart:(b,o)=>{b.up=null;return b.rag=RAG.start(b,o)},ragBody,ragEnd,rise,splat,speak}),SJT=sjotrafik({T,scene,person,speak})   // William 0.225

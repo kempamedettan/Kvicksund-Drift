@@ -26,6 +26,7 @@ import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
 import {plats as nodPlats} from './fibernod.js'
+import {butiker} from './butiker.js'   // William 0.239
 import {racePlats} from './streetrace.js'   // William 0.230
 import {bilhall} from './bilhall.js'   // William 0.229
 import {klubbhus} from './kskhus.js'   // William 0.227
@@ -2515,6 +2516,7 @@ export function prepare(D,{wet}){
  {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);garagelangan(D,K);sodravillor(D,K)}   // William 0.160
  nodPlats(D,GLANTOR);klubbhus(D,{site,span,area,labels,GLANTOR});bilhall(D,{site,span,area,labels,GLANTOR});racePlats(D)   // William 0.227: ingen dörr, så numren flyttas inte
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
+ butiker(D,{site,heightAt,labels})   // William 0.239
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
