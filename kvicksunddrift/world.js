@@ -206,7 +206,7 @@ const KVT=(()=>{
   }}
  return K
 })()
-globalThis.KVT=KVT;try{const v=+localStorage.getItem('kvd.tid');if(Number.isFinite(v))KVT.skjut=v}catch{}   // Kevin 0.215: klockan som admin har ställt
+globalThis.KVT=KVT   // William 0.232: dygnet följer den riktiga klockan: :00–:20 dag, :20–:30 natt, :30–:50 dag, :50–:00 natt   // Kevin 0.215: klockan som admin har ställt
 const cube=new T.BoxGeometry(),cone=new T.ConeGeometry(.5,1,7),ball=new T.DodecahedronGeometry(.5),mat=new T.MeshLambertMaterial({flatShading:true}),base=new T.Object3D(),col=new T.Color()
 let batches=new Map()
 KR.boll=ball;KR.kub=cube;KR.H=(x,z)=>heightAt(D,x,z)
@@ -777,7 +777,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
  const smooth=v=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v)},T0=62   // hela öppningen tar ungefär en minut
  let time=0
  const local=(x,z)=>{let px=x-S[0],pz=z-S[1];return [px*ca+pz*sa,-px*sa+pz*ca]}
- const LEAFMAX=.45
+ const LEAFMAX=.63   // William 0.232: 36 grader (förut 26), så att man kan hoppa högre från klaffen
  // Bron kan fastna i öppet läge (Tim: "krascha bron", eller en slumphändelse): klaffarna stannar precis under
  // vägg-gränsen, ca 25 grader, så att de blir två hoppramper med ett glapp emellan. PSTUCK är KB.p för den vinkeln.
  const PSTUCK=(()=>{const want=(LEAFMAX-.02)/1.22;let lo=0,hi=1;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(smooth(m)<want)lo=m;else hi=m}return (lo*50+12)/T0})()
@@ -789,7 +789,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    if(act&&!KB._act)say('Ett stort fartyg är på väg mot bron, så jag öppnar den nu. Den förblir öppen tills fartyget har passerat.')
    else if(KB._ph==='in'&&ph==='ut')say('Nu har fartyget passerat. Jag stänger bron igen.')
    else if(KB.target!==KB._tg&&!act&&!KB._act&&performance.now()-(KB.mineAt||0)>4000)
-    say(KB.target?'Någon bad mig öppna bron. Bommarna fälls ner och bron går upp om en stund.':'Nu stänger jag bron igen. Bommarna går upp när den ligger ner.')
+    say(KB.target?'Nu öppnar jag bron. Bommarna fälls ner och bron går upp om en stund.':'Nu stänger jag bron igen. Bommarna går upp när den ligger ner.')
   }
   // bron fastnar eller lagas: alla i rummet får veta (den som själv bad Tim får svaret i Tim-appen i stället)
   if(KB._st!==undefined&&!!KB.stuck!==KB._st&&performance.now()-(KB.mineAt||0)>4000)
@@ -1209,13 +1209,18 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
    if(!S.active||dir!==S.dir||Math.abs(u-S.u)>40)S.u=u;else S.u+=(u-S.u)*.1
    S.active=true;S.dir=dir;S.v=+b[2];S.phase=b[3]?'in':'ut';KB.ship=!!b[3]}}
  // ---- slumpen: bara värden eller den som kör ensam, och bara när slumphändelser är på
- let next=150+Math.random()*150
- S.schedule=dt=>{
-  if(!globalThis.KVEV?.on||globalThis.KVM?.isGuest||S.active||KB.stuck)return
-  next-=dt;if(next>0||(globalThis.KVKONV?.bro()??1e9)<330)return   // Kevin 0.208: väntar tills militären har åkt över
-  next=360+Math.random()*420
-  // var tredje gång ungefär: ingen båt, bron fastnar i öppet läge i stället (Tim skickar SMS till alla)
-  if(Math.random()<.35&&!KB.target&&!KB.stuck&&!KB.trainBusy)KB.crash();else S.start()}
+ // William 0.232: en gång per speldygn, 10 och 40 minuter över på den riktiga klockan. Väldigt sällan fastnar bron i öppet läge i stället (STOPP)
+ const STOPP=.01   // en gång på hundra öppningar, alltså ungefär varannan dag på riktigt
+ let sist=null
+ S.nasta=()=>{const t=(globalThis.KVM?.now?.()??Date.now())/60000;return Math.ceil((t-10)/30)*30+10}   // i minuter sedan 1970
+ S.schedule=()=>{
+  const n=Math.floor(((globalThis.KVM?.now?.()??Date.now())/60000-10)/30)
+  if(sist===null)sist=n
+  if(n===sist)return
+  if(globalThis.KVM?.isGuest||S.active||KB.stuck){sist=n;return}
+  if((globalThis.KVKONV?.bro()??1e9)<330)return   // Kevin 0.208: väntar tills militären har åkt över
+  sist=n
+  if(Math.random()<STOPP&&!KB.trainBusy)KB.crash();else S.start()}
 })()
 // Kevin: Båt-Sams båtupplag: grusplan, gallerstängsel runt båtarna och båtar på bockar. Data från 14-storre-karta.js (KVBS).
 ;(()=>{
@@ -5150,16 +5155,10 @@ const KVM=(()=>{
  const mySet=()=>({tr:traffic?1:0,hu:humps?1:0,dm:damageOn?1:0,li:lightMode,ev:eventsOn?1:0,ti:KVT.skjut})   // Kevin 0.215: ti = klockan som admin har ställt
  let setLocked=false,ownSet=null,setSeen=false
  function applySet(s,tell){
-  const ch=[]
-  if(!!s.tr!==traffic){traffic=!!s.tr;settings();ch.push('trafik '+(traffic?'på':'av'))}
-  if(!!s.hu!==humps){humps=!!s.hu;settings();ch.push('fartgupp '+(humps?'på':'av'))}
-  if(!!s.dm!==damageOn){damageOn=!!s.dm;damageSetting();ch.push('skador '+(damageOn?'på':'av'))}
-  if(lightModes.includes(s.li)&&s.li!==lightMode){lightMode=s.li;timeSetting();ch.push('ljus: '+lightNames[lightMode].toLowerCase())}
-  if(s.ti!=null&&Math.abs(s.ti-KVT.skjut)>1){KVT.skjut=s.ti;const t=speltid();ch.push('klockan till '+veckodag(t.dygn)+' '+klocka(t))}
-  if(s.ev!=null&&!!s.ev!==eventsOn){eventsOn=!!s.ev;eventSetting();ch.push('slumphändelser '+(eventsOn?'på':'av'))}
-  if(tell&&ch.length)notify('Värden ändrade '+ch.join(', '))
+  // William 0.232: inställningarna är borta, alla kör med samma fasta val och klockan är den riktiga
  }
  function lockSettings(on){
+  return
   if(on===setLocked)return
   setLocked=on
   if(on){ownSet=mySet();setSeen=false}
@@ -5180,7 +5179,7 @@ const KVM=(()=>{
  function worldState(P){
   const KB=globalThis.KB,rail=KB?.rail
   return {t:'v',ts:Math.round(clock()),day:r2(P.day||0),on:P.traffic?1:0,
-   kb:KB?[KB.target?1:0,Math.round(KB.p*1000)/1000,KB.stuck?1:0]:null,sh:globalThis.KVS?.pack()||0,
+   kb:KB?[KB.target?1:0,Math.round(KB.p*1000)/1000,KB.stuck?1:0]:null,bb:globalThis.KVNPC?.on?1:0,sh:globalThis.KVS?.pack()||0,
    rl:rail?.pack?.()||null,
    c:(P.cars||[]).map(o=>[r2(o.t),r2(o.speed),r2(o.dodge||0),o.braking?1:0,o.index,o.look??-1,globalThis.KVTR?.pack(o)||0]),set:mySet(),
    dr:globalThis.PL?.packDoors?.()||'',   // Kevin 0.64: dörrarnas läge
@@ -5250,8 +5249,8 @@ const KVM=(()=>{
   const day=world.day+age,dd=day-(P.day||0)
   if(Math.abs(dd)>3)P.day=day;else P.day+=dd*Math.min(1,dt*2)
   globalThis.KVS?.unpack(world.sh,age)
+  if(world.bb!=null&&globalThis.KVNPC&&now-(KVNPC.tryckt||-1e9)>3000)KVNPC.on=!!world.bb   // William 0.232: knappen vid racingbanan
   if(KB&&world.kb){
-   if(kbSeen!=null&&(KB.target!==kbSeen||!!KB.stuck!==stSeen)){try{net.ask?.({t:'bt',v:KB.target?1:0,k:KB.stuck?1:0})}catch(e){};kbHold=now+2500}   // gästen tryckte B eller bad Tim: be värden
    if(now>kbHold){KB.target=world.kb[0];KB.stuck=!!world.kb[2];const dp=world.kb[1]-KB.p;if(Math.abs(dp)>.02)KB.p+=dp*Math.min(1,dt*3)}
    kbSeen=KB.target;stSeen=!!KB.stuck
   }
@@ -5260,7 +5259,7 @@ const KVM=(()=>{
  }
  function hostAsk(d){
   const KB=globalThis.KB
-  if(KB&&d&&d.t==='bt'){if(d.k&&!KB.stuck){KB.crash();return}if(!d.k&&KB.stuck){KB.fix();return}if(KB.ship&&!d.v)return;KB.target=d.v?1:0}
+  // William 0.232: ingen kan öppna eller stänga bron själv längre
  }
  // två cirklar per bil (fram och bak) räcker för att bilarna ska studsa mot varandra i stället för att åka igenom
  function collide(P,now){
@@ -5500,8 +5499,10 @@ const KVM=(()=>{
  function ui(){
   if(!net)status(busy?'Ansluter …':Q('kvm-msg').textContent)
   roster();hud()
-  const b=Q('together');if(b)b.textContent=net?'Online · '+(others.size+1)+' spelare':busy?'Ansluter …':'Offline'
+  const b=Q('together');if(b)knapp(b)
  }
+ // William 0.232: hur många andra som är inne, och en symbol som är grön när man är uppkopplad
+ function knapp(b){const t=net?'Online '+others.size+' spelare':busy?'Ansluter …':'Offline';if(b.sig===t)return;b.sig=t;b.classList.toggle('pa',!!net);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2.5 9.2a14 14 0 0 1 19 0M5.8 12.9a9 9 0 0 1 12.4 0M9 16.5a4.4 4.4 0 0 1 6 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></svg>'+t}
  let hudSig=''
  function hud(){
   watchUi?.()
@@ -5509,9 +5510,10 @@ const KVM=(()=>{
   const all=net?.conn?[net.conn.kv?.rtt]:[...(net?.conns?.values()||[])].map(c=>c.kv?.rtt),v=all.filter(q=>q!=null).sort((a,b)=>a-b)
   const ms=v.length?v[(v.length-1)>>1]:0
   const ping=others.size&&v.length?' · '+Math.max(1,Math.round(ms))+' ms':''
-  const t=net?'Online · '+(others.size+1)+(others.size?' spelare':' spelare – väntar på kompisar')+ping:''
-  if(t!==hudSig){hudSig=t;hudEl.textContent=t;hudEl.classList.toggle('slow',ms>150);const b=Q('together');if(b&&net)b.textContent='Online · '+(others.size+1)+' spelare'}
-  hudEl.hidden=!net||home
+  // William 0.232: rutan uppe i mitten syns bara när anslutningen är seg. Annars står det på Tab
+  const t=ms>150?'Seg anslutning'+ping:'';if(t!==hudSig){hudSig=t;hudEl.textContent=t;hudEl.classList.toggle('slow',!!t)}
+  {const b=Q('together');if(b)knapp(b)}
+  hudEl.hidden=!t||!net||home
  }
  function open(){Q('kvm-name').value=myName;ui();box.hidden=false;setTimeout(()=>Q('kvm-name').focus(),30)}
  function close(){box.hidden=true}
@@ -5593,6 +5595,7 @@ const KVM=(()=>{
   if(d.k==='nudge'&&net&&d.to===net.me&&typeof d.text==='string')globalThis.KVnudged?.(d.text)   // William 1.00
   if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name,String(d.text||''))   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
  })
+ xHandlers.push(d=>{if(d.k==='banb'&&globalThis.KVNPC){KVNPC.on=d.text==='1';KVNPC.tryckt=performance.now()}})   // William 0.232: knappen vid racingbanan
  const xApi={send,on(fn){xHandlers.push(fn)},get me(){return net?.me||null},get host(){return net?net.host?net.me:net.conn?.peer||net.hid||null:null},get name(){return myName||'Jag'},
   pending:u=>xWait.has(u),get peer(){return net?.peer||null},get list(){return [...others].map(([id,o])=>({id,name:o.name}))}}
  // ---------- följ en annan spelare med kameran (knappen överst i mitten när man är minst två)
@@ -5643,7 +5646,7 @@ const KVM=(()=>{
  }
  function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
  return {ach(id){achRad(myName||'Du',id);send('*','ach',id)},now:clock,buddyOf:()=>myBud,carOf:who=>{const o=others.get(who);return o?.r&&o.s&&!o.s.f?o.r:null},   // Kevin 1.11: passagerare
-  get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,!!o.s?.f&&!o.s.bu])}return l},
+  get online(){return !!net},get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,!!o.s?.f&&!o.s.bu])}return l},
   get olleRiders(){const l=[];for(const [id,o] of others)if(o.s?.ob&&o.s.f)l.push([id,o.s.ob[0],o.s.ob[1]]);return l},   // Oskar 0.194
   get sixRiders(){const l=[];for(const [id,o] of others)if(o.s?.ub&&o.s.f)l.push([id,o.s.ub[0],o.s.ub[1]]);return l},   // Filip 0.197
   get goteRiders(){const l=[];for(const [id,o] of others)if(o.s?.gb&&o.s.f)l.push([id,o.s.gb[0],o.s.gb[1]]);return l},   // Filip 0.176
@@ -5919,7 +5922,7 @@ ${KALCSS}
  <div class="page light" data-p="bro"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t">Tim</span></div>
   <div class="brostat"><div class="av" style="background:#c9341a">🌉</div><div><div class="n">Tim</div><div class="l bs">Brovakt · Kvicksundsbron</div></div></div>
   <div class="msgs bromsgs"></div>
-  <div class="broacts"><button class="bo">Be honom öppna bron</button><button class="bc">Be honom stänga bron</button><button class="bk">Be honom krascha bron</button></div></div>
+  <div class="broacts"><button class="bo">När öppnar bron?</button></div></div>
  <div class="page light" data-p="mek"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t">Micke</span></div>
   <div class="brostat"><div class="av" style="background:#e08a1e">🔧</div><div><div class="n">Micke</div><div class="l ms">Mekaniker</div></div></div>
   <div class="msgs mekmsgs"></div>
@@ -6111,7 +6114,7 @@ ${KALCSS}
   const row=(bg,ico,n,l,fn)=>{const r=document.createElement('div');r.className='row'
    r.innerHTML=`<div class="av" style="${bg.includes(':')?bg:'background:'+bg}">${ico}</div><div><div class="n">${esc(n)}</div><div class="l">${esc(l)}</div></div>`;r.onclick=fn;box.appendChild(r)}
   row('#e08a1e','🔧','Micke',globalThis.KVMEK?.status()||'Mekaniker',()=>go('mek'))
-  row('#c9341a','🌉','Tim','Brovakt på Kvicksundsbron · öppnar och stänger bron',()=>go('bro'))
+  row('#c9341a','🌉','Tim','Brovakt på Kvicksundsbron · vet när bron öppnar',()=>go('bro'))
   if(globalThis.KVCORAL?.kontakt)row('#e2543a','🎞️','Hampus Nemi','Stensjöpärlan · skickar bilder ibland',()=>{chatOf('hampus','Hampus Nemi');chat='hampus';go('chat')})   // Oskar 0.192
   for(const p of people)row(avBg(p.id,colorOf(p.id)),esc(initial(p.name)),p.name,statusOf(p.id),()=>card(p))
   {const d=document.createElement('div');d.className='mystat';d.innerHTML='Min status <input maxlength="40" placeholder="Vad gör du?">';const i=d.querySelector('input');i.value=myStatus
@@ -6193,7 +6196,7 @@ ${KALCSS}
   if(!(isOpen&&page==='swish')){swNew++;swBadge();banner('SWISH · nu',d.name+' har skickat '+e.kr+' kr till dig'+(e.text?': '+e.text:''),()=>{swNew=0;swBadge();swReceipt(e)})}
  }
  // ---- Brovakten: be honom öppna eller stänga Kvicksundsbron (samma som B; i ett rum frågar spelet värden)
- const broLog=[{me:false,text:'Hej! Det är Tim, brovakt på Kvicksundsbron. Ska jag öppna eller stänga bron åt dig?',ts:Date.now()}]
+ const broLog=[{me:false,text:'Hej! Det är Tim, brovakt på Kvicksundsbron. Bron öppnar en gång per dag, mitt på dagen, när det kommer en båt. Fråga mig om du undrar när.',ts:Date.now()}]
  function broState(){
   const KB=globalThis.KB;if(!KB)return 'Bron syns inte här'
   if(KB.stuck)return 'Bron har fastnat i öppet läge'
@@ -6207,29 +6210,16 @@ ${KALCSS}
   const KB=globalThis.KB,st=broState(),sig=st+broLog.length
   if(!force&&sig===broSig)return;broSig=sig
   q('.bs').textContent='Kvicksundsbron · '+st
-  q('.broacts .bo').disabled=!KB||!!KB.target;q('.broacts .bc').disabled=!KB||!KB.target;q('.broacts .bk').disabled=!KB||!!KB.stuck||!!KB.ship
   const box=q('.bromsgs');box.innerHTML=''
   for(const m of broLog){const b=document.createElement('div');b.className='msg '+(m.me?'me':'them');b.textContent=m.text;box.appendChild(b)}
   box.scrollTop=box.scrollHeight
  }
- function askBro(open){
+ const broTid=()=>{const n=globalThis.KVS?.nasta?.();if(n==null)return '';const d=new Date(n*60000);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+ function askBro(){   // William 0.232: Tim öppnar inte på begäran längre, han berättar när nästa öppning är
   const KB=globalThis.KB;if(!KB)return
-  const wreck=open==='crash'
-  broLog.push({me:true,text:wreck?'Kan du krascha bron? Så att den fastnar uppe …':open?'Kan du öppna bron?':'Kan du stänga bron?',ts:Date.now()});broDraw(true)
+  broLog.push({me:true,text:'När öppnar bron nästa gång?',ts:Date.now()});broDraw(true)
   setTimeout(()=>{
-   let reply
-   if(wreck&&KB.stuck)reply='Den har redan fastnat!'
-   else if(wreck&&KB.ship)reply='Inte nu, ett stort fartyg åker igenom.'
-   else if(wreck){KB.crash();KB.mineAt=performance.now();reply='Haha, okej … *trycker på fel knapp* Oj. Nu har bron fastnat i öppet läge. Klaffarna står snett upp som två ramper – kör fort så kanske du kommer över. Jag lagar den om några minuter.'
-    notify('Kvicksundsbron har fastnat i öppet läge!')}
-   else if(!open&&KB.stuck){KB.fix();KB.mineAt=performance.now();reply='Okej, jag lagar bron. Den stänger sig nu.'}
-   else if(open&&KB.stuck)reply='Den har fastnat i öppet läge, mer än så går den inte upp.'
-   else if(KB.ship&&!open)reply='Nej, det går inte just nu – ett stort fartyg åker igenom bron. Jag stänger den så fort fartyget har passerat.'
-   else if(KB.ship)reply='Bron är redan uppe för fartyget som kommer.'
-   else if(open&&KB.target)reply='Den är redan på väg upp!'
-   else if(!open&&!KB.target)reply='Den är redan stängd.'
-   else{KB.target=open?1:0;KB.mineAt=performance.now();reply=open?'Absolut! Bommarna fälls ner och bron öppnas om en stund.':'Okej, jag stänger bron. Bommarna går upp när den ligger ner.'
-    notify(open?'Tim öppnar Kvicksundsbron':'Tim stänger Kvicksundsbron')}
+   const reply=KB.stuck?'Just nu har den fastnat i öppet läge. Jag jobbar på det!':KB.target?'Den är uppe just nu. Nästa gång efter det blir '+broTid()+'.':'Nästa öppning är '+broTid()+'. Då kommer det en båt.'
    broLog.push({me:false,text:reply,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2)
    if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+reply,()=>go('bro'));ping('msg')}
   },900+Math.random()*700)
@@ -6245,9 +6235,7 @@ ${KALCSS}
   setTimeout(()=>{const t=globalThis.KVMEK.ring(c.i);mekLog.push({me:false,text:t,ts:Date.now()});if(mekLog.length>30)mekLog.splice(1,2)
    if(isOpen&&page==='mek')mekDraw();else banner('MICKE · nu','Micke: '+t,()=>go('mek'));ping('msg')},900)}
  q('.broacts .mg').onclick=()=>{globalThis.KVMEK.garage();globalThis.KVP?.close?.()}
- q('.broacts .bo').onclick=()=>askBro(true)
- q('.broacts .bc').onclick=()=>askBro(false)
- q('.broacts .bk').onclick=()=>askBro('crash')
+ q('.broacts .bo').onclick=()=>askBro()
  // ---- notiser
  let bannerT=0,bannerGo=null
  function banner(title,text,goFn){
@@ -6486,8 +6474,7 @@ ${KALCSS}
   if(isOpen&&page==='chat'){const s=el.querySelector('.stat');const mine=chatOf(chat).msgs.filter(m=>m.me).at(-1);if(s&&mine)s.textContent=mine.ok?'Levererat':'Skickas …'}
  },500)
  // Kevin 0.215: bara lobbyns admin (eller den som spelar ensam) ställer klockan. Ljuset blir Dygn 20+10, och allt går till de andra med rummets inställningar
- const stallFor=()=>globalThis.KVM?.isGuest?null:(dag,h,m)=>{if(lightMode!=='cycle'){lightMode='cycle';try{localStorage.setItem('kvd.light','cycle')}catch{}timeSetting()}
-  KVT.skjut=stallTid(dag,h,m);try{localStorage.setItem('kvd.tid',KVT.skjut)}catch{}const t=speltid();notify('Klockan är nu '+veckodag(t.dygn)+' '+klocka(t))}
+ const stallFor=()=>null   // William 0.232: klockan är den riktiga och går inte att ställa
  // brovakten skriver själv (t.ex. när ett fartyg kommer)
  function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+text,()=>go('bro'));ping('msg')}}
  // Isak 0.54: notis på telefonen från något annat än en person, till exempel Ollkens Åkeri (paket på ICA)
