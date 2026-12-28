@@ -81,7 +81,7 @@ function ritaSkylt(c,m,st){
  c.font='900 '+(st.length>8?38:62)+'px Arial';c.fillText(st||BILPRIS[m].toLocaleString('sv-SE')+' kr',w/2,h-(st.length>8?42:34),w-40)
 }
 // En bil som bara står: allt som inte syns tas bort och delarna slås ihop till några få, så att elva bilar inte blir tungt att rita
-function slaIhop(T,g){
+export function slaIhop(T,g){
  g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),grupper=new Map(),M=new T.Matrix4(),N=new T.Matrix3(),v=new T.Vector3(),ut=new T.Group()
  g.traverseVisible(o=>{if(!o.isMesh||Array.isArray(o.material))return;const m=o.material;if(m.opacity<.02)return
   const enkel=!m.map&&!m.transparent&&!m.alphaMap,ny=[m.type,m.side,m.flatShading,enkel?'':m.uuid,m.emissive?.getHex(),(m.roughness*5|0),(m.metalness*5|0),(m.shininess/20|0)].join()

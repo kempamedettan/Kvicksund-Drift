@@ -42,6 +42,7 @@ import {MEK} from './mekaniker.js'   // William 0.154: mekanikern som kör fram 
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: händelserna på Stensjöpärlan
 import {CORAL} from './missions.js'   // Oskar 0.192: Hampus Nemi och Coral Ivory
 import {WATZ,KROCK} from './perwatz.js'   // Andersson 1.41: Per Watz och elskåpen
+import {SR,raceInit,RACEPLATS} from './streetrace.js'   // William 0.230: street racing
 import {BILHALL,bilInit} from './bilhall.js'   // William 0.229: Bilsalongen
 import {SKROT} from './skrot.js'   // Kevin 0.195: bilskroten
 import {VERK,verkTick,tutaNu} from './verkstad.js'   // William 0.222
@@ -937,6 +938,7 @@ const trap={x:-203.315,z:-866.17,a:-1.73,road:9,best:0,time:0,armed:true,dist:0}
 try{trap.best=clamp(parseInt(localStorage.getItem('kvd.radar56'))||0,0,350)}catch{}
 const radarPosition=(x,z)=>(x-trap.x)*cos(trap.a)+(z-trap.z)*sin(trap.a)
 function radarCheck(x,z,dt){
+ if(SR.aktiv)return   // William 0.230: inga böter och inget rekord i en lånad racebil
  trap.time=Math.max(0,trap.time-dt)
  if(P.park||P.splash||P.aerial)return
  const d=radarPosition(P.x,P.z)
@@ -2671,6 +2673,17 @@ CORAL.init({P,...JOBB.hampus,home:()=>home,mark:(x,z)=>heightAt(D,x,z),notify:(t
  traffad:(namn,x,z,side)=>gotHit(namn,x,z,side),bilBorta(){if(P.loan)originalCar();P.park=borta();P.lost||='hemma'}})
 HANDELSER.init({P,las:()=>unlockMouse(),hotbar,SAKER,ge:giveItem,sparaSaker(){drawHotbar();saveWallet()},kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},val:talkVal,stang:talkClose,notify:(t,s=2.6)=>{notify(t);message=s},home:()=>home,golv:(x,z)=>{const h=heightAt(D,x,z);return D.pads?.(x,z,h)??h},knack:()=>punchSound(true,.3),stanna(){keys={};P.vx=P.vz=P.walkV=P.sideV=0;cursorState()}})
 WATZ.init({P,...JOBB.watz,ljud:()=>sound,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
+// William 0.230: street racing. Racebilen är en lånad bil (P.fram) med ett eget märke, så att den egna bilen står kvar där den står och racebilen aldrig blir kvar i världen
+{let ag='',mus=()=>{unlockMouse();cursorState()};const stada=()=>{let n=0;for(let i=KVCARS.length-1;i>=0;i--)if(/^race/.test(KVCARS[i].ag||'')){KVCARS.splice(i,1);n++}if(n)saveCars()}
+raceInit({P,nav,home:()=>home,ljud:()=>sound,notify:(t,s=2.6)=>{notify(t);message=s},
+ vag:(x,z,a)=>{const r=nearest(x,z,segments.filter(s=>!s.cycle),a);return {w:r?.s.w||6,y:r?roadHeight(D,r.s.id,x,z):heightAt(D,x,z)}},
+ prat(pa){P.talk=pa;keys={};if(pa){P.vx=P.vz=P.walkV=0;mus()}else cursorState()},
+ starta(m,c,x,z,a){if(JOBB.aktiv)return 'Avsluta jobbet först'
+  if(!P.park||P.doorSeq||P.passenger||P.bus||P.jet||P.cell||P.boj)return 'Det går inte just nu'
+  slappBil();egenIgen();warp(x,z,a);ag='race'+Math.random().toString(36).slice(2,10).padEnd(8,'0');taSpelarbil({m,c,r:'RACE',k:KVKIT.DEF,ag});P.park=null;P.warp=true;keys={};return ''},
+ kor:()=>P.fram?.ag===ag,
+ flytta(x,z,a){const k=keys;warp(x,z,a);P.dmg={front:0,rear:0,left:0,right:0};keys=k},
+ slut(x,z,a){if(P.fram?.ag===ag){egenIgen();tillFots(x,z,a,null)}stada();keys={}}})}
 // William 0.229: Bilsalongen. ut = ställer den köpta bilen utanför porten. Svarar med texten om det inte går
 bilInit({P,kr:()=>junCash,val:talkVal,stang:talkClose,notify:(t,s=2.6)=>{notify(t);message=s},
  ut(m,q){if(JOBB.aktiv)return 'Avsluta jobbet först. Bilen står i garaget'
@@ -2923,6 +2936,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(P.park&&marinaDistance(101.3,-67.2)<3.4&&P.x>99.6)return 'Gå in på Azitas'   // William 0.99
  if(P.park&&globalThis.KVresetSpot&&marinaDistance(...KVresetSpot)<2.2)return 'Tryck på den röda knappen'   // William 0.97
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
+ if(!bil){const l=SR.label();if(l)return l}   // William 0.230: street racing
  if(!bil){const l=globalThis.KVBILAR?.label();if(l)return l}   // William 0.229: Bilsalongen
  if(!bil){const l=SKROT.label();if(l)return l}   // Kevin 0.195: bilskroten
  if(!bil){const l=flakLabel();if(l)return l}   // Kevin 0.152
@@ -3054,6 +3068,7 @@ function interact(bil){
  if(SIXTEN.use(label)||FYR.use(label)||OLLEB.use(label)||GOTE.use(label))return   // Filip 0.176
  if(RPG.use(label))return   // Oskar 0.230
  if(label==='Prata med Lindström')return FISKE.lind()
+ if(SR.use(label))return   // William 0.230
  if(globalThis.KVBILAR?.use(label))return   // William 0.229
  if(SKROT.use(label))return   // Kevin 0.195
  if(flakUse(label))return   // Kevin 0.152
@@ -3434,8 +3449,8 @@ function update(dt){
  if(P.doorSeq)return doorTick(dt)
  if(P.craft)return sail(dt)
  if(P.ship&&!P.park)return shipDrive(dt)
- if(!P.park&&fastnat(dt))return
- slappLanat()
+ if(!SR.aktiv){if(!P.park&&fastnat(dt))return   // William 0.230: under ett race sköter streetrace.js det (R = senaste porten)
+ slappLanat()}
  if(P.park)return walkTick(dt)
  if(P.loan&&P.departed&&P.day-P.departed.at<.82){P.day+=dt;return}
  if(P.kastad){throwOff();return}
@@ -3657,6 +3672,7 @@ const POIS=[['basket',60,-146,'ICA'],['beer',65.6,-210,'Piren'],['school',929,19
  ['church',1073,2675,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
 POIS.push(['fishrod',KVLIND.x,KVLIND.z,'Lindströms fiske'],['boat',-78,-196,'Småbåtshamnen'],['boat',...GOTE.BRYGGA,'Götes fiskebåt'],['boat',...OLLEB.BRYGGA,'Olles båt'])   // William 0.160
 POIS.push(['taxi',TAXI.x,TAXI.z,'Taxistationen'],['lastbil',AKERI.x,AKERI.z,'Olles åkeri'])   // William 0.181
+POIS.push(['flagga',RACEPLATS.x,RACEPLATS.z,'Street racing'])   // William 0.230
 POIS.push(['bilhall',...BILHALL.port,'Bilsalongen'])   // William 0.229
 if(KVSKROT.plats)POIS.push(['skrot',KVSKROT.plats.x,KVSKROT.plats.z,'Bilskroten'])   // Kevin 0.195
 if(globalThis.KVGAR)POIS.push(['garage',KVGAR.x,KVGAR.z,'Garaget'])
@@ -3677,6 +3693,7 @@ const GLYPH={
  garage(c){c.beginPath();c.moveTo(-.9,-.15);c.lineTo(0,-.8);c.lineTo(.9,-.15);c.lineTo(.9,.75);c.lineTo(.58,.75);c.lineTo(.58,.05);c.lineTo(-.58,.05);c.lineTo(-.58,.75);c.lineTo(-.9,.75);c.closePath();c.fill();for(const y of [.2,.45,.68])c.fillRect(-.46,y-.05,.92,.13)},
  // Kevin 0.195: pressen på skroten: två plattor och en hoptryckt bil
  // William 0.229: Bilsalongen: en bil med en prislapp över
+ flagga(c){c.fillRect(-.8,-.95,.16,1.95);const f=c.fillStyle;for(let i=0;i<4;i++)for(let j=0;j<3;j++){if((i+j)%2)continue;c.fillRect(-.6+i*.38,-.92+j*.38,.38,.38)}c.lineWidth=.07;c.strokeStyle=f;c.strokeRect(-.6,-.92,1.52,1.14)},   // William 0.230: rutig flagga
  bilhall(c){c.beginPath();c.moveTo(-.95,.55);c.lineTo(-.95,.15);c.lineTo(-.6,.02);c.lineTo(-.32,-.35);c.lineTo(.36,-.35);c.lineTo(.62,.02);c.lineTo(.95,.15);c.lineTo(.95,.55);c.closePath();c.fill();for(const x of [-.5,.5]){c.beginPath();c.arc(x,.58,.24,0,7);c.fill()}c.fillRect(-.3,-.95,.6,.42)},
  skrot(c){c.fillRect(-.85,-.8,1.7,.3);c.fillRect(-.15,-.55,.3,.3);c.fillRect(-.85,.5,1.7,.3);c.fillRect(-.6,-.1,1.2,.42);c.fillRect(-.35,-.28,.7,.25)},
  taxi(c){c.fillRect(-.85,-.1,1.7,.5);c.beginPath();c.moveTo(-.55,-.1);c.lineTo(-.35,-.5);c.lineTo(.35,-.5);c.lineTo(.55,-.1);c.closePath();c.fill();c.fillRect(-.22,-.78,.44,.2);for(const x of [-.48,.48]){c.beginPath();c.arc(x,.45,.2,0,2*PI);c.fill()}},
@@ -3788,12 +3805,13 @@ function mini(){
   }
  }else if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc((x-P.x)*scale,(z-P.z)*scale,5,0,PI*2);c.fill()}}
  // William 0.74: jobbets GPS-rutt
- if(JOBB.rutt&&!P.craft){c.save();c.lineJoin=c.lineCap='round';c.beginPath()
-  JOBB.rutt.forEach(([x,z],i)=>{const u=(x-P.x)*scale,v=(z-P.z)*scale;if(i)c.lineTo(u,v);else c.moveTo(u,v)})
+ const RUTT=SR.rutt||JOBB.rutt,MAL=SR.mal||JOBB.mal   // William 0.230
+ if(RUTT&&!P.craft){c.save();c.lineJoin=c.lineCap='round';c.beginPath()
+  RUTT.forEach(([x,z],i)=>{const u=(x-P.x)*scale,v=(z-P.z)*scale;if(i)c.lineTo(u,v);else c.moveTo(u,v)})
   c.lineWidth=10;c.strokeStyle='#073448';c.stroke();c.lineWidth=5.5;c.strokeStyle='#c4fc37';c.stroke();c.restore()}
  c.restore()
- if(JOBB.mal&&!P.craft){const dx=JOBB.mal.x-P.x,dz=JOBB.mal.z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=scale*Math.hypot(dx,dz)
-  if(r>150)arrow(c,180+154*cos(b),180+154*sin(b),b,JOBB.mal.name,16);else mapSymbol(c,180+r*cos(b),180+r*sin(b),false,19)}
+ if(MAL&&!P.craft){const dx=MAL.x-P.x,dz=MAL.z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=scale*Math.hypot(dx,dz)
+  if(r>150)arrow(c,180+154*cos(b),180+154*sin(b),b,MAL.name,16);else mapSymbol(c,180+r*cos(b),180+r*sin(b),false,19)}
  // de andra spelarna; den som är utanför minikartan hamnar vid kanten åt rätt håll
  for(const [x,z,name] of globalThis.KVM?.dots||[]){
   let dx=x-P.x,dz=z-P.z,b=Math.atan2(dz,dx)-P.a-PI/2,r=scale*Math.hypot(dx,dz)
@@ -3844,7 +3862,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
 KM.redraw=()=>pick(selected)
 // William 0.182: legenden uppe till vänster på kartan: vad symbolerna betyder
-const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Garage'],['taxi','Taxistation'],['lastbil','Åkeri'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
+const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Garage'],['taxi','Taxistation'],['lastbil','Åkeri'],['flagga','Street racing'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
 function legenden(){
  if($('legend'))return
  const l=document.createElement('div');l.id='legend';l.innerHTML='<b>Legend</b>'
@@ -4649,7 +4667,7 @@ function updateMode(speed){
   if(DRUNK.hang)tags.push('🥴 Bakis · '+Math.ceil(DRUNK.hang)+' s')
   const s=home?'':tags.join('\n');if($('buffs').textContent!==s)$('buffs').textContent=s;$('buffs').hidden=!s}
  $('hud').classList.toggle('walking',onFoot)
- doorButton.hidden=!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)
+ doorButton.hidden=SR.aktiv||!!P.craft||!!P.aerial||!!P.splash||!onFoot&&(speed>.85||P.airTime>0)
  const close=nearDoor()
  const smallRide=P.small&&!(P.loan&&!P.loan.ride)
  doorButton.hidden||=onFoot&&!close   // William 0.84: ingen knapp tillbaka till bilen, man går dit
@@ -4733,7 +4751,7 @@ function loop(t){
  P.alt=H(P.x,P.z)+P.level
  $('grade').textContent=Math.round(H(P.x,P.z)+P.level+(P.clearance||0))+' m över sjön   ·   '+(grade>0?'+':'')+grade+' %'
  $('drive').classList.toggle('on',!!P.gas)
- KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()
