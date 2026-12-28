@@ -15,6 +15,8 @@ import {damm} from './damm.js'
 import {STRAND} from './strand.js'   // William 0.157: strandkanterna
 import {TAXI,AKERI} from './tjansteplatser.js'   // William 0.181
 import {storkarta} from './storkarta.js'   // William 0.182
+import {PLAN as SLAPPLAN,FAST as SLAPFAST} from './batsam.js'
+import {BTR} from './battrailer.js'   // William 0.220: båtar på släp
 import {BAT} from './batar.js'   // William 0.180: båtarna man kan ta
 import {hamnPlatser} from './hamnen.js'
 import {NAMN,sort} from './trafikbilar.js'
@@ -102,9 +104,9 @@ D.closures=KX.closures
  const yard=[...fence,[-139.5,-1307.1],[-154.7,-1292.6],[-160.8,-1299.2],[-166.9,-1296.2],[-197.3,-1328.8]],boats=[]
  for(const [z0,x0,x1] of [[-1295,-216,-172],[-1283,-162,-116],[-1252,-226,-166],[-1238,-227,-172]])for(let x=x0;x<=x1+.01;x+=3.93)if(Math.abs(x+133)>8)boats.push([x,z0+(x-x0)*.0693,1.64])
  // Infarten till båtrampen (släpet står vid x -133) är öppen: varken stängsel eller båtar i vägen
- const ramp=(x,z)=>Math.abs(x+133)<9&&z>-1300&&z<-1220
+ const ramp=(x,z)=>Math.abs(x+133)<9&&z>-1300&&z<-1220||x>-150&&x<-103&&z>-1286&&z<-1230   // William 0.220: hela planen är öppen
  for(const p of D.parks)if(p[0][0]===-207&&p[0][1]===-1327)p.race='batsam'
- yard.race='batsam';D.parks.push(yard)
+ yard.race='batsam';D.parks.push(yard);const plan=SLAPPLAN.map(p=>[...p]);plan.race='batsam';D.parks.push(plan);D.fixtures.push(...SLAPFAST)   // William 0.220: planen vid rampen (batsam.js)
  for(const [x,z,a] of boats)D.fixtures.push([x,z,7,2.64,a])
  const gates=[[[-197.9,-1328.35],[-193.2,-1323.2]]]
  for(const path of [fence,...gates])for(let i=1;i<path.length;i++){const [x1,z1]=path[i-1],[x2,z2]=path[i],L=Math.hypot(x2-x1,z2-z1),n=Math.max(1,Math.ceil(L/4))
@@ -751,6 +753,7 @@ STRAND.init(D,(x,z)=>KM.wet(x,z))   // William 0.157
 glanta(D)   // Kevin 0.178
 BAT.init({P,D,hamn:hamnPlatser(),mark:(x,z)=>heightAt(D,x,z),hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),keys:()=>keys,fri:()=>!home&&$('overlay').hidden&&!globalThis.KVP?.isOpen,ljud:()=>sound,small:()=>punchSound(true),notify:(t,s=2)=>{notify(t);message=s},   // William 0.180
  stopp:(x,z,r)=>CORAL.vagg(x,z,r)||rockHit(x,z,r)||bridgeHit(x,z,r)||Math.abs(x)>=2990||z>=2622||z<=-4280||landStopp(x,z,r)||KVHAMN.brygga(x,z,r)||GOTE.inne(x,z)||OLLEB.inne(x,z)||z< -1092&&z> -1270&&x> -197&&x< -20&&harbor.some(b=>{const dx=x-b.x,dz=z-b.z,h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d);return h*h+k*k<r*r})})
+BTR.init({P,tow:()=>tow(),lang(){far=1},notify:(t,s=2)=>{notify(t);message=s}})   // William 0.220
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
 hemHus(D)   // Oskar 0.184
@@ -824,7 +827,7 @@ starts.push(['Pottskärs badplats',-567,-170.53,-3.11],['Sanda badplats',-1532,-
 const newPlaces=starts.length
 starts.push(['Kvicksund station',15,-74,.59],['Tunneln under bron',46,-204,2.818],['Stensjöpärlan',-14.12,-455.38,.71],['Piren',65.6,-210,-2.137],['Heidelberg Materials',479,208,.51],['Sedenborgs',-791,-1564,-1.75],['Azitas salong',108,-54,-2.08])
 const extras=starts.length
-starts.push(['Navet',106,-57.7,3.05],['Kyrkan',86,-55.5,-.091],['Grilltunneln',-263.65,-995.69,.79],['Båt-Sam · Släp',-133,-1270,-PI/2],['Vattenskoter',-116,-1249,PI/2],['Golfbil',1601,638,1.27],['Moppe',54,-158,-.37])
+starts.push(['Navet',106,-57.7,3.05],['Kyrkan',86,-55.5,-.091],['Grilltunneln',-263.65,-995.69,.79],['Båt-Sam · Släp',-133,-1270,-PI/2],['Båt-Sam · Jetskis',-124,-1262,PI/2],['Golfbil',1601,638,1.27],['Moppe',54,-158,-.37])
 // Partition each shoreline into 32 m strips for fast ray crossings at boat speed.
 const shoreBands=new Map()
 for(const ring of D.land){
@@ -1263,7 +1266,7 @@ function walkSurface(x,z,exit=false){
   let dx=x-b.x,dz=z-b.z,u=clamp((dx*b.u+dz*b.v)/b.l,0,1)
   if(Math.hypot(dx-b.u*u,dz-b.v*u)<.39)return null
  }
- if(P.rig&&Math.abs(level-(P.rig.level||0))<1.6&&inBody(x,z,P.rig,1.45,3.18))return null
+ if(walkUp<1.5&&BTR.krock(x,z,level,.22)&&!BTR.krock(P.x,P.z,P.level,.22))return null   // William 0.220
  // William 0.79: fordonen. Är man uppe i luften (hopp) eller står på ett tak högre än fordonet går man över det.
  for(const b of wb)if(walkUp<b.h-.12&&(b.level==null||Math.abs(b.level-level)<1.5)&&inBody(x,z,b,b.W+.2,b.L+.28))return null   // William 0.88: man kommer närmare bilen
  return {x,z,roadId:id,level,under:!!under}
@@ -2000,7 +2003,7 @@ globalThis.KVclaim=(text,name,from)=>{let k,t;try{[k,t]=JSON.parse(text)}catch{r
 globalThis.KVresetWorld=name=>{
  KVCARS.length=0;saveCars();for(const e of PARK){[e.x,e.z,e.a]=e.hem;e.moving=e.jag=false;e.ts=0}takenUids.clear();claims.clear();stolenAt.clear()
  for(const o of cars){o.hideUntil=0;o.pass=null;delete o.look;o.place?.(o)}
- globalThis.KVlifeReset?.();BAT.hemma()
+ globalThis.KVlifeReset?.();BTR.nollstall();BAT.hemma();BTR.nollstall()
  notify((name?name+' tryckte på':'Du tryckte på')+' den röda knappen · bilar och NPC:er är återställda');message=3
 }
 globalThis.KVstolen=id=>{const o=cars[id];if(!o||performance.now()-(stolenAt.get(id)||-1e9)<5000)return;stolenAt.set(id,performance.now());stolenSlot(o)}
@@ -2268,15 +2271,10 @@ function flakStill(dt){
  if((keys.KeyW||keys.ArrowUp||keys.KeyS||keys.ArrowDown)&&performance.now()>flakNot){flakNot=performance.now()+2500;notify(P.flak.mode==='ner'?'Fäll upp flaket först (E)':'Vänta tills flaket är uppe');message=1.5}
  if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}}
 }
-function rig(){return {x:-133,z:-1264.5,a:-PI/2,hook:false}}
 function marinaDistance(x,z){return Math.hypot(P.x-x,P.z-z)}
-function launchReady(){
- const r=P.rig
- return r.hook&&Math.abs(r.x+133)<1.86&&r.z> -1238.5&&r.z< -1234.5&&sin(r.a)<-.96
-}
 const harbor=[
  ...D.marina.docks.map(([x,z,X,Z])=>[(x+X)/2,(z+Z)/2,Math.atan2(Z-z,X-x),Math.hypot(X-x,Z-z)/2,.97]),
- ...[-1,1].flatMap(k=>[0,1,2].map(n=>[-133+k*3.55,-1234+n*4.9,0,.1,.1]))
+ ...[-1,1].flatMap(k=>[0,1,2].map(n=>[-133+k*4.6,-1233+n*4.9,0,.1,.1]))   // William 0.220: bredare ränna
 ].map(([x,z,a,w,d])=>({x,z,c:cos(a),s:sin(a),w,d}))
 // Gilliniels 0.50: Barkassan gäller en spelsession och påverkar inte driftpoängen.
 const junPrice=75,junOrder='Köp Kvicksundsraketen · '+junPrice+' kr'
@@ -2856,7 +2854,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(P.junDown||P.aerial||P.splash||P.shop||P.casino||P.boj)return ''
  {const l=KVJET.label();if(l||P.jet)return l}   // Kevin 0.178
  if(!bil){const l=KONV.label();if(l)return l}   // Kevin 0.208
- if(P.craft)return P.craft==='Vattenskoter'?'Till Båt-Sam':!P.launch&&!P.winch&&approach().ready?'Vinscha upp båten':''
+ if(P.craft)return 'Till Båt-Sam'
  if(!bil){const l=CORAL.label()||HANDELSER.label();if(l)return l}   // Oskar 0.192
  {const l=BAT.label();if(l)return l}   // William 0.180
  if(PL.atJunBar(P))return 'Prata med bartendern'   // William 1.05: öl eller Kvicksundsraketen
@@ -2892,13 +2890,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(KVTJANST.drar()){const S=globalThis.KVSLAP
   if(S?.hooked)return 'Koppla loss släpet'
   if(S?.near(P.a))return 'Koppla släpet'}
- if(launchReady())return 'Sjösätt båten'
- if(P.small)return ''
- if(P.rig.hook)return 'Koppla loss'
- if(marinaDistance(-116,-1249)<8)return 'Kör vattenskoter'
- const r=P.rig
- if(Math.hypot(P.x-2.25*cos(P.a)-r.x-3.25*cos(r.a),P.z-2.25*sin(P.a)-r.z-3.25*sin(r.a))<2.1&&cos(P.a-r.a)>.72)return 'Koppla båtsläp'
- return ''
+ return P.small?'':BTR.label()   // William 0.220: båtsläpen
 }
 // Test the trailer separately from the towing vehicle, including the stern and bow.
 // William 0.73: lastbilens kopplade släp på bilens läge (x,z,a): räkna ut var släpet hamnar (samma som towTrailer i world.js)
@@ -2923,8 +2915,9 @@ function slapBlocked(x,z,a){
 }
 function trailerBlocked(x,z,a,id){
  let c=cos(a),s=sin(a)
- for(let f of [-1.97,-1,0,1,1.93]){
-  let u=x+c*f,v=z+s*f,r=f>1.8?.99:1.13,list=grid.get(cell(u,v))
+ const lang=P.rig.L/2-.9,br=Math.min(1.35,P.rig.W/2)   // William 0.220: släpen är olika långa
+ for(let k of [-1,-.6,-.2,.2,.6,1]){
+  let f=k*lang,u=x+c*f,v=z+s*f,r=k===1?br*.88:br,list=grid.get(cell(u,v))
   for(let b of list?.b||[]){
    let dx=u-b.x,dz=v-b.z
    let h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d)
@@ -2944,7 +2937,7 @@ function tow(tvinga){
  let x=P.x-2.25*cos(P.a),z=P.z-2.25*sin(P.a)
  let b=Math.atan2(z-r.z,x-r.x)
  let a=P.a+clamp(Math.atan2(sin(b-P.a),cos(b-P.a)),-1.03,1.03)
- x-=3.25*cos(a);z-=3.25*sin(a)
+ x-=r.H*cos(a);z-=r.H*sin(a)
  let delta=Math.atan2(sin(a-r.a),cos(a-r.a))
  let steps=Math.max(1,Math.ceil((Math.hypot(x-r.x,z-r.z)+3*Math.abs(delta))/.42))
  for(let i=1;i<=steps;i++){
@@ -2954,30 +2947,15 @@ function tow(tvinga){
  Object.assign(r,{x,z,a,id:P.roadId})
  return true
 }
-function approach(){
- let r=P.rig,dx=P.x-r.x,dz=P.z-r.z
- let along=-dx*cos(r.a)-dz*sin(r.a),side=dz*cos(r.a)-dx*sin(r.a),distance=Math.hypot(dx,dz)
- let heading=cos(r.a-P.a),speed=Math.hypot(P.vx,P.vz)*3.6
- let near=along>=3&&along<13&&Math.abs(side)<2.82
- return {distance,along,side,heading,speed,near,ready:near&&heading>.84&&speed<=10}
-}
 function seaGuide(){
  if(marinaDistance(-84.75,-1239.9)<16)return 'Båt-Sam · Sjömack'
  if(P.craft==='Vattenskoter')return P.precise?'Lågfart · '+district():district()
- if(P.winch)return 'Vinschar upp båten · '+Math.floor(100*P.winch)+' %'
- let q=approach()
- if(q.distance>19||q.heading<-.4)return 'Båt-Sam · '+Math.round(q.distance)+' m till släpet'
- if(q.heading<=.84)return 'Vänd fören mot släpet'
- if(!q.near)return 'Sikta mellan röd och grön stolpe'
- if(!q.ready)return 'Bromsa · Högst 10 km/h'
- return 'Rätt läge · E för att vinscha'
+ return district()
 }
 function moor(){
  let c=P.dock
  if(!c)return
- const rig=P.rig
  warp(c.x,c.z,c.a);far=c.far;keys={};clock=0
- P.rig=rig
  notify('Tillbaka vid Båt-Sam')
 }
 // William 0.88: F är bilknappen (kliv in, ta bilen, sätt dig bredvid, kliv ur), E är för allt annat
@@ -3014,11 +2992,8 @@ function interact(bil){
  if(!bil&&CARL.includes(label))return carUse(label)   // knappen på skärmen; E-tangenten går inte hit (se keydown)
  if(home||!label||!$('overlay').hidden)return
  keys={};clock=0
- if(P.craft){
-  if(P.craft==='Vattenskoter')return moor()
-  P.winch=.001;P.vx=P.vz=P.lean=P.throttle=P.steer=0
-  return
- }
+ if(P.craft)return moor()
+ if(BTR.use(label))return   // William 0.220
  if(label==='Prata med bartendern'){talk('Bartendern','"Tjo! Vad vill du köpa?"',[{id:'ol',n:'Öl',i:'🍺',pris:45},{id:'raket',n:'Kvicksundsraketen',i:'🍹',pris:junPrice}],q=>buyItem(q,'Bartendern'));return}
  if(label===junOrder){
   // Isak 0.56: raketen hamnar i hotbaren, man dricker den med sifferknappen (drinkRaket)
@@ -3056,18 +3031,6 @@ function interact(bil){
  if(label==='Din egen bil')return changeCar(null)
  if(PL.use(label,P,takeRide))return
  if(P.park)return dress(true)
- if(launchReady()||label==='Kör vattenskoter'){
-  const jet=!P.rig.hook
-  P.dock={x:P.x,z:P.z,a:P.a,far,level:P.level,roadId:P.roadId}
-  Object.assign(P,{craft:jet?'Vattenskoter':'Motorbåt',x:jet?D.marina.ski[0]:-133,z:jet?D.marina.ski[1]:-1222,a:jet?D.marina.ski[2]:1.17,throttle:0,vx:0,vz:0,steer:0,yaw:0,level:0,roadId:-1,warp:true,look:0,orbit:0,lean:0,dive:0,slip:false,gas:false,stop:false,heave:0,grade:0,launch:jet?0:1})
-  road=null;far=0;score.clear()
-  notify(jet?'Vattenskoter · Mälaren':'Båten är i sjön')
- }else{
-  P.rig.hook=!P.rig.hook
-  if(!tow()){P.rig.hook=false;notify('Räta upp bilen framför släpet');return}
-  if(P.rig.hook){far=1;notify(marinaDistance(-133,-1256)<26?'Backa rakt mot rampen':'Båtsläp kopplat')}
-  else notify('Släpet står kvar')
- }
 }
 function sail(dt){
  const jet=P.craft==='Vattenskoter'
@@ -3075,11 +3038,6 @@ function sail(dt){
  P.day+=dt
  if(traffic){trafficTick+=dt;if(trafficTick>=.04){advanceTraffic(cars,P,trafficTick,null);trafficTick=0}}
  const oldHeading=P.a
- if(P.winch){
-  P.winch=Math.min(1,P.winch+dt/2.1)
-  if(P.winch===1){moor();P.rig.secured=true;notify('Båten säkrad · Kör upp med W')}
-  return
- }
  const fwd=keys.KeyW||keys.ArrowUp,back=keys.KeyS||keys.ArrowDown
  let turn=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
  P.gas=!!fwd;P.stop=!!back
@@ -3092,8 +3050,6 @@ function sail(dt){
  else if(grund>.3&&Math.abs(speed)>3&&!P.strandad){P.strandad=2;BAT.plums(P.x,P.z,Math.min(5,Math.abs(speed)*.3))}
  speed+=dt*(luft||fast?0:keys.Space?-speed*4:back?(speed>0?-13:-4):fwd?(jet?10:6.7):0)
  speed*=Math.exp(-dt*(luft?.05:fwd||back?.12:.69))
- // Precision speed inside the markers, with manual steering all the way in.
- if(!jet&&approach().near&&cos(P.a-P.rig.a)>.8&&speed>2.42)speed=Math.max(2.42,speed-dt*18)
  if(P.precise&&speed>7.5)speed=Math.max(7.5,speed-dt*21)
  speed=clamp(speed,-4,top)
  if(grund)speed=KVSJO.skrap(speed,grund,dt)
@@ -3147,7 +3103,7 @@ function sail(dt){
 function warp(x,z,a){
  if(P.loan&&!P.loan.stolen){originalCar();if(!P.lost)ingenKopia()}leaveRide();P.departed=null
  if(P.dock)far=P.dock.far
- BAT.av();P.gote=null;P.ship=null;P.craft=null;P.dock=null;P.waterStart=null;P.precise=false;P.chart=true;P.rig=rig();P.launch=P.winch=0
+ BAT.av();P.gote=null;P.ship=null;P.craft=null;P.dock=null;P.waterStart=null;P.precise=false;P.chart=true;BTR.slapp();P.launch=P.winch=0
  if(P.park)far=P.park.far
  if(P.doorSeq?.mode==='out')far=P.doorSeq.far
  P.doorSeq=null;P.foot=null;P.doorOpen=0
@@ -3421,7 +3377,7 @@ function update(dt){
  if(!P.dragging&&camGo>0){
   const k=Math.exp(-dt*(far===2?6.6:5.7)*camGo);P.look*=k;P.orbit*=k
  }
- shipCarry();BAT.tick(dt)
+ shipCarry();BTR.tick(dt);BAT.tick(dt)
  if(P.doorSeq)return doorTick(dt)
  if(P.craft)return sail(dt)
  if(P.ship&&!P.park)return shipDrive(dt)
@@ -3476,10 +3432,9 @@ function update(dt){
  ;[a,vx,vz]=controls(P,keys,dt,grade,drag,grass)
  if(P.onTak&&!P.airTime){const e=.8,sx=clamp((Y(x+e,z)-Y(x-e,z))/(2*e),-1.2,1.2),sz=clamp((Y(x,z+e)-Y(x,z-e))/(2*e),-1.2,1.2),l=Math.hypot(sx,sz),k=l>.2?9.81*(1-.2/l)*dt:0;vx-=sx*k;vz-=sz*k}   // glider på branta tak
  if(P.rig.hook){
-  if(P.z< -1244&&(keys.KeyS||keys.ArrowDown))P.rig.secured=false
   let s=Math.hypot(vx,vz),k=Math.min(1,(vx*cos(a)+vz*sin(a)<0?4.7:23)/Math.max(.01,s))
   vx*=k;vz*=k
-  if(Math.abs(x+133)<3.15&&z>=-1242.4&&vz>0&&sin(a)<-.75){vx=vz=0;P.yaw=0}
+  if(Math.abs(x+133)<4&&z>=-1238.5&&vz>0){vx=vz=0;P.yaw=0}
  }
  let speed=Math.hypot(vx,vz)
  suspension(P,dt,humps?D.allBumps:D.realBumps,Math.max(grass,r?.s.dirt?.48:0))
@@ -3536,13 +3491,8 @@ function update(dt){
  let extra=.94*P.spec[10],du=b.w+extra-Math.abs(u),dv=b.d+extra-Math.abs(v)
  if(du>0&&dv>0){
  if(du<dv)repel(b.c*Math.sign(u),b.s*Math.sign(u),du,i);else repel(-b.s*Math.sign(v),b.c*Math.sign(v),dv,i)}}}
- const rack=P.rig
- if(!rack.hook&&Math.abs(P.level-(rack.level||0))<1.6&&Math.hypot(rack.x-x,rack.z-z)<7){
-  for(let i of [-1.13,0,1.13])for(let f of [-1.85,0,1.72]){
-   let dx=x+i*cos(a)-rack.x-f*cos(rack.a),dz=z+i*sin(a)-rack.z-f*sin(rack.a),d=Math.hypot(dx,dz)
-   if(d>.001&&d<2.04)repel(dx/d,dz/d,2.04-d,i)
-  }
- }
+ // William 0.220: båtsläpen som står, och de som andra drar
+ if(!(P.clearance>1.6))for(const i of [-1.4,0,1.4]){const q=BTR.stot(x+i*cos(a),z+i*sin(a),P.level,.85);if(q)repel(q[0],q[1],q[2],i)}
  if(P.loan&&Math.abs(P.level-P.loan.park.level)<1.55){
   let q=P.loan.park
   for(let i of [-1.23,0,1.23])for(let f of [-1.23,0,1.23]){
@@ -3719,43 +3669,6 @@ function routeInk(c,X,Z,wide){
  }
  c.restore()
 }
-// Overhead guide with north up. All geometry is in metres relative to the trailer.
-function slipGuide(c){
- const r=P.rig,boat=P.craft==='Motorbåt'
- if(!r.hook||P.park||P.aerial||P.craft&&!boat||r.secured)return false
- if(boat?marinaDistance(r.x,r.z)>25:Math.abs(r.x+133)>10||Math.abs(r.z+1236.5)>33)return false
- const q=boat?approach():null
- const ready=boat?q.ready:launchReady()
- const dx=boat?P.x-r.x:r.x+133,dz=boat?P.z-r.z:r.z+1236.5
- const scale=Math.min(15,194/(Math.abs(dz)+6))
- const centerX=180,centerY=180-dz*scale*.5
- c.save();c.fillStyle='#0c2430';c.fillRect(0,0,360,360)
- c.translate(centerX,centerY);c.scale(scale,scale)
- function rect(x,z,w,d,color){c.fillStyle=color;c.fillRect(x-w/2,z-d/2,w,d)}
- rect(0,50,126,100,'#1a6274')
- rect(0,-24,8,48,'#465661')
- for(let k of [-1,1]){
-  rect(k*3.2,-23,.14,46,'#ffecad')
-  for(let n=0;n<3;n++)rect(3.55*k,2.5+4.9*n,.65,.65,k>0?'#62f9bf':'#ff785f')
- }
- if(boat){
-  c.save();c.rotate(r.a+PI/2);rect(0,8,5.64,10,'#357e77')
-  rect(0,0,2.3,6.5,'#9babae');c.restore()
- }else rect(0,0,3.72,4,'#47a790')
- c.strokeStyle='#c9f8df';c.lineWidth=.11;c.setLineDash([.48,.46])
- c.beginPath();c.moveTo(0,-45);c.lineTo(0,30);c.stroke()
- c.translate(dx,dz);c.rotate((boat?P.a:r.a)+PI/2)
- const color=ready?'#d6ff36':'#ffffff'
- c.beginPath();c.moveTo(0,-3.15);c.lineTo(1.09,-1.47);c.lineTo(1.09,2.66);c.lineTo(-1.09,2.66);c.lineTo(-1.09,-1.47);c.closePath();c.fillStyle=color;c.fill()
- rect(0,.15,1.6,2.36,'#204051')
- c.restore()
- const dist=boat?q.distance:Math.abs(dz)
- const label=ready?(boat?'VINSCHA':'SJÖSÄTT'):boat?'TILL SLÄPET':'TILL RAMPEN'
- c.save();c.textAlign='center';c.font='bold 23px Arial';c.fillStyle='#081e29';c.fillRect(0,273,360,87)
- c.fillStyle=ready?'#d6ff36':'#ffffff';c.fillText(label,180,300)
- c.font='bold 24px Arial';c.fillText(ready?'E':dist.toFixed(1).replace('.',',')+' m',180,331);c.restore()
- return true
-}
 // De andra spelarna som prickar på minikartan och stora kartan, med namn. Färgen följer namnet.
 const DOTC=['#ff4fd8','#3ee0ff','#ffd23e','#9bff4a','#ff8a3e','#b98bff','#ff5050','#4affc3']
 function dotColor(n){let h=0;for(const ch of String(n))h=(h*31+ch.charCodeAt(0))>>>0;return DOTC[h%DOTC.length]}
@@ -3803,7 +3716,6 @@ let miniT=0
 function mini(){
  vitUI()
  let c=$('mini').getContext('2d'),scale=(P.craft?(P.z< -2760?2.16:1.04):.85)*miniZoom
- if(slipGuide(c))return
  c.save();c.fillStyle='#133b48';c.fillRect(0,0,360,360);c.translate(180,180);c.rotate(-P.a-PI/2)
  let extent=263.5/scale
  c.drawImage(map,(P.x-KM.x0-extent)*KM.ms,(P.z-KM.z0-extent)*KM.ms,2*extent*KM.ms,2*extent*KM.ms,-263.5,-263.5,527,527)
@@ -4655,7 +4567,7 @@ function updateMode(speed){
  let label=action()
  $('use').hidden=!label;$('use').textContent=label?(CARL.includes(label)?'F · ':'E · ')+label:''
  $('hud').classList.toggle('onSea',!!P.craft)
- const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'':P.craft?seaGuide():P.rig.hook&&!P.park?(P.rig.secured?(P.z> -1245?'Båt säkrad · Kör upp med W':'Båtsläp · Båten säkrad'):launchReady()?'Rätt läge · E för att sjösätta':marinaDistance(-133,-1256)<26?(P.z> -1243?'Räta upp släpet mellan linjerna':'Håll S · Backa mot vattnet'):'Båtsläp · Båt-Sams ramp'):P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
+ const hint=P.small&&!P.park&&!(P.loan&&!P.loan.ride)?P.spec[0]:P.loan&&!P.park&&!P.craft?P.spec[0]+'':P.craft?seaGuide():P.rig.hook&&!P.park?BTR.hint():P.x<92.7&&marinaDistance(90,-56)<9?'Kyrkan · Bakom Navet':!P.park&&marinaDistance(101,-57)<10?'Navet · Kliv ur med F':P.park&&marinaDistance(101,-57)<15?'Navet · Gå till den gröna entrén':''
  const atBar=PL.atJunBar(P)
  const barInfo=atBar?'Tikibar · '+junCash+' kr'+(junCash<junPrice?' · För lite pengar':!hotFits(['raket'])?' · Hotbaren är full':''):''
  const warning=false

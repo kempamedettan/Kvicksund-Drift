@@ -1,3 +1,4 @@
+import {batsam,PLAN} from './batsam.js'
 import {HEMNET} from './hemhus.js'   // Oskar 0.188
 import {OLLESLAP} from './tjansteplatser.js'
 import {tjanstebil} from './tjanstebilar.js'   // William 0.169
@@ -1217,7 +1218,7 @@ function inRange(x,z,m=0){return x>1621-m&&x<1838+m&&z>644-m&&z<741+m&&(x<1626||
 // Kevin: Båt-Sams båtupplag: grusplan, gallerstängsel runt båtarna och båtar på bockar. Data från 14-storre-karta.js (KVBS).
 ;(()=>{
  const S=globalThis.KVBS;if(!S)return
- area(S.yard,.024,0x9d9586)
+ area(S.yard,.024,0x9d9586);area(PLAN,.058,0x4b4e52)   // William 0.220
  // Gallret: genomskinlig rutig textur på ett enda nät som följer marken mellan stolparna
  const c=document.createElement('canvas');c.width=c.height=32
  const g=c.getContext('2d');g.strokeStyle='#d3d9db';g.lineWidth=2.4
@@ -2271,24 +2272,7 @@ function premises(x,z,w,d,a,type){
    m.b(len-.56,0,1.73,.26,.24,.26,0xffd079)
   }
   // William 0.180: båtarna vid bryggorna ritas i batar.js, eftersom man kan ta dem
-  // The posts mark the approach lane. Green is to starboard when heading inland.
-  for(let k of [-1,1])for(let n=0;n<3;n++){
-   let x=-133+k*3.55,z=-1234+n*4.9
-   box(x,.34,z,.15,1.49,.15,ink)
-   box(x,.95,z,.25,.49,.25,k>0?0x19cd86:0xeb5338)
-   box(x,1.21,z,.25,.09,.25,ivory)
-  }
-  for(let [x,z,title]of [[-138,-1246,'BÅT-SAM  /  RAMP'],[-115,-1252,'VATTENSKOTER'],[-138,-1266,'BÅTSLÄP']]){
-   const stand=frame(x,z,0)
-   for(let j of [-1.57,1.57])stand.b(j,0,1.31,.1,2.62,.1,ink)
-   for(let j of [-1,1])stand.sign(title,0,j*.11,2.5,4.5,.94,j>0?0:2,'#124670','#ffffff')
-  }
-  for(let k of [-1,1])for(let n=0;n<13;n++)beam(-133,-1277,Math.PI/2,n*2.83,k*3.2,.074,1.71,.033,.115,0xf9ebb4)
-  for(let k of [-1,1])for(let n=0;n<4;n++){
-   let x=-133+4.3*k,z=-1246+n*2.58
-   box(x,H(x,z)+.39,z,.17,.82,.17,0xde6635)
-   box(x,H(x,z)+.65,z,.18,.12,.18,ivory)
-  }
+  batsam({frame,box,beam,H,PLATSER:(globalThis.KVBTR?.T||[]).map(t=>[t.typ,...t.hem])})   // William 0.220
   let ic=frame(70.52,-127.75,-.35)
   // Isak 1.29: taket, skyltarna och framsidan ritas i icaUte (platser.js). Här finns bara skärmtaket på baksidan (portarna och garaget: icagarage.js).
   ic.b(3,16.3,4.16,14,.32,3.43,ink)
@@ -4502,7 +4486,7 @@ const KVM=(()=>{
    ly:walk&&globalThis.KVFYR?.net()||0,   // Filip 0.202: stormlyktan i handen
    ub:walk&&globalThis.KVSIXTEN?.net()||0,   // Filip 0.197
    ob:walk&&globalThis.KVOLLEB?.net()||0,gb:walk&&globalThis.KVGOTE?.net()||0,   // Filip 0.176: var på Götes båt jag står
-   ba:globalThis.KVBAT?.net()||0,bo:walk&&globalThis.KVBAT?.min()||0,   // William 0.180: båtarna jag har tagit, och var på en båt jag är
+   ba:globalThis.KVBAT?.net()||0,bsl:globalThis.KVBTR?.net()||0,bo:walk&&globalThis.KVBAT?.min()||0,   // William 0.180: båtarna jag har tagit, och var på en båt jag är
    fi:walk&&globalThis.KVFISKE?.net()||0,   // William 0.160: fiskespöet (spö, läge, flötets plats)
    kv:globalThis.KVKONV?.net()||0,   // Kevin 0.208: militärkonvojens händelser
    mx:globalThis.KVMEK?.xl()||0,   // Kevin 0.198: Mickes Mälaren XL
@@ -4513,7 +4497,7 @@ const KVM=(()=>{
    ps:P.passenger?String(P.passenger.who):0,   // Kevin 1.11: vems bil jag sitter bredvid i
    lc:(globalThis.KVCARS||[]).map(e=>[e.uid||'',r3(e.x),r3(e.z),r3(e.a),e.traffic!=null?0:e.m|0,e.c||'#ed3925',e.r||'',e.traffic??-1,r3(e.level||0),e.k||'',flakNet(e.b),e.traffic!=null?0:dmNet(e.dmg),r3(e.tb||0),e.traffic!=null?'':e.ag||'']),   // William 0.83: mina lämnade bilar
    tj:globalThis.KVTJANST?.stallning?.()||0,lv:globalThis.KVSTATS?.lv||1,pg:globalThis.KVSTATS?.pg||0,sc:globalThis.KVSTATS?.sc||0,   // William 0.75: poängtavlan (level, pengar, bästa drift)
-   rg:P.rig&&(P.rig.hook||Math.hypot(P.rig.x+133,P.rig.z+1264.5)>2)?[r3(P.rig.x),r3(P.rig.z),r3(P.rig.a),r3(P.rig.level||0)]:null,   // båttrailern när den är flyttad
+   rg:null,
    cs:globalThis.KVCASINO?.me()||0,   // Kevin 0.61: vid vilket casinobord (1 roulette, 2 lyckohjulet) och hur mycket man satsat
    ...brawls(),   // Andersson 0.63: fotgängarna och föraren man slåss med
    ts:Math.round(clock())}
@@ -4535,7 +4519,7 @@ const KVM=(()=>{
   const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,(globalThis.KVVEH?.length||10)-1)),
    /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF,tvattaFlak(c[10]),dmTvatt(c[11]),num(+c[12],-2.2,2.2),agTvatt(c[13])]):[]
   const pk=Array.isArray(s.pk)?s.pk.slice(0,12).filter(q=>Array.isArray(q)&&q.length===5&&q.every(v=>Number.isFinite(+v))).map(q=>[Math.round(num(+q[0],0,1e4)),num(+q[1],-2e4,2e4),num(+q[2],-2e4,2e4),num(+q[3],-1e3,1e3),num(+q[4],0,1e14)]):[]
-  return {lc,pk,kv:globalThis.KVKONV?.tvatta(s.kv)||0,mx:globalThis.KVMEK?.xlTvatta(s.mx)||0,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ub:globalThis.KVSIXTEN?.tvatta(s.ub)||0,ly:s.ly?1:0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),+s.tx[2]?1:0]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
+  return {lc,pk,bsl:globalThis.KVBTR?.tvatta(s.bsl)||0,kv:globalThis.KVKONV?.tvatta(s.kv)||0,mx:globalThis.KVMEK?.xlTvatta(s.mx)||0,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ub:globalThis.KVSIXTEN?.tvatta(s.ub)||0,ly:s.ly?1:0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),+s.tx[2]?1:0]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
    ri:Math.round(n('ri',-1e4,1e4,-1)),ln:Math.round(n('ln',-1,1e4,-1)),ai:Array.isArray(s.ai)&&Number.isFinite(+s.ai[0])?[num(+s.ai[0],-60,60)]:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',tj:Array.isArray(s.tj)&&s.tj.length===3?s.tj.map((v,i)=>num(+v||0,0,[15,30,5][i])|0):0,lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,11)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,ag:agTvatt(s.ag),
@@ -4749,7 +4733,7 @@ const KVM=(()=>{
   o.boat?.remove();if(o.gb)scene.remove(o.gb)
   if(o.trl)scene.remove(o.trl);if(o.lm)scene.remove(o.lm);if(o.r)scene.remove(o.r.g);if(o.w)scene.remove(o.w.g);if(o.tag)scene.remove(o.tag)
   dropEngine(o)
-  others.delete(id);globalThis.KVBAT?.bort(id);roster()
+  others.delete(id);globalThis.KVBTR?.bort(id);globalThis.KVBAT?.bort(id);roster()
  }
  function clearAll(){tystVem=performance.now()+4000;for(const id of [...others.keys()])remove(id)}
  function upd(id,name,s){
@@ -4769,7 +4753,7 @@ const KVM=(()=>{
    if(s.f){o.ax=o.az=0}else{const ax=num((s.vx-old.vx)/gap,-20,20),az=num((s.vz-old.vz)/gap,-20,20);o.ax=(o.ax||0)+(ax-(o.ax||0))*.4;o.az=(o.az||0)+(az-(o.az||0))*.4}}
   if(s.ts){const lat=num(clock()-s.ts,0,2000);o.lat=o.lat==null?lat:o.lat+(lat-o.lat)*.1}   // nätets fördröjning (ms)
   if(!o.newS)o.prevS=o.s;o.s=s;o.raw=rs;o.at=performance.now();o.newS=true;lastClean=s
-  globalThis.KVBAT?.in(id,s)   // William 0.180
+  globalThis.KVBTR?.in(id,s);globalThis.KVBAT?.in(id,s)   // William 0.180
   const R=globalThis.PL?.rides
   if(R)for(const [i,x,z,a,riding,ts,fg,ty] of s.rd){const v=R[i];if(!v)continue
    if(fg!=null&&v.reserv){v.f=fg;v.typ=ty}   // Kevin 0.156: en snodd cykel har samma färg hos alla
@@ -6775,7 +6759,7 @@ else if(menu){
  cameraSpeed+=(sp-cameraSpeed)*(1-Math.exp(-dt*5))
  const tj=globalThis.KVTJANST?.lastbil(P.loan?.id)&&!(SL.olle&&SL.near(a)),bl=globalThis.KVTJANST?.lastbil(P.loan?.id)||P.loan?.id===globalThis.KVBERGID   // Kevin 0.161: Berglunds lastbil (William 0.169: och åkeriets)
  const hb=P.loan?.id===globalThis.KVHUSBILID   // Kevin 1.37: husbilen är hög, kameran längre bak
- let rush=Math.min(1.17,cameraSpeed/32),dist=tj&&!SL.hooked?(far?20:13.5):bl?(far?28:21):hb?(far?17:12.5):P.rig?.hook?(far?15.6:13.6):P.model===8?(far?28:22):P.model===5?(far?22:16):far?11.2:6.52-rush*.64
+ let rush=Math.min(1.17,cameraSpeed/32),dist=tj&&!SL.hooked?(far?20:13.5):bl?(far?28:21):hb?(far?17:12.5):P.rig?.hook?(far?11.5:9.5)+(P.rig.L||5.6)*.75:P.model===8?(far?28:22):P.model===5?(far?22:16):far?11.2:6.52-rush*.64
  cam.fov=(far?60:57)+rush*20
  let wobble=P.shake*.115+rush*rush*.014
  let sway=wobble*Math.sin(64*t)

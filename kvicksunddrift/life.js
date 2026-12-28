@@ -825,17 +825,11 @@ export function life(T,scene,D,cube,ball,heightAt){
  const sailor=person(1,true)
  colorsFor(sailor)
  function boating(P,t){
-  const r=P.rig
-  if(!r)return
   let wet=!!P.craft,jet=P.craft==='Vattenskoter',sp=Math.hypot(P.vx,P.vz)
-  let Y=heightAt(D,r.x,r.z)+(r.level||0)
-  let pitch=-Math.atan2(heightAt(D,r.x+Math.cos(r.a),r.z+Math.sin(r.a))-heightAt(D,r.x-Math.cos(r.a),r.z-Math.sin(r.a)),2)
-  rack.position.set(r.x,Y+.04,r.z);rack.rotation.set(pitch,Math.PI/2-r.a,0,'YXZ')
-  rack.visible=hull.visible=Math.hypot(P.x-r.x,P.z-r.z)<265
-  hull.position.copy(rack.position);hull.position.y+=.68;hull.rotation.copy(rack.rotation)
+  rack.visible=hull.visible=false   // William 0.220: båtsläpen ritas i batar.js
   const [sx,sz,sa]=D.marina.ski
   const SJ=globalThis.KVSJO,sj=SJ?.pa?SJ.flyt(sx,sz,sa,3.3,1.3):{y:0,stamp:0,rull:0};ski.position.set(sx,.05*Math.sin(t*2)*(SJ?.gung()??1)+sj.y,sz);ski.rotation.set(-sj.stamp,Math.PI/2-sa,sj.rull,'YXZ')
-  ski.visible=Math.hypot(P.x-sx,P.z-sz)<265
+  ski.visible=false
   wash.visible=wet&&sp>.6&&!P.footMenu
   sailor.g.visible=wet&&!P.footMenu
   if(!wet){P.bathopp=null;return}
@@ -845,12 +839,6 @@ export function life(T,scene,D,cube,ball,heightAt){
   m.visible=true
   m.position.set(P.x,heave,P.z)
   m.rotation.set(-.013*Math.min(9,sp)+.022*u*Math.sin(t*4.5)-q.stamp,yaw,-P.lean+q.rull,'YXZ')
-  if(P.launch||P.winch){
-   let t=P.launch||P.winch,blend=t*t*(3-2*t)
-   m.position.lerp(rack.position,blend);m.position.y+=.68*blend
-   m.rotation.y+=Math.atan2(Math.sin(P.a-r.a),Math.cos(P.a-r.a))*blend
-   m.rotation.x+=(pitch-m.rotation.x)*blend
-  }
   let g=sailor.g
   g.position.copy(m.position);g.rotation.copy(m.rotation)
   g.translateX(jet?0:.46);g.translateY(jet?-.13:.154);g.translateZ(jet?-.23:-.16)
