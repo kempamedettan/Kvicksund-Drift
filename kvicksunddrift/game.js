@@ -750,7 +750,7 @@ function cell(x,z){return Math.floor(x/64)*1000+Math.floor(z/64)}
 function add(x,z,X,Z,item){for(let i=Math.floor((x-8)/64);i<=Math.floor((X+8)/64);i++)for(let j=Math.floor((z-8)/64);j<=Math.floor((Z+8)/64);j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,{r:[],b:[],rail:[],c:[]});grid.get(k)[item.kind].push(item)}}
 // Platser: Isaks hus, Gösholmen, bryggor, KSK, Stora Kullen, Tegelviken, Tumbo vägskäl och fordonen.
 const PL=preparePlaces(D,{wet:(x,z)=>KM.wet(x,z)})
-STRAND.init(D,(x,z)=>KM.wet(x,z))   // William 0.157
+STRAND.init(D,(x,z)=>KM.wet(x,z));D.sandpa=STRAND.sand   // William 0.157, 0.223
 glanta(D)   // Kevin 0.178
 BAT.init({P,D,hamn:hamnPlatser(),mark:(x,z)=>heightAt(D,x,z),hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),keys:()=>keys,fri:()=>!home&&$('overlay').hidden&&!globalThis.KVP?.isOpen,ljud:()=>sound,small:()=>punchSound(true),notify:(t,s=2)=>{notify(t);message=s},   // William 0.180
  stopp:(x,z,r)=>CORAL.vagg(x,z,r)||rockHit(x,z,r)||bridgeHit(x,z,r)||Math.abs(x)>=2990||z>=2622||z<=-4280||landStopp(x,z,r)||KVHAMN.brygga(x,z,r)||GOTE.inne(x,z)||OLLEB.inne(x,z)||z< -1092&&z> -1270&&x> -197&&x< -20&&harbor.some(b=>{const dx=x-b.x,dz=z-b.z,h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d);return h*h+k*k<r*r})})
@@ -2286,7 +2286,6 @@ let junCash=500
 try{const v=+localStorage.getItem('kvd.pengar');if(localStorage.getItem('kvd.pengar')!==null&&Number.isFinite(v)&&v>=0)junCash=Math.floor(v)}catch{}
 // Kevin 0.55: plånboken syns alltid (#cash) och man får 10 kr varannan minut man spelar
 let cashT=0,cashFlash=0
-const MOVE_COST=10   // William 0.72: att byta startplats på kartan mitt i spelet kostar 10 kr
 const junDrinks=[],junDialog=$('junDeath')
 P.junTime=P.junSway=P.junDown=0
 // William 1.04: fyllan. Varje öl eller Kvicksundsraket stackar (DRUNK.n): sneare, fullare, och starkare. Man klarar
@@ -3101,6 +3100,8 @@ function sail(dt){
  P.throttle=speed;P.lean=P.steer*Math.min(.39,Math.abs(speed)*.025)*(jet?1:.4)
 }
 
+// William 0.223: för djupt för en bil. Sandkanten och det grunda vattnet närmast stranden går att köra på
+const forDjupt=(x,z)=>KM.wet(x,z)&&!PL.walk(x,z)&&!((STRAND.sand(x,z)??-9)>-.5)
 function warp(x,z,a){
  if(P.loan&&!P.loan.stolen){originalCar();if(!P.lost)ingenKopia()}leaveRide();P.departed=null
  if(P.dock)far=P.dock.far
@@ -3571,7 +3572,7 @@ function update(dt){
  }
  // Strandkanten är fast sand: hjulen får doppas i vattnet, plask först när hela bilen är ute i vattnet
  // golv ovanför vattnet (piren, tågbron, bryggor) räknas inte som vatten
- else if(!track&&!(P.clearance>.4)&&KM.wet(x,z)&&!PL.walk(x,z)&&[[2.2,0],[-2.2,0],[0,1.6],[0,-1.6]].every(([f,r])=>{const u=x+cos(a)*f-sin(a)*r,v=z+sin(a)*f+cos(a)*r;return KM.wet(u,v)&&!PL.walk(u,v)})){
+ else if(!track&&!(P.clearance>.4)&&forDjupt(x,z)&&[[2.2,0],[-2.2,0],[0,1.6],[0,-1.6]].every(([f,r])=>forDjupt(x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r))){
   P.splash=.001;P.yta=D.yta(x,z);P.entry=Y(x,z)+P.clearance;P.gas=P.slip=false;score.crash();notify('Plask!')
  }
 }
@@ -3765,7 +3766,7 @@ function filterStarts(kind){
  document.querySelectorAll('#groups button').forEach((b,j)=>b.classList.toggle('active',kind===j-1))
 }
 function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===j))
- $('desc').textContent=i>=lakeside&&i<lakeEnd?'Starta på vattenskoter. Följ den turkosa linjen runt Nyckelön eller gör en avstickare längs en streckad linje.':'Klicka var du vill på kartan. Du startar på närmaste väg.'
+ $('desc').textContent=i>=lakeside&&i<lakeEnd?'Starta på vattenskoter. Följ den turkosa linjen runt Nyckelön eller gör en avstickare längs en streckad linje.':'Klicka var du vill på kartan, så visar GPS:en vägen dit.'
  let c=$('big').getContext('2d');KM.bigDraw(c,map)
  let X=KM.bigX,Z=KM.bigZ
  if((i>=lakeside&&i<lakeEnd||i===extras+4||i===extras+3||P.craft)&&P.chart)routeInk(c,X,Z,true)
@@ -3819,8 +3820,9 @@ $('traffic').onclick=()=>{traffic=!traffic;settings()}
 $('humps').onclick=()=>{humps=!humps;settings()}
 $('banbilar').onclick=()=>{KVNPC.on=!KVNPC.on;try{localStorage.setItem('kvd.banbilar',KVNPC.on?'1':'0')}catch{}settings()}
 settings()
-function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent=JOBB.aktiv?'Inte under ett jobb':home?'Kör här':'Kör här · '+MOVE_COST+' kr';$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;legenden();$('legend').hidden=src;if(!src)pick(selected)}
+function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent='Sätt GPS hit';$('go').hidden=home;$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;legenden();$('legend').hidden=src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
+$('choose').hidden=true;$('garageBtn').hidden=true   // William 0.223: ingen startplats att välja, och garaget öppnas bara vid ICA
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 function bridgeToggle(){
  // Kevin 0.64: bara lobbyns ägare styr bron med B och knappen. Alla kan fortfarande ringa Tim på telefonen.
@@ -3837,14 +3839,9 @@ function menu(on){
 let startTips=true
 $('start').onclick=()=>{if(startTips&&startBil&&P.park===startBil)stallStartbil();menu(false);if(startTips){startTips=false;if(P.park!==startBil||P.lost)notify('Ring Micke i telefonen (P) så kör mekanikern fram din bil');else notify('Din '+P.spec[0]+' står på ICA-parkeringen');message=7}}
 $('pause').onclick=()=>menu(true)
-// William 0.72 (Kevins lista): att byta startplats på kartan mitt i spelet kostar MOVE_COST. Från startmenyn är det gratis.
-$('go').onclick=()=>{
- const orord=home&&startBil&&P.park===startBil;if(orord){P.lost='hemma';P.park=borta();startBil=null}   // William 0.221: startplatsen byts innan man har rört bilen
- if(P.park&&!P.lost){notify('Sätt dig i en bil först · du kan bara byta startplats när du sitter i en bil');return}   // William 0.84
- if(jobbSparr())return
- if(!home){if(junCash<MOVE_COST){notify('Du har inte '+MOVE_COST+' kr för att byta startplats');return}
-  junCash-=MOVE_COST;saveWallet();notify('Bytte startplats · −'+MOVE_COST+' kr')}
- if(P.park&&P.lost)slappBil();repair();if(selected===0)starts[0]=icaSpawn();warp(...starts[selected].slice(1));if(selected===extras+5||selected===extras+6){if(P.lost)P.park=null;ride(selected-extras-4)};if(orord&&selected===0)stallStartbil();menu(false)}
+// William 0.223: det går inte att byta plats på kartan längre. Klicka på kartan för att få en GPS-rutt dit i stället.
+$('go').onclick=()=>{const [n,x,z]=starts[selected];$('overlay').hidden=true
+ if(JOBB.gps({name:n,x,z}))notify('GPS: '+n);else notify('Avsluta jobbet först');message=3}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 // Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och bärgningsbilen en stor diesel.
@@ -4380,7 +4377,7 @@ $('garageBtn').onclick=()=>{
 function tillGaraget(){const G=GAR();if(G&&!JOBB.gps({name:'Garaget',x:G.utanfor.x,z:G.utanfor.z,framme:'Framme · portarna öppnas när du kommer nära'}))notify('Avsluta jobbet först');else notify('GPS: Garaget')}
 SKROT.init({T,P,notify:(t,s=3)=>{notify(t);message=s},namn:lastNamn,flak:()=>1.24,ljud:()=>sound,
  far:b=>b[0]===2||b[0]===1&&b[1]!==HUSBIL&&b[1]!==POLISBIL&&!KVTJANST.ar(b[1]),bort:pa=>{if(pa)tagLast(null);else tillSkroten()}})
-GARAGE.init({T});VERK.ljudInit({ljud:()=>sound});MEK.init({P,nav,pris:CAR_COST,ute:()=>KVCARS.some(minBil),kr:()=>junCash,garage:()=>tillGaraget(),sparad:()=>saveCars(),
+GARAGE.init({T});VERK.ljudInit({ljud:()=>sound});MEK.init({P,nav,pris:0,ute:()=>KVCARS.some(minBil),kr:()=>junCash,garage:()=>tillGaraget(),sparad:()=>saveCars(),
  vag:(x,z)=>nearest(x,z,bilVagar??=segments.filter(s=>!s.cycle&&!s.bridge)),hinder:q=>[3.4,0,-3.4].some(f=>solidAt(q.x+cos(q.a)*f,q.z+sin(q.a)*f,1))||KVCARS.concat(remoteLeft(),globalThis.KVM?.rides||[]).some(e=>Math.hypot(e.x-q.x,e.z-q.z)<4.4),   // Kevin 0.198
  level:b=>deck(D,b.roadId,b.x,b.z),hojd:b=>roadHeight(D,b.roadId,b.x,b.z),
  upptagen:()=>P.boj||P.cell?'Du sitter ju hos polisen. Ring när du är ute.':P.craft||P.swim||P.ship||P.dack?'Jag kan inte köra bil på vattnet!':P.passenger||P.bus||P.jet||P.gote?'Kliv av först, så kommer jag.':P.under||P.casino||P.shop?'Gå ut först, så att jag hittar dig.':'',
@@ -4497,7 +4494,6 @@ window.onkeydown=e=>{
  if(k==='KeyB'&&!home)bridgeToggle()
  if(k==='KeyL'&&!home&&!e.target?.closest?.('input,textarea')&&POLIS.vaxlaBla())return   // Andersson 1.41: blåljus (B är bron)
  if(k==='KeyK'){$('damage').click();notify($('damage').textContent);return}
- if(k==='Enter'&&P.aerial&&!home&&!P.park&&!P.craft){if(jobbSparr())return;let [u,v]=P.aerial,r=nearest(u,v,segments);if(r&&r.dist<80){warp(r.x,r.z,r.a);notify('Bilen står här nu')}else notify('Ingen väg i närheten');return}
  pedal(k,true)}
 // Gilliniels 0.172: Fånga även korta bromstryck mellan två bildrutor.
 function pedal(k,down){
@@ -4566,10 +4562,8 @@ $('ready').textContent='Kör nu';$('start').disabled=false
 const doorButton=$('door'),radarUI=$('radar')
 doorButton.onclick=door
 function retryTrap(){
- if(home||P.park||!$('overlay').hidden||jobbSparr())return
- warp(...starts[trapStart].slice(1));keys={};clock=0;notify('Fartkamera · Norrut')
 }
-$('retry').onclick=retryTrap
+$('retry').hidden=true   // William 0.223: ingen förflyttning tillbaka till kameran
 function toggleRoute(){
  P.chart=!P.chart;notify(P.chart?'Sjörutt på':'Sjörutt av')
 }

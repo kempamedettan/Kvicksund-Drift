@@ -44,6 +44,9 @@ export const STRAND=globalThis.KVSTRAND={DJUP,kanter,
    if(h>y)y=h}
   return y
  },
+ // William 0.223: sanden man kan köra på: höjden om det är vått men inte ute på djupt vatten, annars null
+ sand(x,z){const q=key(Math.floor(x/C),Math.floor(z/C));if(!rutor.has(q)||hoppa(x,z)||kanal(x,z)||!vatten(x,z)||D.damm(x,z))return null
+  const h=STRAND.botten(x,z);return h>-1?h:null},
  // Oskar 0.206: marken under en båt, i meter över sjön: sanden, botten eller gräset. torr(x,z) sätts av game.js och säger var det är land.
  // fast: kajer, kanalens klippor och rampen vid Båt-Sam. Där stannar båtarna mot kanten som förut
  torr:()=>false,

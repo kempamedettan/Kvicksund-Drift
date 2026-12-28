@@ -5855,7 +5855,7 @@ ${KALCSS}
    <div class="app" data-go="kal"><div class="ico kalico"><span></span></div>Kalender</div>
    <div class="app" data-go="shop"><div class="ico" style="background:linear-gradient(#d6ff36,#7fae12)">🛍️</div>Merch</div>
   <div class="app" data-go="swish"><div class="ico"><div class="swlogo">${SWLOGO}</div></div>Swish<div class="badge" data-b="swish"></div></div>
-   <div class="app" data-go="mail"><div class="ico" style="background:linear-gradient(#6ac8ff,#1b6fd8)">✉️</div>Mailkorg<div class="badge" data-b="mail"></div></div>
+   <div class="app" data-go="mail"${globalThis.KVBOTPAUS?' style="display:none"':''}><div class="ico" style="background:linear-gradient(#6ac8ff,#1b6fd8)">✉️</div>Mailkorg<div class="badge" data-b="mail"></div></div>
    ${HEMNET?'<div class="app" data-go="hemnet"><div class="ico" style="background:linear-gradient(#4fc27a,#1f7a3d)">🏠</div>Hemnet</div>':''}
    <div class="app" data-go="jobb"><div class="ico" style="background:linear-gradient(#5b8def,#2a4fb0)">💼</div>Jobb</div>
    <div class="app" data-go="ach"><div class="ico" style="background:linear-gradient(#ffd34a,#e08a00)">🏆</div>Achievements</div>
@@ -6831,7 +6831,7 @@ else if(menu){
  if(!menu)globalThis.KVBJ?.kamera(cam)   // Filip 0.158: glider ner till blackjackbordet
  if(!menu){globalThis.KVBILJ?.kamera(cam);globalThis.KVLAG?.kamera(cam)}   // Oskar 0.192: biljarden, 0.193: när man inreder
  if(!menu)globalThis.KVJET?.kamera(cam,scene)   // Kevin 0.178
- if(!menu)globalThis.KVKONV?.kamera(cam)   // Kevin 0.208
+ 
  if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
  cam.updateProjectionMatrix();if(sky)sky.position.copy(cam.position)
  if(nat)nat.tick(cam,P,sunVector,KVT.night,himlen,menu,dt)   // Oskar: natur.js

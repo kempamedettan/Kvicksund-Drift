@@ -7,6 +7,8 @@ const TID=60,TILLAGG=20,MAX=70,MISSAR=3   // tillägg för varje minut (speltid)
 // en punkt på vägen för varje plats där en polis kan stå
 const PLATSER=[[272,248],[-355,-1198],[233,674],[468,36],[-1302,-1213],[201,25],[327,-1324],[-1388,-2623]]
 
+const PAUS=true   // William 0.223: fartböterna, poliserna vid vägen och Mailkorg är pausade. Sätt false för att få tillbaka allt
+globalThis.KVBOTPAUS=PAUS
 let A=null,P=null,mail=[],poliser=null,forra=null,ruta=null
 try{const v=JSON.parse(localStorage.getItem('kvd.mail')||'[]');if(Array.isArray(v))mail=v.filter(m=>m&&Number.isFinite(m.t)&&Number.isFinite(m.v)).slice(0,MAX_MAIL)}catch{}
 for(const m of mail){m.n=Math.min(MISSAR,m.n|0);if(!(m.s<=TID))m.s=TID;m.r|=m.last?15:0;delete m.last}   // r: vilka av mailen som är lästa
@@ -19,7 +21,7 @@ const summa=m=>Math.min(MAX,BOT+TILLAGG*m.n)
 
 // ---------------------------------------------------------------- boten
 function matt(vem,v,grans,plats){
- if(!grans||v<=grans+MARGINAL)return false
+ if(PAUS||!grans||v<=grans+MARGINAL)return false
  mail.unshift({t:Date.now(),vem,v:Math.round(v),g:grans,plats,st:0,r:0,n:0,s:TID})
  while(mail.length>MAX_MAIL){const i=mail.findLastIndex(m=>m.st===1);if(i<0)break;mail.splice(i,1)}   // obetalda försvinner aldrig
  spara()
@@ -109,7 +111,7 @@ function bygg(){
 // samma för alla spelare: vilka platser som har en polis lottas om var fjärde minut
 const lott=(i,p)=>{const v=Math.sin(i*91.7+p*47.3)*43758.5453;return v-Math.floor(v)<CHANS}
 function tick(){
- if(!A)return
+ if(PAUS||!A)return
  marke();frister()
  if(!globalThis.KVscene||!globalThis.KVrider)return
  if(!poliser)bygg()

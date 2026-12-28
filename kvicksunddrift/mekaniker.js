@@ -13,7 +13,7 @@ const snodd=()=>(P.fram?P.fram.lost:P.lost)===true
 function status(){
  if(k?.xl&&k.steg==='av')return 'Lastar av din bil'
  if(k?.steg==='kor')return 'På väg med bilen · '+Math.max(10,Math.round((k.hela-k.s)/10)*10)+' m kvar'
- if(snodd())return 'Din bil är snodd · en ny kostar '+A.pris+' kr'
+ if(snodd())return 'Din bil är snodd · ring så fixar Micke en ny'
  if(P.lost)return A.ute()?'Din bil står kvar där du lämnade den':'Din bil står i garaget'
  if(P.loan?.ride)return 'Mekaniker'
  if(!P.park&&!P.loan&&!P.fram)return 'Du sitter i din bil'
@@ -39,32 +39,34 @@ function ring(i=globalThis.KVGARAGE?.personlig??P.model){
  const nej=A.upptagen();if(nej)return nej
  if(!P.park)return P.loan||P.fram||P.small?'Kliv ur det du kör först, så kommer jag med din bil.':'Du sitter ju i bilen!'
  if(samma&&!P.lost&&!P.park.gone&&hyp(P.park.x-P.x,P.park.z-P.z)<35)return 'Den står ju precis där borta!'
- if(snodd()&&A.kr()<A.pris)return 'Någon har snott din bil. En ny kostar '+A.pris+' kr, och så mycket har du inte.'
  const v=A.vag(P.x,P.z);if(!v||v.dist>120)return 'Dit kan jag inte köra. Gå till en väg och ring igen.'
- let bast=null
- for(let i=0;i<10;i++){   // en väg en bit bort, helst dit man inte tittar
-  const b=P.a+Math.PI+(i%2?-1:1)*i*.34,r=i<5?150:95,q=A.vag(P.x+Math.cos(b)*r,P.z+Math.sin(b)*r);if(!q||q.dist>60)continue
-  const n=A.nav.path(q.x,q.z,v.x,v.z);if(!n||n.len<45||n.len>480||n.pts.length<2)continue
-  if(!bast||Math.abs(n.len-160)<Math.abs(bast.len-160))bast=n
-  if(bast.len<240)break}
- const pts=bast?bast.pts.map(p=>[p[0],p[1]]):[[v.x-Math.cos(v.a)*30,v.z-Math.sin(v.a)*30],[v.x,v.z]]
- if(hyp(pts.at(-1)[0]-v.x,pts.at(-1)[1]-v.z)>1)pts.push([v.x,v.z])
+ const pts=nara(v,EGNA.includes(i))
  const m=[0];for(let i=1;i<pts.length;i++)m.push(m[i-1]+hyp(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]))
  const ny=snodd();A.hamta(ny?A.pris:0,i)
  k={pts,m,hela:m.at(-1),s:0,v:8,steg:'kor',t:0,vanta:0}
- if(!EGNA.includes(P.model)){k.xl=true;k.last=true;k.u=k.w=0;k.hela=platsAv()}
- P.park={...stall(0),level:0,under:false,far:0};k.bil=P.park
- if(k.xl){k.b=stall(0);k.bil.flak=true;paFlaket()}
- return ny?'Jag har fixat fram en ny åt dig. Kommer om en stund!':k.xl?'Självklart! Jag tar den på flaket på Mälaren XL. Stanna där du är.':'Självklart! Jag hämtar bilen och kör fram den. Stanna där du är.'
+ if(!EGNA.includes(P.model)){k.xl=true;k.last=true;k.u=k.w=0}
+ k.s=k.hela;k.v=0
+ P.park={...stall(k.s),level:0,under:false,far:0};k.bil=P.park
+ if(k.xl){k.b=stall(k.s);k.bil.flak=true;paFlaket()}
+ return ny?'Jag har fixat fram en ny åt dig. Den står precis i närheten!':k.xl?'Jag är redan här! Lastar av den nu.':'Jag är redan här! Den står precis i närheten.'
 }
 // ---------- Kevin 0.198: Mälaren XL
 const bakom=(b,d)=>({x:b.x-Math.cos(b.a)*d,z:b.z-Math.sin(b.a)*d,a:b.a})
-// var på vägen lastbilen ska stanna: så nära mig som möjligt, men så att bilen hamnar fritt på vägen bakom flaket
-function platsAv(){
- const slut=k.hela
- for(let s=slut;s>Math.max(20,slut-60);s-=3){k.hela=s;const b=stall(s),q=bakom(b,BAK),v=A.vag(q.x,q.z)
-  if(v&&v.dist<(v.s.w||6)/2+.3&&!A.hinder(q)&&!A.hinder(b))return s}
- return slut
+function nara(v,ensam){   // William 0.223: hen dyker upp direkt på vägen nära mig, helst bakom ryggen och där det är fritt för både lastbilen och bilen
+ const vy=P.a+(P.camA||0)+(P.orbit||0),L=[]
+ const bana=(q,a)=>{const p=[[q.x,q.z]];let x=q.x,z=q.z;for(let i=0;i<5;i++){const n=A.vag(x-Math.cos(a)*6,z-Math.sin(a)*6);if(!n||n.dist>4)break;const l=hyp(x-n.x,z-n.z);if(l<3)break;a=Math.atan2(z-n.z,x-n.x);p.unshift([x=n.x,z=n.z])}
+  if(p.length<4)return null;return p}
+ for(let r=14;r<=62;r+=8)for(let i=0;i<14;i++){const w=vy+Math.PI+(i%2?1:-1)*Math.ceil(i/2)*.45,q=A.vag(v.x+Math.cos(w)*r,v.z+Math.sin(w)*r);if(!q||q.dist>12)continue
+  for(const a of [q.a,q.a+Math.PI]){const p=bana(q,a);if(p)L.push([hyp(q.x-P.x,q.z-P.z),q,p])}}
+ let bast=null,b0=1e9
+ for(const [d,q,p] of L){if(d<9)continue
+  const s=(Math.cos(vy)*(q.x-P.x)+Math.sin(vy)*(q.z-P.z))/d,e=d+(s>.35?90:0)
+  if(e>=b0)continue
+  k={pts:p,m:[0]};for(let i=1;i<p.length;i++)k.m.push(k.m[i-1]+hyp(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));k.hela=k.m.at(-1)
+  const b=stall(k.hela),h=bakom(b,ensam?5:BAK);if(A.hinder(b)||A.hinder(h)||hyp(h.x-P.x,h.z-P.z)<5)continue
+  b0=e;bast=p}
+ k=null
+ return bast||[[v.x-Math.cos(v.a)*30,v.z-Math.sin(v.a)*30],[v.x,v.z]]
 }
 function paFlaket(){const L=globalThis.KVlastLage?.(k.u,k.w)||[0,1.24],b=k.b;Object.assign(k.bil,bakom(b,L[1]));k.bil.roadId=b.roadId;k.bil.level=A.level(k.bil)}
 function avlastad(){k.last=false;k.bil.flak=false;const v=A.vag(k.bil.x,k.bil.z);k.bil.roadId=v&&v.dist<9?v.s.id:-1;k.bil.level=A.level(k.bil);A.sparad()}
@@ -110,9 +112,9 @@ function tickXL(dt){
   // Micke går från hytten längs lastbilen till flaket, lastar av, säger något och går tillbaka
   const till=k.klar?2.4:-3,d=till-k.f,gar=Math.abs(d)>.05&&(!k.klar||k.klar>3)
   if(gar)k.f+=Math.sign(d)*Math.min(Math.abs(d),1.7*dt)
-  if(k.last&&k.t>2){
+  if(k.last&&k.t>.4){
    if(k.u===0&&k.w===0&&hyp(P.x-q.x,P.z-q.z)<3.4){if(!k.bett){k.bett=true;A.notify('Flytta dig från flaket, så att Micke kan lasta av',3)}}
-   else if(mot('u',1,dt,1.9)&&mot('w',1,dt,2.4))avlastad()
+   else if(mot('u',1,dt,1.1)&&mot('w',1,dt,1.5))avlastad()
    if(k.last)paFlaket()}
   if(!k.last){mot('u',0,dt,1.9);k.klar=(k.klar||0)+dt}
   if(fig){const g=fig.g;g.visible=true;g.scale.setScalar(1);k.x=b.x+Math.cos(b.a)*k.f+Math.sin(b.a)*2.15;k.z=b.z+Math.sin(b.a)*k.f-Math.cos(b.a)*2.15

@@ -8,10 +8,11 @@ import {MILITAR} from './militar-data.js'
 import {roadHeight,deck} from './terrain.js'
 import {krocka} from './drive.js'
 const {PI,sin,cos,min,max,abs,hypot,atan2,sqrt,floor}=Math,klamp=(v,a,b)=>max(a,min(b,v)),mjuk=v=>{v=klamp(v,0,1);return v*v*(3-2*v)}
-export const VAR=600        // så många sekunder mellan konvojerna
-export const STRAFF=300     // så många sekunder sitter man på Hällbyanstalten
+// William 0.223: två konvojer i veckan, på slumpade dagar och tider mellan 12 och 23. Samma hos alla, för tiden räknas fram ur veckans nummer
+const VECKA=604800,slump=n=>{const v=sin(n*127.1+31.7)*43758.5453;return v-floor(v)}
+export const starten=k=>{const v=floor(k/2),d=k%2===0?floor(slump(k)*3):3+floor(slump(k)*4);return v*VECKA+d*86400+(11+slump(k+.37)*11)*3600}
+const LIGG=26      // William 0.223: så många sekunder ligger man medvetslös efter att soldaterna har spöat en (plus de fyra i rökmolnet)
 const TAKT=.76,VARNA=8      // andel av hastighetsgränsen, sekunder man får stå i vägen
-const GARD=[1855,3883],ANSTALT=[1745,3856]
 // ordningen: avstånd bakom den första bilens mitt, halva längden, halva bredden, höjden
 const BIL=[['jeep',0,2.35,.95,2.0],['pansar',13.5,3.2,1.2,2.6],['jeep',57.5,2.35,.95,2.0],['pansar',71,3.2,1.2,2.6]],LASS=30.5,SLUT=75
 // avspärrningarna: punkten där konvojen kör igenom och mitten på de bitar som lyfts undan
@@ -88,17 +89,15 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
  const glant=(t,a,b)=>mjuk((t-a)/.5)*(1-mjuk((t-b)/.6))
  // vilka som sitter i bil i just nu (u = konvojens tid) och hur öppna dörrarna är. Räknas ut, så det blir lika hos alla
  function laget(i,u,k,typ,resa){
-  const sits=new Set(BORJAN[i]),d={};let fange=null;const upp=(n,v)=>{if(v>0)d[n]=max(d[n]||0,v)}
+  const sits=new Set(BORJAN[i]),d={};const upp=(n,v)=>{if(v>0)d[n]=max(d[n]||0,v)}
   for(const s of vakt){const a=s.l[0][0],b=s.l.at(-1)[0];if(s.fran[0]===i){if(u>=a&&!(s.L&&u>=b))sits.delete(s.fran[1]);upp(s.fran[2],glant(u,a-.55,a+1.5))}if(s.till[0]===i){if(u>=b)sits.add(s.till[1]);upp(s.till[2],glant(u,b-1.3,b+.15))}}
   const t=nu()/1000
   for(const e of H.values()){if(resa?e!==resa:e[2]!==k)continue;const w=t-e[0]/1000;if(w<0||!resa&&w>30)continue
-   if(e[3]===1&&e[4]===i){if(!resa&&w<GR.slut+1){for(const n of [0,1]){if(w>=GR.ut&&w<GR.in)sits.delete(n);upp(n?'fh':'fv',max(glant(w,GR.ut-.55,GR.ut+1.2),glant(w,GR.in-1.1,GR.in+.1)))}upp('bv',glant(w,GR.dorr-1.2,GR.dorr+.6))}
-    if(w>=GR.dorr+.3)fange=e}
+   if(e[3]===1&&e[4]===i){for(let n=0;n<5;n++){const l=hamta(e,n),a=l[0][0],b=l.at(-1)[0],q=n<2?n:n;if(w>=a&&w<b)sits.delete(q);upp(DORR[n],max(glant(w,a-.55,a+1.2),glant(w,b-1.1,b+.1)))}}
    else if(e[3]===0&&i===0&&!resa){const st=stoppT(e);if(st)for(const n of [0,1])if(BORJAN[0].includes(n)&&(n===0||u<vakt.find(v=>v.fran[0]===0&&v.fran[1]===1).l[0][0])){if(w>=st[0]&&w<st[1])sits.delete(n);upp(n?'fh':'fv',max(glant(w,st[0]-.55,st[0]+1.2),glant(w,st[1]-1.1,st[1]+.1)))}}}
-  if(fange){let p=2;while(sits.has(p)&&p<PLATS[typ].length-1)p++;sits.delete(p);return {sits,d,fange,p}}
   return {sits,d}}
- // gripandet i sekunder: soldaterna kliver ut, är framme, går tillbaka, den gripna kliver in, soldaterna sätter sig, bilen kör
- const GR={ut:1.6,fram:4.2,bak:5,dorr:9.4,in:11,slut:11.5}
+ // William 0.223: gripandet i sekunder: fem soldater kliver ut, hoppar på en i ett rökmoln, går tillbaka och sätter sig
+ const GR={ut:1.6,fram:4.2,bak:8.6,in:12.4,slut:13},DORR=['fv','fh','bv','bh','bv']
  // när den första bilens soldater är ute och varnar [ut, in] i händelsens tid
  function stoppT(e){const d=e[1]?(e[1]-e[0])/1000:1e9;return d<1.9?null:[1.9,e[1]?max(d+1,4.6):1e9]}
 
@@ -110,12 +109,12 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
  const mjukT=new Map()
  function lista(){   // konvojerna som är ute just nu
   if(!B)bygg();const t=nu()/1000,l=[];if(!N.pa)return l
-  for(let k=floor((t-B.tid-400)/VAR);k<=floor(t/VAR);k++){let u=t-k*VAR-forlust(k,t);if(u<0||u>=B.tid){mjukT.delete(k);continue}
+  for(let k=floor(t/VECKA)*2-1,sist=k+2;k<=sist;k++){if(starten(k)>t)break;let u=t-starten(k)-forlust(k,t);if(u<0||u>=B.tid){mjukT.delete(k);continue}
    const v0=B.s(u+.1)-B.s(u-.1),rate=(forlust(k,t+.05)-forlust(k,t-.05))/.1,m=mjukT.get(k)||{u,t}
    // en händelse från en annan spelare kommer lite sent: rätta mjukt i stället för att hoppa
    const vant=m.u+(t-m.t)*(1-rate),fel=vant-u;u=!(abs(fel)<4)||t<m.t-4?u:u+fel*Math.exp(-max(0,t-m.t)*3);mjukT.set(k,{u,t});l.push({k,u,S:B.s(u),v:max(0,v0/.2*(1-rate)),stopp:rate>.02})}
   return l}
- const borta=k=>new Set([...H.values()].filter(e=>e[2]===k&&e[3]===1&&nu()>=e[1]).map(e=>e[4]))
+ const borta=()=>new Set()
  // alla fordon: {typ,x,z,a,v,road,...}
  let ram=-1,alla=[],kor=[]
  function fordon(){
@@ -124,16 +123,7 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
    BIL.forEach(([typ,o,L,W,h],i)=>{if(!b.has(i))alla.push({id:r.k+':'+i,typ,...B.pose(r.S-o),v:r.v,L,W,h,r,i,s:r.S-o})})
    const q=B.pose(r.S-LASS,2.2),kx=q.x-cos(q.a)*2,kz=q.z-sin(q.a)*2,[ax,az]=B.at(max(0,r.S-LASS-2-11.9)),a=atan2(kz-az,kx-ax)
    alla.push({id:r.k+':L',typ:'lastbil',...q,v:r.v,L:3.9,W:1.27,h:3,r,s:r.S-LASS},{id:r.k+':S',typ:'slap',x:kx,z:kz,a,road:B.vag(max(0,r.S-LASS-8)),v:r.v,L:7.2,W:1.5,h:1.02,mx:kx-cos(a)*7.2,mz:kz-sin(a)*7.2,r,s:r.S-LASS-9})}
-  for(const e of H.values())if(e[3]===1){const f=fard(e);if(f)alla.push(f)}
   return alla}
- // bilen som kör den gripna till Hällby: samma väg hos alla, för den räknas ut från samma läge
- const farder=new Map()
- function fardBana(e){
-  let f=farder.get(e[0]);if(f)return f;if(!B)bygg();const t=e[1]/1000,q=B.pose(B.s(t-e[2]*VAR-forlust(e[2],t))-BIL[e[4]][1]),r=nav.path(q.x,q.z,...ANSTALT),l=[[q.x,q.z,110,0]]
-  for(const [x,z] of r?.pts||[])if(hypot(x-l.at(-1)[0],z-l.at(-1)[1])>3)l.push([x,z,110,1.7]);if(l.length<2)l.push([...ANSTALT,110,0])
-  f=bana(l,{sido:5,acc:2.4,broms:3.5});farder.set(e[0],f);if(farder.size>12)farder.delete(farder.keys().next().value);return f}
- function fard(e){const t=(nu()-e[1])/1000;if(t<0||t>1500)return null;const f=fardBana(e);if(t>f.tid+10)return null
-  const s=f.s(t),[typ,,L,W,h]=BIL[e[4]];return {id:'f'+e[0],res:e,typ,...f.pose(s),v:(f.s(t+.2)-s)/.2,L,W,h,kvar:f.len-s,klar:t>f.tid}}
  const lador=()=>N.pa?fordon().map(b=>({x:b.mx??b.x,z:b.mz??b.z,a:b.a,L:b.L,W:b.W,h:b.h,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z),konv:b})):[]
 
  // ------------------------------------------------------------------ spelaren mot konvojen
@@ -145,7 +135,7 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   const u=borta(r.k);let i=-1,b=1e9;for(const f of fordon())if(f.r?.k===r.k&&f.i>0&&!u.has(f.i)){const d=hypot(f.x-P.x,f.z-P.z);if(d<b){b=d;i=f.i}}
   if(i<0)i=3
   ut();tom();const e=ny(r.k,1,i,GR.slut*1000);if(hinder){hinder.e[1]=e[1];hinder=null}
-  P.boj={who:'mil',name:'Militären',led:false,sedd:pn(),e,inne:false};Object.assign(P,{vx:0,vz:0,walkV:0,sideV:0,emote:null,punch:null,eye:false});globalThis.KVP?.close?.()
+  P.boj={who:'mil',name:'Militären',led:false,sedd:pn(),e,slagen:false};Object.assign(P,{vx:0,vz:0,walkV:0,sideV:0,emote:null,punch:null,eye:false});globalThis.KVP?.close?.()
   notify(varfor+' · militären griper dig',5);signal(2)
  }
  function kolla(dt){
@@ -189,42 +179,30 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
 
  // ------------------------------------------------------------------ gripen: soldaterna hämtar en, bilen kör till Hällby
  const gang=(l,t)=>{if(t<=l[0][0])return [l[0][1],l[0][2],null,0];for(let i=1;i<l.length;i++)if(t<l[i][0]){const [a,x,z]=l[i-1],[b,X,Z]=l[i],f=(t-a)/(b-a),d=hypot(X-x,Z-z);return [x+(X-x)*f,z+(Z-z)*f,d>.3?atan2(X-x,Z-z):null,d/(b-a)]}const e=l.at(-1);return [e[1],e[2],null,0]}
- function hamta(e,i){   // vägen för soldat i: ut genom framdörren, fram till den gripna, tillbaka till bakdörren och in igen
-  if(!B)bygg();const t=(e[0]+1700)/1000,o=B.pose(B.s(t-e[2]*VAR-forlust(e[2],t))-BIL[e[4]][1]),typ=BIL[e[4]][0],s=i?1:-1,ut=dorrVag(typ,i?'fh':'fv',o),d=hypot(e[5]-o.x,e[6]-o.z)||1,nx=(e[5]-o.x)/d,nz=(e[6]-o.z)/d
-  const mal=[e[5]-nx*.5-nz*.75*s,e[6]-nz*.5+nx*.75*s],bv=dorrVag(typ,'bv',o),fram=(e[5]-o.x)*cos(o.a)+(e[6]-o.z)*sin(o.a)>2?[punkt(o,BIL[e[4]][2]+.8,-2.6)]:[],W=BIL[e[4]][3]
-  // den gripna leds av soldat 0 till bakdörren på vänster sida
-  if(i===2)return [...takt([[e[5],e[6]],...fram,bv[2],bv[1]],GR.bak,GR.dorr),[GR.dorr+.4,...bv[0]]]
-  if(!i)return [[GR.ut,...ut[0]],[GR.ut+.5,...ut[1]],...takt([ut[1],ut[2],mal],GR.ut+.5,GR.fram).slice(1),...takt([mal,...fram.map(()=>punkt(o,BIL[e[4]][2]+.8,-3.3)),punkt(o,typ==='jeep'?-1.5:-4.6,-W-1.9)],GR.bak,GR.dorr-.1),...takt([punkt(o,typ==='jeep'?-1.5:-4.6,-W-1.9),ut[2],ut[1]],GR.dorr,GR.in-.5),[GR.in,...ut[0]]]
-  return [[GR.ut,...ut[0]],[GR.ut+.5,...ut[1]],...takt([ut[1],ut[2],mal],GR.ut+.5,GR.fram).slice(1),...takt([mal,...fram.map(()=>punkt(o,BIL[e[4]][2]+.8,2.2)),ut[2]],GR.bak,GR.dorr-.1),[GR.in-1.1,...ut[2]],[GR.in-.5,...ut[1]],[GR.in,...ut[0]]]}
+ // platsen där man blir spöad: rökmolnet rullar ut till vägkanten, så att konvojen kommer förbi sedan
+ const sidor=new Map()
+ function molnet(e,t){if(!B)bygg();let o=sidor.get(e[0]);if(!o){const q=nara(B,e[5],e[6],0,B.len),s=q.r<0?-1:1,d=max(0,6.2-abs(q.r))*s;sidor.set(e[0],o=[-sin(q.a)*d,cos(q.a)*d]);if(sidor.size>12)sidor.delete(sidor.keys().next().value)}
+  const f=mjuk((t-GR.fram-.4)/2.6);return [e[5]+o[0]*f,e[6]+o[1]*f]}
+ function hamta(e,i){   // vägen för soldat i: ut genom sin dörr, fram till den som grips, och tillbaka in
+  if(!B)bygg();const t=(e[0]+1700)/1000,o=B.pose(B.s(t-starten(e[2])-forlust(e[2],t))-BIL[e[4]][1]),typ=BIL[e[4]][0],v=i*1.257+.4,sen=i<2?0:.25+(i-2)*.22
+  const ut=dorrVag(typ,DORR[i],o),ring=q=>[q[0]+cos(v)*1.05,q[1]+sin(v)*1.05],hit=ring([e[5],e[6]]),hem=ring(molnet(e,GR.bak))
+  return [[GR.ut+sen,...ut[0]],[GR.ut+sen+.4,...ut[1]],...takt([ut[1],ut[2],hit],GR.ut+sen+.4,GR.fram+sen*.4).slice(1),[GR.bak,...hem],...takt([hem,ut[2],ut[1]],GR.bak+.05,GR.in-.5+sen*.5),[GR.in+sen*.5,...ut[0]]]}
  function fangTick(){
   const e=P.boj.e,t=(nu()-e[0])/1000;Object.assign(P,{walkV:0,sideV:0,jumpY:0,jumpV:0,eye:false});P.vx=P.vz=0
+  if(t<GR.fram)return
+  if(!P.boj.slagen){P.boj.slagen=true;P.emote={id:10,t0:pn()};notify('Militären hoppar på dig!',3);dunk()}
+  const [x,z]=molnet(e,t);P.x=x;P.z=z;P.roadId=-1;P.level=0
   if(t<GR.bak)return
-  if(t<GR.dorr+.3){const [x,z,a,v]=gang(hamta(e,2),t);P.x=x;P.z=z;P.walkV=v;P.step=(P.step||0)+v*.05;if(a!=null)P.a=PI/2-a;P.level=deck(D,B.vag(nara(B,x,z,0,B.len).s),x,z);return}
-  if(!P.boj.inne){P.boj.inne=true;P.camA=0;notify('Du körs till Hällbyanstalten',4)
-   // Kevin 0.211: resan går inte att hoppa över. Laddar man om sidan får man resten av resan på straffet
-   try{localStorage.setItem('kvd.hallby',String(Date.now()+max(0,e[1]-nu())+(fardBana(e).tid+STRAFF)*1000))}catch{}}
-  const f=fard(e);if(!f){if(nu()>e[1])las();return}
-  P.x=f.x;P.z=f.z;P.a=f.a;P.vx=f.v*cos(f.a);P.vz=f.v*sin(f.a);P.level=deck(D,f.road,f.x,f.z);P.roadId=f.road??-1;P.boj.kvar=f.kvar;if(f.klar)las()
+  P.boj=null;P.knock=LIGG;P.emote={id:10,t0:pn()};notify('Du ligger medvetslös',5)
  }
- let inne=false   // jag sitter på militärens straff
- function las(sek=STRAFF){P.boj=null;P.vx=P.vz=0;P.cell=pn()+sek*1000;inne=true;try{localStorage.setItem('kvd.hallby',String(Date.now()+sek*1000))}catch{}flytta(...GARD);notify('Du är inlåst på Hällbyanstalten',5)}
- let ruta=null
- function visa(){
-  const c=P.cell&&P.cell-pn(),b=P.boj?.who==='mil'&&P.boj.inne,text=home()?'':c>0?`HÄLLBYANSTALTEN<b>${floor(c/60000)}:${String(floor(c/1000)%60).padStart(2,'0')}</b>tills du är fri`:b?`TILL HÄLLBYANSTALTEN<b>${P.boj.kvar==null?'Kör strax':(P.boj.kvar/1000).toFixed(1).replace('.',',')+' km'}</b>${P.boj.kvar==null?'soldaterna sätter sig':'kvar'}`:''
-  if(!ruta){if(!text)return;ruta=document.createElement('div');ruta.id='hallby';ruta.style.cssText='position:fixed;left:50%;top:92px;transform:translateX(-50%);padding:9px 22px;border-radius:10px;background:#0d1a22d9;border-top:3px solid #c4fc37;color:#dfeee6;font:700 12px system-ui,Arial;letter-spacing:.05em;text-align:center;pointer-events:none;z-index:6';document.body.append(ruta)}
-  ruta.hidden=!text;if(text&&ruta.dataset.t!==text){ruta.dataset.t=text;ruta.innerHTML=text;ruta.querySelector('b').style.cssText='display:block;font-size:26px;letter-spacing:0'}
- }
- let last=false
+ // slagen i rökmolnet
+ function dunk(){const S=ljud(),ac=S?.ac;if(!ac||!S.out||tyst())return;for(let i=0;i<13;i++){const t=ac.currentTime+i*.31+Math.random()*.12,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(150+Math.random()*90,t);o.frequency.exponentialRampToValueAtTime(45,t+.13);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(S.out);o.start(t);o.stop(t+.18)}}
  function tick(){
   const t=pn(),dt=min(.25,(t-(senast||t))/1000);senast=t
   for(const [id,e] of H)if(nu()-e[0]>45*60000||e[0]>nu()+60000)H.delete(id),mina.delete(id)
   if(!home()){
-   if(!last&&!P.cell){last=true;const k=+(localStorage.getItem('kvd.hallby')||0)-Date.now();if(k>1000&&k<=(STRAFF+1500)*1000)las(Math.ceil(k/1000))}   // laddade om sidan i fängelset
-   if(inne&&!P.cell){inne=false;try{localStorage.removeItem('kvd.hallby')}catch{}}
-   if(inne&&!P.rag&&hypot(P.x-GARD[0],P.z-GARD[1])>80){flytta(...GARD);notify('Du är inlåst',2)}
    kolla(dt);flyttaBilar();trafikTick()
   }else if(hinder){hinder.e[1]=Math.round(nu()+300);hinder=null}
-  visa()
  }
  const LABEL='Ta stridsplanet'
  function vidSlapet(){if(!P.park||upptagen()||P.loan?.ride)return null
@@ -235,14 +213,13 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   const K=globalThis.KB;if(!K?.local)return 1e9;if(!B)bygg()
   if(!broS){const l=B.p.map((q,i)=>{const [s,r]=K.local(...q);return s>K.klaff[0]-12&&s<K.klaff[1]+12&&abs(r)<9?i:-1}).filter(i=>i>=0);if(!l.length)return 1e9;broS=[B.cum[l[0]],B.cum[l.at(-1)],B.T[l[0]]]}
   let m=1e9;const t=nu()/1000;for(const r of lista())if(r.S<broS[0])m=min(m,broS[2]-r.u);else if(r.S-SLUT<broS[1])return 0
-  return min(m,(floor(t/VAR)+1)*VAR-t+broS[2])}
+  let k=floor(t/VECKA)*2;while(starten(k)<=t)k++;return min(m,starten(k)-t+broS[2])}
 
  // ------------------------------------------------------------------ nätet
- const net=()=>H.size||P.boj?.inne?[[...H.values()].slice(-8),P.boj?.who==='mil'&&P.boj.inne?P.boj.e[0]:0]:0
+ const net=()=>H.size?[[...H.values()].slice(-8),0]:0
  function tvatta(l){if(!Array.isArray(l)||!Array.isArray(l[0]))return 0
   return [l[0].slice(0,8).filter(e=>Array.isArray(e)&&e.length===7&&e.every(v=>Number.isFinite(v))&&e[0]>0&&(!e[1]||e[1]>=e[0]&&e[1]<e[0]+60000)).map(e=>[e[0],e[1],floor(e[2]),e[3]?1:0,klamp(floor(e[4]),0,3),klamp(e[5],-2e4,2e4),klamp(e[6],-2e4,2e4)]),Number.isFinite(l[1])&&l[1]>0?l[1]:0]}
- const klader=new Map()   // Kevin 0.210: kläderna på den som sitter gripen i bilen
- function annan(l,ou){if(!l)return;if(l[1]&&Array.isArray(ou)){klader.set(l[1],ou);if(klader.size>12)klader.delete(klader.keys().next().value)}for(const e of l[0]){const m=H.get(e[0]);if(!m){if(abs(nu()-e[0])<45*60000)H.set(e[0],e)}else if(!mina.has(e[0])&&e[1]&&e[1]!==m[1]&&(!m[1]||e[1]>m[1]))m[1]=e[1]}}
+ function annan(l){if(!l)return;for(const e of l[0]){const m=H.get(e[0]);if(!m){if(abs(nu()-e[0])<45*60000)H.set(e[0],e)}else if(!mina.has(e[0])&&e[1]&&e[1]!==m[1]&&(!m[1]||e[1]>m[1]))m[1]=e[1]}}
 
  // ------------------------------------------------------------------ allt som ritas
  const geon=new Map(),rigg=new Map(),folk=new Map();let mtr=null,bommar=null
@@ -275,8 +252,8 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   if(sitter.size>24){const k=[...sitter.keys()].find(k=>k.includes('['));if(k){sitter.get(k).dispose();sitter.delete(k)}}sitter.set(id,g);return g}
  function besattning(r,i,L,d){
   sittM??=new T.MeshLambertMaterial({vertexColors:true})
-  PLATS[r.typ].forEach(([x,y,z,ry],n)=>{const f=L.fange&&L.p===n,vis=d<200&&(f||L.sits.has(n));let o=r.folk[n];if(!vis){if(o)o.visible=false;return}
-   const e=L.fange,g=f?sittande(0,false,P.boj?.e===e?1:klader.get(e[0])||1):sittande(((i==='L'?4:i)*3+n*2)%6,!n);if(!g)return
+  PLATS[r.typ].forEach(([x,y,z,ry],n)=>{const vis=d<200&&L.sits.has(n);let o=r.folk[n];if(!vis){if(o)o.visible=false;return}
+   const g=sittande(((i==='L'?4:i)*3+n*2)%6,!n);if(!g)return
    if(!o){o=r.folk[n]=new T.Mesh(g,sittM);o.position.set(x,y,z);o.rotation.y=ry;r.m.add(o)}o.geometry=g;o.visible=true})
   for(const n in r.dorr)r.dorr[n].rotation.y=r.dorr[n].userData.s*(L.d[n]||0)}
  function kla(r,n){
@@ -295,6 +272,15 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
     for(const f of [.18-seg/2,seg/2-.18]){b(f,.62,.09,1.24,.09,0xeeeeee);b(f,.04,.18,.08,.9,0x2e3138);b(f,1.27,.17,.17,.17,0xffb21c)}
     if(i%2===0||n===1){b(0,1.75,.08,1.1,.08,0x9aa0a6);b(0,2.45,.78,.78,.05,0xd51f1a);b(0,2.45,.56,.56,.07,0xffffff)}
     g.rotation.y=-a;g.userData.ingenSno=true;scene.add(g);bommar.push({g,q,x,z,s:Math.sign(x-q.x)||1})}}}
+ // rökmolnet när de hoppar på en, som i en serietidning: vita moln, stjärnor och nävar som sticker ut
+ const RM=34;let rk=null
+ function rok(e,u,m,HH,scene){
+  if(!rk){rk=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshLambertMaterial({color:0xffffff,flatShading:true,transparent:true,opacity:.93}),RM);rk.frustumCulled=false;rk.raycast=()=>{};for(let i=0;i<RM;i++)rk.setColorAt(i,C.set(i>27?(i%2?0xffd21f:0xe0442c):[0xf2efe8,0xd9d3c6,0xc3bcae][i%3]));scene.add(rk)}
+  const a=mjuk((u-GR.fram+.15)/.5)*(1-mjuk((u-GR.bak+.1)/1.1));rk.nu=pn();rk.visible=a>.01;if(!rk.visible)return
+  const y=HH(m[0],m[1],-1)
+  for(let i=0;i<RM;i++){const stj=i>27,w=i*2.4+u*(i%2?1.7:-1.3),p=(u*(stj?1.9:1.1)+i*.37)%1,r=(stj?1.2+p*1.5:.35+((i*7)%10)/10*1.35)*a
+   O.position.set(m[0]+cos(w)*r,y+.35+((i*5)%9)/9*1.25+(stj?p*.9:sin(u*5+i)*.15),m[1]+sin(w)*r);O.rotation.set(u*3+i,u*2,i);O.scale.setScalar(max(.001,(stj?.13*(1-p):.42+.16*sin(u*7+i*2))*a));O.updateMatrix();rk.setMatrixAt(i,O.matrix)}
+  rk.instanceMatrix.needsUpdate=true}
  function rita(scene,HH,dt){   // HH(x,z,väg) = höjden på vägen
   const F=N.pa?fordon():[],t=nu()/1000;if(!bommar)byggBommar(scene)
   for(const r of rigg.values())r.anv=false;for(const r of folk.values())r.anv=false
@@ -303,7 +289,7 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
    const c=cos(b.a),s=sin(b.a),h=(f,q)=>HH(b.x+c*f-s*q,b.z+s*f+c*q,b.road),k=b.typ==='slap'?[0,-12]:b.typ==='lastbil'?[2.3,-2]:[1.5,-1.5],y0=h(k[0],0),y1=h(k[1],0),l=k[0]-k[1]
    r.m.position.set(b.x,y0+(y1-y0)*k[0]/l+.03,b.z);r.m.rotation.set(atan2(y0-y1,l),-b.a-PI/2,atan2(h(0,.9)-h(0,-.9),1.8)*.8,'YXZ')
    const vr=r.fa==null?0:atan2(sin(b.a-r.fa),cos(b.a-r.fa));r.fa=b.a;r.st=(r.st||0)+(klamp(b.v>.5?-vr/max(.001,b.v*dt)*3.2:0,-.5,.5)-(r.st||0))*(1-Math.exp(-dt*6));hjulen(r,dt,b.v,r.st)
-   if(PLATS[b.typ]){const e=b.res,i=e?e[4]:b.typ==='lastbil'?'L':b.i,k=e?e[2]:b.r.k,u=e?(e[0]+1700)/1000-k*VAR-forlust(k,(e[0]+1700)/1000):b.r.u;besattning(r,i,laget(i,u,k,b.typ,e),hypot(b.x-P.x,b.z-P.z))}   // Kevin 0.210
+   if(PLATS[b.typ]){const i=b.typ==='lastbil'?'L':b.i;besattning(r,i,laget(i,b.r.u,b.r.k,b.typ),hypot(b.x-P.x,b.z-P.z))}   // Kevin 0.210
    if(r.bak){r.br=b.v<(r.fv??0)-.02||b.v<.3;r.fv=b.v;r.bak.material=r.br?mtr.t2:mtr.t}}
   if(mtr)mtr.a.color.setHex((t*1.6)%1<.5?0xffb545:0x6b3c0a)
   for(const [id,r] of rigg)if(!r.anv){scene.remove(r.m);r.h.dispose();rigg.delete(id)}
@@ -313,18 +299,19 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   for(const r of kor){const ute=borta(r.k);vakt.forEach((s,i)=>{const l=s.l;if(r.u<l[0][0]||r.u>=l.at(-1)[0]||ute.has(s.fran[0]))return;const [x,z,a,v]=gang(l,r.u);if(hypot(x-P.x,z-P.z)>240)return;const q=SPARR[s.n],bar=!s.L&&(r.u>q.t[0]+6.4&&r.u<q.t[0]+10.7||r.u>q.t[1]+.7&&r.u<q.t[1]+5)
     const o=stall(r.k%2+'v'+i,scene,x,z,HH(x,z,-1)+kliv(r.u,l,s.h),bar?PI:a??PI,v,dt);if(o&&bar)for(const [arm,,e] of o.arms.map(w=>typeof w[1]==='number'?w:[w[0],w[2],w[1]])){arm.rotation.set(-1,0,0);e.rotation.set(-.5,0,0)}})}
   for(const e of H.values()){const u=t-e[0]/1000;if(u<0||!(e[3]===1?u<30:u<45))continue
-   if(e[3]===1){if(u<GR.ut||u>=GR.in||hypot(e[5]-P.x,e[6]-P.z)>240)continue;const h=hojdIn(BIL[e[4]][0]);for(const i of [0,1]){const l=hamta(e,i),[x,z,a,v]=gang(l,u);stall(e[0]+'g'+i,scene,x,z,HH(x,z,B.vag(nara(B,x,z,0,B.len).s))+kliv(u,l,[h,h]),a??atan2(e[5]-x,e[6]-z),v,dt)}}
+   if(e[3]===1){if(u<GR.ut||u>=GR.slut||hypot(e[5]-P.x,e[6]-P.z)>240)continue;const h=hojdIn(BIL[e[4]][0]),m=molnet(e,u);for(let i=0;i<5;i++){const l=hamta(e,i);if(u<l[0][0]||u>=l.at(-1)[0])continue
+     let [x,z,a,v]=gang(l,u);const slar=u>l[3][0]&&u<GR.bak;if(slar){const w=i*1.257+.4+sin(u*2.1+i)*.5;x=m[0]+cos(w)*1.05;z=m[1]+sin(w)*1.05;a=atan2(m[0]-x,m[1]-z);v=0}
+     const o=stall(e[0]+'g'+i,scene,x,z,HH(x,z,B.vag(nara(B,x,z,0,B.len).s))+kliv(u,l,[h,h]),a??atan2(e[5]-x,e[6]-z),v,dt)
+     if(o&&slar)for(const [arm,s,b] of o.arms.map(w=>typeof w[1]==='number'?w:[w[0],w[2],w[1]])){arm.rotation.set(-1.2-sin(u*15+i+s)*.7,0,0);b.rotation.set(-.7+sin(u*15+i+s)*.5,0,0)}}
+    rok(e,u,m,HH,scene)}
    else{const r=kor.find(r=>r.k===e[2]),st=stoppT(e);if(!r||!st||u<st[0]||u>=st[1])continue;const o=B.pose(r.S),L=laget(0,r.u,r.k,'jeep')
     for(const i of [-1,1]){if(L.sits.has(i>0?1:0)||i>0&&r.u>=vakt.find(v=>v.fran[0]===0&&v.fran[1]===1).l[0][0])continue
      const p=dorrVag('jeep',i<0?'fv':'fh',o),fr=punkt(o,2.7,i*1.8),b=min(st[1],1e6),l=[[st[0],...p[0]],[st[0]+.5,...p[1]],...takt([p[1],p[2],fr],st[0]+.5,st[0]+2).slice(1),...(b<1e6?[[max(st[0]+2.01,b-1.4),...fr],[b-.5,...p[1]],[b,...p[0]]]:[])],[x,z,a,v]=gang(l,u);if(hypot(x-P.x,z-P.z)>240)continue
      const q=stall(e[0]+'s'+i,scene,x,z,HH(x,z,o.road)+kliv(u,b<1e6?l:[...l,[1e9]],[.35,.35]),a??PI/2-o.a,v,dt);if(q&&v<.1){const a=q.arms.find(w=>(typeof w[1]==='number'?w[1]:w[2])<0);a[0].rotation.set(-1.5,0,0);(typeof a[1]==='number'?a[2]:a[1]).rotation.set(-.1,0,0)}}}}
   for(const [id,r] of folk)if(!r.anv){r.g.visible=false;if(folk.size>14){scene.remove(r.g);folk.delete(id)}}
+  if(rk?.visible&&pn()-rk.nu>200)rk.visible=false
   motor(F)
  }
- // sitter man i militärbilen ser man den utifrån
- let vink=null
- function kamera(cam){if(!P.boj?.inne){vink=null;return}vink=vink==null?P.a:vink+atan2(sin(P.a-vink),cos(P.a-vink))*.06
-  const a=vink+(P.camA||0),y=roadHeight(D,P.roadId??-1,P.x,P.z),h=4+(P.look||0)*6;cam.position.set(P.x-cos(a)*11,y+max(1.2,h),P.z-sin(a)*11);cam.lookAt(P.x,y+1.7,P.z)}
 
  // ------------------------------------------------------------------ ljudet: dieselmotorerna och tutan
  let M=null
@@ -336,5 +323,5 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
   const t=ac.currentTime,vol=tyst()||d>160?0:.34/(1+(d/13)**2),r=34+tung*16+(v*4.2)%26+min(1,v/3)*10;M.g.gain.setTargetAtTime(vol,t,.12);M.o.frequency.setTargetAtTime(r,t,.15);M.o2.frequency.setTargetAtTime(r*.503,t,.15);M.f.frequency.setTargetAtTime((P.park?300:210)+v*9,t,.2)}
  function signal(n){const S=ljud(),ac=S?.ac;if(!ac||!S.out||tyst())return;for(let i=0;i<n;i++)for(const f of [185,233]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.55;o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.09,t+.03);g.gain.setValueAtTime(.09,t+.36);g.gain.linearRampToValueAtTime(.0001,t+.44);o.connect(g).connect(S.out);o.start(t);o.stop(t+.46)}}
 
- return Object.assign(N,{tick,label,use,LABEL,lador,fordon,lista,fangTick,rita,kamera,net,tvatta,annan,bro,egenBit,VAR,get B(){if(!B)bygg();return B},H,grip})
+ return Object.assign(N,{tick,label,use,LABEL,lador,fordon,lista,fangTick,rita,net,tvatta,annan,bro,egenBit,starten,get B(){if(!B)bygg();return B},H,grip})
 }

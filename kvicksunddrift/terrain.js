@@ -56,7 +56,10 @@ export function deck(D,id,x,z){
  }
  return y
 }
-export function roadHeight(D,id,x,z){return heightAt(D,x,z)+deck(D,id,x,z)}
+// William 0.223: utanför vägarna kör man på sandkanten mot vattnet också (D.sandpa sätts av game.js, strand.js räknar höjden)
+export function roadHeight(D,id,x,z){
+ if((id===-1||id==null)&&D.sandpa){const s=D.sandpa(x,z);if(s!=null){const h=heightAt(D,x,z);return s>h?s:h}}
+ return heightAt(D,x,z)+deck(D,id,x,z)}
 export function trafficRoad(o){
  if(o.lot)return -1
  if(globalThis.KVTUN?.(o.x,o.z))return 10
