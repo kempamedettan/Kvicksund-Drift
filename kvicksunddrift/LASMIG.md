@@ -37,6 +37,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `kskhus.js` – klubbhuset på KSK och lokalfesten
+- `grabbar.js` – grabbarnas utseenden (samma överallt): använd `GRABBAR.Olle` i stället för egna kläder
 - `stensjohopp.js` – hoppet vid Stensjöpärlan: släpet, körplåtarna och bärgningsbilen. Måtten står överst, golvet läggs i `platser.js`
 - `avkast.js` – mopedgängen (`GANG`) och förare som flyger av när man kör på dem
 - `sjotrafik.js` – båtarna på sjön (`BATAR`: sort, fart och slinga). De följer `KVM.now`

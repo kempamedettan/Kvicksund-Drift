@@ -22,6 +22,7 @@ import {stensjo,OLLES_PORT} from './stensjo.js'   // Oskar 0.188
 import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
+import {klubbhus} from './kskhus.js'   // William 0.227
 import {golv as hoppGolv} from './stensjohopp.js'   // William 0.226
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: Tommens lägenhet
@@ -559,17 +560,7 @@ function ksk(D){
    for(const [f,r] of [[-L/2-2,-W/2-3],[L/2+2,-W/2-3],[-L/2-2,W/2+3],[L/2+2,W/2+3]]){S.b(f,r,8,.35,16,.35,0x8e969c);S.b(f,r,16.2,2,.9,.5,0xe8e8e4)}
   }
  }
- // nya klubbhuset
- {
-  const x=1456,z=509,a=-.35,S=site(x,z,a,heightAt(D,x,z)+.2,D),{b,solid}=S
-  b(0,0,-.5,24.4,1,11.4,PLINTH);b(0,0,1.7,24,3.4,11,0x2f3337);solid(0,0,24.4,11.4)
-  for(let f=-11.5;f<12;f+=.3)for(const k of [-1,1])b(f,k*5.52,1.7,.06,3.3,.05,0x3c4147)
-  b(0,0,3.55,25.5,.3,12.4,0x1d2023);b(0,-6.2,3.3,25.5,.15,1.6,0x1d2023)
-  for(const f of [-9,-5,-1,3,7])b(f,-5.53,1.6,2.6,1.8,.05,0x8fb3c2)
-  b(10,-5.53,1.1,1.6,2.2,.06,0x1a4d8a)
-  S.sign('KSK',-2,-5.6,3.0,4.2,.9,-1,'#123c7a','#f5d34c')
-  for(const f of [-8,8])b(f,-7,1.6,.12,3.2,.12,0x1d2023)
- }
+ // nya klubbhuset står i kskhus.js (William 0.227)
  labels.push(['KSK',1400,470])
 }
 
@@ -2512,12 +2503,13 @@ export function prepare(D,{wet}){
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
  {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K)}   // William 0.160
+ klubbhus(D,{site,span,area,labels,GLANTOR})   // William 0.227: ingen dörr, så numren flyttas inte
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
   ...KSK_PITCHES.map(([,x,z,w,d,a])=>[x,z,a,w+6,d+6]),
   [-1167.5,-1359.84,2.353,24,18],[-1152.63,-1353.55,3.956,13,15],[-1181.63,-1370.39,.343,8,10],[-1140.5,-1323.5,.814,16,9],
-  [1018,265,.15,24,18],[1456,509,-.35,28,16],
+  [1018,265,.15,24,18],
   [-268.99,-1061.89,-.124,14,22],   // Grillen med altanen
   [...pt(MK[0],MK[1],MK[2],0,-8.5),MK[2],34,52],   // Markus tomt och gräsmattan på hörnet
   [...pt(AN[0],AN[1],AN[2],.5,-.5),AN[2],25,27],   // Anderssons tomt

@@ -1,6 +1,8 @@
 import {tagen} from './tag.js'   // William 0.224
 import {avkast} from './avkast.js'   // William 0.225
 import {sjotrafik} from './sjotrafik.js'
+import {kskfest} from './kskhus.js'
+import {GRABBAR} from './grabbar.js'   // William 0.227
 import {hopp as stensjohopp} from './stensjohopp.js'   // William 0.226
 import {sittare} from './sittare.js'   // William 0.150
 import {hamnen} from './hamnen.js'   // William 0.160
@@ -194,6 +196,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   sko:{part:2,stripe:true},
   keps:{part:3,lines:['KVD']},
   polis:{part:0,lines:['POLIS'],rygg:true},polismossa:{part:3,lines:['POLIS']},   // Andersson 1.41: uniformen, även på ryggen
+  vittext:{part:0,lines:['MÄLAR','DALEN'],vit:true},huvtryck:{part:0,lines:['KVICK','SUND','EST. 56'],vit:true},   // William 0.227: grabbarnas tröjor
+  stickat:{part:0,rita(x){x.lineWidth=9;x.lineCap='round';for(const k of [58,128,198]){x.strokeStyle='#cbbd98';for(let y=-10;y<260;y+=34){x.beginPath();x.moveTo(k-20,y);x.quadraticCurveTo(k,y+18,k+20,y+34);x.stroke();x.beginPath();x.moveTo(k+20,y);x.quadraticCurveTo(k,y+18,k-20,y+34);x.stroke()}}x.lineWidth=4;for(const k of [18,93,163,238]){x.beginPath();x.moveTo(k,0);x.lineTo(k,256);x.stroke()}}},
+  dragkedja:{part:0,rita(x){x.fillStyle='#8d949c';x.fillRect(121,0,14,256);x.fillStyle='#4a5058';for(let y=0;y<256;y+=14)x.fillRect(121,y,14,5);x.fillStyle='#d4d8db';x.fillRect(118,14,20,30)}},
+  knappar:{part:0,rita(x){x.fillStyle='#34373e';x.fillRect(114,0,28,256);x.strokeStyle='#4a4e57';x.lineWidth=6;for(const k of [22,152])x.strokeRect(k,40,80,66);x.fillStyle='#b9bdc3';for(let y=20;y<256;y+=48){x.beginPath();x.arc(128,y,7,0,7);x.fill()}}},
+  blommig:{part:0,rita(x){for(let i=0;i<13;i++){const a=(i*97)%236+10,b=(i*61)%236+10,f=['#e8e2d4','#c8485a','#d9a03a'][i%3];x.fillStyle=f;for(let k=0;k<5;k++){x.beginPath();x.arc(a+Math.cos(k*1.257)*13,b+Math.sin(k*1.257)*13,9,0,7);x.fill()}x.fillStyle='#3f6b45';x.beginPath();x.arc(a,b,6,0,7);x.fill()}}},
   weed:{part:0,leaf:true},   // William 1.07: låses upp med achievementet Känner en kille
  }
  const printMats=new Map()
@@ -207,6 +214,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     x.fillRect(-s*.03,0,s*.06,s*.35);x.restore()}
    leaf(128,150,120,0);for(const [cx,cy,r] of [[45,60,-.5],[211,60,.5],[40,215,-.3],[216,215,.3]])leaf(cx,cy,40,r)
   }
+  else if(p.rita)p.rita(x)   // William 0.227
   else if(p.stripe){x.fillStyle='#d6ff36';x.beginPath();x.moveTo(10,170);x.quadraticCurveTo(140,200,246,60);x.lineTo(246,110);x.quadraticCurveTo(140,240,10,210);x.fill()}
   else{
    const n=p.lines.length,size=p.part===3?70:p.side?60:Math.min(64,210/n)
@@ -509,7 +517,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   return {x:x+nx,z:z+nz,act:{face:yaw,stride,run},hit:!!hit&&now-hit<HURT*1000,down:!!dn&&now-dn<4000,busy:true,gu}
  }
  // William 0.99: frisyrer från Azitas Salong. st[5] = "frisyr.färg", till exempel "3.2" (samma listor som HAIRS i game.js)
- const HAIRCOL=['#553320','#1f1b1a','#d8b45a','#b5461f','#9a9a98','#2f6fd0','#e46aa5']
+ const HAIRCOL=['#553320','#1f1b1a','#d8b45a','#b5461f','#9a9a98','#2f6fd0','#e46aa5','#a57d45','#d2661f','#86623f']   // 7–9 (William 0.227): mörkblond, röd och ljusbrun, bara för grabbar.js
  const cone=new T.CylinderGeometry(0,.5,1,7),rod=new T.CylinderGeometry(.5,.38,1,6)
  function hairOn(r,code,cap){
   code=typeof code==='string'&&/^\d{1,2}\.\d(\.\d)?$/.test(code)?code:'0.0';if(r.hairCode===code+!!cap)return
@@ -564,10 +572,15 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(s===19){snagg();box(0,.175,-.015,.25,.12,.25);box(0,.225,-.015,.27,.045,.27)}   // flattop
   if(s===20){B.scale.set(.01,.01,.01);B.position.set(0,0,0);add(0,-.01,-.062,.322,.17,.235)}   // flint: bara en krans runt bakhuvudet
   if(s===21){snagg();add(.015,.185,.03,.27,.12,.27,-.1,0,-.2);add(.125,.13,.075,.09,.15,.17,0,0,.25);add(-.06,.175,.1,.15,.09,.12,-.3,0,.2)}   // undercut: långt uppe, snaggat på sidorna
+  if(s===22)B.scale.set(.01,.01,.01)   // William 0.227: helt flint
   // William 1.04: glasögon (1 solglasögon, 2 hippie, 3 googly eyes)
   const put=(x,y,z,w,h,d,col,round)=>{const m=piece(r.head,x,y,z,w,h,d,col,round);r.hairExtra.push(m)}
   if(gl===1){for(const k of [-1,1])put(k*.072,.012,.168,.12,.075,.02,0x101214);put(0,.025,.168,.05,.02,.02,0x101214);for(const k of [-1,1])put(k*.152,.02,.09,.012,.02,.16,0x101214)}
   if(gl===2){for(const k of [-1,1])put(k*.075,.012,.168,.11,.11,.02,k<0?0xff7ad0:0xffb02e,true);put(0,.03,.168,.05,.015,.015,0xd8b45a)}
+  // William 0.227: 4 och 5 = solglasögon uppskjutna på huvudet (svarta, blå), 6 = runda mörka, 7 = svarta sportglasögon som går runt
+  if(gl===4||gl===5){const f=gl===4?0x101214:0x2a62c8,y=s===22?.165:.235;for(const k of [-1,1]){put(k*.07,y,.085,.115,.03,.075,f);put(k*.152,y-.045,.0,.012,.02,.15,0x101214)}put(0,y,.1,.05,.018,.02,0x101214)}
+  if(gl===6){for(const k of [-1,1]){put(k*.072,.012,.165,.125,.125,.022,0x101214,true);put(k*.152,.02,.09,.01,.014,.16,0x3a2f28)}put(0,.028,.168,.045,.013,.015,0x3a2f28)}
+  if(gl===7){put(0,.018,.166,.29,.068,.03,0x0c0d10);put(0,.018,.183,.2,.05,.012,0x23262e);for(const k of [-1,1])put(k*.152,.022,.085,.018,.055,.17,0x0c0d10)}
   if(gl===3){for(const k of [-1,1]){put(k*.072,.015,.17,.12,.12,.05,0xffffff,true);put(k*.072+.02,-.01,.2,.05,.05,.02,0x111111,true)}}
  }
  // Oskar 1.42: fotgängarna lottar sitt utseende bland valen på Azitas (karaktar.js). Lotten beror bara på gubbens
@@ -733,7 +746,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   const hair=(x,y,z,w,h,d,round)=>{const m=piece(r.head,x,y-.012*u,z+.035*u,w*(1+.22*u),h*(1+.12*u),d*(1+.08*u),0x553320,round);if(r.hairBase)m.material=r.hairBase.material;r.beard.push(m)}
   if(sk===1||sk===2)hair(0,-.058,.152,.13,.028,.03)   // mustasch
   if(sk===2)hair(0,-.145,.112,.09,.1,.07)   // getskägg
-  if(sk>=3)hair(0,-.112,.03,.312,.19,.29,true)   // helskägg
+  if(sk===3||sk===4)hair(0,-.112,.03,.312,.19,.29,true)   // helskägg
+  // William 0.227: 5 = skäggstubb (hudfärg med hårets färg i), 6 = stort helskägg med mustasch. Hårfärg 9 har rödare skägg
+  if(sk===5){hair(0,-.108,.026,.309,.165,.286,true);hair(0,-.06,.147,.13,.022,.028);const c=new T.Color(SKIN[hud]||SKIN[0]).lerp(r.hairBase?.material.color||new T.Color(0x553320),.34);const m5=new T.MeshLambertMaterial({color:c});for(const m of r.beard)m.material=m5}
+  if(sk===6){hair(0,-.118,.034,.326,.225,.31,true);hair(0,-.055,.152,.16,.036,.034);for(const k of [-1,1])hair(k*.147,-.02,.03,.03,.12,.09)}
+  if(r.hairCode?.split('.')[1]==='9'){const mr=new T.MeshLambertMaterial({color:0xa4532c});for(const m of r.beard)m.material=mr}
   if(sk===4){hair(0,-.19,.15,.2,.16,.09,true);hair(0,-.255,.178,.13,.17,.06,true)}   // långt skägg
  }
  // William 1.04: gröna bubblor ur munnen (hicka när man är full). from = gubben, annars ens egen.
@@ -1091,10 +1108,8 @@ export function life(T,scene,D,cube,ball,heightAt){
    add(way.length/V,{line:way,back:true,bar:true,eat:true})
   }
   const cycle=legs.at(-1).t1
-  const body=person(5),HAIR=0xe8661c
-  body.g.scale.setScalar(1.14)   // ungefär 2 meter
-  body.head.traverse(m=>{if(m.isMesh&&m.material?.color?.getHex()===[0x563421,0x211d1c,0xcc9334,0x553320][(5*3)%4])m.material=new T.MeshLambertMaterial({color:HAIR})})
-  piece(body.head,0,.06,-.15,.31,.2,.08,HAIR,true)   // lite längre i nacken
+  const body=nyGubbe();body.dress(GRABBAR.Olle)   // William 0.227: samma Olle överallt
+  body.g.scale.setScalar(1.035)   // ungefär 2 meter
   // dubbelnougaten i högra handen: rött omslag med gult band, chokladen tittar fram i änden man äter på
   const hand=body.arms.find(a=>a[1]<0)[2],bar=new T.Group();hand.add(bar);bar.position.set(0,-.33,.05)
   const wrap=piece(bar,0,0,-.05,.075,.045,.2,0xd8202a),band=piece(bar,0,.002,-.05,.078,.048,.04,0xf5c518),choc=piece(bar,0,0,.08,.068,.04,.07,0x4a2a17)
@@ -1301,7 +1316,8 @@ export function life(T,scene,D,cube,ball,heightAt){
  // Kevin 0.38: telefonen i höger hand (world.js ritar telefonen och lyfter armen)
  function phone(b,on){const r=b.arms.find(a=>a[1]<0);if(r)globalThis.KVphoneHold?.(r[0],r[2],on)}
  // en förare till en annan spelare (world.js): egna kläder, sätts på fordonet med seat
- globalThis.KVrider=()=>{
+ globalThis.KVrider=nyGubbe   // William 0.227: function i stället för =>, så att Olle på promenad kan använda den
+ function nyGubbe(){
   const r=person(1,true),mats=[]
   r.g.traverse(m=>{if(!m.isMesh)return
    let i=[0x183757,0x222837,0xe8edeb,0xcff73b].indexOf(m.material.color.getHex());if(i<0)return
@@ -1500,6 +1516,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
  const AV=avkast({D,heightAt,person,pose,ragStart:(b,o)=>{b.up=null;return b.rag=RAG.start(b,o)},ragBody,ragEnd,rise,splat,speak}),SJT=sjotrafik({T,scene,person,speak})   // William 0.225
+ kskfest({T,scene})   // William 0.227
  stensjohopp({T,scene,D})   // William 0.226
  return function animate(P,menu,t){
   stroll(P,P.day);skvattTick()

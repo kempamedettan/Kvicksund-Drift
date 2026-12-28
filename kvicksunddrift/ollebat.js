@@ -3,6 +3,7 @@
 // Byggd som Götes fiskebåt (gote.js): allt räknas ut från t0 = när båten lämnar bryggan (KVM.now). Värden bestämmer t0 och skickar den i
 // worldState (ot i world.js), den som är ombord skickar var på däcket hen står (ob). Ombord är P.gote = lok, så att spelets regler för Götes båt gäller här också.
 // Båtens egna mått: f framåt, r åt höger (styrbord), y uppåt från vattenytan.
+import {GRABBAR} from './grabbar.js'   // William 0.227
 import * as T from './three.js'
 import {slaIhop} from './gote.js'
 const {PI,sin,cos,min,max,abs,hypot,atan2,floor,round,exp}=Math
@@ -210,10 +211,10 @@ function badare(kropp,har,farg,bikini){
  if(!bikini)rott(f);slaIhop(f);return f}
 function gubben(){
  if(V.gub||!globalThis.KVrider)return
- const f=V.gub=globalThis.KVrider();f.dress(['#733868','#29354a','#22262a',null,null,'0.3','200.88.1.1.0']);rott(f);slaIhop(f);G.add(f.g)
+ const f=V.gub=globalThis.KVrider();f.dress(GRABBAR.Olle);rott(f);slaIhop(f);G.add(f.g)
  V.cGub=new T.Group();V.cGub.position.set(.04,-.09,.22);f.head.add(V.cGub);lada(V.cGub,0xf4f1e8,0,0,0,.02,.02,.09);lada(V.cGub,0xc98a4a,0,0,-.055,.021,.021,.035);lada(V.cGub,0xff6a1e,0,0,.05,.022,.022,.015,true)
  V.nyckel=lada(f.arms.find(a=>a[1]<0)[2],0xaab3b9,0,-.39,.12,.035,.03,.3)
- const b=V.bad=badare('200.88.1.1.0','0.3','#1f7fb8',false),hand=b.arms.find(a=>a[1]<0)[2],van=b.arms.find(a=>a[1]>0)[2];G.add(b.g)
+ const b=V.bad=badare('200.88.1.1.0','0.8','#1f7fb8',false),hand=b.arms.find(a=>a[1]<0)[2],van=b.arms.find(a=>a[1]>0)[2];G.add(b.g)
  const cigg=(p,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);lada(g,0xf4f1e8,0,0,0,.02,.02,.09);lada(g,0xc98a4a,0,0,-.055,.021,.021,.035);lada(g,0xff6a1e,0,0,.05,.022,.022,.015,true);return g}
  V.cMun=cigg(b.head,.04,-.09,.22);V.cHand=cigg(hand,0,-.38,.07);V.eld=lada(van,0xffc23a,0,-.44,.1,.03,.07,.03,true)}
 // Maja och Elin: väntar på bryggan, åker med, dansar och går av hemma vid Stensjöpärlan

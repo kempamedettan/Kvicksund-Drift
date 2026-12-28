@@ -5,6 +5,7 @@
 //
 // Nätet (ci i myState): [klättrar, på uppdrag, [[nr,f,r,vinkel,läge,slag,träff,uppe]…]]. Sjömännens rundor räknas ur rummets klocka, så alla ser
 // dem på samma ställe. Den som en sjöman jagar skickar var han är. Värden startar fartyget (meddelandet coral).
+import {GRABBAR} from './grabbar.js'   // William 0.227
 import * as T from './three.js'
 import {BAT} from './batar.js'
 
@@ -254,7 +255,7 @@ function skada(q,w,side){
 // Platserna i butikens mått [f, r, åt vilket håll hon tittar]. Den sista är kassan, dit bara Olle går.
 const STOPP=[[-10,-9.5,0],[-2,-9.4,0],[0,-6.75,PI],[-9,-6.75,0],[-7,-4.25,PI],[1,-4.3,0],[-11,-2,0],[7,-2,PI],[5.3,-7.9,PI/2]],KASSA=STOPP.length-1
 const BELLA={namn:'Bella',k:0,st:['#d4574f','#2f4468','#f2f2f2',null,null,'18.0','170.62.1.1.0.1.1.1.2'],fran:3,till:3,vag:null,i:0,vantar:4,titta:0,trott:false}
-const OLLE={namn:'Olle',k:0,st:['#733868','#29354a','#22262a',null,null,'12.3','200.88.1.1.0'],lage:'',t:0,plats:KASSA,vag:null,i:0}
+const OLLE={namn:'Olle',k:0,st:GRABBAR.Olle,lage:'',t:0,plats:KASSA,vag:null,i:0}
 const REPLIK=['Hej ... känner vi varandra?','Jag handlar bara lite, faktiskt.','Det krävs lite mer än snack.','Haha, är det där allt du kan?']
 const OLLSNACK=['Bella! Vill du ha en dubbelnugge?','En till dubbelnugge, bara för dig!','Dubbelnugge nummer tre, varsågod!','Sista dubbelnuggen, Bella. Vad säger du?'],BELLSNACK=['Åh, tack Olle!','Mm, vad gott!','Du är ju snäll, Olle!','']
 let butik=null,omT=0
