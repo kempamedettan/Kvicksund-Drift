@@ -1,6 +1,7 @@
 import {tagen} from './tag.js'   // William 0.224
 import {avkast} from './avkast.js'   // William 0.225
 import {sjotrafik} from './sjotrafik.js'
+import {hopp as stensjohopp} from './stensjohopp.js'   // William 0.226
 import {sittare} from './sittare.js'   // William 0.150
 import {hamnen} from './hamnen.js'   // William 0.160
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
@@ -1499,6 +1500,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
  const AV=avkast({D,heightAt,person,pose,ragStart:(b,o)=>{b.up=null;return b.rag=RAG.start(b,o)},ragBody,ragEnd,rise,splat,speak}),SJT=sjotrafik({T,scene,person,speak})   // William 0.225
+ stensjohopp({T,scene,D})   // William 0.226
  return function animate(P,menu,t){
   stroll(P,P.day);skvattTick()
   let time=P.day

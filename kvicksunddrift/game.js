@@ -47,6 +47,7 @@ import {VERK,verkTick,tutaNu} from './verkstad.js'   // William 0.222
 import {GARAGE} from './icagarage.js'   // William 0.163
 import {POLIS,POLISBIL,polisSpec} from './polis.js'   // Andersson 1.41: polisen
 import {BOSTAD} from './hus.js'   // Oskar 0.184: husköp
+import {HOPP} from './stensjohopp.js'   // William 0.226
 import {GRUPP} from './gruppen.js'   // William 0.205: Kvicksundsgruppen
 import {gangvagar,SITTER} from './avkast.js'   // William 0.225
 import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
@@ -815,7 +816,7 @@ function nearest(x,z,list=segments,angle=null,level=null,abs=null){
  return res}
 function inside(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 const parks=D.parks.map(p=>[p,Math.min(...p.map(a=>a[0])),Math.max(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[1]))])
-function parking(x,z){return parks.some(([p,l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b&&inside(x,z,p))}
+function parking(x,z){return HOPP.plat(x,z)||parks.some(([p,l,r,t,b])=>x>=l&&x<=r&&z>=t&&z<=b&&inside(x,z,p))}
 let starts=[['ICA Nära · parkeringen',38.5,-153.6,-1.89],['ICA Nära',55.5,-152.3,1.22],['Nyckelövägen',-813.34,-1574.15,-2.502],['Rasholmsvägen',629.25,-1566.81,-.2],['Väsbyvägen',-152.3,499.13,.462],['Mellansundet',-2048.48,-3552.58,1.94],
  ['Slänten vid 56:an',-125.64,-552.14,-1.915],['Grillen · Pizzerian',-261,-1034,-1.84],['Båt-Sam verkstad',-197,-1355,1.04],['Trafikplatsen',708.1,412.45,1.936],['Under bron',598,453,.344],['Papa Jun',82,-171,-.28],['Tumbo kyrka',1114,2602,2.09]]
 starts.push(['OKQ8',-212,-1362,-2.51],['Båt-Sam butik',-192.7,-1344.6,.8196],['Gym 1337',102,-98,2.36],['Sjögrävning',106,-31,-2.12],["Odd Jennys",113,-203,-.62],['Kvicksund Padel',145,-200.6,.155],['VÅG Båtuthyrning',119,-225,.12],['Kvicksund Golf',1601,638,-.26])
@@ -3526,7 +3527,7 @@ function update(dt){
  // Hopprampen på Piren: ut över den höga kanten i fart så flyger bilen iväg med rampens lutning
  {const was=PL.ramp?.(oldX,oldZ),sp=Math.hypot(vx,vz)
   if(was&&!P.airTime&&sp>8&&was.f>was.w*.5&&vx*was.c+vz*was.s>sp*.6&&!PL.ramp(x,z)){
-   P.airTime=.001;P.altitude=Y(oldX,oldZ);P.vertical=Math.min(17,sp*Math.tan(was.ang));P.launchPitch=was.ang;P.peak=0;benchJump.t=5
+   P.airTime=.001;P.altitude=Y(oldX,oldZ);P.vertical=Math.min(was.max||17,sp*Math.tan(was.ang));P.launchPitch=was.ang;P.peak=0;if(was.hopp)benchJump.h=8;else benchJump.t=5
   }}
  // Kvicksundsbrons klaffar
  {const KBb=globalThis.KB,was=KBb?.leafInfo?.(oldX,oldZ),now=KBb?.leafInfo?.(x,z),sp=Math.hypot(vx,vz)
@@ -4182,6 +4183,7 @@ const ACH=[
  {id:'sixten2',i:'🕯️',n:'Tolv över tre',get how(){return (KVachHas('sixten')||SIXTEN.steg?'':'Fortsätter där Den som gick under bron slutar.<br>')+SIXTEN.hur},gives:'Något som kommer när man ringer'},   // Filip 0.197: texten är alltid den senaste ledtråden
  {id:'fyren',i:'🏮',n:'Avlösningen',get how(){return FYR.hur},gives:'En stormlykta och titeln Fyrvaktare'},{id:'fyralla',i:'🗂️',n:'Alla ljög om samma natt',get how(){return 'Hitta alla bevis och fynd i Fyren på Kattskär. Du har '+(FYR.kvar||'0 av 20')+'.'},gives:'Hela sanningen'},
  {id:'fyrtrappa',i:'👤',n:'Någon stod i trappan',how:'Hemligt. Titta noga.',gives:'Ett svar'},{id:'fyrlykta',i:'🕯️',n:'Lyktan syntes hela vägen',how:'Hemligt. Säg det han behöver höra.',gives:'Lite frid'},   // Filip 0.202
+ {id:'fageln',i:'🐦',n:'Fågeln',how:'Hemligt. Flyg långt och landa mjukt.',gives:'En hemlig lack till Pilen RS'},   // William 0.226
  {id:'jump',i:'🪂',n:'Parkbänkshoppet',how:'Hoppa från bordet på Piren och landa på gräset vid Stensjöpärlan inom fem sekunder.',gives:'20 % snabbare springfart, för alltid'},
 ]
 let achDone=[];try{const a=JSON.parse(localStorage.getItem('kvd.ach')||'[]');if(Array.isArray(a))achDone=a.filter(id=>ACH.some(q=>q.id===id))}catch{}
@@ -4215,6 +4217,8 @@ function isakDans(){
 }
 const benchJump={t:0}
 function achTick(dt){
+ if(benchJump.h>0){benchJump.h-=dt   // William 0.226: från hoppet vid Stensjöpärlan
+  if(P.onTak&&!P.park&&!achHas('fageln')){const h=D.houses.find(o=>o[5]===1),dx=P.x-h[0],dz=P.z-h[1],c=Math.cos(h[4]),s=Math.sin(h[4]);if(Math.abs(dx*c+dz*s)<h[2]/2+5&&Math.abs(dz*c-dx*s)<h[3]/2+5){benchJump.h=0;globalThis.KVach('fageln')}}}
  if(achHas('jump')||P.park)return
  if(benchJump.t>0)benchJump.t-=dt
  if(benchJump.t>0&&!(P.airTime>0)&&P.z<-345&&P.z>-520&&Math.abs(P.x+10)<90&&!KM.wet?.(P.x,P.z)){benchJump.t=0;globalThis.KVach('jump')}

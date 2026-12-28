@@ -48,6 +48,8 @@ export function garage(P,ui){
  const CORAL='#ff5a2d',coralOk=()=>!!globalThis.KVachHas?.('coral')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('coral')}catch{return false}})()
  // Kevin 1.40: ICA-lacken. Pilen RS: handla för 1000 kr på ICA. Lastbilen: kör 10 leveranser
  const ICARED='#e2001a',ICAKRAV={1:'ica',8:'icalast'},icaBil=()=>!!ICAKRAV[P.model],icaOk=()=>{const k=ICAKRAV[P.model];return !!k&&(!!globalThis.KVachHas?.(k)||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes(k)}catch{return false}})())}
+ // William 0.226: himmelslacken till Pilen RS, låst tills man har klarat ett achievement
+ const FAGEL='#6fc3f7',fagOk=()=>!!globalThis.KVachHas?.('fageln')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('fageln')}catch{return false}})()
  // Isak 0.167: RB1-liveryn (livery.js), till alla bilar. Låst tills man har dansat hemma hos Isak
  const rbOk=()=>!!globalThis.KVachHas?.('isak')||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes('isak')}catch{return false}})()
  if(!open(P.model)){P.model=0;P.tint=finishes[0]||palette[0]}
@@ -75,6 +77,8 @@ export function garage(P,ui){
  const icaBtn=document.createElement('button');icaBtn.className='coral';icaBtn.style.background='linear-gradient(160deg,'+ICARED+' 55%,#fff 55%)';icaBtn.textContent='ICA'
  const icaText=()=>{icaBtn.title=icaOk()?'ICA Nära Bron':P.model===8?'🔒 Låst · kör 10 leveranser med lastbilen ('+(globalThis.KVleveranser?.()||0)+' av 10)':'🔒 Låst · handla för totalt 1000 kr på ICA ('+(globalThis.KVica?.()||0)+' kr hittills)'};icaBtn.onpointerenter=icaText
  icaBtn.onclick=()=>{if(!icaOk()||!icaBil())return;P.tint=ICARED;change()};ui('swatches').append(icaBtn)
+ const fagBtn=document.createElement('button');fagBtn.className='coral';fagBtn.style.background='radial-gradient(circle at 34% 62%,#fff 24%,transparent 25%),radial-gradient(circle at 60% 52%,#fff 28%,transparent 29%),'+FAGEL;fagBtn.setAttribute('aria-label','Fågeln')
+ fagBtn.onclick=()=>{if(!fagOk()||P.model!==1)return;P.tint=FAGEL;change()};ui('swatches').append(fagBtn)
  const rbBtn=document.createElement('button');rbBtn.className='coral';rbBtn.style.background='url(marken/rb1.png) center/84% no-repeat '+RB1;rbBtn.setAttribute('aria-label','RB1')
  rbBtn.onclick=()=>{if(!rbOk())return;P.tint=RB1;change()};ui('swatches').append(rbBtn)
  // William 0.221: den personliga bilen = den man senast ringde Micke efter. Den står på ICA-parkeringen när man börjar. Aldrig ringt: Sund 56
@@ -89,7 +93,8 @@ export function garage(P,ui){
   P.spec=spec(P.model,P.tint)
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===P.model))
   swatches.forEach((b,i)=>b.setAttribute('aria-pressed',P.tint===palette[i]))
-  if(P.model!==1&&P.tint===CORAL){P.tint=palette[0]}
+  if(P.model!==1&&P.tint===CORAL||P.tint===FAGEL&&(P.model!==1||!fagOk())){P.tint=palette[0]}
+  fagBtn.hidden=P.model!==1;fagBtn.classList.toggle('locked',!fagOk());fagBtn.setAttribute('aria-pressed',P.tint===FAGEL);fagBtn.title=fagOk()?'Fågeln':'🔒 Låst · hemligt achievement'
   if(P.tint===ICARED&&!(icaBil()&&icaOk()))P.tint=palette[0]
   icaBtn.hidden=!icaBil();icaBtn.classList.toggle('locked',!icaOk());icaBtn.setAttribute('aria-pressed',P.tint===ICARED)
   icaText()

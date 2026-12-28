@@ -2,6 +2,7 @@
 // Tre röda garagelängor med tegelpannor och solceller (hus 16, 17 och 18 i D.houses), rött spjälstaket mellan dem, gatan längs
 // Riksväg 56 med trottoar, parkeringen, planteringen med stenarna, tallarna, häckarna, masten och skyltarna. Inga bilar ritas här.
 // Punkterna är avlästa ur flygbilden, som är inpassad mot bryggorna och husen (felet är ungefär en meter).
+import {HOPP} from './stensjohopp.js'   // William 0.226
 import {stall} from './parkerade.js'
 import {heightAt} from './terrain.js'
 const {cos,sin,abs,max,min,hypot,PI,atan2,round,sqrt}=Math
@@ -153,7 +154,7 @@ export function garagen(D,K){
   lov(-38.8,-495.8,8,6.6,[0x5a8a35,0x6b9a3f,0x4a752e,0x7aa648]);lov(-34.4,-492.2,6.4,4.8);lov(-24.8,-482.6,5.6,4.4)
   const buske=(...q)=>K.kross('buske',q[0],q[1],()=>buske0(...q),{r:q[2]*.55})
   const buske0=(x,z,d,c,h=.8)=>{const y=Y(x,z);s(x,z,y+d*h*.4,d,d*h,d,c);s(x+d*.24,z-d*.16,y+d*h*.58,d*.66,d*h*.62,d*.66,c+0x0a0c04);s(x-d*.22,z+d*.2,y+d*h*.5,d*.6,d*h*.6,d*.6,c-0x060804)}
-  for(const [x,z,d] of [[-36,-396.4,1.9],[-33.6,-394.6,1.8]])buske(x,z,d,0x3f5f2c,.95)
+  for(const [x,z,d] of [[-36,-396.4,1.9],[-33.6,-394.6,1.8]])if(!HOPP.fri(x,z))buske(x,z,d,0x3f5f2c,.95)
   // sly och buskar under tallarna, tätast mot gatan
   for(let i=0;i<46;i++){const t=(i+.5)/46,z=-486.4+t*24,k=VAST.findIndex(p=>p[1]>z),[a,c]=[VAST[k-1],VAST[k]],xo=a[0]+(c[0]-a[0])*(z-a[1])/(c[1]-a[1]),x=xo-1.5-(i*37%10)*.62;buske(x,z,1.2+(i*13%7)*.2,LOV[i%4],.72+(i%3)*.16)}
   for(const [x,z,d] of [[-49.4,-390.8,1.8],[-48.4,-388.2,2],[-48.9,-385,1.7],[-47.4,-382.4,1.9],[-46.9,-379.4,1.6]])buske(x,z,d,d>1.8?0x4a5e31:0x66583a,.75)
@@ -163,7 +164,7 @@ export function garagen(D,K){
   for(let d=5.4;d<HL-1;d+=.62){const [x,z,a]=langs(ut,d);if(abs(z+457.7)<1.5||z>-417.4)continue
    const brun=z>-466&&z<-461||z>-437&&z<-433,h=brun?.85:1.05+.12*sin(d*1.7)+.06*sin(d*4.1),y=Y(x,z),c=brun?[0x6b6335,0x7a5f38,0x5c6a35][round(d*2)%3]:LOV[round(d*1.6)%4]
    s(x,z,y+h*.45,1.15,h*1.12,1.2,c);s(x+cos(a)*.3+slump()*.3-.15,z+sin(a)*.3+slump()*.3-.15,y+h*.74,.72,h*.6,.78,brun?c:LOV[round(d*3)%4]);if(round(d/.62)%4===0)D.fixtures.push([x,z,2.55,1,a,1.2])}
-  for(let d=0,p=[[-39.2,-404.6],[-36.4,-401.6]];d<=langd(p);d+=.7){const [x,z]=langs(p,d);buske(x+1,z,1.1,LOV[round(d)%4],.8)}
+  for(let d=0,p=[[-39.2,-404.6],[-36.4,-401.6]];d<=langd(p);d+=.7){const [x,z]=langs(p,d);if(!HOPP.fri(x+1,z))buske(x+1,z,1.1,LOV[round(d)%4],.8)}
   // motorvärmare: låga stolpar med vita lådor framför häcken och gräset
   const varmare=(x,z,a)=>{const Q=plats(x,z,a);Q.cyl(0,0,.5,.035,1,STAL);Q.b(0,0,1.02,.34,.26,.2,VIT);Q.b(0,0,1.17,.4,.04,.26,0xc9ccca)}
   for(let d=9;d<HL-14;d+=5){const [x,z,a]=langs(ut,d);if(abs(z+457.7)>1.6)varmare(x-.62*sin(a+PI)*-1,z,a)}

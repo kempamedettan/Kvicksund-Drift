@@ -3528,7 +3528,8 @@ const CORAL='#ff5a2d',coralTxt=[]
   m.parent.add(o);coralTxt.push(o)}}
 // Kevin 1.40: ICA-lacken (när lacken är #e2001a). Pilen RS får en ritad lackering på samma ytor som Coral Ivory. Lastbilen blir vit med
 // röd hytt och ICA på skåpet, dörrarna och släpet.
-const ICARED='#e2001a',icaTxt=[],dekTxt=[],dekDolj=c=>arIca(c)||arRb1(c)||String(c).toLowerCase()===CORAL,arIca=c=>String(c).toLowerCase()===ICARED
+const FAGEL='#6fc3f7',fagTxt=[],arFagel=c=>String(c).toLowerCase()===FAGEL   // William 0.226
+const ICARED='#e2001a',icaTxt=[],dekTxt=[],dekDolj=c=>arFagel(c)||arIca(c)||arRb1(c)||String(c).toLowerCase()===CORAL,arIca=c=>String(c).toLowerCase()===ICARED
 const icaLoggan=(c,x,y,w,bg=ICARED,fg='#ffffff')=>{const h=w*.44;c.save();c.translate(x,y);if(bg){c.fillStyle=bg;c.beginPath();c.ellipse(0,0,w/2,h/2,0,0,7);c.fill()}c.fillStyle=fg;c.font='italic 900 '+h*.74+'px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('ICA',-w*.015,h*.05,w*.78);c.restore()}
 {const S=418,W=2048,cv=document.createElement('canvas');cv.width=W;cv.height=2560;const c=cv.getContext('2d'),VIT='#fbfaf6',MORK='#a30013',GUL='#ffcb2e',GRON='#3f9b3a'
  const box=(x,y,w,h,fn)=>{c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);c.fillStyle=ICARED;c.fillRect(0,0,w,h);fn();c.restore()}
@@ -3551,6 +3552,21 @@ const icaLoggan=(c,x,y,w,bg=ICARED,fg='#ffffff')=>{const h=w*.44;c.save();c.tran
  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
  const mat=new T.MeshPhongMaterial({map:tex,shininess:60,specular:0x3a332e,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
  for(const m of coralTxt){const o=m.clone();o.material=mat;o.visible=false;o.userData={livery:true};m.parent.add(o);icaTxt.push(o)}
+ // William 0.226: himmelslacken. Ljusblå med vita moln, ritas första gången någon har den
+ fagTxt.rita=()=>{if(fagTxt.mat)return;const cv=document.createElement('canvas');cv.width=1024;cv.height=1280;const c=cv.getContext('2d');c.scale(.5,.5);let fro=11;const rnd=()=>{fro=(fro*16807)%2147483647;return fro/2147483647}
+  const him=(x,y,w,h,fn,uppat)=>{c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,'#2f8fe0');g.addColorStop(uppat?1:.62,uppat?'#58b1f2':'#7fcbfa');if(!uppat)g.addColorStop(1,'#d3effd');c.fillStyle=g;c.fillRect(0,0,w,h);fn();c.restore()}
+  const moln=(x,y,r)=>{const P=[[-1.5,.12,.55],[-.85,-.22,.75],[0,-.5,1],[.9,-.2,.8],[1.6,.14,.5],[.35,.1,.8],[-.5,.14,.7]];c.fillStyle='#b9dcf2';for(const [a,b,k] of P){c.beginPath();c.arc(x+a*r,y+b*r+r*.16,k*r,0,7);c.fill()}c.fillStyle='#ffffff';for(const [a,b,k] of P){c.beginPath();c.arc(x+a*r,y+b*r-r*.04,k*r*.95,0,7);c.fill()}}
+  const fagel=(x,y,k,f='#12324f')=>{c.strokeStyle=f;c.lineWidth=k*.16;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(x-k,y-k*.18);c.quadraticCurveTo(x-k*.45,y-k*.62,x,y);c.quadraticCurveTo(x+k*.45,y-k*.62,x+k,y-k*.18);c.stroke()}
+  const sida=(y0,dir)=>him(0,y0,W,512,()=>{const X=z=>W/2+dir*z*S,Y=y=>512-(y-.15)*S
+   for(const [z,y,r] of [[-2.1,.4,58],[-1.35,.7,40],[-.75,.32,62],[1.0,.3,70],[1.75,.72,52],[2.3,.36,60],[.35,1.02,34]])moln(X(z),Y(y),r)
+   c.font='italic 900 104px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.lineWidth=16;c.strokeStyle='#ffffff';c.strokeText('FÅGELN',X(.16),Y(.62),560);c.fillStyle='#12324f';c.fillText('FÅGELN',X(.16),Y(.62),560)
+   for(const [z,y,k] of [[-1.75,.62,34],[-1.5,.52,22],[1.35,.62,26]])fagel(X(z),Y(y),k)})
+  sida(0,1);sida(512,-1)
+  him(0,1024,1024,1024,()=>{const y=z=>-z*S;for(let i=0;i<9;i++)moln(150+(i*317)%760,y(-.4-i*.24),44+rnd()*44);fagel(512,y(-1.35),190);fagel(512,y(-1.35)-10,170,'#ffffff')},true)
+  him(1024,1024,1024,1024,()=>{const y=z=>z*S;for(let i=0;i<10;i++)moln(140+(i*421)%760,y(.15+i*.24),42+rnd()*46);fagel(512,y(.95),200);fagel(512,y(.95)-10,180,'#ffffff')},true)
+  him(0,2048,1024,512,()=>{for(let i=0;i<6;i++)moln(90+i*170,512-(.28+(i%2)*.14-.15)*S,46)});him(1024,2048,1024,512,()=>{for(let i=0;i<6;i++)moln(90+i*170,512-(.3+(i%2)*.2-.15)*S,46)})
+  const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;fagTxt.mat=new T.MeshPhongMaterial({map:t,shininess:70,specular:0x3a4048,flatShading:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})}
+ for(const m of coralTxt){const o=m.clone();o.visible=false;o.userData={livery:true};m.parent.add(o);fagTxt.push(o)}
  // Kevin 0.152: dekalerna (dekor.js) ligger på samma ytor. Bilden ritas först när någon väljer den
  for(const m of coralTxt){const o=m.clone();o.visible=false;o.userData={livery:true};m.parent.add(o);dekTxt.push(o)}}
 // skyltarna på lastbilen och släpet. De heter ica_last / ica_hytt, så att slap() hittar dem även i kopior (andra spelares lastbilar)
@@ -4078,6 +4094,7 @@ function customize(P){
  car.scale.set(P.spec[10],P.spec[9],P.spec[8])
  for(let m of painted)m.material.color.set(P.tint)
  for(const t of coralTxt)t.visible=P.model===1&&P.tint.toLowerCase()===CORAL
+ {const pa=P.model===1&&arFagel(P.tint);if(pa)fagTxt.rita();for(const t of fagTxt){t.visible=pa;if(pa)t.material=fagTxt.mat}}   // William 0.226
  for(const t of icaTxt)t.visible=P.model===1&&arIca(P.tint)   // Kevin 1.40
  KVKIT.livery.visa(o=>o,P.tint,P.model)   // Isak 0.167
  if(dekDolj(P.tint))for(const t of dekTxt)t.visible=false   // Kevin 0.152
@@ -4669,6 +4686,7 @@ const KVM=(()=>{
   r.each(PK.glassy,c=>c.material.opacity=KVKIT.glas(s.k||'',false));r.ljusfarg=KVKIT.lamp(s.k||'')||0xfff0d0   // Kevin 1.22
   r.each(painted,c=>c.material.color.set(s.c))
   r.each(coralTxt,c=>c.visible=s.m===1&&String(s.c).toLowerCase()===CORAL)
+  {const pa=s.m===1&&arFagel(s.c);if(pa)fagTxt.rita();r.each(fagTxt,c=>{c.visible=pa;if(pa)c.material=fagTxt.mat})}   // William 0.226
   r.each(icaTxt,c=>c.visible=s.m===1&&arIca(s.c))   // Kevin 1.40
   if(dekDolj(s.c))r.each(dekTxt,c=>c.visible=false)   // Kevin 0.152
   for(const {m,ids} of extras){const c=r.M(m);if(c)c.visible=ids.includes(s.m)&&!isBlender(s.m)}

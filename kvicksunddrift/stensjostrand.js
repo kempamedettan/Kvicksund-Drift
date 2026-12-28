@@ -2,6 +2,7 @@
 // de två båtbryggorna med y-bommar, den röda boden, stenskoningen, tallarna, björken och lyktstolparna.
 // Så är fotona tagna: bild 1 från stigen norr om husen mot sydost, bild 2 och 3 från hörnet på norra bryggan (mot kajen i söder och mot husen i sydväst).
 import {heightAt} from './terrain.js'
+import {HOPP} from './stensjohopp.js'   // William 0.226
 const {cos,sin,abs,max,min,hypot,PI,atan2,ceil,round}=Math
 const VIT=0xf4f3ee,ROD=0x9c2f28,ROD2=0x7f241f,TAK=0xa3402f,ASF=0x7b7a7c,BETONG=0xb5afa2,TRA=0x9a7c58,TRA2=0x6f5840,STAL=0xaab3b9,BLA=0x2453b8,BANK=0xc9a765
 // Bryggornas mittlinjer: från land och ut. Båtarna (batar.js) och krockarna (hamnen.js) använder samma siffror
@@ -118,7 +119,7 @@ export function strand(D,K){
   const bjork=(x,z,h)=>{const y=Y(x,z)-.1;cyl(x,z,y+h*.33,.17,h*.66,0xe6e2d8);cyl(x+.05,z+.05,y+h*.76,.09,h*.36,0xd8d3c6);for(let i=0;i<7;i++)b(x+.16,z,y+.5+i*h*.08,.04,.09,.2,0x3a3733,0,0,i*1.7);solid(x,z,.45,.45)
    for(let i=0;i<120;i++){const t=(i+.5)/120,v=i*2.4,q=h*(.24+.75*t),R=h*.33*Math.sqrt(max(0,1-((t-.36)/.68)**2))*Math.sqrt(((i*7)%10+.6)/10),u=x+cos(v)*R,w=z+sin(v)*R,D1=h*(.088-.028*t);if(i%6===0)balk([x,y+q+h*.05,z],[u,y+q,w],.045,0x8d8377);s(u,w,y+q-h*.02,D1,D1*(1.5+R/h*2),D1,[0xdcae3f,0xcd9c34,0xe4bc55,0xc4902f,0xb3a645][i%5])}}
   bjork(43.6,-437,12.5)
-  const buske=(...q)=>K.kross('buske',q[0],q[1],()=>buske0(...q),{r:q[2]*.55})
+  const buske=(...q)=>HOPP.fri(q[0],q[1])||K.kross('buske',q[0],q[1],()=>buske0(...q),{r:q[2]*.55})
   const buske0=(x,z,d,c,h=.85)=>{const y=Y(x,z);s(x,z,y+d*h*.42,d,d*h,d,c);s(x+d*.2,z-d*.12,y+d*h*.6,d*.65,d*h*.62,d*.65,c+0x0a0a04)}
   const GUL=0xb98a2c,BRUN=0x8a5228,GRON=0x5f7434,VIN=0x7a3f30
   for(const [x,z,d,c] of [[33.6,-463.6,1.9,GUL],[36.6,-459.8,1.7,GUL],[41.4,-460.2,.9,BRUN],[29.4,-455.6,2.1,BRUN],[28.2,-452,2,VIN],[27,-449,2.1,BRUN],[25.6,-446.4,2,GRON],[27.8,-446,1.8,GUL],[45.2,-425.4,1.9,0x3f5130],[38,-390.6,1.9,VIN],[36.2,-390.4,1.6,VIN],[41,-384,1.2,GRON]])buske(x,z,d,c)

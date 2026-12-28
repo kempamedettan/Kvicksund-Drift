@@ -22,6 +22,7 @@ import {stensjo,OLLES_PORT} from './stensjo.js'   // Oskar 0.188
 import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
 import {BANA} from './racebana.js'
+import {golv as hoppGolv} from './stensjohopp.js'   // William 0.226
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: Tommens lägenhet
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
@@ -2501,7 +2502,7 @@ export function prepare(D,{wet}){
  G.cottages.forEach((c,i)=>cottage(c,i,D))
  labels.push(['Gösholmen',-1010,-640],['Götes fiskebåt',-985,-528])
  piers(D,wet)
- piren(D);tagbron(D)
+ piren(D);hoppGolv(D,addPad,RAMPS);tagbron(D)
  // Grillen (Kvicksunds Restaurang) går att gå in i: det gamla massiva huset ersätts
  grillen(D);papaJun(D);ica(D);casino(D)
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
@@ -2545,7 +2546,7 @@ export function prepare(D,{wet}){
   railed:id=>id===G.walk||id===G.bridge,
   walk:(x,z)=>{if(globalThis.KVS?.on(x,z))return true;const h=padHit(x,z);return !!h&&h.o.walk},
   // hopprampen under (x,z): lutning och riktning, och hur långt upp på rampen man är (f från -w till w)
-  ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
+  ramp(x,z){const h=padHit(x,z);if(!h)return null;for(const R of RAMPS)if(R.o===h.o){const dx=x-R.o.x,dz=z-R.o.z;return {ang:R.ang,max:R.max,hopp:R.hopp,c:R.c,s:R.s,f:dx*R.c+dz*R.s,w:R.o.w}}return null},
   over:(x,z)=>{const h=padHit(x,z);return !!h&&!!h.o.over},
   // Oskar 0.187: husen man kan köpa (dörrar med las = adressen) är låsta för alla utom ägaren. Den som redan är inne kommer ut
   iDorr(o,x,z){const c=cos(o.th),s=sin(o.th),dx=x-o.x,dz=z-o.z,u=dx*c+dz*s,v=dz*c-dx*s,w=abs(o.w);return (o.w>0?u>-.1&&u<w+.1:u<.1&&u>-w-.1)&&abs(v)<.32},
