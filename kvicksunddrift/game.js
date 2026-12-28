@@ -20,7 +20,7 @@ import {BTR} from './battrailer.js'   // William 0.220: båtar på släp
 import {BAT} from './batar.js'   // William 0.180: båtarna man kan ta
 import {hamnPlatser} from './hamnen.js'
 import {NAMN,sort} from './trafikbilar.js'
-import {parkerade,rutor} from './parkerade.js'   // William 0.149
+import {parkerade,rutor,harIbland} from './parkerade.js'   // William 0.149
 import {garage,points,vehicles} from './garage.js'
 import {v12} from './v12.js'
 import {subway,groundAt,heightAt,deck,roadHeight,trafficRoad} from './terrain.js'
@@ -48,6 +48,7 @@ import {GARAGE} from './icagarage.js'   // William 0.163
 import {POLIS,POLISBIL,polisSpec} from './polis.js'   // Andersson 1.41: polisen
 import {BOSTAD} from './hus.js'   // Oskar 0.184: husköp
 import {GRUPP} from './gruppen.js'   // William 0.205: Kvicksundsgruppen
+import {gangvagar,SITTER} from './avkast.js'   // William 0.225
 import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
@@ -1018,6 +1019,8 @@ const nav=globalThis.KVNAV=(()=>{
  }
  return {path,count:()=>xs.length}
 })()
+for(const n=D.routes.length,k=(gangvagar(D,nav),D.routes.length),i=[n];i[0]<k;i[0]++)KLASS[i[0]]='gang'   // William 0.225: mopedgängen
+fleet(D,D.routes.findIndex((r,i)=>KLASS[i]==='gang'),cars)
 // William 0.86: länsbussen (linje 61). En buss går från rondellen vid Gröndal var 5:e minut: upp till ICA, in vid ICA,
 // till Tegelvikens skola, sedan genom Tumbo förbi Tumbo kyrka och tillbaka mot Eskilstuna, och ett varv i rondellen.
 // Var bussen är räknas fram ur klockan (Date.now), så den är på samma ställe hos alla utan att något skickas.
@@ -1802,7 +1805,7 @@ const ICAP=PARK.filter(e=>{let k=-1;for(let i=0;i<14;i++){const s=KVTR.spot(i);i
 let parkNu=[],parkT=-1
 const parkHemma=globalThis.KVPARK=()=>{const t=performance.now();if(t<parkT)return parkNu;parkT=t+150
  const borta=new Set();for(const l of laster())if(l[0]===1)borta.add(l[1]);if(P.loan)borta.add(P.loan.id);for(const e of KVCARS)borta.add(e.traffic);for(const e of globalThis.KVM?.leftRemote||[])borta.add(e.traffic);for(const id of globalThis.KVM?.lanade?.()||[])borta.add(id)
- return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic)&&!KVICABORTA.has(e.traffic))}
+ return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic)&&!KVICABORTA.has(e.traffic)&&harIbland(e))}
 parkHemma.finns=e=>{const n=P.x,m=P.z;P.x=e.x;P.z=e.z;parkT=-1;const l=parkHemma().includes(e);P.x=n;P.z=m;parkT=-1;return l}
 // Kevin 0.161: Berglunds lastbil när en spelare har tagit den. Släpet hänger alltid på. KVBERG.rel = hur släpet är vridet mot dragbilen
 const bergSpec=()=>['Berglunds Åkeri','Lastbil med släp',6.6,92,1.05,.3,.55,1.25,1.41,2.6,1.3]
@@ -3327,6 +3330,7 @@ function stot(u,o,x,z,a,vx,vz){
   if(!o.cool){hit(P,Math.min(-vn,j/m*1.3),nx,nz,arm,true);o.cool=.3}
   const dvx=-Jx/M,dvz=-Jz/M,dw=-(r2x*Jz-r2z*Jx)/I2
   if(u.o&&!u.tr){if(K||Math.hypot(dvx,dvz)>.9||Math.abs(dw)>.35){
+    if(SITTER[u.o.kind]&&Math.hypot(dvx,dvz)>3.2)globalThis.KVAV?.kast(cars.indexOf(u.o),clamp(ovx+dvx*.8,-34,34),clamp(ovz+dvz*.8,-34,34),true)   // William 0.225: flyger av
     if(globalThis.KVM?.isGuest)knuffGast(u.o,dvx,dvz,dw);else knuffa(u.o,dvx,dvz,dw)}
    else u.o.speed=clamp(u.o.speed+dvx*c+dvz*s,0,34)}
   else if(left)shoveLeft(left,dvx,dvz,dw)

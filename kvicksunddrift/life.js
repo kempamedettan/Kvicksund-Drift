@@ -1,4 +1,6 @@
 import {tagen} from './tag.js'   // William 0.224
+import {avkast} from './avkast.js'   // William 0.225
+import {sjotrafik} from './sjotrafik.js'
 import {sittare} from './sittare.js'   // William 0.150
 import {hamnen} from './hamnen.js'   // William 0.160
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
@@ -1496,10 +1498,11 @@ export function life(T,scene,D,cube,ball,heightAt){
   glinTick(P,dt);sittTick(P,dt);hamnTick(P,dt);chatPlace()
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
+ const AV=avkast({D,heightAt,person,pose,ragStart:(b,o)=>{b.up=null;return b.rag=RAG.start(b,o)},ragBody,ragEnd,rise,splat,speak}),SJT=sjotrafik({T,scene,person,speak})   // William 0.225
  return function animate(P,menu,t){
   stroll(P,P.day);skvattTick()
   let time=P.day
-  const dt=Math.min(.5,Math.max(0,time-(TAG.dag??time)));TAG.dag=time;TAG.tick(P)
+  const dt=Math.min(.5,Math.max(0,time-(TAG.dag??time)));TAG.dag=time;TAG.tick(P);AV.tick(Math.min(dt,.05));SJT.tick(P,dt)
   beacon.visible=Math.hypot(P.x-2165.94,P.z+493.87)<530
   if(beacon.visible){
    let bearing=(Math.atan2(2165.94-P.x,P.z+493.87)*180/Math.PI+360)%360

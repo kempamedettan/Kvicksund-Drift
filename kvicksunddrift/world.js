@@ -3358,7 +3358,10 @@ function displayTraffic(P){
   layer=-1;for(let b of lamps)b.material.color.set(o.braking?0xff6343:0xbc2018)
   if(slot.hjul)for(const h of slot.hjul)h.rotation.x-=(o.speed||0)*dtTrafik/h.userData.r
   if(slot.hjul&&dtTrafik>.001){const da=slot.pa==null?0:Math.atan2(Math.sin(a-slot.pa),Math.cos(a-slot.pa))/dtTrafik,v=o.speed||0;slot.pa=a;if(v>.6&&Math.abs(da)<3)slot.stm=Math.max(-1,Math.min(1,Math.atan(2.7*da/v)/.45));styrBil(slot,slot.stm||0,Math.min(v,4),dtTrafik)}
-  if(slot.forare)slot.forare.visible=!(o.walker||o.tom)
+  if(slot.forare)slot.forare.visible=!(o.walker||o.tom||o.utan>performance.now())
+  // William 0.225: moppen ligger på sidan när föraren flugit av, och mopedgängen stegrar ibland (samma hos alla, efter klockan)
+  if(o.kind==='moped'){const nu=performance.now();slot.lig=(slot.lig||0)+((o.utan>nu?1:0)-(slot.lig||0))*Math.min(1,dtTrafik*7);if(slot.lig>.01){m.rotation.z+=1.32*slot.lig;m.position.y+=.12*slot.lig}
+   if(o.gang&&!o.lot&&o.speed>4){const q=((globalThis.KVM?.now?.()??Date.now())/1000+id*2.9)%9.5,w=q<3.4?.72*Math.sin(Math.PI*Math.min(1,q/.5)/2)*Math.min(1,(3.4-q)/.5)*(1+.1*Math.sin(q*9)):0;if(w>.01){m.rotation.x+=w;m.position.y+=Math.sin(w)*.6}}}
  }
  for(let o of commuters)if(o){o.m.visible=!!o.used;if(o.tr&&!o.used)o.tr.visible=false;o.used=false}
  // William 0.86: länsbussen (linje 61) efter tidtabellen i game.js (KVBUS). Ritas för alla, även när trafiken är avstängd.

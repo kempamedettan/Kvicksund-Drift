@@ -164,7 +164,7 @@ export const BERG=globalThis.KVBERGID=4997   // Kevin 0.161: numret på en lastb
 // 'mellan' = Nyckelövägen, Stensjövägen och Södra Kvicksundsvägen, 'liten' = småvägarna. Fyrhjulingar och golfbilar kör bara på småvägarna.
 export const KLASS=['stor','stor','mellan','mellan','liten','liten','liten','liten','mellan','lv','mellan','mellan']
 // Kevin 0.195: Tumbovägen (rutt 16 och 17) tar slut vid ICA, där lastbilarna blev stående i kö. De kör inte där längre. index = ruttens nummer
-export const farKora=(kind,klass,index)=>kind==='truck'&&(index===16||index===17)?false:kind==='truck'||kind==='bus'?klass==='stor'||klass==='lv':kind==='quad'||kind==='golf'?klass==='liten':kind==='moped'?klass!=='stor':true
+export const farKora=(kind,klass,index)=>klass==='gang'?false:kind==='truck'&&(index===16||index===17)?false:kind==='truck'||kind==='bus'?klass==='stor'||klass==='lv':kind==='quad'||kind==='golf'?klass==='liten':kind==='moped'?klass!=='stor':true
 const kindOf=(n,klass)=>{
  if(klass==='stor'){const k=n%10;return k===5||k===6?'pickup':k===7?'van':k===8||k===9?'truck':'car'}
  if(klass==='lv')return ['car','truck','car','pickup','car','van','truck','car'][n%8]
@@ -187,9 +187,11 @@ export function units(o){
 }
 globalThis.KVUNITS=units
 // Length-parametrised traffic. Speeds are taken from the matched road segments.
-export function fleet(D){
- let cars=[],antal={}
- for(let [index,path] of D.routes.entries()){
+// from: börja på den rutten och lägg till i listan (mopedgängen läggs till när vägnätet finns, William 0.225)
+export function fleet(D,from=0,cars=[]){
+ let antal={}
+ for(let [index,path] of D.routes.entries()){if(index<from)continue
+  const gang=KLASS[index]==='gang'
   let length=0,way=[]
   for(let i=1;i<path.length;i++){
    let [x,z,limit,offset]=path[i-1],[X,Z]=path[i],l=Math.hypot(X-x,Z-z)
@@ -205,22 +207,24 @@ export function fleet(D){
   }
   function place(o){
    let [x,z,q]=at(o.t),[X,Z,next]=at(o.t+3.4),[u,v,prev]=at(o.t-3.4)
-   let a=Math.atan2(Z-v,X-u),offset=(q.offset*2+next.offset+prev.offset)/4
+   let a=Math.atan2(Z-v,X-u),offset=(q.offset*2+next.offset+prev.offset)/4+(o.sid||0)
    o.x=(x*4+X+u)/6-Math.sin(a)*offset;o.z=(z*4+Z+v)/6+Math.cos(a)*offset;o.a=a
    let [fx,fz,look]=at(o.t+14)
    let bend=Math.abs(Math.sin(Math.atan2(fz-Z,fx-X)-a))
    o.target=Math.min(q.limit,look.limit,76/(1+bend*3.2))*o.ratio/3.6
    if(o.vmax)o.target=Math.min(o.target,o.vmax)
   }
-  let n=Math.max(1,Math.round(length/(index<2?570:index<12?610:KLASS[index]==='lv'?900:700)))
-  if(index>=2)n=Math.max(1,Math.floor(n/2))   // Oskar 0.149: hälften så mycket trafik utanför 56:an och E20
+  let n=Math.max(1,Math.round(length/(index<2?400:index<12?420:KLASS[index]==='lv'?620:480)))   // William 0.225: tätare trafik (förut 570, 610, 900 och 700)
+  if(index>=2)n=Math.max(1,Math.round(n*.7))   // William 0.225
+  if(gang)n=3+index%2   // Oskar 0.149: hälften så mycket trafik utanför 56:an och E20
   let origin=0
   if(index<2)origin=way.reduce((a,b)=>Math.hypot(a.x,a.z+220)<Math.hypot(b.x,b.z+220)?a:b).s
   for(let i=0;i<n;i++){
-   const klass=KLASS[index]||(KLASS[index]='liten'),sort=index===16&&!i?'van':kindOf(antal[klass]=(antal[klass]??-1)+1,klass),kind=farKora(sort,klass,index)?sort:'van'   // Kevin 0.195: skåpbil i stället för lastbil på Tumbovägen
+   const klass=KLASS[index]||(KLASS[index]='liten'),sort=index===16&&!i?'van':kindOf(antal[klass]=(antal[klass]??-1)+1,klass),kind=gang?'moped':farKora(sort,klass,index)?sort:'van'   // Kevin 0.195: skåpbil i stället för lastbil på Tumbovägen
    const K=KINDS[kind]
-   let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+i*length/n)%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
+   let o={index,t:(origin+(index===0?length-102:index===1?184:100+index*17)+(gang?-i*4.4+length:i*length/n))%length,length,place,ratio:K.ratio?K.ratio-(cars.length%3)*.03:.79+(cars.length%5)*.041,cool:0,
     kind,W:K.W,front:K.L,back:K.L+(kind==='truck'?TRAIL.hitch+TRAIL.mid+TRAIL.L-K.L:0),vmax:K.vmax}
+   if(gang){o.gang=index;o.sid=[-.55,.45,-.3,.6][i];o.ratio=i?1.2:1.05;o.vmax=i?11:9.4}
    place(o);o.speed=o.target;cars.push(o)
   }
  }
@@ -346,7 +350,7 @@ export function advanceTraffic(cars,ME,dt,bumps){
  if((cars.vajT=(cars.vajT||0)+dt)>=.1){for(let i=0;i<cars.length;i++)cars[i].nr=i;vajning(cars,cars.vajT);cars.vajT=0}   // Kevin 0.209
  const buses=(globalThis.KVBUS?.list()||[]).concat(globalThis.KVKONV?.lador()||[])   // Kevin 0.208: och militärkonvojen
  for(let o of cars){
-  if(o.knuff){if(knuffTick(o,dt,cars)){o.knuff=null;globalThis.KVTR?.back(o)}continue}   // William 0.146: påkörd
+  if(o.knuff){if(knuffTick(o,dt,cars)&&!(o.utan>performance.now())){o.knuff=null;globalThis.KVTR?.back(o)}continue}   // William 0.146: påkörd
   if(globalThis.KVTR?.busy(o,dt,ME,cars))continue
   let P=globalThis.KVM?.blocker(o,ME)||ME
   let dx=P.x-o.x,dz=P.z-o.z,c=Math.cos(o.a),s=Math.sin(o.a),ahead=dx*c+dz*s,across=dz*c-dx*s
@@ -390,14 +394,14 @@ export function advanceTraffic(cars,ME,dt,bumps){
   else if(o.polis>performance.now()){wanted=Math.abs(1.9-(o.dodge||0))>.25?Math.min(wanted,2.6):0;o.dodgeTo=1.9;o.stannad=true}   // Andersson 1.41: blåljus bakom, stannar vid kanten (polis.js)
   else if(o.stannad){o.stannad=false;o.dodgeTo=0}
   for(let b of cars)if(b.knuff){const x=b.x-o.x,z=b.z-o.z,f=x*c+z*s;if(Math.abs(z*c-x*s)<2.2&&f>0&&f<40)wanted=Math.min(wanted,Math.max(0,(f-o.front-3.2)*.7))}   // köar bakom en krockad bil
-  else if(b!==o&&(!b.busy||b.busy.wait!=null)&&!b.lot&&b.x<5e4&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
+  else if(b!==o&&(!b.busy||b.busy.wait!=null)&&!b.lot&&b.x<5e4&&b.index===o.index&&b.t>o.t&&b.t-o.t<30+b.back)wanted=Math.min(wanted,o.gang&&b.gang?Math.max(0,(b.t-o.t-2.1)*4):Math.max(0,(b.t-o.t-o.front-b.back-1.7)*.8))
   let kb=globalThis.KB?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)
   kb=globalThis.KVTAG?.hold(o);if(kb!=null)wanted=Math.min(wanted,kb)   // William 0.224: bommarna är nere
   if(bumps&&o.index>=4)for(let [x,z] of bumps)if(Math.abs(x-o.x)<13&&Math.abs(z-o.z)<13)wanted=Math.min(wanted,4.6)
   if(o.vaj!=null)wanted=Math.min(wanted,o.vaj)   // Kevin 0.209
   o.braking=wanted<o.speed-1
   o.speed+=Math.min(2.6*dt,Math.max(-7*dt,wanted-o.speed));o.t+=dt*o.speed
-  if(o.t>o.length){o.cool=0;if(globalThis.KVTR?.end(o,cars,ME))continue;o.t=0}
+  if(o.t>o.length){o.cool=0;if(!o.gang&&globalThis.KVTR?.end(o,cars,ME))continue;o.t=o.gang?o.t-o.length:0}
   if(o.t===0)o.dodge=0,o.dodgeTo=null
   o.place(o)
   if(o.dodgeTo!=null||o.dodge){

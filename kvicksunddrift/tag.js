@@ -11,12 +11,8 @@ const TIDER=[{m:55,dir:1,V:34,a:.95,sta:true,n:4,namn:'mot Eskilstuna'},
 // plankorsningarna: mitt, vägens riktning och bredd (gc = gång och cykel)
 const KORS=[[-1131.1,-1229.3,139,6.2],[-1384.7,-1981.8,153,6.2],[-1805.2,-2711.6,176,4.5],[-2091.4,-3457.3,177,4.5],[-2128.8,-3834.6,172,4.5],
  [2583.4,3016,-92,15.6],[-632.2,-924.6,null,3.4,'gc',24],[-339.3,-737.9,null,3.4,'gc',15]]
-export function tagen({T,scene,D,heightAt,rail,stop}){
- const L=rail.length,KB=globalThis.KB
- const klocka=()=>(globalThis.KVM?.now?.()??Date.now())/1000+(TAG.hopp||0)
- // ------------------------------------------------------------------ vagnarna
- const C=new T.Color()
- function bygge(){const p=[],c=[]
+// en liten byggsats: lådor, rör och fyrhörningar med färg, allt i en enda form. sjotrafik.js använder den också
+export function bygge(T){const p=[],c=[],C=new T.Color()
   const tri=(a,b,d,f)=>{C.set(f);for(const q of [a,b,d]){p.push(...q);c.push(C.r,C.g,C.b)}}
   const quad=(a,b,d,e,f)=>{tri(a,b,d,f);tri(a,d,e,f)}
   const box=(x,y,z,w,h,d,f,rx=0)=>{const q=[];for(const i of [-1,1])for(const j of [-1,1])for(const k of [-1,1]){const yy=j*h/2,zz=k*d/2;q.push([x+i*w/2,y+yy*cos(rx)-zz*sin(rx),z+yy*sin(rx)+zz*cos(rx)])}
@@ -25,6 +21,10 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
    for(let i=0;i<n;i++){quad(P(i,-1),P(i+1,-1),P(i+1,1),P(i,1),f);for(const s of [-1,1])tri(P(i,s),P(i+1,s),ax==='z'?[x,y,z+s*l/2]:[x+s*l/2,y,z],topp)}}
   const klar=()=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();return g}
   return {tri,quad,box,ror,klar}}
+export function tagen({T,scene,D,heightAt,rail,stop}){
+ const L=rail.length,KB=globalThis.KB
+ const klocka=()=>(globalThis.KVM?.now?.()??Date.now())/1000+(TAG.hopp||0)
+ // ------------------------------------------------------------------ vagnarna
  const skal=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),inne=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x3a3226}),
   glas=new T.MeshLambertMaterial({color:0x9fc4d2,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false})
  function boggi(B,z,w=2.3){B.box(0,.62,z,w-.3,.34,2.9,0x2a2e33);for(const f of [-1,1]){B.box(0,.46,z+f*1.05,1.7,.12,.12,0x202327);for(const s of [-1,1])B.ror(s*.76,.46,z+f*1.05,.44,.14,0x3a3f45,'x',10,0x6c737a);B.box(f*1.02,.66,z,.16,.3,2.3,0x34393f)}}
@@ -38,7 +38,7 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
   for(const s of [-1,1])B.box(x+s*.26,y+.34,z-v*.08,.11,.42,.18,troja)
   if(slump(n+.9)>.55){B.box(x,y+.4,z-v*.32,.09,.16,.02,0x15181c);B.box(x,y+.32,z-v*.24,.26,.08,.2,hud)}}
  function vagn(typ,nr){   // typ: -1 = hytten fram (-z), 0 = mitten, 1 = hytten bak. Ritas alltid med hytten fram och vänds
-  const B=bygge(),I=bygge(),G=bygge(),hytt=typ!==0,z0=hytt?-5.5:-8.5,z1=8.5,rad=[0x2f353c,SILVER,null,SILVER,SILVER,TAK]
+  const B=bygge(T),I=bygge(T),G=bygge(T),hytt=typ!==0,z0=hytt?-5.5:-8.5,z1=8.5,rad=[0x2f353c,SILVER,null,SILVER,SILVER,TAK]
   for(let s=-1;s<2;s+=2)for(let i=0;i<6;i++){const [x,y]=PROF[i],[u,v]=PROF[i+1];if(rad[i]!=null)B.quad([s*x,y,z0],[s*x,y,z1],[s*u,v,z1],[s*u,v,z0],rad[i])}
   // stolpar mellan fönstren, dörrar och list
   const dorrar=hytt?[-4.1,5.6]:[-5.6,5.6],P=[]
@@ -73,7 +73,7 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
  // godståget: samma formgrupp används till alla vagnar av samma sort
  const gods={}
  function godsvagn(typ){if(gods[typ])return gods[typ].clone()
-  const B=bygge(),[sort,f]=typ.split(':'),farg=+f||0
+  const B=bygge(T),[sort,f]=typ.split(':'),farg=+f||0
   boggi(B,-5.6);boggi(B,5.6)
   if(sort==='lok'){
    B.box(0,1.12,0,2.8,.5,15.6,0x2b3036);B.box(0,2.05,0,2.95,1.4,13.2,farg);B.box(0,3.1,0,2.85,.75,12.6,farg);B.box(0,3.62,0,2.3,.35,11.4,0x5b636a)

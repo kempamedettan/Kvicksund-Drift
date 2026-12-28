@@ -7,6 +7,9 @@ const STALL=[]
 export const stall=(x,z,a)=>{STALL.push([x,z,a])}
 const {hypot,atan2,cos,sin,PI,abs}=Math
 // parkeringar utan målade rutor: en punkt i ytan och hur många bilar
+// William 0.225: bilar som bara står där ibland (tjugo minuter i taget, efter klockan): vid det vita teknikhuset bredvid Piren
+const IBLAND=[[41,-222.4,1.1,1]]
+export const harIbland=e=>!e.ibland||e.x!==e.hem[0]||(Math.sin(Math.floor((globalThis.KVM?.now?.()??Date.now())/1200000)*91.7+e.ibland)*43758.5453%1+1)%1<.5
 const YTOR=[[1606,645,6],[-192,-657,4],[-124,-1268,3],[-1465,-2161,3]]
 const inne=(x,z,p)=>{let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 // alla målade rutor: [x,z,a]
@@ -33,5 +36,5 @@ export function parkerade(D,upptaget=[]){
    if(D.fixtures.some(q=>hypot(q[0]-X,q[1]-Z)<Math.max(q[2],q[3])/2+2.4)||D.houses.some(q=>hypot(q[0]-X,q[1]-Z)<Math.max(q[2],q[3])/2+2.5))continue
    if(D.roads.some(([q,w])=>q.some(([u,v],i)=>{if(!i)return false;const [r,t]=q[i-1],e=u-r,g=v-t,h=Math.max(0,Math.min(1,((X-r)*e+(Z-t)*g)/(e*e+g*g||1)));return hypot(X-r-e*h,Z-t-g*h)<w/2+2.2})))continue
    lagg(X,Z,B.a+PI/2*(k%3===1?s:-s));k++}}
- return l.map(([x,z,a],i)=>({id:'park'+i,uid:'park'+i,park:true,traffic:PARKNR+i,x,z,a,hem:[x,z,a],roadId:-1,level:0,under:false,far:0}))
+ return l.concat(IBLAND).map(([x,z,a,ibland],i)=>({ibland,id:'park'+i,uid:'park'+i,park:true,traffic:PARKNR+i,x,z,a,hem:[x,z,a],roadId:-1,level:0,under:false,far:0}))
 }
