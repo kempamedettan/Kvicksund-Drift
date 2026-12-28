@@ -4,6 +4,7 @@ import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,
 import './ragdoll.js'
 import './tjanstebilar.js'   // William 0.169
 import {bygg as byggBro} from './bro.js'
+import {jamna as garagePlan} from './garagelangan.js'   // Oskar 0.232
 import {mark as gardMark} from './ramsjo.js'   // William 0.175   // William 0.170
 import {TAK} from './tak.js'
 import {OLLEB} from './ollebat.js'   // Oskar 0.194: Olles båt vid Stensjöpärlan
@@ -262,6 +263,7 @@ return KM
   // Kevin 0.64: en jämn infart genom grinden ner till gården och huset i sluttningen
   {const dx=x-37.7,dz=z+213.35,k=dx*.42+dz*.907,q=Math.abs(dx*.907-dz*.42),w=sm(6,3.6,q)*sm(11.5,9,k)*sm(-7,-5,k)
    if(w>0)h+=(1.15+1.7*Math.max(0,Math.min(1,(k+4.5)/14))-h)*w}
+  h=garagePlan(x,z,h)   // Oskar 0.232: garagelängans plan ligger inskuren i slänten
   if(noPath)return h
   const [d,t,side]=line(x,z,PATH)
   if(d<16){const P=prof(t),w=sm(0,5,t)*sm(0,5,LEN-t),half=1.7,k=side>0?2.5:t<CUM[MOUTH]?.3:.7   // Kevin 0.37: flack slänt på norra sidan (stödmuren står på den andra)

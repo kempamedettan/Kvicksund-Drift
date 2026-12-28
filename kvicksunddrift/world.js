@@ -1827,9 +1827,9 @@ function premises(x,z,w,d,a,type){
   let [u,v]=point(x,z,a,f,r)
   label(text,u,y+h,v,side*Math.PI/2-a,W,L,bg,fg)
  }
- function gable(top,rise,c){
+ function gable(top,rise,c,vagg=cream){
   for(let k of [-1,1])b(0,k*d/4,top+rise/2,w+.67,.21,Math.hypot(d/2,rise)+.6,c,k*Math.atan2(rise,d/2))
-  for(let j=0;j<10;j++)b(0,0,top+rise*(j+.5)/10,w,rise/10+.01,d*(1-(j+.95)/10),cream)
+  for(let j=0;j<10;j++)b(0,0,top+rise*(j+.5)/10,w,rise/10+.01,d*(1-(j+.95)/10),vagg)
  }
  function pane(f,r,h,W,L,side){
   b(f,r,h,W,L,.13,white);b(f,r+.085*side,h,W-.17,L-.18,.06,glass)
@@ -1899,13 +1899,38 @@ function premises(x,z,w,d,a,type){
 
   sign('XTREME CARGO',-12,-d/2-.28,6.26,10.75,1.76,2,'#ffffff','#96382c')
  }else if(type===23){
-  b(0,0,1.77,w,3.56,d,0xe6e1d4);gable(3.57,2.26,0x39383a)
+  // Oskar 0.232: Odd Jenny's efter gatubilder: ljus liggande panel, vita knutar, svart tak, tvärgavel, hängrännor och skorsten
+  const PAN=0xf7f8fa,SKUGG=0xd2d3d2,TAK=0x2b2c2f,e=-d/2-.75
+  b(0,0,-.55,w+.1,1.3,d+.1,0x8d8b85);b(0,0,1.77,w,3.56,d,PAN);gable(3.57,2.26,TAK,PAN)
+  // utbyggnaden åt öster med egen gavel
+  b(-1.6,e,-.55,5.1,1.3,1.6,0x8d8b85);b(-1.6,e,1.6,5,3.2,1.5,PAN)
+  for(let j=0;j<8;j++)b(-1.6,e+1.2,3.2+1.5*(j+.5)/8,5*(1-(j+.9)/8),1.5/8+.01,3.9,PAN)
   for(let k of [-1,1]){
-   for(let j of [-4,-2,0,2,4])pane(j,k*(d/2+.12),1.81,1.54,1.88,k)
-   b(5.36,k*1.94,2.06,3.42,4.12,.19,cream)
-   b(5.48,k*1.05,4.51,3.93,.19,2.7,0x414044,k*.58)
+   const [u,v]=point(x,z,a,-1.6+k*1.38,e+1.1);box(u,y+4,v,3.3,.17,4.5,TAK,-a,0,-k*Math.atan2(1.5,2.5))
+   b(-1.6+k*2.5,e-.76,1.6,.16,3.2,.08,white)
+  }
+  // panelens skuggspringor runt om
+  for(let h=.3;h<3.5;h+=.29){
+   for(let k of [-1,1]){b(0,k*(d/2+.012),h,w,.035,.03,SKUGG);b(k*(w/2+.012),0,h,.03,.035,d,SKUGG)}
+   if(h<3.1){b(-1.6,e-.76,h,5,.035,.03,SKUGG);for(let k of [-1,1])b(-1.6+k*2.51,e,h,.03,.035,1.5,SKUGG)}
+  }
+  for(let k of [-1,1]){
+   for(let j of [-1,1]){b(k*(w/2-.06),j*(d/2+.03),1.77,.2,3.5,.08,white);b(k*(w/2+.03),j*(d/2-.06),1.77,.08,3.5,.2,white)}
+   // hängränna och stuprör på långsidorna
+   b(0,k*(d/2+.36),3.42,w+.6,.12,.13,white);b(w/2-.25,k*(d/2+.12),1.7,.1,3.4,.1,white)
+   for(let j of k>0?[-4,-2,0,2,4]:[2.2,4.2])pane(j,k*(d/2+.12),1.81,1.54,1.88,k)
+   b(5.36,k*1.94,2.06,3.42,4.12,.19,PAN)
+   b(5.48,k*1.05,4.51,3.93,.19,2.7,TAK,k*.58)
    b(7.06,k*1.94,2.06,.17,4.12,.18,white)
   }
+  pane(-1.6,e-.8,1.75,1.7,1.7,-1)
+  // luckor med sneda ribbor på gaveln mot vägen
+  for(let k of [-1,1]){
+   b(w/2+.06,k*3.45,1.75,.08,2.1,1.5,white)
+   for(let i=-3;i<=3;i++)b(w/2+.11,k*3.45,1.75+i*.27,.04,.07,1.36,SKUGG,k*.5)
+  }
+  b(-2.6,1.1,5.55,.8,1.7,.8,0x8a4b3a);b(-2.6,1.1,6.45,.95,.12,.95,TAK)
+  
   b(6.11,0,.02,3.37,.79,4.1,0xb29277)
   b(6.07,0,1.65,.18,2.6,2.52,glass)
   sign("Odd Jenny’s",7.57,0,3.34,4.15,.88,1,'#fff6dd','#bb3243')
