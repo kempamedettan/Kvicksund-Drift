@@ -1491,6 +1491,7 @@ function grillen(D){
 
  // ---- förrådet bakom köket (gissat: inga bilder därifrån): hyllor med kartonger, kylar och frysbox
  b(-5.2,-2,.45,.7,.9,2.4,STEEL);b(-5.2,-2,.92,.74,.04,2.44,0xd4d7d9);solid(-5.2,-2,.7,2.4)
+ {const p=pt(x,z,a,-5.18,-2),q=pt(x,z,a,-5.18,-1),st=pt(x,z,a,-3.95,-2);globalThis.KVRPGPLATS={x:p[0],z:p[1],y:y0+1.02,yaw:atan2(q[0]-p[0],q[1]-p[1]),sx:st[0],sz:st[1]}}   // Oskar 0.230: RPG:n ligger på bänken (rpg.js), sx,sz = där man står
  b(-5.15,.3,1.0,.7,2.0,.8,0xe8eaec);b(-4.79,.3,1.0,.02,1.9,.02,0x9a9ea2);solid(-5.15,.3,.7,.8)
  for(let i=0;i<8;i++)b(-4.7,4.6,.03+i*.05,.45,.05,.45,i%2?0xf2efe8:0xc44a35)
  for(const f of [-4.0,-2.2])for(const k of [-1,1])b(f,-4.75+k*.22,1.0,.03,2.0,.03,0x8c9093)

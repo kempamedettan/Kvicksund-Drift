@@ -82,6 +82,9 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
   P.vx=P.vz=0;P.eye=false;P.x=x;P.z=z;const q=walk(x,z)||walk(x+6,z)||walk(x,z+6);if(q)Object.assign(P,q);die(varfor)
  }
 
+ // Oskar 0.230: träffat av en missil (rpg.js). mitt = jag sköt. Piloten störtar själv, ett tomt plan ställs hem av den som sköt
+ function sprang(mitt){if(J.vem==='jag')return krasch('Nedskjuten');if(J.vem||J.flak||!mitt)return;J.kr=[Math.round(clock()),J.x,J.y,J.z];smalla(J.kr);hem();J.jag=true;J.ts=Math.round(max(clock(),J.ts+1))}
+
  // ------------------------------------------------------------------ kliva i och ur
  const dorr=()=>{const a=riktning();return [J.x+cos(a)*3+sin(a)*1.9,J.z+sin(a)*3-cos(a)*1.9]}   // vänster sida av cockpit
  const nara=()=>!J.flak&&!!P.park&&!P.jet&&!J.vem&&!P.foot&&!P.loan?.ride&&!P.swim&&!(P.knock>0)&&J.v.lengthSq()<4&&J.mark&&hypot(P.x-dorr()[0],P.z-dorr()[1])<4.2&&abs(heightAt(D,P.x,P.z)-J.y)<4
@@ -227,7 +230,7 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
  function stall(x,z,a){J.flak=false;J.x=x-cos(a)*HJUL;J.z=z-sin(a)*HJUL;ner(a);J.vem=null;J.jag=true;J.ts=flakTs=Math.round(max(clock(),J.ts+1))}
  // de andras lägen, en gång per spelare och bildruta. f = var gubben står (för huven), ou = kläderna
  const annan=(l,alder,id,f,ou)=>{in_(l,alder,id);if(J.vem===id)klader=ou;if(f&&hypot(f[0]-J.x,f[2]-J.z)<9)narAnnan=performance.now()+400}
- return {J,LABEL,label:()=>P.jet?(J.mark&&J.v.length()<4?'Kliv ur planet':''):nara()?LABEL:'',kliv,ur,folj,trafikP,net,tvatta,annan,frame,kamera,sitter:id=>J.vem===id,
+ return {J,LABEL,sprang,label:()=>P.jet?(J.mark&&J.v.length()<4?'Kliv ur planet':''):nara()?LABEL:'',kliv,ur,folj,trafikP,net,tvatta,annan,frame,kamera,sitter:id=>J.vem===id,
   // Kevin 0.208: en likadan modell till militärkonvojens släp (konvoj.js)
   kopia(){if(!D3)bygg(globalThis.KVscene);const g=new T.Group();for(const k of Object.values(D3.del)){const c=k.clone(true);c.rotation.set(0,0,0);c.scale.setScalar(1);c.visible=true;g.add(c)}return g},
   flak,stall,kan:()=>J.vem||J.flak||!J.mark||J.v.lengthSq()>1?null:{x:J.x+cos(riktning())*HJUL,z:J.z+sin(riktning())*HJUL,a:riktning()},

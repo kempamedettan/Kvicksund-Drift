@@ -46,6 +46,7 @@ import {BILHALL,bilInit} from './bilhall.js'   // William 0.229: Bilsalongen
 import {SKROT} from './skrot.js'   // Kevin 0.195: bilskroten
 import {VERK,verkTick,tutaNu} from './verkstad.js'   // William 0.222
 import {GARAGE} from './icagarage.js'   // William 0.163
+import {RPG} from './rpg.js'   // Oskar 0.230
 import {POLIS,POLISBIL,polisSpec} from './polis.js'   // Andersson 1.41: polisen
 import {BOSTAD} from './hus.js'   // Oskar 0.184: husköp
 import {HOPP} from './stensjohopp.js'   // William 0.226
@@ -1111,6 +1112,7 @@ function rideBoxes(){
  for(const b of KVBUS.list())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push({x:b.x,z:b.z,a:b.a,L:6.1,W:1.28,h:3.2,vx:b.v*cos(b.a),vz:b.v*sin(b.a),bus:deck(D,b.road,b.x,b.z)})   // William 0.86: länsbussen
  for(const e of KVCARS.concat(remoteLeft()))if(Math.abs(e.x-P.x)<40&&Math.abs(e.z-P.z)<40){const t=e.traffic!=null   // William 0.82: bilar man har lämnat (0.83: även de andras)
   l.push({x:e.x,z:e.z,a:e.a,L:t&&!KVTJANST.ar(e.traffic)&&e.traffic!==HUSBIL&&e.traffic!==POLISBIL&&e.traffic!==BERG?2.13:2.13*e.spec[8]+.05,W:t&&!KVTJANST.ar(e.traffic)&&e.traffic!==HUSBIL&&e.traffic!==BERG?.92:.95*e.spec[10],h:t&&!KVTJANST.ar(e.traffic)&&e.traffic!==HUSBIL&&e.traffic!==BERG?1.45:e.m===8?3.1:1.4*e.spec[9],vx:0,vz:0,left:e});if(e.traffic===BERG)l.push({...KVBERG.lada(e.x,e.z,e.a,e.tb||0),vx:0,vz:0,left:e})}
+ for(const w of RPG.vrak())if(Math.abs(w.x-P.x)<40&&Math.abs(w.z-P.z)<40)l.push({x:w.x,z:w.z,a:w.a,L:w.L,W:w.W,h:1.4,vx:0,vz:0,trailer:true})   // Oskar 0.230: bilvrak
  for(const b of KONV.lador())if(Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push(b)   // Kevin 0.208: militärkonvojen
  {const b=KVJET.lada();if(b&&Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push(b)}   // Kevin 0.178
  for(const v of PL.rides){   // William 0.161: cyklar, mopeder, gokartar, golfbilen och traktorn har också en hitbox
@@ -1807,7 +1809,7 @@ const ICAP=PARK.filter(e=>{let k=-1;for(let i=0;i<14;i++){const s=KVTR.spot(i);i
 let parkNu=[],parkT=-1
 const parkHemma=globalThis.KVPARK=()=>{const t=performance.now();if(t<parkT)return parkNu;parkT=t+150
  const borta=new Set();for(const l of laster())if(l[0]===1)borta.add(l[1]);if(P.loan)borta.add(P.loan.id);for(const e of KVCARS)borta.add(e.traffic);for(const e of globalThis.KVM?.leftRemote||[])borta.add(e.traffic);for(const id of globalThis.KVM?.lanade?.()||[])borta.add(id)
- return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic)&&!KVICABORTA.has(e.traffic)&&harIbland(e))}
+ return parkNu=PARK.filter(e=>Math.abs(e.x-P.x)<330&&Math.abs(e.z-P.z)<330&&!borta.has(e.traffic)&&!KVICABORTA.has(e.traffic)&&harIbland(e)&&!(e.sprangd>t))}
 parkHemma.finns=e=>{const n=P.x,m=P.z;P.x=e.x;P.z=e.z;parkT=-1;const l=parkHemma().includes(e);P.x=n;P.z=m;parkT=-1;return l}
 // Kevin 0.161: Berglunds lastbil när en spelare har tagit den. Släpet hänger alltid på. KVBERG.rel = hur släpet är vridet mot dragbilen
 const bergSpec=()=>['Berglunds Åkeri','Lastbil med släp',6.6,92,1.05,.3,.55,1.25,1.41,2.6,1.3]
@@ -1840,8 +1842,8 @@ const stillKropp=e=>{const t=e.who?leftPush.get(e.who+e.uid):e,egen=e.traffic==n
  return {e,x:e.x,z:e.z,a:e.a,vx:t?.vx||0,vz:t?.vz||0,w:t?.va||0,m:lang?1e6:egen?[1250,1300,1950,1200,1750,7500,1280,2050,9500,1450][e.m]||1400:1500,L:egen||lang?2.13*e.spec[8]+.05:2.13,W:egen||lang?.95*e.spec[10]:.92,knuff:(vx,vz,w)=>shoveLeft(e,vx,vz,w)}}
 const nivaNara=(a,b)=>Math.abs((a.level||0)-(b.level||0))<1.5
 // alla stillastående bilar runt en punkt. flyttade() = parkerade bilar som någon har knuffat ut ur sin ruta
-const KVstillbilar=globalThis.KVstillbilar=(x,z,r=14)=>KVCARS.concat(remoteLeft()).filter(e=>Math.abs(e.x-x)<r&&Math.abs(e.z-z)<r&&!e.tak).map(stillKropp)
-KVstillbilar.flyttade=()=>parkHemma().filter(e=>e.ts)
+const KVstillbilar=globalThis.KVstillbilar=(x,z,r=14)=>KVCARS.concat(remoteLeft()).filter(e=>Math.abs(e.x-x)<r&&Math.abs(e.z-z)<r&&!e.tak).map(stillKropp).concat(RPG.kroppar(x,z,r))
+KVstillbilar.flyttade=()=>parkHemma().filter(e=>e.ts).concat(RPG.vrak())
 function leftTick(dt){
  const k=Math.exp(-dt*1.5)
  const step=(t,own,e)=>{if(!t.moving)return
@@ -2380,6 +2382,7 @@ const SAKER={
  sorja:{n:'Grön sörja',k:'Sörja',i:'🧉',v:'Drick',use:()=>KLUBB.drick('sorja')},
  myst:{n:'Mystisk drink',k:'Mystisk',i:'🧪',v:'Drick',use:()=>KLUBB.drick('myst')},
  nattsvart:{n:'Nattsvart shot',k:'Nattsvart',i:'🖤',v:'Drick',use:()=>KLUBB.drick('nattsvart')},
+ rpg:{n:'RPG',i:'🚀',v:'Ta fram',behall:true,use:()=>RPG.vaxla()},   // Oskar 0.230: i Grillens förråd (rpg.js)
  svamp:{n:'Svamp',i:'🍄',v:'Ät',use:()=>eatShroom()},   // William 1.05: samma snubbe
  ...FISKSAKER,   // William 0.160: fiskar, spön och beten (fiske.js). behall = saken försvinner inte när man använder den
 }
@@ -2411,6 +2414,7 @@ function useSlot(i){
  const s=hotbar[i]
  if(!s||home||P.junDown||!$('overlay').hidden)return
  const t=SAKER[s.id]
+ if(/^spo/.test(s.id))RPG.undan()   // Oskar 0.230
  if(t.behall)return t.use(i)
  if(--s.n<=0)hotbar[i]=null
  drawHotbar()
@@ -2427,7 +2431,7 @@ function drawHotbar(){
  FISKE.ritaVaska()
  hotbar.slice(0,HOT).forEach((s,i)=>{
   const b=hotEl.children[i],t=s&&SAKER[s.id]
-  b.className=t?'full'+(FISKE.vald(s.id)?' vald':''):''
+  b.className=t?'full'+(FISKE.vald(s.id)||RPG.vald(s.id)?' vald':''):''
   b.title=t?t.v+' '+t.n.toLowerCase()+' ('+(i+1)+')':''
   b.innerHTML='<kbd>'+(i+1)+'</kbd>'+(t?'<i>'+t.i+'</i><span>'+(t.k||t.n)+'</span>'+(s.n>1?'<b>'+s.n+'</b>':''):'')
  })
@@ -2638,6 +2642,29 @@ BOSTAD.init({P,vagar:()=>D.roads,husen:()=>D.houses,privata:()=>PL.friendStarts.
 GRUPP.init({P,home:()=>home,gata:(x,z)=>nearest(x,z)?.s.name||''})   // William 0.205
 BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segments.filter(s=>!s.cycle&&!s.bridge&&s.limit)),hojd:(x,z)=>heightAt(D,x,z),
  kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},notify:(t,s=2.6)=>{notify(t);message=s}})
+// Oskar 0.230: RPG:n
+RPG.init({P,cars,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},kan:()=>canPunch(),rita:()=>drawHotbar(),
+ hojd:(x,z)=>heightAt(D,x,z),yta:(x,z)=>D.yta(x,z),vat:(x,z)=>KM.wet(x,z),jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),bilHojd:o=>roadHeight(D,trafficRoad(o),o.x,o.z),
+ har:id=>hotbar.some(s=>s?.id===id),ge:id=>{const i=giveItem(id);saveWallet();return i},spoUndan(){const s=hotbar.find(s=>s&&/^spo/.test(s.id)&&FISKE.vald(s.id));if(s)SAKER[s.id].use()},
+ modell:(sort,nr)=>globalThis.KVvrakModell(sort,nr),jobbil:nr=>KVTJANST.lastbil(nr),parkNy(){parkT=-1},kasta:(vx,vz,vy)=>startRag({hit:true,vx,vz,vy,why:'sprängd'}),skada:damage,kliv:()=>getOut(),
+ // en trafikbil sprängdes: rutan i trafiken får en ny bil längre bort, som när någon tar bilen
+ trafikBort(i){const o=cars[i];if(!o)return;o.hideUntil=performance.now()+4000;if(globalThis.KVM?.isGuest)return
+  KVTR.back(o);o.knuff=o.busy=o.walker=o.pass=null;o.lot=false;o.dodge=0;o.dodgeTo=null;stolenSlot(o)},
+ minLamnade(e,bort){const i=KVCARS.findIndex(q=>q.uid===e.uid);if(i<0)return;if(bort)KVCARS.splice(i,1);else if(e.traffic==null)KVCARS[i].dmg={front:1,rear:1,left:1,right:1};saveCars()},
+ // min bil träffades. Sitter jag i den flyger jag ut och dör. Svarar med numret på en tagen trafikbil, som blir ett vrak, annars -1
+ minBil(){
+  if(home||P.craft||P.bus||P.jet||P.passenger)return -1
+  const helt={front:1,rear:1,left:1,right:1};if(P.park){if(!P.loan)P.dmg=helt;return -1}
+  const vx=P.vx,vz=P.vz;let nr=-1
+  if(P.small){P.kastad={vx,vz,force:20};throwOff()}
+  else{if(!P.loan)P.dmg=helt
+   stepOut({x:P.x,z:P.z,roadId:P.roadId,level:P.level,under:false},far)
+   if(P.loan&&!P.loan.ride&&!KVTJANST.lastbil(P.loan.id)){nr=P.loan.id;originalCar();P.park=borta();hittaMin()}
+   startRag({hit:true,vx:vx*.4,vz:vz*.4,vy:8,y:1.2,why:'sprängd'})}
+  damage(999,'sprängd');return nr},
+ // smällen knuffar trafiken runt omkring
+ knuffa(x,z,r){if(!traffic||globalThis.KVM?.isGuest)return;for(const o of cars){const dx=o.x-x,dz=o.z-z,d=Math.hypot(dx,dz);if(d>r||d<.5||o.hideUntil>performance.now())continue
+  const k=9*(1-d/r)*(o.kind==='truck'?.15:1);knuffa(o,dx/d*k,dz/d*k,(Math.random()-.5)*k*.4)}}})
 // Oskar 0.192
 CORAL.init({P,...JOBB.hampus,home:()=>home,mark:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,tom:()=>{keys={}},ragdoll:o=>startRag(o),slagljud:()=>punchSound(true),larm:()=>punchSound(false),
  upp:()=>(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),gar:(x,z)=>!!walkSurface(x,z,true),golv:(x,z)=>{const h=heightAt(D,x,z);return D.pads?.(x,z,h)??h},knack:()=>punchSound(true,.5),stall:(x,z,a)=>{keys={};tillFots(x,z,a,P.park)},har:id=>hotbar.some(s=>s?.id===id),ge:id=>{const i=giveItem(id);saveWallet();return i},ta(id){hotbar.forEach((s,i)=>{if(s?.id===id)hotbar[i]=null});drawHotbar();saveWallet()},
@@ -2878,6 +2905,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  {const l=BAT.label();if(l)return l}   // William 0.180
  if(PL.atJunBar(P))return 'Prata med bartendern'   // William 1.05: öl eller Kvicksundsraketen
  {const l=SIXTEN.label(bil)||FYR.label(bil)||OLLEB.label(bil)||GOTE.label(bil);if(l||P.gote)return l}   // Filip 0.176
+ if(!bil){const l=RPG.label();if(l)return l}   // Oskar 0.230
  if(FISKE.nara())return 'Prata med Lindström'   // William 0.160
  {const l=icaLabel();if(l)return l}
  {const l=JOBB.label();if(l)return l}   // Andersson 1.39
@@ -3024,6 +3052,7 @@ function interact(bil){
  }
  if(CORAL.use(label)||HANDELSER.use(label))return   // Oskar 0.192
  if(SIXTEN.use(label)||FYR.use(label)||OLLEB.use(label)||GOTE.use(label))return   // Filip 0.176
+ if(RPG.use(label))return   // Oskar 0.230
  if(label==='Prata med Lindström')return FISKE.lind()
  if(globalThis.KVBILAR?.use(label))return   // William 0.229
  if(SKROT.use(label))return   // Kevin 0.195
@@ -4422,6 +4451,7 @@ let tap=null
 const friHand=()=>canEmote()&&!P.aerial&&!P.junDown&&!(P.knock>0)&&!P.boj,canPunch=()=>friHand()&&!globalThis.KVP?.isOpen   // Kevin 0.195: man kan fiska med telefonen uppe, men inte slåss
 function punchClick(){
  if(!canPunch())return
+ if(RPG.klick())return   // Oskar 0.230
  if(FISKE.klick())return   // William 0.160: spöet
  if(POLIS.klick())return   // Andersson 1.41: taser, batong
  const now=performance.now();if(now-(P.punchAt||0)<300)return

@@ -92,6 +92,10 @@ export const FLYG={plats,FART,tid,N}
 
 // ---------------------------------------------------------------- ritningen
 const SPAR=60,TAKT=.12,LANGT=1100   // rökens längd (delar) och sekunder per del. LANGT = längre bort ritas planen närmare men lika mycket mindre (kameran ser bara 1300 m)
+// Oskar 0.230: planen som har skjutits ner (rpg.js) i den här uppvisningen
+let nere=new Set(),nereDygn=0
+const showT=()=>{const v=visning();if(!v||v.t<0||v.t>=SHOWTID)return -1;if(v.dygn!==nereDygn){nereDygn=v.dygn;nere.clear()}return v.t}
+globalThis.KVSHOW={N,plan(i,ut,fram=0){const t=showT();if(t<0||!G||i>=N||nere.has(i))return null;return plats(t+fram,i,ut)},skjut(i){if(showT()>=0)nere.add(i)}}
 let G=null,sagt=[0,0],ljud=null,ut=null
 function bygg(scene){
  const kopia=globalThis.KVJET.kopia(),grupper=new Map(),plan=[]
@@ -117,7 +121,7 @@ function rita(t,cam){
  for(let i=0;i<N;i++){
   plats(t+.1,i,P2);plats(t-.1,i,P3);plats(t,i,P1,U);Z.copy(P3).sub(P2).normalize()   // nosen pekar mot -z
   U.addScaledVector(Z,-U.dot(Z)).normalize();X.crossVectors(U,Z);const r=roll(t,i);if(r%(2*PI)){Y.copy(U).multiplyScalar(cos(r)).addScaledVector(X,-sin(r));U.copy(Y);X.crossVectors(U,Z)}
-  {const C=cam.position,k=min(1,LANGT/P1.distanceTo(C)),q=(p,c,u)=>c+(p-u*2*SKALA-c)*k;mt.makeBasis(X,U,Z).scale(sk.setScalar(SKALA*k));mt.setPosition(q(P1.x,C.x,U.x),q(P1.y,C.y,U.y),q(P1.z,C.z,U.z))};for(const o of G.plan)o.setMatrixAt(i,mt)   // modellens mitt ligger 2 m över hjulen
+  {const C=cam.position,k=min(1,LANGT/P1.distanceTo(C)),q=(p,c,u)=>c+(p-u*2*SKALA-c)*k;mt.makeBasis(X,U,Z).scale(sk.setScalar(SKALA*k));mt.setPosition(q(P1.x,C.x,U.x),q(P1.y,C.y,U.y),q(P1.z,C.z,U.z))};if(nere.has(i))mt.makeScale(0,0,0);for(const o of G.plan)o.setMatrixAt(i,mt)   // modellens mitt ligger 2 m över hjulen
   if(i===0||i===2)mitten[i?1:0].copy(P1)
   // röken: varje del ligger kvar där planet var när den kom ut
   const m=G.minne[i],k0=floor(t/TAKT);Y.copy(P1).addScaledVector(Z,8*SKALA)
@@ -127,7 +131,7 @@ function rita(t,cam){
    let dx=fx-p.x,dy=fy-p.y,dz=fz-p.z;if(j<2){dx=-Z.x;dy=-Z.y;dz=-Z.z}
    // bandet vänds mot kameran
    const cx=cam.position.x-p.x,cy=cam.position.y-p.y,cz=cam.position.z-p.z;let nx=dy*cz-dz*cy,ny=dz*cx-dx*cz,nz=dx*cy-dy*cx;const l=hypot(nx,ny,nz)||1,b=(.5+alder*.75)/l;nx*=b;ny*=b;nz*=b
-   const q=(i*(SPAR+1)+j)*2,al=f?(j?.8:.0)*(1-alder/(SPAR*TAKT))*min(1,alder*3+.2):0,c=f||VIT
+   const q=(i*(SPAR+1)+j)*2,al=f&&!nere.has(i)?(j?.8:.0)*(1-alder/(SPAR*TAKT))*min(1,alder*3+.2):0,c=f||VIT
    const C=cam.position,lk=min(1,LANGT/(hypot(cx,cy,cz)||1))
    pos.setXYZ(q,C.x+(nx-cx)*lk,C.y+(ny-cy)*lk,C.z+(nz-cz)*lk);pos.setXYZ(q+1,C.x-(nx+cx)*lk,C.y-(ny+cy)*lk,C.z-(nz+cz)*lk)
    for(const w of [q,q+1])fg.setXYZW(w,c[0]*ljus,c[1]*ljus,c[2]*ljus,al)

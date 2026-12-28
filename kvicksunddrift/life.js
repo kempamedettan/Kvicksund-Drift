@@ -419,6 +419,12 @@ export function life(T,scene,D,cube,ball,heightAt){
  function chatPlace(){const now=performance.now();for(const q of chats){if(!q.sp.visible)continue;if(now>q.until||!q.w.g.visible){q.sp.visible=false;q.w=null;continue}
   q.w.g.getWorldPosition(q.sp.position);q.sp.position.y+=q.w.prat??2.3}}
  const isGirl=w=>w.kvinna??(w.index??0)%3===1
+ // Oskar 0.230: en smäll (rpg.js) kastar iväg de som går och cyklar i närheten. Alla räknar ut det själva
+ globalThis.KVspranger=(x,z,y,r)=>{
+  const kast=(q,f)=>{const dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,dz,q.y+1-y)||1;if(d>r)return;const v=5+11*(1-d/r);f({vx:dx/d*v,vz:dz/d*v,a:Math.atan2(dz,dx),x,z,at:performance.now()},q)}
+  for(const w of walkers)if(w.g.visible&&!w.rag&&!w.fange&&!(w.goneUntil>performance.now()))kast(w.g.position,(F,q)=>{w.mode=null;w.pu=null;w.kvx=w.kvz=0;throwBody(w,F,q.x,q.z)})
+  for(const c of cyclists)if(c.body?.g.visible&&!c.body.rag&&!c.stulen)kast(c.body.g.position,F=>{c.fran=F})
+ }
  globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
@@ -1453,7 +1459,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
    globalThis.KVFISKE?.egen(player)   // William 0.160: fiskespöet
-   globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
+   globalThis.KVRPG?.egen(player);globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
    // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns
   }
