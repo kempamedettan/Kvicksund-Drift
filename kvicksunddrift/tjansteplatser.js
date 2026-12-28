@@ -8,12 +8,12 @@ const punkt=([x,z,a])=>(f,r)=>[x+cos(a)*f-sin(a)*r,z+sin(a)*f+cos(a)*r]
 // ---------------------------------------------------------------- Olles åkeri. f = från hallen ut på gården, r = från riksvägen inåt
 const A=[425.26,325.43,-2.5713],ap=punkt(A),SPAR=[23.5,28.1,32.7,37.3,41.9,46.5]   // William 0.181: sex platser
 export const OLLESLAP=SPAR.map(f=>[...ap(f,1.5),A[2]+PI/2])   // släpens kopplingar (x, z, riktning)
-export const AKERI={namn:'Olles åkeri',x:ap(28,10)[0],z:ap(28,10)[1],start:ap(18.2,-6.6),
+export const AKERI={namn:'Olles åkeri',x:ap(28,10)[0],z:ap(28,10)[1],start:ap(18.2,-6.6),egen:[...ap(24,20),A[2]],
  ute:SPAR.map(f=>[...ap(f,10.5),A[2]+PI/2]),   // här ställs dragbilen, mitt framför släpet
  pa:(x,z)=>{const dx=x-A[0],dz=z-A[1],f=dx*cos(A[2])+dz*sin(A[2]),r=dz*cos(A[2])-dx*sin(A[2]);return f>15&&f<56&&r>-16&&r<30}}
 // ---------------------------------------------------------------- taxistationen. f = längs infarten från vägen, r = höger
 const B=[673.14,642.25,.77],bp=punkt(B)
-export const TAXI={namn:'Taxistationen i Kvicksund',x:bp(4,0)[0],z:bp(4,0)[1],start:bp(10,2.6),ute:[9.5,14,18.5].map(f=>[...bp(f,-7.6),B[2]+PI/2])}
+export const TAXI={namn:'Taxistationen i Kvicksund',x:bp(4,0)[0],z:bp(4,0)[1],start:bp(10,2.6),egen:[...bp(18.5,-7.6),B[2]+PI/2],ute:[9.5,14,18.5].map(f=>[...bp(f,-7.6),B[2]+PI/2])}
 
 // mark som följer backen: rutor på höjden över marken
 function matta(D,K,S,f0,f1,r0,r1,h,c,st=2){

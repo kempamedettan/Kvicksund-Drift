@@ -1,6 +1,7 @@
 import {tagen} from './tag.js'   // William 0.224
 import {avkast} from './avkast.js'   // William 0.225
 import {sjotrafik} from './sjotrafik.js'
+import {fibernod} from './fibernod.js'   // William 0.228
 import {kskfest} from './kskhus.js'
 import {GRABBAR} from './grabbar.js'   // William 0.227
 import {hopp as stensjohopp} from './stensjohopp.js'   // William 0.226
@@ -1516,7 +1517,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
  const AV=avkast({D,heightAt,person,pose,ragStart:(b,o)=>{b.up=null;return b.rag=RAG.start(b,o)},ragBody,ragEnd,rise,splat,speak}),SJT=sjotrafik({T,scene,person,speak})   // William 0.225
- kskfest({T,scene})   // William 0.227
+ fibernod({T,scene,D});kskfest({T,scene})   // William 0.227
  stensjohopp({T,scene,D})   // William 0.226
  return function animate(P,menu,t){
   stroll(P,P.day);skvattTick()

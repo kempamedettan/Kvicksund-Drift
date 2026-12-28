@@ -10,11 +10,11 @@ export const PER=[1496,1694.5,.5]
 // [namn, x, z, åt vilket håll dörren pekar]. Alla står minst 2,8 m från närmaste vägkant. Krockarna läggs in i game.js (KROCK).
 export const SKAP=[['Rasholmsvägen',620,-1558.5,-2.795],['Nyckelövägen',-827.3,-1575.3,2.511],['Väsbyvägen',-138.9,498.9,-.439],['Sundbyviksvägen',896.6,162,-2.756],
  ['Sanda badplats',-1544.7,-2163.1,2.375],['Stensjöpärlan',-8,-440.5,2.075],['Tumbo kyrka',1105.5,2591.6,1.803],['Sedenborgs',-808.8,-1560.1,2.511],
- ['golfbanan',1588.7,651,1.636],['Pottskärs badplats',-578.3,-168.8,3.103],['trafikplatsen',754.9,396.6,-.42],['Flintabacken',-167.7,-1363.6,-1.21]]
+ ['golfbanan',1588.7,651,1.636],['Pottskärs badplats',-578.3,-168.8,3.103],['trafikplatsen',754.9,396.6,-.42],['Flintabacken',-167.7,-1363.6,-1.21],['Klockarvägen',1263.7,2565.3,-.56]]   // William 0.228: det sista, i Tumbo
 export const KROCK=SKAP.map(([,x,z,v])=>[x,z,1,.45,-v,1.3])
 const TID=5,LAGAS=600000   // sekunder att klippa, och hur länge ett klippt skåp är öppet
 
-let A=null,P=null,per=null,skap=null,klipper=null,ljudT=0
+let A=null,P=null,per=null,skap=null,klipper=null,ljudT=0,ute=null   // ute: skåpet som klipps i ett taxiuppdrag {i,ts} (William 0.228)
 const klippta=new Map()   // skåpets nummer → när det klipptes (allas klocka)
 const klocka=()=>globalThis.KVM?.now?.()??Date.now()
 const andra=()=>globalThis.KVM?.spelare||[]
@@ -63,7 +63,7 @@ function tick(){
  if(!A)return
  if(!skap&&globalThis.KVrider)bygg()
  if(!skap)return
- const nara=avst(PER[0],PER[1]);per.g.visible=nara<220
+ const nara=avst(PER[0],PER[1]);per.g.visible=nara<220&&!globalThis.KVTAXIH?.upptagen('elskap')
  if(per.g.visible){const v=nara<14?Math.atan2(P.x-PER[0],P.z-PER[1]):PER[2],d=v-per.g.rotation.y;per.g.rotation.y+=Math.atan2(Math.sin(d),Math.cos(d))*.12}
  for(const q of andra())if(q.wz)for(const [i,ts] of q.wz[2])if(ts>(klippta.get(i)??-1e15))klippta.set(i,ts)
  if(klipper){
@@ -71,7 +71,7 @@ function tick(){
   if(U?.steg!=='klipp'||!P.park||P.boj||P.knock>0||avst(x,z)>2.7){klipper=null;if(U)A.notify('Du slutade klippa')}
   else if(performance.now()-klipper.t0>TID*1000)klar()
  }
- const t=klocka(),aktiva=new Set();if(klipper)aktiva.add(klipper.i);for(const q of andra())if(q.wz&&q.wz[0]>=0&&t-q.wz[1]<TID*1000+1500)aktiva.add(q.wz[0])
+ const t=klocka(),aktiva=new Set();if(klipper)aktiva.add(klipper.i);if(ute)aktiva.add(ute.i);for(const q of andra())if(q.wz&&q.wz[0]>=0&&t-q.wz[1]<TID*1000+1500)aktiva.add(q.wz[0])
  skap.forEach((s,i)=>{
   const d=avst(SKAP[i][1],SKAP[i][2]);s.g.visible=d<320;if(!s.g.visible)return
   const o=oppet(i);s.inre.visible=o;s.dorr.rotation.y=o?-1.95:0
@@ -128,7 +128,7 @@ function bygg(){
 // ---------------------------------------------------------------- nätet: [skåpet jag klipper eller -1, när jag började, klippta: [nr, tid]]
 function net(){
  const l=[...klippta].filter(([i])=>oppet(i)).slice(-SKAP.length)
- return klipper||l.length?[klipper?klipper.i:-1,klipper?klipper.ts:0,l]:0
+ const k=klipper||ute;return k||l.length?[k?k.i:-1,k?k.ts:0,l]:0
 }
 function tvatta(w){
  if(!Array.isArray(w)||w.length!==3||!Array.isArray(w[2]))return 0
@@ -136,5 +136,6 @@ function tvatta(w){
  return [nr(w[0],-1),tid(w[1]),w[2].slice(0,SKAP.length).filter(k=>Array.isArray(k)&&k.length===2).map(k=>[nr(k[0],0),tid(k[1])])]
 }
 
-export const WATZ={init(a){A=a;P=a.P},label,use,tick,net,tvatta,egen,annan,get andel(){return klipper?Math.min(1,(performance.now()-klipper.t0)/TID/1000):null}}
+export const WATZ={pose,utifran(i){if(i==null){if(ute){klippta.set(ute.i,Math.round(klocka()));zap(.35,.3)}ute=null}else if(ute?.i!==i)ute={i,ts:Math.round(klocka())}},
+ init(a){A=a;P=a.P},label,use,tick,net,tvatta,egen,annan,get andel(){return klipper?Math.min(1,(performance.now()-klipper.t0)/TID/1000):null}}
 globalThis.KVWATZ=WATZ

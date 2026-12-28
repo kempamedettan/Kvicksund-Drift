@@ -2643,7 +2643,15 @@ CORAL.init({P,...JOBB.hampus,home:()=>home,mark:(x,z)=>heightAt(D,x,z),notify:(t
  traffad:(namn,x,z,side)=>gotHit(namn,x,z,side),bilBorta(){if(P.loan)originalCar();P.park=borta();P.lost||='hemma'}})
 HANDELSER.init({P,las:()=>unlockMouse(),hotbar,SAKER,ge:giveItem,sparaSaker(){drawHotbar();saveWallet()},kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},val:talkVal,stang:talkClose,notify:(t,s=2.6)=>{notify(t);message=s},home:()=>home,golv:(x,z)=>{const h=heightAt(D,x,z);return D.pads?.(x,z,h)??h},knack:()=>punchSound(true,.3),stanna(){keys={};P.vx=P.vz=P.walkV=P.sideV=0;cursorState()}})
 WATZ.init({P,...JOBB.watz,ljud:()=>sound,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose})
-JOBB.init({P,nav,civil:id=>id>=0&&id!==HUSBIL&&id!==POLISBIL&&id!==BERG&&(id>=5000||!!cars[id]&&(!cars[id].kind||cars[id].kind==='car')),home:()=>home,starts:()=>starts,nearest:(x,z)=>nearest(x,z),gar:(x,z)=>!!walkSurface(x,z,true),hojd:(x,z)=>heightAt(D,x,z),
+JOBB.init({ljud:()=>sound,
+ // William 0.228: den egna bilen ställs på (x,z,a), till exempel vid taxistationen när man är klar. false = det gick inte
+ egen(x,z,a){if(P.fram||P.loan?.ride||P.small||P.doorSeq||P.craft)return false
+  const m=minPlats();if(m&&Math.hypot(m.x-x,m.z-z)<45)return false
+  const s={x,z,a,roadId:-1,level:0,under:false,far:0}
+  if(P.loan){ingenKopia();KVCARS.push({...s,id:carSeq++,uid:newUid(),ag:bilAg(),m:P.model,c:P.tint,r:P.reg,k:globalThis.KVKIT?.code?.()||'',spec:P.loan.spec,dmg:{front:0,rear:0,left:0,right:0}});P.lost=false;saveCars();return true}
+  if(!P.park)return false
+  P.lost=false;ingenKopia();P.dmg={front:0,rear:0,left:0,right:0};P.park=s;saveCars();return true},
+ P,nav,civil:id=>id>=0&&id!==HUSBIL&&id!==POLISBIL&&id!==BERG&&(id>=5000||!!cars[id]&&(!cars[id].kind||cars[id].kind==='car')),home:()=>home,starts:()=>starts,nearest:(x,z)=>nearest(x,z),gar:(x,z)=>!!walkSurface(x,z,true),hojd:(x,z)=>heightAt(D,x,z),
  zon:()=>PL.ica(P)?.zone,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},xp:giveXP,notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,
  // William 0.169: tjänstens bilar. stall = ställ ut, bort = ta bort (sitter man i den kliver man ur bredvid)
  stall(id,x,z,a){for(let i=KVCARS.length-1;i>=0;i--)if(KVCARS[i].traffic===id)KVCARS.splice(i,1)

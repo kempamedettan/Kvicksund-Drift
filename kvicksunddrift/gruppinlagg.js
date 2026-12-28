@@ -96,6 +96,10 @@ export const HANDELSE={
  kabel:[
   {v:'Anette',t:'Nu dog internet igen! Är det någon mer som är utan? Vi bor vid {v}.',k:[['Göran','Nere här också!',12],['Per Watz','Nej nej nej, mitt internet är också nere.',28],['Birgitta','Såg någon med bultsax där nyss',50],['Per Watz','Det var nog en trädgårdsmästare',70]]},
   {v:'Göran',t:'Elskåpet vid {v} står öppet och det sprakar. INTERNET ÄR NERE. Vem gör så här?',k:[['Anette','Fjärde gången den här månaden!',15],['Per Watz','Fruktansvärt. Mitt är också nere.',30],['Göran','Du bor ju på andra sidan byn Per',50]]}],
+ // William 0.228: fiberboden
+ fiber:[
+  {v:'Göran',t:'HELA INTERNET I KVICKSUND ÄR NERE! Hörde ni smällen? Fönstren skallrade ända hit!',k:[['Anette','Allt är dött här! TV:n också!',12],['Lasse','Fiberboden i Tumbo flög iväg. Jag såg den. Den FLÖG.',28],['Per Watz','Fruktansvärt. Vem gör så?',45],['Göran','Hur kan ni skriva här om internet är nere?',70],['Lasse','Skriv inte så Göran',85]]},
+  {v:'Anette',t:'Internet är nere i HELA Kvicksund. Leverantören säger att boden i Tumbo "inte längre finns".',k:[['Birgitta','Vad betyder det? Har den flyttat?',15],['Jimmy','Uppåt ja',30],['Per Watz','Mitt är också nere. Tragiskt.',50],['Göran','Märkligt att du alltid är först att säga det Per',75]]}],
  // någon har druckit för mycket och stupat
  full:[
   {v:'Papa Jun',t:'Kan någon hämta {n}? Ligger ner och säger att marken är skön.',k:[['Tommen','Låt hen ligga, det går över',15],['Birgitta','Stackars liten! Finns det en filt?',35]]},
