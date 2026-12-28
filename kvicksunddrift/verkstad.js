@@ -1,8 +1,8 @@
-// William 0.222: verkstaden i garaget. Bilen rullar in, namnet visas och sedan väljer man i menyer: pansar, bromsar, stötfångare, motor och
+// William 0.222: verkstaden i garaget. Bilen rullar in, namnet visas och sedan väljer man i menyer: bromsar, stötfångare, motor och
 // så vidare. Allt utom färgen kostar pengar. Det man har köpt till en bil har man kvar till den bilen.
 //
 // Hur bilen SER UT ligger i KVKIT (world.js) som en sifferkod som alla får. Här ligger priserna, kraven, köpen, det som ändrar hur bilen
-// GÅR (motor, bromsar, pansar) och själva menyn. Ekonomin är tillfällig: alla siffror ligger här uppe.
+// GÅR (motor, bromsar) och själva menyn. Ekonomin är tillfällig: alla siffror ligger här uppe.
 import {RACE} from './racing.js'
 
 // det som inte syns på bilen: [rubrik, val, priser, racinglevel, vanlig level]
@@ -10,10 +10,9 @@ export const TRIM={
  motor:['EMS',['Original','Steg 1','Steg 2','Steg 3','Steg 4'],[0,250,500,750,1000],[0,5,10,15,20],[]],
  vaxel:['Växellåda',['Original','Gata','Sport','Racing'],[0,250,500,750],[0,10,20,25],[]],
  turbo:['Turbo',['Ingen','Turbo'],[0,1000],[0,30],[]],
- broms:['Bromsar',['Original','Gata','Sport','Racing'],[0,150,200,250],[],[0,3,6,10]],
- pansar:['Pansar',['Inget','20 %','40 %','60 %','80 %'],[0,100,150,200,250],[],[0,2,5,8,12]]}
+ broms:['Bromsar',['Original','Gata','Sport','Racing'],[0,150,200,250],[],[0,3,6,10]]}
 // vad stegen gör: del av kraften och toppfarten per steg, bromskraft per steg, mindre skador per steg
-const GER={motor:[.05,.02],vaxel:[.02,.02],turbo:[.08,.03],broms:.12,pansar:.2}
+const GER={motor:[.05,.02],vaxel:[.02,.02],turbo:[.08,.03],broms:.12}
 // priset på tillbehören. Ett tal = alla val, en lista = ett pris per val. Bilens egen originaldel och "ingen" är alltid gratis
 const PRIS={spoiler:[0,100,175,250],huv:[0,150,200],kjol:150,ljus:150,rand:100,falg:100,skarm:[0,150,200],tak:[0,150,175,200],lack:[0,100,150,100,250],
  rutor:125,lyktor:100,neon:200,skylt:100,flak:150,fram:[0,150,200],bak:[0,125,200],krok:100,camber:[0,100,150],last:150,lastfarg:100,motiv:100,motivfarg:100,
@@ -21,7 +20,7 @@ const PRIS={spoiler:[0,100,175,250],huv:[0,150,200],kjol:150,ljus:150,rand:100,f
 // val som kräver en viss vanlig level: 'sort:nummer'
 const LEVEL={'lack:2':3,'lack:4':10,'neonlage:1':4,'neonlage:2':5,'neonlage:3':8,'rok:8':6,'falgtyp:2':4,'falgtyp:5':6,'falgtyp:8':8,'falgtyp:9':12,
  'tuta:3':3,'tuta:4':6,'tuta:5':10,'dekor:2':3,'dekor:5':5,'dekor:8':7,'dekor:9':10,'skarm:2':5,'spoiler:3':6}
-const KAT=[['pansar','Pansar',['pansar']],['broms','Bromsar',['broms']],['stot','Stötfångare',['fram','skarm','kjol','krok']],['motor','Motor',['motor','vaxel','turbo']],
+const KAT=[['broms','Bromsar',['broms']],['stot','Stötfångare',['fram','skarm','kjol','krok']],['motor','Motor',['motor','vaxel','turbo']],
  ['avgas','Avgasrör',['bak']],['huv','Huv',['huv']],['tuta','Tuta',['tuta']],['ljus','Lampor',['lyktor','ljus','neon','neonlage']],['skylt','Skylt',['skylt']],
  ['lack','Lack',['lack']],['dekor','Dekorer',['rand','dekor']],['falg','Fälgar och däck',['falgtyp','falg','dack','rok']],['fjadring','Fjädring',['hojd','camber']],
  ['spoiler','Spoiler och tak',['spoiler','tak','flak','takfisk']],['rutor','Rutor',['rutor']],['last','Last och släp',['last','lastfarg','motiv','motivfarg']]]
@@ -37,7 +36,7 @@ export function trimma(v,m){const t=trimNu(m);let a=1,b=1;for(const k of ['motor
  return a===1&&b===1?v:Object.assign([...v],{2:v[2]*a,3:Math.round(v[3]*b)})}
 // gäller bara den egna bilen, inte lånade bilar, tjänstebilar eller andra spelares
 const min_=()=>P&&!P.loan&&!P.small&&!P.fram
-const BROMS=()=>min_()?1+GER.broms*trimNu(P.model).broms:1,SKYDD=()=>min_()?1-GER.pansar*trimNu(P.model).pansar:1
+const BROMS=()=>min_()?1+GER.broms*trimNu(P.model).broms:1,SKYDD=()=>1
 
 // ---------------------------------------------------------------- vad man äger
 // första gången: allt som redan sitter på bilarna räknas som köpt
@@ -65,7 +64,8 @@ function kop(){
  (agar()[P.model]??=[]).push(s.key+':'+j);spara('kvd.kit',kopt);prov=null;satt(s,j,true);ljud(true);rita()}
 function valj(s,j){
  fel='';if(hinder(s,j))return
- if(prov&&(prov.s.key!==s.key||prov.j!==j))angra()
+ // William 0.234: det man bara tittade på tas av först. Annars räknades det som bilens egen del och blev gratis
+ if(prov&&(prov.s.key!==s.key||prov.j!==j)){angra();s=sorter().find(q=>q.key===s.key)||s}
  if(ags(P.model,s,j)){prov=null;satt(s,j,true)}else{prov={s,j};satt(s,j,false)}
  rita()}
 function rita(){
@@ -149,5 +149,6 @@ export function tutaNu(){
 export const VERK=globalThis.KVVERK={init(a){P=a.P;byt=a.byt},ljudInit(a){ut_=a},BROMS,SKYDD,trimNu,bak,rita,KAT,TRIM,
  oppna(){kat=null;prov=null;fel='';rita();rulla()},
  // ut ur verkstaden: det man bara tittade på tas av, och bilen står i rutan med nosen ut
- stang(){angra();kat=null;if(R.pa){R.pa=false;lage(0);P.a=globalThis.KVGAR.a;P.vx=P.vz=0;P.warp=true}P.gar.rum=false;$('garage').classList.remove('rum','rullar')},
- get rullar(){return R.pa&&R.t<99},hoppa(){if(R.pa&&R.t<99)framme()}}
+ stang(){angra();for(const s of sorter())if(!ags(P.model,s,s.nu))satt(s,s.std,true)   // William 0.234: inget obetalt följer med ut
+  kat=null;if(R.pa){R.pa=false;lage(0);P.a=globalThis.KVGAR.a;P.vx=P.vz=0;P.warp=true}P.gar.rum=false;$('garage').classList.remove('rum','rullar')},
+ get prov(){return prov?prov.s.names[prov.j]:''},get rullar(){return R.pa&&R.t<99},hoppa(){if(R.pa&&R.t<99)framme()}}

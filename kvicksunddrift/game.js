@@ -1104,7 +1104,7 @@ function missionUI(dt,hide){
  el.classList.toggle('done',ok)
  $('missionText').textContent=ok?'Klart! Sidvind GT går att köpa':'Kom upp i '+MISSION+' km/h i fartkameran'
  $('missionBar').style.width=Math.min(100,trap.best/MISSION*100)+'%'
- $('missionInfo').textContent=ok?'Välj den i garaget':(trap.best?'Ditt rekord: '+trap.best+' km/h':'Inget rekord än')+' · Belöning: Sidvind GT'
+ $('missionInfo').textContent=ok?'Köp den i Bilsalongen':(trap.best?'Ditt rekord: '+trap.best+' km/h':'Inget rekord än')+' · Belöning: Sidvind GT'
 }
 function parkedDistance(){const q=KLUBB.nere()?KLUBB.skjul():HANDELSER.nere()?HANDELSER.vid():SIXTEN.nere()?SIXTEN.vid():P;return P.park?Math.hypot(P.park.x-q.x,P.park.z-q.z):Infinity}   // Isak 1.09: nere i klubben mäts det från skjulet
 // William 0.79: alla fordon som lådor {x,z,a,L,W,h}: trafiken (o = trafikbilen) och de andra spelarnas bilar
@@ -1560,7 +1560,7 @@ function respawnAt(s,text){
  if(P.salon)salon(false);else if(P.shop)dress(false)
  slappBil();if(s[0]==='Hemma'){tillFots(s[1],s[2],s[3]);notify(text);message=3;return}   // Oskar 0.187
  if(/^ICA/.test(s[0]))s=icaSpawn()
- warp(...s.slice(1));notify(text);message=3}
+ warp(...s.slice(1));if(/^ICA/.test(s[0])&&P.lost==='hemma'){ingenKopia();stallStartbil()}notify(text);message=3}   // William 0.234: den personliga bilen står där
 function vitalsTick(dt,running){
  const max=hpMax();VIT.hp=Math.min(VIT.hp,max)
  if(performance.now()-VIT.hurtAt>6000)VIT.hp=Math.min(max,VIT.hp+dt*2)
@@ -2689,9 +2689,9 @@ raceInit({P,nav,home:()=>home,ljud:()=>sound,notify:(t,s=2.6)=>{notify(t);messag
  slut(x,z,a){if(P.fram?.ag===ag){egenIgen();tillFots(x,z,a,null)}stada();keys={}}})}
 // William 0.229: Bilsalongen. ut = ställer den köpta bilen utanför porten. Svarar med texten om det inte går
 bilInit({P,kr:()=>junCash,val:talkVal,stang:talkClose,notify:(t,s=2.6)=>{notify(t);message=s},
- ut(m,q){if(JOBB.aktiv)return 'Avsluta jobbet först. Bilen står i garaget'
-  if(!P.park||P.doorSeq||P.passenger||P.bus||P.jet||P.cell||P.boj)return 'Det går inte just nu. Bilen står i garaget'
-  slappBil();P.lost=false;ingenKopia();KVGARAGE.valj(m);repair();P.park={x:q.x,z:q.z,a:q.a,roadId:-1,level:0,under:false,far:0};saveCars();return ''}})
+ ut(m,q){if(JOBB.aktiv)return 'Avsluta jobbet först. Ring Micke sen, så kör hen fram bilen'
+  if(!P.park||P.doorSeq||P.passenger||P.bus||P.jet||P.cell||P.boj)return 'Det går inte just nu. Ring Micke, så kör hen fram bilen'
+  slappBil();P.lost=false;ingenKopia();KVGARAGE.valj(m);KVGARAGE.personligBil(m);repair();P.park={x:q.x,z:q.z,a:q.a,roadId:-1,level:0,under:false,far:0};saveCars();return ''}})
 JOBB.init({ljud:()=>sound,
  // William 0.228: den egna bilen ställs på (x,z,a), till exempel vid taxistationen när man är klar. false = det gick inte
  egen(x,z,a){if(P.fram||P.loan?.ride||P.small||P.doorSeq||P.craft)return false
@@ -2927,7 +2927,6 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  {const l=icaLabel();if(l)return l}
  {const l=JOBB.label();if(l)return l}   // Andersson 1.39
  {const l=BOSTAD.label();if(l)return l}   // Oskar 0.184
- if(!bil){const l=garLabel();if(l)return l}   // William 0.154
  {const l=casinoLabel();if(l)return l}
  {const l=KLUBB.label(P);if(l)return l}   // Isak 1.09
  {const l=skjulLabel();if(l)return l}   // Isak 0.67
@@ -3082,7 +3081,6 @@ function interact(bil){
  if(flakUse(label))return   // Kevin 0.152
  if(icaUse(label)||JOBB.use(label))return
  if(BOSTAD.use(label))return   // Oskar 0.184
- if(label==='Öppna garaget')return iGaraget()
  if(label==='Koppla släpet'){const q=KVSLAP.near(P.a);if(q){KVSLAP.take(q);notify('Släpet är kopplat');JOBB.kopplat()}return}
  if(label==='Koppla loss släpet'){JOBB.kopplaLoss();return}
  if(KLUBB.use(label))return   // Isak 1.09
@@ -3351,7 +3349,7 @@ globalThis.KVDdent=(Q,force,nx,nz)=>{
  d.front=Math.min(1,d.front+amt*Math.max(0,fwd));d.rear=Math.min(1,d.rear+amt*Math.max(0,-fwd))
  d.right=Math.min(1,d.right+amt*Math.max(0,side));d.left=Math.min(1,d.left+amt*Math.max(0,-side))
  let after=dmgTotal()
- if(before<.6&&after>=.6)notify('Bilen är rejält kvaddad – garaget lagar den')
+ if(before<.6&&after>=.6)notify('Bilen är rejält kvaddad – Kvickan Customs lagar den')
  else if(before<.25&&after>=.25)notify('Bilen fick en buckla')
 }
 // Ljus: Dag, Natt, Dygn (standard, 20 min dag + 10 min natt) eller Riktig tid (klockan i Kvicksund)
@@ -3682,7 +3680,7 @@ POIS.push(['taxi',TAXI.x,TAXI.z,'Taxistationen'],['lastbil',AKERI.x,AKERI.z,'Oll
 POIS.push(['flagga',RACEPLATS.x,RACEPLATS.z,'Street racing'])   // William 0.230
 POIS.push(['bilhall',...BILHALL.port,'Bilsalongen'])   // William 0.229
 if(KVSKROT.plats)POIS.push(['skrot',KVSKROT.plats.x,KVSKROT.plats.z,'Bilskroten'])   // Kevin 0.195
-if(globalThis.KVGAR)POIS.push(['garage',KVGAR.x,KVGAR.z,'Garaget'])
+if(globalThis.KVGAR)POIS.push(['garage',KVGAR.x,KVGAR.z,'Kvickan Customs'])
 {const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}
 // Varje symbol ritas i en ruta -1..1. Först en tjock svart kant, sedan vitt ovanpå, som GTA:s ikoner.
 const GLYPH={
@@ -3697,7 +3695,7 @@ const GLYPH={
  church(c){c.fillRect(-.14,-.9,.28,1.7);c.fillRect(-.55,-.5,1.1,.28)},
  golf(c){c.lineWidth=.16;c.beginPath();c.moveTo(-.4,.8);c.lineTo(-.4,-.85);c.stroke();c.beginPath();c.moveTo(-.4,-.85);c.lineTo(.7,-.5);c.lineTo(-.4,-.15);c.closePath();c.fill()
   c.beginPath();c.ellipse(-.1,.8,.55,.14,0,0,2*PI);c.fill()},
- garage(c){c.beginPath();c.moveTo(-.9,-.15);c.lineTo(0,-.8);c.lineTo(.9,-.15);c.lineTo(.9,.75);c.lineTo(.58,.75);c.lineTo(.58,.05);c.lineTo(-.58,.05);c.lineTo(-.58,.75);c.lineTo(-.9,.75);c.closePath();c.fill();for(const y of [.2,.45,.68])c.fillRect(-.46,y-.05,.92,.13)},
+ garage(c){c.beginPath();c.moveTo(-.75,-.1);c.quadraticCurveTo(-.7,-.35,-.45,-.35);c.lineTo(.05,-.35);c.quadraticCurveTo(.3,-.35,.35,-.1);c.lineTo(.35,.9);c.lineTo(-.75,.9);c.closePath();c.fill();c.fillRect(-.48,-.55,.56,.14);c.fillRect(-.33,-.8,.26,.2);for(const [x,y] of [[.3,-.7],[.58,-.85],[.58,-.55],[.86,-.95],[.86,-.7],[.86,-.42]]){c.beginPath();c.arc(x,y,.1,0,7);c.fill()}},   // sprayburk
  // Kevin 0.195: pressen på skroten: två plattor och en hoptryckt bil
  // William 0.229: Bilsalongen: en bil med en prislapp över
  flagga(c){c.fillRect(-.8,-.95,.16,1.95);const f=c.fillStyle;for(let i=0;i<4;i++)for(let j=0;j<3;j++){if((i+j)%2)continue;c.fillRect(-.6+i*.38,-.92+j*.38,.38,.38)}c.lineWidth=.07;c.strokeStyle=f;c.strokeRect(-.6,-.92,1.52,1.14)},   // William 0.230: rutig flagga
@@ -3869,7 +3867,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
 KM.redraw=()=>pick(selected)
 // William 0.182: legenden uppe till vänster på kartan: vad symbolerna betyder
-const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Garage'],['taxi','Taxistation'],['lastbil','Åkeri'],['flagga','Street racing'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
+const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Kvickan Customs'],['taxi','Taxistation'],['lastbil','Åkeri'],['flagga','Street racing'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
 function legenden(){
  if($('legend'))return
  const l=document.createElement('div');l.id='legend';l.innerHTML='<b>Legend</b>'
@@ -3905,13 +3903,13 @@ $('choose').hidden=true;$('garageBtn').hidden=true   // William 0.223: ingen sta
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 
 function menu(on){
- if(P.garage)$('done').click();home=on;keys={};$('home').hidden=!on;for(let n of ['hud','mapbtn','pause'])$(n).hidden=on
+ if(P.garage){P.gar.tvinga=true;$('done').click()}home=on;keys={};$('home').hidden=!on;for(let n of ['hud','mapbtn','pause'])$(n).hidden=on
  $('overlay').hidden=true;P.warp=true;clock=0
  
  if(on){P.dragging=false;P.aerial=null;P.orbit=P.look=0}
 }
 let startTips=true
-$('start').onclick=()=>{if(startTips&&startBil&&P.park===startBil)stallStartbil();menu(false);if(startTips){startTips=false;if(P.park!==startBil||P.lost)notify('Ring Micke i telefonen (P) så kör mekanikern fram din bil');else notify('Din '+P.spec[0]+' står på ICA-parkeringen');message=7}}
+$('start').onclick=()=>{let kvar=false;if(startTips&&startBil&&P.park===startBil&&!(kvar=tillSist()))stallStartbil();menu(false);if(startTips){startTips=false;if(P.park!==startBil||P.lost)notify('Ring Micke i telefonen (P) så kör mekanikern fram din bil');else notify(kvar?'Du är där du var sist. Din '+P.spec[0]+' står bredvid':'Din '+P.spec[0]+' står på ICA-parkeringen');message=7}}
 $('pause').onclick=()=>menu(true)
 // William 0.223: det går inte att byta plats på kartan längre. Klicka på kartan för att få en GPS-rutt dit i stället.
 $('go').onclick=()=>{const [n,x,z]=starts[selected];$('overlay').hidden=true
@@ -4237,7 +4235,7 @@ const partNames=['Tröjtryck','Byxtryck','Skotryck','Kepstryck']
 // ===== William 1.07: ACHIEVEMENTS (appen "Achievements" i telefonen) =====
 // Uppgifter som låser upp saker. Klarade sparas i kvd.ach. KVach(id) klarar en (anropas där det händer i spelet).
 const ACH=[
- {id:'speed',i:'📸',n:'Fartdåre',how:'Kör förbi fartkameran på Kvicksundsvägen i '+MISSION+' km/h.',gives:'Du får köpa Sidvind GT i garaget'},
+ {id:'speed',i:'📸',n:'Fartdåre',how:'Kör förbi fartkameran på Kvicksundsvägen i '+MISSION+' km/h.',gives:'Du får köpa Sidvind GT i Bilsalongen'},
  {id:'coral',i:'🚢',n:'Ombord!',how:'Landa bilen på lastdäcket på Coral Ivory.',gives:'Coral Ivory-lacken till Pilen RS'},
  {id:'dealer',i:'🌿',n:'Känner en kille',how:'Hitta snubben i skjulet i skogen vid Tumbo.',gives:'Tröjan "Weed" i merch-appen'},
  {id:'candy',i:'🍭',n:'Candy trip',how:'Var full och hög på samma gång.',gives:'Hippieglasögon i merch-appen'},
@@ -4245,8 +4243,8 @@ const ACH=[
  {id:'isak',i:'🕺',n:'Hemma hos Isak',how:'Åk hem till Isaks stuga och dansa.',gives:'RB1-lackeringen till alla bilar'},   // Isak 1.38
  {id:'ica',i:'🛒',n:'Stammis',get how(){return 'Handla för totalt '+ICAMAL+' kr på ICA. Du har handlat för '+Math.min(ICAMAL,icaKopt)+' kr.'},gives:'ICA-lacken till Pilen RS'},   // Kevin 1.40
  {id:'icalast',i:'🚚',n:'Åkarn',get how(){return 'Kör '+10+' leveranser med lastbilen. Du har kört '+Math.min(10,globalThis.KVleveranser?.()||0)+'.'},gives:'ICA-lacken till lastbilen'},
- {id:'gammel',i:'🐟',n:'Du fångade den',how:'Något stort sägs simma runt i Kvicksund. Fråga dem som fiskar.',gives:'Något hemligt till Pilen RS i garaget'},   // William 0.160
- {id:'fiskopedia',i:'🐠',n:'Fiskopedia',how:'Klara ut hela Fiskopedia i mobilen: alla stjärnor på alla fiskar.',gives:'Något hemligt i garaget'},   // William 0.180
+ {id:'gammel',i:'🐟',n:'Du fångade den',how:'Något stort sägs simma runt i Kvicksund. Fråga dem som fiskar.',gives:'Något hemligt till Pilen RS hos Kvickan Customs'},   // William 0.160
+ {id:'fiskopedia',i:'🐠',n:'Fiskopedia',how:'Klara ut hela Fiskopedia i mobilen: alla stjärnor på alla fiskar.',gives:'Något hemligt. Fråga Micke'},   // William 0.180
  {id:'sixten',i:'👁️',n:'Den som gick under bron',get how(){return SIXTEN.hur},gives:'En rostig nyckel'},
  {id:'sixten2',i:'🕯️',n:'Tolv över tre',get how(){return (KVachHas('sixten')||SIXTEN.steg?'':'Fortsätter där Den som gick under bron slutar.<br>')+SIXTEN.hur},gives:'Något som kommer när man ringer'},   // Filip 0.197: texten är alltid den senaste ledtråden
  {id:'fyren',i:'🏮',n:'Avlösningen',get how(){return FYR.hur},gives:'En stormlykta och titeln Fyrvaktare'},{id:'fyralla',i:'🗂️',n:'Alla ljög om samma natt',get how(){return 'Hitta alla bevis och fynd i Fyren på Kattskär. Du har '+(FYR.kvar||'0 av 20')+'.'},gives:'Hela sanningen'},
@@ -4426,32 +4424,29 @@ const carBox=document.createElement('div');carBox.id='carBox';carBox.hidden=true
 // William 0.154: man väljer bil i garaget. William 0.163: det ligger i ICAs baksida (icagarage.js).
 let garUte=false
 const GAR=()=>globalThis.KVGAR
-function garLabel(){
- const G=GAR();if(!G||home||P.craft||P.passenger||P.bus||P.jet||P.doorSeq||P.rag||P.airTime||Math.hypot(P.vx,P.vz)>1.1)return ''
- return KVICAGAR.inne(P.x,P.z)?'Öppna garaget':''
-}
-function iGaraget(){
- const G=GAR()
+// William 0.234: Kvickan Customs. När nosen på min egen bil når porten rullar bilen in av sig själv. garArm: först när man har varit en bit
+// utanför porten kan det hända igen, så att man inte åker in direkt när man lämnar
+let garArm=true
+function verkNos(){
+ const G=GAR();if(!G||home||P.garage||P.park||P.small||P.craft||P.passenger||P.bus||P.jet||P.doorSeq||P.rag||P.bail||P.foot||P.golf||P.boj||P.tumble||SR.aktiv)return
+ const L=P.model===8||P.model===5?4.4:2.2,q=KVICAGAR.port(P.x+cos(P.a)*L,P.z+sin(P.a)*L)
+ if(!q||q>.8){if(!q||q>2.5)garArm=true;return}
+ if(!garArm||cos(P.a-G.a)>-.4)return
+ garArm=false
+ if(P.loan||P.fram){notify('Kvickan Customs tar bara emot din egen bil');message=3;return}
  if(JOBB.aktiv){notify('Avsluta jobbet först');message=3;return}
- const snodd=(P.fram?P.fram.lost:P.lost)===true   // Kevin 0.183
- if(snodd){if(junCash<CAR_COST){notify('Din bil är snodd. En ny kostar '+CAR_COST+' kr');message=3;return}junCash-=CAR_COST;saveWallet()}
- P.gar.direkt=!P.park&&!P.loan&&!P.small&&!P.fram&&!snodd   // William 0.222: kommer man körande i sin egen bil rullar den rakt in i verkstaden
- if(P.loan?.ride||P.small){originalCar();leaveRide()}
- originalCar()
- if(P.fram){P.park||={x:P.x,z:P.z,a:P.a,roadId:P.roadId??-1,level:P.level||0,under:!!P.under,far:0};slappFram()}   // Kevin 0.183: man väljer alltid åt sin egen bil
- P.lost=false;ingenKopia();repair()
- // William 0.163: bilen dyker upp i garaget med nosen ut. Står det redan något i den ena rutan tar man den andra
- const fullt=q=>KVCARS.concat(remoteLeft(),globalThis.KVM?.rides||[],globalThis.KVM?.spelare||[]).some(e=>Math.hypot(e.x-q.x,e.z-q.z)<3.4),B=[...G.rutor].reverse().find(q=>!fullt(q))||G.rutor[1]
- warp(B.x,B.z,G.a)
+ repair();keys={}
+ if(P.model===8||P.model===5)P.vx=P.vz=P.yaw=0   // för långa för rummet: de visas i studion och står kvar utanför
+ else{const fullt=q=>KVCARS.concat(remoteLeft(),globalThis.KVM?.rides||[],globalThis.KVM?.spelare||[]).some(e=>Math.hypot(e.x-q.x,e.z-q.z)<3.4),B=[...G.rutor].reverse().find(q=>!fullt(q))||G.rutor[1];warp(B.x,B.z,G.a)}
  unlockMouse();menu(true);garUte=true;openGarage()
 }
-$('garageBtn').onclick=()=>{
- carBox.innerHTML=`<div><h3>GARAGET LIGGER I ICAS BAKSIDA</h3><p>Åk dit för att byta bil, färg och tillval. Din bil just nu: ${vehicles[P.model]?.[0]||''}.<br><br>Är du långt från bilen? Öppna telefonen (P), välj Kontakter och ring Micke. Då kör mekanikern fram den.</p><button class="main">Visa vägen</button><button class="no">OK</button></div>`
- carBox.hidden=false
- carBox.querySelector('.no').onclick=()=>{carBox.hidden=true}
- carBox.querySelector('.main').onclick=()=>{carBox.hidden=true;menu(false);tillGaraget()}
-}
-function tillGaraget(){const G=GAR();if(G&&!JOBB.gps({name:'Garaget',x:G.utanfor.x,z:G.utanfor.z,framme:'Framme · portarna öppnas när du kommer nära'}))notify('Avsluta jobbet först');else notify('GPS: Garaget')}
+// en fråga med två knappar mitt på skärmen
+globalThis.KVfraga=(rubrik,text,ja,nej,fn)=>{
+ carBox.innerHTML=`<div><h3></h3><p></p><button class="main"></button><button class="no"></button></div>`
+ carBox.querySelector('h3').textContent=rubrik;carBox.querySelector('p').textContent=text
+ const [a,b]=carBox.querySelectorAll('button');a.textContent=nej;b.textContent=ja
+ a.onclick=()=>{carBox.hidden=true};b.onclick=()=>{carBox.hidden=true;fn()};carBox.hidden=false}
+function tillGaraget(){const G=GAR();if(G&&!JOBB.gps({name:'Kvickan Customs',x:G.utanfor.x,z:G.utanfor.z,framme:'Framme · kör in med nosen genom porten'}))notify('Avsluta jobbet först');else notify('GPS: Kvickan Customs')}
 SKROT.init({T,P,notify:(t,s=3)=>{notify(t);message=s},namn:lastNamn,flak:()=>1.24,ljud:()=>sound,
  far:b=>b[0]===2||b[0]===1&&b[1]!==HUSBIL&&b[1]!==POLISBIL&&!KVTJANST.ar(b[1]),bort:pa=>{if(pa)tagLast(null);else tillSkroten()}})
 GARAGE.init({T});VERK.ljudInit({ljud:()=>sound});MEK.init({P,nav,pris:0,ute:()=>KVCARS.some(minBil),kr:()=>junCash,garage:()=>tillGaraget(),sparad:()=>saveCars(),
@@ -4459,7 +4454,7 @@ GARAGE.init({T});VERK.ljudInit({ljud:()=>sound});MEK.init({P,nav,pris:0,ute:()=>
  level:b=>deck(D,b.roadId,b.x,b.z),hojd:b=>roadHeight(D,b.roadId,b.x,b.z),
  upptagen:()=>P.boj||P.cell?'Du sitter ju hos polisen. Ring när du är ute.':P.craft||P.swim||P.ship||P.dack?'Jag kan inte köra bil på vattnet!':P.passenger||P.bus||P.jet||P.gote?'Kliv av först, så kommer jag.':P.under||P.casino||P.shop?'Gå ut först, så att jag hittar dig.':'',
  hamta:(pris,i)=>{if(pris){junCash-=pris;saveWallet()}slappBil();P.lost=false;ingenKopia();KVGARAGE.valj(i);KVGARAGE.personligBil(i);repair()},notify:(t,s=2.6)=>{notify(t);message=s}})
-$('done').addEventListener('click',()=>{if(!P.loan)ingenKopia();if(garUte){garUte=false;menu(false)}})   // Kevin 1.24   // William 0.84
+$('done').addEventListener('click',()=>{if(P.garage)return;if(!P.loan)ingenKopia();if(garUte){garUte=false;menu(false)}})   // Kevin 1.24   // William 0.84
 // Kevin: kugghjulet i startmenyn visar/döljer de mindre valen (trafik, spelgupp, skador, ljus, slumphändelser)
 $('helpBtn').onclick=()=>$('help').hidden=false;$('helpX').onclick=()=>$('help').hidden=true;$('help').onclick=e=>{if(e.target===$('help'))$('help').hidden=true}   // William 0.232
 // Kevin 0.49: emotes till fots – X öppnar menyn, välj med 1–0 eller musen. Man slutar när man går.
@@ -4601,6 +4596,32 @@ function stallStartbil(){
  if(Math.hypot(P.x-58,P.z+147)<8){P.a=Math.atan2(s.z-P.z,s.x-P.x);P.warp=true}
 }
 stallStartbil()
+// William 0.234: spelet minns var man var. Laddar man om sidan står man där igen, med sin bil bredvid sig
+let platsT=3
+function minnsPlats(dt){
+ if((platsT-=dt)>0)return;platsT=2
+ if(P.craft||P.dock||P.passenger||P.bus||P.jet||P.gote||P.ship||P.golf||P.swim||P.splash||P.casino||P.shop||P.salon||P.under||P.boj||P.cell||P.rag||P.bail||P.airTime||P.aerial||P.onTak||P.knock>0||SR.aktiv||deadUntil||(P.level||0)>.4||KM.wet?.(P.x,P.z))return
+ const m=P.loan||P.fram||P.small?minPlats():P.park&&!P.park.gone?P.park:P.park?null:P
+ try{localStorage.setItem('kvd.plats',JSON.stringify([P.x,P.z,P.a,...(m?[m.x,m.z,m.a]:[])].map(v=>Math.round(v*100)/100)))}catch{}
+}
+// en plats för bilen nära (x,z): fri från väggar, andra bilar och vatten, och helst inte mitt på vägen
+function bilPlats(x,z,a0){
+ const L=P.model===8||P.model===5?4:1.9,y0=heightAt(D,x,z),M=globalThis.KVM,bilar=KVCARS.concat(remoteLeft(),M?.rides||[],cars);let bast=null,b0=1e9
+ for(let r=3;r<=22;r+=1.6)for(let i=0;i<16;i++){const u=x+cos(i*PI/8)*r,w=z+sin(i*PI/8)*r,v=nearest(u,w,bilVagar??=segments.filter(s=>!s.cycle&&!s.bridge)),a=v&&v.dist<12?v.a:a0
+  const p=r+(v&&v.dist<(v.s.w||6)/2-1.2?9:0)+Math.abs(heightAt(D,u,w)-y0)*6;if(p>=b0||KM.wet?.(u,w))continue
+  if([-1,0,1].some(k=>solidAt(u+cos(a)*k*L,w+sin(a)*k*L,1.05)||KM.wet?.(u+cos(a)*k*L,w+sin(a)*k*L))||bilar.some(e=>Math.hypot(e.x-u,e.z-w)<(L>3?6:3.4)))continue
+  b0=p;bast={x:u,z:w,a}}
+ return bast}
+function tillSist(){
+ let q=null;try{q=JSON.parse(localStorage.getItem('kvd.plats'))}catch{}
+ if(!Array.isArray(q)||!q.every(v=>Number.isFinite(v)&&Math.abs(v)<2e4)||q.length<3||KM.wet?.(q[0],q[1]))return false
+ const [x,z,a,u,w,b]=q,sam=u!=null&&Math.hypot(u-x,w-z)<1.5   // satt man i bilen står bilen där och man själv bredvid
+ let p=null
+ if(u!=null&&Math.hypot(u-x,w-z)<30&&!KVCARS.concat(remoteLeft(),globalThis.KVM?.rides||[]).some(e=>Math.hypot(e.x-u,e.z-w)<3))p={x:u,z:w,a:b}
+ p||=bilPlats(x,z,a);if(!p)return false
+ let X=x,Z=z;if(sam||Math.hypot(p.x-x,p.z-z)<1.6)for(const [f,r] of [[0,-1.9],[0,1.9],[-3.4,0],[3.6,0]]){X=p.x+cos(p.a)*f-sin(p.a)*r;Z=p.z+sin(p.a)*f+cos(p.a)*r;if(!solidAt(X,Z,.35))break}
+ P.lost=false;startBil={x:p.x,z:p.z,a:p.a,roadId:-1,level:0,under:false,far:0};tillFots(X,Z,a,startBil);P.lost=false;return true
+}
 function topDown(P,menu){
  const cv=$('view');cv.width=innerWidth;cv.height=innerHeight;let c=cv.getContext('2d')
  if(P.golf){
@@ -4745,7 +4766,7 @@ function loop(t){
  // höjden sparas: tågbrons golv över cykeltunneln gäller bara den som kommer uppifrån (platser.js)
  P.alt=H(P.x,P.z)+P.level
  $('drive').classList.toggle('on',!!P.gas)
- KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);verkNos();minnsPlats(dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()

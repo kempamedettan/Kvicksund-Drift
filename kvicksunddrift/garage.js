@@ -112,11 +112,7 @@ export function garage(P,ui){
  ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8);P.reg=e.target.value.trim()||'KVD 056';change()}
  // Kevin 1.22: två steg (bilmodell, sedan färg/tillval/skylt) och en ruta där man snurrar på bilen. P.gar läses av kameran i world.js.
  P.gar={yaw:.6,tilt:.2,zoom:1,auto:true,goal:null}
- const steg=n=>{ui('garS1').hidden=n!==1;ui('garS2').hidden=n!==2;if(n===2)VERK.oppna();else VERK.stang();ui('garNext').hidden=n!==1;ui('garBack').hidden=n!==2;ui('done').classList.toggle('garGo',n===2)
-  for(const b of ui('garSteg').children)b.setAttribute('aria-pressed',+b.dataset.s===n)}
  VERK.init({P,byt:change})
- ui('garSteg').onclick=e=>{const b=e.target.closest('button');if(b)steg(+b.dataset.s)}
- ui('garNext').onclick=()=>steg(2);ui('garBack').onclick=()=>steg(1)
  {const box=ui('garCar'),G=P.gar,ptr=new Map();let pinch=0
   box.onpointerdown=e=>{if(VERK.rullar){VERK.hoppa();return}if(e.target.closest('button'))return;box.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;G.auto=false;G.goal=null}
   box.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return
@@ -126,7 +122,7 @@ export function garage(P,ui){
   box.onpointerup=box.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0}
   box.addEventListener('wheel',e=>{e.preventDefault();G.zoom=Math.max(.7,Math.min(2.2,G.zoom*Math.exp(-e.deltaY*.0011)))},{passive:false})
   ui('garVy').onclick=e=>{const b=e.target.closest('button');if(b){G.goal=+b.dataset.v;G.auto=false}}}
- ui('garageBtn').onclick=()=>{locks();change();ui('plate').value=P.reg;Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true;steg(P.gar.direkt?2:1);P.gar.direkt=false}
+ ui('garageBtn').onclick=()=>{locks();change();ui('plate').value=P.reg;Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true;VERK.oppna()}
  function locks(){tjanstLocks();buttons.forEach((b,i)=>{const l=!open(i)
   if(PRIS[i]){const kr=kronor(),sp=sparr(i),rad=!sp&&kr>=PRIS[i];b.classList.toggle('locked',l);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
    b.querySelector('span').textContent=!l?vehicles[i][1]:sp?'🔒 '+PRIS[i]+' kr · kräver '+sp:'🔒 '+PRIS[i]+' kr · '+(rad?'köp den i Bilsalongen':'du har '+kr+' kr');return}
@@ -139,7 +135,10 @@ export function garage(P,ui){
   if(!q||!vehicles[q.id]||!open(q.id))return false
   P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,8);const sp=P.spec,w=P.warp;change();P.warp=w;if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
  locks()
- ui('done').onclick=()=>{VERK.stang();ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
+ ui('done').onclick=()=>{   // William 0.234: Lämna verkstan. Sitter det något på bilen som inte är köpt frågar vi först
+  if(!P.garage)return;if(VERK.rullar&&!P.gar.tvinga)return VERK.hoppa()
+  if(VERK.prov&&!P.gar.tvinga&&globalThis.KVfraga)return KVfraga('LÄMNA VERKSTAN?','Är du säker på att du vill lämna verkstan utan att det sparas? Du har inte köpt '+VERK.prov+'.','Lämna utan att köpa','Stanna kvar',()=>{P.gar.tvinga=true;ui('done').click()})
+  P.gar.tvinga=false;VERK.stang();ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
  change();valj(personlig)
 }
 export function points(){

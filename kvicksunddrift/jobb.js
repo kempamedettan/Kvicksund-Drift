@@ -97,7 +97,7 @@ const varvet=(typ,l)=>{if(l.every(id=>TJ.klart[typ].includes(id)))try{localStora
 function framsteg(typ,id){
  const fore=TJ.niva(typ),forsta=!TJ.klart[typ].length;if(!TJ.lagg(typ,id))return
  const nu=TJ.niva(typ),bil=TJ.spec[TJ[typ][nu-1]][0]
- if(forsta||nu>fore){globalThis.KVP?.note?.(typ==='taxi'?'TAXI · nu':'OLLES ÅKERI · nu',(nu>fore?'Du är uppe i nivå '+nu+'! ':'')+bil+' är upplåst. Den finns också i garaget.');globalThis.KVGARAGE?.refresh?.()}
+ if(forsta||nu>fore){globalThis.KVP?.note?.(typ==='taxi'?'TAXI · nu':'OLLES ÅKERI · nu',(nu>fore?'Du är uppe i nivå '+nu+'! ':'')+bil+' är upplåst.');globalThis.KVGARAGE?.refresh?.()}
 }
 
 // ---------------------------------------------------------------- lastbilen (William 0.169): hämta släpet på åkeriet, kör dit, lämna det, åk hem igen

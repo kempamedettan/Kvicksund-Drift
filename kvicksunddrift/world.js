@@ -5926,7 +5926,7 @@ ${KALCSS}
  <div class="page light" data-p="mek"><div class="head"><span class="back" data-go="contacts">‹ Kontakter</span><span class="t">Micke</span></div>
   <div class="brostat"><div class="av" style="background:#e08a1e">🔧</div><div><div class="n">Micke</div><div class="l ms">Mekaniker</div></div></div>
   <div class="msgs mekmsgs"></div>
-  <div class="broacts"><div class="mkl"></div><button class="mg">Visa vägen till garaget</button></div></div>
+  <div class="broacts"><div class="mkl"></div><button class="mg">Visa vägen till Kvickan Customs</button></div></div>
  <div class="page light" data-p="stats"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Mina stats</span></div><div class="list statlist"></div></div>
  <div class="page light" data-p="kal"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Kalender</span></div><div class="list kal"></div></div>
  <div class="page light" data-p="vader"><div class="head"><span class="back" data-go="home">‹ Hem</span><span class="t">Väder</span></div><div class="list vaderlist"></div></div>
@@ -6225,7 +6225,7 @@ ${KALCSS}
   },900+Math.random()*700)
  }
  // William 0.154: Micke, mekanikern (mekaniker.js)
- const mekLog=[{me:false,text:'Hej! Säg vilken av dina bilar du vill ha, så kör jag fram den. Den du ringer efter sist står på ICA-parkeringen nästa gång. Nya bilar köper du i garaget i ICAs baksida.',ts:Date.now()}]
+ const mekLog=[{me:false,text:'Hej! Säg vilken av dina bilar du vill ha, så kör jag fram den. Den du ringer efter sist blir din personliga bil, och den står framme nästa gång du loggar in. Nya bilar köper du i Bilsalongen.',ts:Date.now()}]
  let mekSig=''
  function mekDraw(){const st=globalThis.KVMEK?.status()||'Mekaniker',G=globalThis.KVGARAGE,mina=G?.mina()||[],sig=st+mekLog.length+G?.personlig+mina.map(q=>q.i+q.c);if(sig===mekSig)return;mekSig=sig
   q('.ms').textContent=st;{const l=q('.mkl');l.innerHTML='';for(const c of mina.sort((a,b)=>(b.i===G.personlig)-(a.i===G.personlig))){const b=document.createElement('button');b.innerHTML='<i></i>Kör fram '+c.n+(c.i===G.personlig?'<small>★ personlig</small>':'');b.firstChild.style.background=c.c;b.disabled=!!globalThis.KVMEK?.pa;b.onclick=()=>mekRing(c);l.append(b)}}
@@ -6499,7 +6499,7 @@ function garageCam(P,dt,x,h,z,a){
  const fov=30,k=Hh/(2*Math.tan(fov*Math.PI/360))
  if(G.auto)G.yaw+=dt*.3
  if(G.goal!=null){let d=G.goal-G.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));G.yaw+=d*(1-Math.exp(-dt*6));G.tilt+=(.16-G.tilt)*(1-Math.exp(-dt*6));if(Math.abs(d)<.004)G.goal=null}
- const ek=P.model===8&&KVKIT.flik===4&&!document.getElementById('garS2').hidden;G.ek=(G.ek||0)+((ek?1:0)-(G.ek||0))*(1-Math.exp(-dt*5));x-=Math.cos(a)*5.3*G.ek;z-=Math.sin(a)*5.3*G.ek   // Kevin 1.22: hela ekipaget med släp
+ const ek=P.model===8&&KVKIT.flik===4;G.ek=(G.ek||0)+((ek?1:0)-(G.ek||0))*(1-Math.exp(-dt*5));x-=Math.cos(a)*5.3*G.ek;z-=Math.sin(a)*5.3*G.ek   // Kevin 1.22: hela ekipaget med släp
  const [len,hgt]=P.model===8?[8.6+8.4*G.ek,4]:P.model===5?[9.5,3.9]:[5.3,2.5],d=(Math.max(len/(r.width*.98),hgt/(r.height*.78))*k+len*.3)/G.zoom,th=a+G.yaw,c=Math.cos(G.tilt)*d,mid=P.model===8?1.5:P.model===5?1.4:.68
  cam.fov=fov;cam.position.set(x+Math.cos(th)*c,h+Math.max(.25,mid+Math.sin(G.tilt)*d),z+Math.sin(th)*c);cam.lookAt(x,h+mid,z)
  cam.setViewOffset(W,Hh,W/2-(r.left+r.width/2),Hh/2-(r.top+r.height/2),W,Hh)

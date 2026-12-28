@@ -7,9 +7,9 @@ const {cos,sin,hypot,PI,min,max,abs,atan2}=Math
 export const RUM={f0:-3.3,f1:9.3,r0:3,r1:14.8,h:3.72,port:[0,6],bredd:5.3,hojd:3.5}
 const G={x:0,z:0,a:0,y:0},portar=[{o:0},{o:0}]
 const ut=(f,r)=>[G.x+cos(G.a)*f-sin(G.a)*r,G.z+sin(G.a)*f+cos(G.a)*r]
-const TIPS=['Tappar du bort din bil kan du alltid ringa mig, så kommer jag med bilen.','Tryck E här inne, så plockar jag fram vilken av dina bilar du vill.',
- 'Bilen är lagad och tvättad varje gång du tar ut den. Repa den inte!','Din egen bil syns på kartan. Tryck M så hittar du den.',
- 'Fälgar, neon och dekaler hittar du under Färg och tillval.','Fastnar du med bilen? Vänta fem sekunder, så står den på vägen igen.',
+const TIPS=['Tappar du bort din bil kan du alltid ringa mig, så kommer jag med bilen.','Kör in med nosen genom porten, så tar vi hand om resten.',
+ 'Bilen är lagad och tvättad när du åker härifrån. Repa den inte!','Din egen bil syns på kartan. Tryck M så hittar du den.',
+ 'Fälgar, neon och dekaler? Allt sånt fixar vi här på Kvickan Customs.','Fastnar du med bilen? Vänta fem sekunder, så står den på vägen igen.',
  'Snor någon din bil? Ring mig, så ordnar jag en ny. Den kostar dock en slant.','Cyklar och mopeder får du hitta själv. Jag kan bara bilar.',
  'Rör inget på bänken. Det ser rörigt ut, men jag har koll.','Provkör gärna. Men inte inne på ICA den här gången.']
 const KLADER=['#e08a1e','#27405e','#22262a','#1c3f7a',null,'0.1','181.86.1.1.0']   // samma som i mekaniker.js
@@ -30,7 +30,9 @@ export function bygg(D,house,S){
  glow(R.f0+.12,rm,2.9,.05,.07,L-.4,TURK);glow(R.f1-.12,rm,2.9,.05,.07,L-.4,TURK);glow(fm,R.r0+.12,2.9,W-.4,.07,.05,TURK)
  for(const f of [-1.6,1.6,4.4,7.6])for(const r of [6,11.4])glow(f,r,H-.04,.16,.05,4,0xffffff)
  light(0,8.5,H-.5,0xf2f8ff,1.25);light(6,8.5,H-.5,0xf2f8ff,1.25);light(3,R.r1+1.6,3.4,0xffe2b8,.8)
- sign('KVICKSUND GARAGE',3,R.r0+.13,3.25,4.6,.5,0,'#15181b','#2fe0d0');sign('GARAGE',3,18.07,4.23,6,.87,0,'#15181b','#f0b429')
+ sign('KVICKAN CUSTOMS',3,R.r0+.13,3.25,4.6,.5,0,'#15181b','#d6ff36');sign('KVICKAN CUSTOMS',3.35,18.07,4.23,6.6,.87,0,'#15181b','#d6ff36')
+ // sprayburken på skylten
+ {const f=-.55,r=18.16,y=4.3;b(f,r,y,1.02,1.16,.1,0x15181b);cyl(f-.1,r+.1,y-.12,.2,.62,0xd6ff36);cyl(f-.1,r+.1,y+.23,.15,.1,0xc9ced2);cyl(f-.1,r+.1,y+.33,.08,.12,0xffffff);b(f-.1,r+.31,y-.1,.3,.2,.02,0x15181b);for(const [u,v,l] of [[.17,.36,.07],[.27,.44,.08],[.28,.31,.08],[.4,.5,.1],[.41,.36,.1],[.41,.23,.1]])b(f+u,r+.12,y+v,l,l,.04,0xff4fb8)}
  // racerränder på väggarna
  for(const f of [R.f0+.115,R.f1-.115]){b(f,rm,1.32,.03,.34,L-.3,LIST);b(f,rm,1.02,.03,.1,L-.3,0xe9ecec)}
  // bänken längst in med verktygstavla, skruvstäd, verktygsvagn och kylskåp
@@ -54,6 +56,8 @@ export function bygg(D,house,S){
 const KVICAGAR=globalThis.KVICAGAR={
  // var i rummet är punkten? null utanför
  inne(x,z,kant=.2){const dx=x-G.x,dz=z-G.z,f=dx*cos(G.a)+dz*sin(G.a),r=dz*cos(G.a)-dx*sin(G.a);return G.y&&f>RUM.f0+kant&&f<RUM.f1-kant&&r>RUM.r0+kant&&r<RUM.r1-kant?[f,r]:null},
+ // hur många meter utanför porten är punkten? null om den inte är framför någon port
+ port(x,z){const dx=x-G.x,dz=z-G.z,f=dx*cos(G.a)+dz*sin(G.a),r=dz*cos(G.a)-dx*sin(G.a);return G.y&&r-RUM.r1>-3&&r-RUM.r1<8&&RUM.port.some(p=>abs(f-p)<RUM.bredd/2-.1)?r-RUM.r1||.001:null},
  stopp(x,z){const dx=x-G.x,dz=z-G.z,r=dz*cos(G.a)-dx*sin(G.a);if(!G.y||abs(r-RUM.r1)>.25)return false
   const f=dx*cos(G.a)+dz*sin(G.a);return portar.some((p,i)=>p.o<.6&&abs(f-RUM.port[i])<RUM.bredd/2+.05)},
  // bilkameran: är bilen inne, eller precis på väg ut, hålls kameran kvar i rummet i stället för att hamna i väggen

@@ -14,7 +14,7 @@ function status(){
  if(k?.xl&&k.steg==='av')return 'Lastar av din bil'
  if(k?.steg==='kor')return 'På väg med bilen · '+Math.max(10,Math.round((k.hela-k.s)/10)*10)+' m kvar'
  if(snodd())return 'Din bil är snodd · ring så fixar Micke en ny'
- if(P.lost)return A.ute()?'Din bil står kvar där du lämnade den':'Din bil står i garaget'
+ if(P.lost)return A.ute()?'Din bil står kvar där du lämnade den':'Din bil står hos Micke'
  if(P.loan?.ride)return 'Mekaniker'
  if(!P.park&&!P.loan&&!P.fram)return 'Du sitter i din bil'
  return 'Mekaniker'
