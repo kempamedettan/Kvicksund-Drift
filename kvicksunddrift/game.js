@@ -58,6 +58,7 @@ import {GRUPP} from './gruppen.js'   // William 0.205: Kvicksundsgruppen
 import {gangvagar,SITTER} from './avkast.js'   // William 0.225
 import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
 import {BUTIK} from './butiker.js'   // William 0.239
+import {VAPEN,VAPENSAKER} from './vapen.js'   // William 0.240
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
 import {jord} from './speedway.js'   // Kevin 1.43
@@ -1530,11 +1531,14 @@ function damage(n,why){
 globalThis.KVdamage=damage
 // William 1.00: man dör när livet tar slut. Gubben ligger kvar en stund, sedan börjar man om på ICA-parkeringen.
 let deadUntil=0
+const DODPRIS={del:.25,max:250}   // William 0.240: så mycket av pengarna tappar man när man dör
 function die(why){
  if(deadUntil)return
+ const tapp=Math.min(DODPRIS.max,Math.floor(junCash*DODPRIS.del));if(tapp>0){junCash-=tapp;saveWallet();globalThis.KVP?.note?.('Banken','−'+tapp+' kr · du dog')}   // William 0.240
+ VAPEN.undan()
  deadUntil=performance.now()+3500
  P.knock=Math.max(P.knock||0,3.4);P.emote={id:10,t0:performance.now()};P.punch=null
- notify('Du dog'+(why?' · '+why:''));message=3.2
+ notify('Du dog'+(why?' · '+why:'')+(tapp?' · −'+tapp+' kr':''));message=3.2
  globalThis.KVdied?.(why)
 }
 function deadTick(){
@@ -2415,6 +2419,7 @@ const SAKER={
  nattsvart:{n:'Nattsvart shot',k:'Nattsvart',i:'🖤',v:'Drick',use:()=>KLUBB.drick('nattsvart')},
  ...RPG.PAKOPPLAD&&{rpg:{n:'RPG',i:'🚀',v:'Ta fram',behall:true,use:()=>RPG.vaxla()}},   // Oskar 0.230: i Grillens förråd. Slås på och av överst i rpg.js
  svamp:{n:'Svamp',i:'🍄',v:'Ät',use:()=>eatShroom()},   // William 1.05: samma snubbe
+ ...VAPENSAKER,   // William 0.240: vapnen från Markus garage (vapen.js)
  ...FISKSAKER,   // William 0.160: fiskar, spön och beten (fiske.js). behall = saken försvinner inte när man använder den
 }
 // William 1.04: raketen och ölen har samma effekt (drink ovan). Gilliniels gamla regel (tre inom 60 s) är borta.
@@ -2436,7 +2441,7 @@ function hotFits(ids){
 const tangent=i=>i<HOT?'tryck '+(i+1):'öppna inventoryt (I)'
 function giveItem(id){
  if(!SAKER[id]||!hotFits([id]))return -1
- let i=hotbar.findIndex(s=>s&&s.id===id&&s.n<STACK)
+ let i=SAKER[id].vapen?-1:hotbar.findIndex(s=>s&&s.id===id&&s.n<STACK)
  if(i>=0)hotbar[i].n++;else{i=hotbar.indexOf(null);hotbar[i]={id,n:1}}
  drawHotbar();return i
 }
@@ -2445,6 +2450,7 @@ function useSlot(i){
  const s=hotbar[i]
  if(!s||home||P.junDown||!$('overlay').hidden)return
  const t=SAKER[s.id]
+ if(/^spo/.test(s.id))VAPEN.undan()   // William 0.240
  if(/^spo/.test(s.id))RPG.undan()   // Oskar 0.230
  if(t.behall)return t.use(i)
  if(--s.n<=0)hotbar[i]=null
@@ -2462,7 +2468,7 @@ function drawHotbar(){
  FISKE.ritaVaska()
  hotbar.slice(0,HOT).forEach((s,i)=>{
   const b=hotEl.children[i],t=s&&SAKER[s.id]
-  b.className=t?'full'+(FISKE.vald(s.id)||RPG.vald(s.id)?' vald':''):''
+  b.className=t?'full'+(FISKE.vald(s.id)||RPG.vald(s.id)||VAPEN.vald(s.id)?' vald':''):''
   b.title=t?t.v+' '+t.n.toLowerCase()+' ('+(i+1)+')':''
   b.innerHTML='<kbd>'+(i+1)+'</kbd>'+(t?'<i>'+t.i+'</i><span>'+(t.k||t.n)+'</span>'+(s.n>1?'<b>'+s.n+'</b>':''):'')
  })
@@ -2673,6 +2679,11 @@ BOSTAD.init({P,vagar:()=>D.roads,husen:()=>D.houses,privata:()=>PL.friendStarts.
 GRUPP.init({P,home:()=>home,gata:(x,z)=>nearest(x,z)?.s.name||''})   // William 0.205
 BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segments.filter(s=>!s.cycle&&!s.bridge&&s.limit)),hojd:(x,z)=>heightAt(D,x,z),
  kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},notify:(t,s=2.6)=>{notify(t);message=s}})
+// William 0.240: vapnen (vapen.js)
+VAPEN.init({P,cars,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},kan:()=>canPunch(),rita:()=>drawHotbar(),hojd:(x,z)=>heightAt(D,x,z),
+ jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),golv:(x,z)=>D.pads?.(x,z,1e9)??heightAt(D,x,z),har:id=>hotbar.some(s=>s?.id===id),ge:id=>{const i=giveItem(id);saveWallet();return i},kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
+ spoUndan(){const s=hotbar.find(s=>s&&/^spo/.test(s.id)&&FISKE.vald(s.id));if(s)SAKER[s.id].use();RPG.undan()},polis:()=>!!POLIS.balte,last:()=>mouseLocked(),las(){keys={};unlockMouse();cursorState()},fri(){keys={};cursorState()},
+ skada:damage,liv:()=>hpMax(),dod:()=>!!deadUntil,sus:()=>punchSound(false),duns:()=>punchSound(true),ach:id=>!!achHas(id)})
 // Oskar 0.230: RPG:n
 RPG.init({P,cars,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},kan:()=>canPunch(),rita:()=>drawHotbar(),
  hojd:(x,z)=>heightAt(D,x,z),yta:(x,z)=>D.yta(x,z),vat:(x,z)=>KM.wet(x,z),jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),bilHojd:o=>roadHeight(D,trafficRoad(o),o.x,o.z),
@@ -2971,6 +2982,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(P.park&&!P.foot&&globalThis.KVgang?.near(P))return 'Prata med kidsen'   // Isak 0.66
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
+ {const l=VAPEN.label();if(l)return l}   // William 0.240
  {const l=BUTIK.label(P);if(l)return l}   // William 0.239: ställen på Navet och stolarna på Azitas
  if(P.park&&globalThis.KVresetSpot&&marinaDistance(...KVresetSpot)<2.2)return 'Tryck på den röda knappen'   // William 0.97
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
@@ -3135,6 +3147,7 @@ function interact(bil){
  if(label==='Ta bilen'){const R=nearbyRemote();if(R)return takeRemote(R)}
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
+ if(VAPEN.use(label))return   // William 0.240
  if(PL.use(label,P,takeRide))return
 
 }
@@ -4203,7 +4216,7 @@ function lookBy(dx,dy){
  // Kevin 0.38: i följkameran snurrar musen bara kameran runt gubben (P.camA); i förstaperson vrids gubben som förut
  if(P.jet){P.camA=clamp((P.camA||0)+dx*.004,-3.1,3.1);P.look=clamp(P.look+dy*.0028,-.8,.8);return}   // Kevin 0.178: ser sig omkring från planet
  if(P.park&&!P.aerial&&KVLAG.iLag(P.x,P.z)){if(P.eye)P.a+=dx*.003;else P.camA=(P.camA||0)+dx*.003;P.look=clamp(P.look+dy*.0028,UPP,1.1);return}   // Oskar 0.193: lugnare mus och mer upp och ner inne i lägenheten
- if(P.park&&!P.aerial){if(P.eye||P.closeCam)P.a+=dx*.0042;else P.camA=(P.camA||0)+dx*.0042;P.look=clamp(P.look+dy*.0028,UPP,.44);return}
+ if(P.park&&!P.aerial){{const k=VAPEN.kans();dx*=k;dy*=k}if(P.eye||P.closeCam)P.a+=dx*.0042;else P.camA=(P.camA||0)+dx*.0042;P.look=clamp(P.look+dy*.0028,UPP,.44);return}
  P.orbit+=dx*.0042
  P.look=clamp(P.look+dy*.0028,uppMin(),.93)
  if(!P.aerial&&!P.foot&&far===2)P.orbit=clamp(P.orbit,-1.52,1.52)
@@ -4545,10 +4558,12 @@ const friHand=()=>canEmote()&&!P.aerial&&!P.junDown&&!(P.knock>0)&&!P.boj,canPun
 function punchClick(){
  if(!canPunch())return
  if(RPG.klick())return   // Oskar 0.230
+ if(VAPEN.klick())return   // William 0.240
  if(FISKE.klick())return   // William 0.160: spöet
  if(POLIS.klick())return   // Andersson 1.41: taser, batong
  const now=performance.now();if(now-(P.punchAt||0)<300)return
  if(P.camA){P.a+=P.camA;P.camA=0}
+ VAPEN.las()   // William 0.240: är någon inom en meter går man fram och slår just den
  P.hand=P.hand===-1?1:-1
  P.punch={side:P.hand,t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
  punchSound(false)
@@ -4618,6 +4633,8 @@ window.onkeydown=e=>{
   if(!home&&$('overlay').hidden&&['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))keys[k]=true
   return
  }
+ if(VAPEN.meny){if(k==='Escape')VAPEN.stang();return}   // William 0.240
+ if(k==='KeyR'&&VAPEN.nr&&!home&&!e.target?.closest?.('input,textarea')&&VAPEN.ladda())return
  if(P.vaska){if(k==='Escape'||k==='KeyI')FISKE.vaska(false);return}   // William 0.160: inventoryt
  if(k==='KeyI'&&!home&&$('overlay').hidden&&!e.target?.closest?.('input,textarea')){FISKE.vaska(true);return}
  if(!$('help').hidden){if(k==='Escape')$('help').hidden=true;return}

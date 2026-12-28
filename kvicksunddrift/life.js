@@ -431,6 +431,24 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(const w of walkers)if(w.g.visible&&!w.rag&&!w.fange&&!(w.goneUntil>performance.now()))kast(w.g.position,(F,q)=>{w.mode=null;w.pu=null;w.kvx=w.kvz=0;throwBody(w,F,q.x,q.z)})
   for(const c of cyclists)if(c.body?.g.visible&&!c.body.rag&&!c.stulen)kast(c.body.g.position,F=>{c.fran=F})
  }
+ // William 0.240: vapnen (vapen.js). slag: w fotgängare, c cyklist, p de andra (kidsen, Olle). Den som träffar säger till alla, så att samma
+ // person dör hos alla. Den som dör ligger kvar i DODLIGGER sekunder och kommer tillbaka på sin väg efter DODBORTA.
+ const DODLIGGER=25,DODBORTA=60
+ const folkAlla=f=>{const nu=performance.now()
+  walkers.forEach((w,i)=>{if(w.g.visible&&!w.dod&&!w.fange&&!(w.goneUntil>nu))f('w',i,w.rag?w.rag:w.g.position,w.g.position)})
+  cyclists.forEach((c,i)=>{if(c.body?.g.visible&&!c.body.rag&&!c.stulen)f('c',i,c.body.g.position,c.body.g.position)})
+  for(const [nr,o] of PIN){const b=o.body||o;if(b.g.visible&&!b.rag&&!(o.pin?.gone>nu))f('p',nr,b.g.position,b.g.position)}}
+ globalThis.KVskottFolk=(o,d,max,start=0)=>{let b=null;const l=d.x*d.x+d.z*d.z||1e-9
+  folkAlla((sort,nr,q,g)=>{const t=((q.x-o.x)*d.x+(q.z-o.z)*d.z)/l;if(t<start||t>max||b&&t>b.t||Math.hypot(o.x+d.x*t-q.x,o.z+d.z*t-q.z)>.36)return;const y=o.y+d.y*t;if(y>g.y-.05&&y<g.y+1.95)b={t,sort,nr}});return b}
+ globalThis.KVfolkNara=(x,z,m,f)=>folkAlla((sort,nr,q,g)=>{if(Math.hypot(q.x-x,q.z-z)<m)f(sort,nr,q.x,g.y,q.z)})
+ globalThis.KVfolkSkada=(sort,nr,skada,vx,vz,fjarr)=>{const now=performance.now(),F=k=>({vx:vx*k,vz:vz*k,a:Math.atan2(vz,vx),x:0,z:0,at:now})
+  if(sort!=='w'){const o=sort==='c'?cyclists[+nr]:PIN.get(nr);if(o)o.fran=F(3.4);return false}
+  const w=walkers[+nr];if(!w||w.dod)return false
+  if(!(now-w.liv?.[1]<25000))w.liv=[100,now];w.liv[0]-=skada;w.liv[1]=now
+  if(w.liv[0]>0){if(!fjarr){w.kvx=vx*2;w.kvz=vz*2;w.hitAt=now;w.hside=-1;w.pu=null;w.mode='flee';w.modeAt=now;speak(w,pick(['AJ!','HJÄLP!','Är du inte klok?!','Ring polisen!']),2400)}return false}
+  w.dod=now;w.liv=null;w.mode=null;w.pu=null;w.kvx=w.kvz=0;if(w.g.visible&&!w.rag){const g=w.g.position;throwBody(w,{...F(3),x:g.x-vx,z:g.z-vz},g.x,g.z)}else if(!w.rag){w.dod=0;w.goneUntil=now+(DODLIGGER+DODBORTA)*1000}
+  return true}
+ globalThis.KVskram=(x,z,m)=>{const now=performance.now();let n=0;for(const w of walkers)if(w.g.visible&&!w.dod&&!w.rag&&!w.fange&&w.mode!=='flee'&&Math.hypot(w.g.position.x-x,w.g.position.z-z)<m){w.mode='flee';w.modeAt=now;w.pu=null;if(n++<1)speak(w,pick(['Han har vapen!','SPRING!','Hjälp!','Ta skydd!']),2400)}}
  globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
@@ -1478,7 +1496,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
    globalThis.KVFISKE?.egen(player)   // William 0.160: fiskespöet
-   globalThis.KVRPG?.egen(player);globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
+   globalThis.KVVAPEN?.egen(player);globalThis.KVRPG?.egen(player);globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
    // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns
   }
@@ -1516,9 +1534,10 @@ export function life(T,scene,D,cube,ball,heightAt){
      if(sp*3.6>LEGO){splat(w,x,heightAt(D,x,z),z,P);folk('w',w.id,'bort',P,x,z);w.goneUntil=now+30000;g.visible=false;AR.gom(w);continue}
      w.mode=null;w.pu=null;w.kvx=w.kvz=0;throwBody(w,P,x,z);globalThis.KVhitPed?.(sp)}}
    if(w.rag){AR.gom(w)   // William 0.145: ragdoll
+    if(w.dod&&now-w.dod>DODLIGGER*1000){ragEnd(w);w.up=null;w.fly=null;w.dod=0;w.ox=w.oz=0;w.mode=null;w.goneUntil=now+DODBORTA*1000;g.visible=false;continue}   // William 0.240
     const R=ragBody(w,dt);w.ox=(w.ox||0)+R.x-x;w.oz=(w.oz||0)+R.z-z;w.fly=1;w.downAt=0
     if(brawlOut.nb.length<4)brawlOut.nb.push([w.id,w.t,w.ox,w.oz,w.angle||0,0,0,0,-1,0,-1,now-1200,0])
-    if(R.still>2.2){w.angle=ragEnd(w);w.fly=null;w.mode='flee';w.modeAt=now+700;speak(w,pick(['Aj, aj, aj!','Är du blind eller?','Kör försiktigt, idiot!','Mitt ben!','Jag ringer polisen!']),2600)}
+    if(R.still>2.2&&!w.dod){w.angle=ragEnd(w);w.fly=null;w.mode='flee';w.modeAt=now+700;speak(w,pick(['Aj, aj, aj!','Är du blind eller?','Kör försiktigt, idiot!','Mitt ben!','Jag ringer polisen!']),2600)}
     continue}
    const parked=P.park||P,dy=AR.golv(w,x,z,d,heightAt(D,x,z))
    const blocked=Math.hypot(parked.x-x,parked.z-z)<3.05&&Math.abs(parked.level||0)<1.9

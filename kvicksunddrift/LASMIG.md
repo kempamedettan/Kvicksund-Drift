@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `vapen.js` – vapnen (alla siffror överst), siktet över axeln, skotten, slagen och vapenhandlaren. Fotgängarnas liv: `KVfolkSkada` i life.js
 - `butiker.js` – Navet och Azitas Salong: rummen, ställen, stolarna, personalen och kameran när man provar
 - `lacker.js` – lackerna till Pilen RS som man låser upp med achievements
 - `rekord.js` – serverrekorden: alla bär på listan och skickar den till varandra (`rekord`, `rekordny`), snabbast vinner
