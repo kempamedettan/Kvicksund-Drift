@@ -283,7 +283,7 @@ function bygg(){
  ui.bar.append(ui.spel.el)
  ui.vaska.onclick=klickVaska;for(const e of ['pointerdown','mousedown','wheel'])ui.vaska.addEventListener(e,q=>q.stopPropagation())
 }
-export const FISKE=globalThis.KVFISKE={
+export const FISKE=globalThis.KVFISKE={get lv(){return F.lv},   // William 0.238
  init(a){A=a;P=a.P
   if(tom){a.hotbar.forEach((s,i)=>{if(s&&/^(fisk_|spo\d|bete\d)/.test(s.id))a.hotbar[i]=null});spara();a.rita()}   // William 0.180: alla börjar om med fisket
   addEventListener('pointerdown',e=>{if(spo&&e.button===0&&(e.target.id==='view'||e.target===document.body||document.pointerLockElement))ned=true},true)

@@ -229,7 +229,7 @@ export const HANDELSE={
   if(h?.fas==='lasta')return [nr,6,r(h.x),r(h.z),Math.round(h.t0),r(h.a)]
   if(h?.fas==='jobbar')return [nr,U.sc.stopp[U.si].typ==='nod'?10:9,r(h.x),r(h.z),Math.round(h.t0),U.si]
   if(h?.fas==='fest')return nu()-h.t0<120000?[nr,8,r(h.x),r(h.z),Math.round(h.t0),r(h.a)]:0
-  if(U.steg==='hem')return 0
+  if(U.steg==='hem'||!U.sc)return 0
   if(h?.fas==='spyr')return [nr,2,r(h.x),r(h.z),Math.round(h.t0),r(h.a)]
   if(U.sc.springer&&h?.t0&&nu()>h.t0&&nu()-h.t0<(SPRING+3)*1000)return [nr,3,r(h.x),r(h.z),Math.round(h.t0),0]
   if(U.sc.vinglar&&iMin)return [nr,h?.fas==='bil'?4:5,0,0,0,0]

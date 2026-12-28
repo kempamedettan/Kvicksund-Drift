@@ -90,6 +90,7 @@ export function stridsplan({P,D,notify,die,walk,wet,clock}){
  const nara=()=>!J.flak&&!!P.park&&!P.jet&&!J.vem&&!P.foot&&!P.loan?.ride&&!P.swim&&!(P.knock>0)&&J.v.lengthSq()<4&&J.mark&&hypot(P.x-dorr()[0],P.z-dorr()[1])<4.2&&abs(heightAt(D,P.x,P.z)-J.y)<4
  const LABEL='Kliv i planet'
  function kliv(){if(!nara())return
+  if(!globalThis.KVachHas?.('alla'))return notify('🔒 För att låsa upp jetplanet behöver du få achievementet The Completionist')   // William 0.238
   P.jet=true;J.vem='jag';J.jag=true;J.ts=Math.round(clock());J.gas=J.eb=0;J.v.set(0,0,0);auto=false;kamNy=true;paket=null
   Object.assign(P,{walkV:0,sideV:0,jumpY:0,jumpV:0,camA:0,look:0,emote:null,eye:false,level:0,roadId:-1})
   notify('Håll W och Skift · Pil ner lyfter')}

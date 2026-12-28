@@ -18,6 +18,7 @@ import * as NPCBIL from './trafikbilar.js'   // William 0.148
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {KR} from './krossbart.js'   // William 0.218: saker som går sönder
 import {ground as placesGround,build as placesBuild} from './platser.js'
+import {lackAv,lackMaterial} from './lacker.js'   // William 0.238
 import {livery,arRb1} from './livery.js'   // Isak 0.167: RB1-liveryn
 import {vehicles} from './garage.js'
 import {FALGAR,falgGeo,falgNat} from './falgar.js'   // William 0.222
@@ -3541,7 +3542,7 @@ const CORAL='#ff5a2d',coralTxt=[]
   m.parent.add(o);coralTxt.push(o)}}
 // Kevin 1.40: ICA-lacken (när lacken är #e2001a). Pilen RS får en ritad lackering på samma ytor som Coral Ivory. Lastbilen blir vit med
 // röd hytt och ICA på skåpet, dörrarna och släpet.
-const FAGEL='#6fc3f7',fagTxt=[],arFagel=c=>String(c).toLowerCase()===FAGEL   // William 0.226
+const FAGEL='#6fc3f7',fagTxt=[],arFagel=c=>String(c).toLowerCase()===FAGEL||!!lackAv(c)   // William 0.226
 const ICARED='#e2001a',icaTxt=[],dekTxt=[],dekDolj=c=>arFagel(c)||arIca(c)||arRb1(c)||String(c).toLowerCase()===CORAL,arIca=c=>String(c).toLowerCase()===ICARED
 const icaLoggan=(c,x,y,w,bg=ICARED,fg='#ffffff')=>{const h=w*.44;c.save();c.translate(x,y);if(bg){c.fillStyle=bg;c.beginPath();c.ellipse(0,0,w/2,h/2,0,0,7);c.fill()}c.fillStyle=fg;c.font='italic 900 '+h*.74+'px Arial Black,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('ICA',-w*.015,h*.05,w*.78);c.restore()}
 {const S=418,W=2048,cv=document.createElement('canvas');cv.width=W;cv.height=2560;const c=cv.getContext('2d'),VIT='#fbfaf6',MORK='#a30013',GUL='#ffcb2e',GRON='#3f9b3a'
@@ -4107,7 +4108,7 @@ function customize(P){
  car.scale.set(P.spec[10],P.spec[9],P.spec[8])
  for(let m of painted)m.material.color.set(P.tint)
  for(const t of coralTxt)t.visible=P.model===1&&P.tint.toLowerCase()===CORAL
- {const pa=P.model===1&&arFagel(P.tint);if(pa)fagTxt.rita();for(const t of fagTxt){t.visible=pa;if(pa)t.material=fagTxt.mat}}   // William 0.226
+ {const pa=P.model===1&&arFagel(P.tint);const lm=pa&&(lackMaterial(T,P.tint)||(fagTxt.rita(),fagTxt.mat));for(const t of fagTxt){t.visible=pa;if(pa)t.material=lm}}   // William 0.226
  for(const t of icaTxt)t.visible=P.model===1&&arIca(P.tint)   // Kevin 1.40
  KVKIT.livery.visa(o=>o,P.tint,P.model)   // Isak 0.167
  if(dekDolj(P.tint))for(const t of dekTxt)t.visible=false   // Kevin 0.152
@@ -4701,7 +4702,7 @@ const KVM=(()=>{
   r.each(PK.glassy,c=>c.material.opacity=KVKIT.glas(s.k||'',false));r.ljusfarg=KVKIT.lamp(s.k||'')||0xfff0d0   // Kevin 1.22
   r.each(painted,c=>c.material.color.set(s.c))
   r.each(coralTxt,c=>c.visible=s.m===1&&String(s.c).toLowerCase()===CORAL)
-  {const pa=s.m===1&&arFagel(s.c);if(pa)fagTxt.rita();r.each(fagTxt,c=>{c.visible=pa;if(pa)c.material=fagTxt.mat})}   // William 0.226
+  {const pa=s.m===1&&arFagel(s.c);const lm=pa&&(lackMaterial(T,s.c)||(fagTxt.rita(),fagTxt.mat));r.each(fagTxt,c=>{c.visible=pa;if(pa)c.material=lm})}   // William 0.226
   r.each(icaTxt,c=>c.visible=s.m===1&&arIca(s.c))   // Kevin 1.40
   if(dekDolj(s.c))r.each(dekTxt,c=>c.visible=false)   // Kevin 0.152
   for(const {m,ids} of extras){const c=r.M(m);if(c)c.visible=ids.includes(s.m)&&!isBlender(s.m)}
@@ -6474,7 +6475,7 @@ function sms(id,name,text,img){
  const c=chatOf(id,name),t=Date.now();c.msgs.push({me:false,text,ts:t,name});if(img)c.msgs.push({me:false,text:'📷 Bild',ts:t+1,name,img});c.unread++;badges()
  globalThis.KVC?.wake();banner('MEDDELANDEN · nu',name+': '+text,()=>{chat=id;go('chat')});ping('msg');if(isOpen&&page==='chat'&&chat===id)drawChat(false);if(page==='sms')lists()}
 return {visa:go,valjBild(){if(!photos.length){banner('BILDER','Ta en bild med kameran först');go('cam');return}pickFor='grupp';go('gal')},visaBild(u){photoExt=u;photoBack='grupp';showPhoto()},   // William 0.205: Kvicksundsgruppen (gruppen.js)
-  broSay,sms,note,frame,face,faceFrame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
+  broSay,sms,note,ping,frame,face,faceFrame,get isOpen(){return isOpen},open:()=>setOpen(true),close:()=>setOpen(false)}
 })()
 globalThis.KVP=KVP
 const animate=life(T,scene,D,cube,ball,heightAt)

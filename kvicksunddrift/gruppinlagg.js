@@ -99,6 +99,7 @@ export const HANDELSE={
  // William 0.228: fiberboden
  fiber:[
   {v:'Göran',t:'HELA INTERNET I KVICKSUND ÄR NERE! Hörde ni smällen? Fönstren skallrade ända hit!',k:[['Anette','Allt är dött här! TV:n också!',12],['Lasse','Fiberboden i Tumbo flög iväg. Jag såg den. Den FLÖG.',28],['Per Watz','Fruktansvärt. Vem gör så?',45],['Göran','Hur kan ni skriva här om internet är nere?',70],['Lasse','Skriv inte så Göran',85]]},
+  {v:'Jimmy',t:'Vad fan, hela Kvicksund är släckt! Hela internet i Kvicksund är släckt! Vad fan är det som händer?',k:[['Göran','SPRÅKET JIMMY. Men ja. Vad fan är det som händer?',14],['Birgitta','Det small så att kaffet hoppade ur koppen',30],['Per Watz','Jag var hemma. Hela kvällen. Fråga vem ni vill.',48],['Anette','Ingen har frågat Per',66]]},
   {v:'Anette',t:'Internet är nere i HELA Kvicksund. Leverantören säger att boden i Tumbo "inte längre finns".',k:[['Birgitta','Vad betyder det? Har den flyttat?',15],['Jimmy','Uppåt ja',30],['Per Watz','Mitt är också nere. Tragiskt.',50],['Göran','Märkligt att du alltid är först att säga det Per',75]]}],
  // någon har druckit för mycket och stupat
  full:[

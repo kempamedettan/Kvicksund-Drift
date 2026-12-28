@@ -4312,10 +4312,15 @@ const ACH=[
  {id:'fyren',i:'🏮',n:'Avlösningen',get how(){return FYR.hur},gives:'En stormlykta och titeln Fyrvaktare'},{id:'fyralla',i:'🗂️',n:'Alla ljög om samma natt',get how(){return 'Hitta alla bevis och fynd i Fyren på Kattskär. Du har '+(FYR.kvar||'0 av 20')+'.'},gives:'Hela sanningen'},
  {id:'fyrtrappa',i:'👤',n:'Någon stod i trappan',how:'Hemligt. Titta noga.',gives:'Ett svar'},{id:'fyrlykta',i:'🕯️',n:'Lyktan syntes hela vägen',how:'Hemligt. Säg det han behöver höra.',gives:'Lite frid'},   // Filip 0.202
  {id:'fageln',i:'🐦',n:'Fågeln',how:'Hemligt. Flyg långt och landa mjukt.',gives:'En hemlig lack till Pilen RS'},   // William 0.226
+ {id:'fiskmax',i:'🌊',n:'Mästerfiskaren',get how(){return 'Nå högsta fiskelevel. Du är på level '+(globalThis.KVFISKE?.lv||1)+' av 5.'},gives:'Lacken Mälaren till Pilen RS'},   // William 0.238, lackerna finns i lacker.js
+ {id:'last15',i:'🚛',n:'Olles bästa förare',get how(){return 'Kör 15 lastbilsuppdrag åt Olles åkeri. Du har kört '+Math.min(15,globalThis.KVleveranser?.()||0)+'.'},gives:'Åkerilacken till Pilen RS'},
+ {id:'taxi30',i:'🚕',n:'Kör på!',get how(){return 'Nå taxilevel 30: ett uppdrag är en level. Du är på '+Math.min(30,globalThis.KVtaxiresor?.()||0)+'.'},gives:'Taxilacken till Pilen RS'},
  {id:'jump',i:'🪂',n:'Parkbänkshoppet',how:'Hoppa från bordet på Piren och landa på gräset vid Stensjöpärlan inom fem sekunder.',gives:'20 % snabbare springfart, för alltid'},
+ {id:'alla',i:'🏆',n:'The Completionist',get how(){const n=ACH.length-1;return 'Få alla andra achievements. Du har '+Math.min(n,achDone.filter(i=>i!=='alla').length)+' av '+n+'.'},gives:'Guldlacken till Pilen RS och nyckeln till ett jetplan'},   // sist. Nya achievements räknas med av sig själva
 ]
 let achDone=[];try{const a=JSON.parse(localStorage.getItem('kvd.ach')||'[]');if(Array.isArray(a))achDone=a.filter(id=>ACH.some(q=>q.id===id))}catch{}
-const achHas=id=>achDone.includes(id)
+const achHas=id=>achDone.includes(id),allaAndra=()=>ACH.every(a=>a.id==='alla'||achHas(a.id))
+if(achHas('alla')&&!allaAndra())achDone=achDone.filter(i=>i!=='alla')   // William 0.238: det har kommit nya att ta
 if(trap.best>=MISSION&&!achHas('speed'))achDone.push('speed')
 globalThis.KVach=id=>{
  const a=ACH.find(a=>a.id===id);if(!a||achHas(id))return
@@ -4323,6 +4328,7 @@ globalThis.KVach=id=>{
  notify('🏆 Achievement: '+a.n+' · låste upp '+(a.gives.startsWith('ICA')?a.gives:a.gives.charAt(0).toLowerCase()+a.gives.slice(1)));message=4.5
  globalThis.KVM?.ach?.(id)   // William 0.182: alla ser det i rutan uppe till vänster
  globalThis.KVGARAGE?.refresh();globalThis.KVKIT?.rita();globalThis.KVP?.note?.('ACHIEVEMENTS · nu','🏆 '+a.n+' · '+a.gives)
+ if(id!=='alla'&&allaAndra())setTimeout(()=>globalThis.KVach('alla'),6000)
 }
 globalThis.KVachHas=achHas
 // William 0.160: enklare lista. Det man har kvar står överst, ett tryck visar hur man gör och vad man får.
@@ -4344,7 +4350,9 @@ function isakDans(){
  if(inne)globalThis.KVach('isak')
 }
 const benchJump={t:0}
+let achT=0
 function achTick(dt){
+ if((achT-=dt)<0){achT=2;if((globalThis.KVFISKE?.lv||0)>=5)globalThis.KVach('fiskmax');if((globalThis.KVleveranser?.()||0)>=15)globalThis.KVach('last15');if((globalThis.KVtaxiresor?.()||0)>=30)globalThis.KVach('taxi30')}
  if(benchJump.h>0){benchJump.h-=dt   // William 0.226: från hoppet vid Stensjöpärlan
   if(P.onTak&&!(P.airTime>0)&&!P.park&&!achHas('fageln')){const h=D.houses.find(o=>o[5]===1),dx=P.x-h[0],dz=P.z-h[1],c=Math.cos(h[4]),s=Math.sin(h[4]);if(Math.abs(dx*c+dz*s)<h[2]/2+5&&Math.abs(dz*c-dx*s)<h[3]/2+5){benchJump.h=0;globalThis.KVach('fageln')}}}
  if(achHas('jump')||P.park)return

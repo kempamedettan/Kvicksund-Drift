@@ -1,4 +1,5 @@
 import {deck,trafficRoad} from './terrain.js'
+import {LACKER,lackAv} from './lacker.js'   // William 0.238
 import {RB1} from './livery.js'
 import {VERK,trimma} from './verkstad.js'   // William 0.222
 import {BILPRIS as PRIS,BILRACE,RACE} from './racing.js'   // William 0.221
@@ -76,6 +77,9 @@ export function garage(P,ui){
  icaBtn.onclick=()=>{if(!icaOk()||!icaBil())return;P.tint=ICARED;change()};ui('swatches').append(icaBtn)
  const fagBtn=document.createElement('button');fagBtn.className='coral';fagBtn.style.background='radial-gradient(circle at 34% 62%,#fff 24%,transparent 25%),radial-gradient(circle at 60% 52%,#fff 28%,transparent 29%),'+FAGEL;fagBtn.setAttribute('aria-label','Fågeln')
  fagBtn.onclick=()=>{if(!fagOk()||P.model!==1)return;P.tint=FAGEL;change()};ui('swatches').append(fagBtn)
+ // William 0.238: lackerna man får av achievements (lacker.js)
+ const achOk=k=>!!globalThis.KVachHas?.(k)||(()=>{try{return JSON.parse(localStorage.getItem('kvd.ach')||'[]').includes(k)}catch{return false}})()
+ const lackBtn=LACKER.map(l=>{const b=document.createElement('button');b.className='coral';b.style.background=l.knapp;b.setAttribute('aria-label',l.namn);b.onclick=()=>{if(!achOk(l.ach)||P.model!==1)return;P.tint=l.c;change()};ui('swatches').append(b);return [l,b]})
  const rbBtn=document.createElement('button');rbBtn.className='coral';rbBtn.style.background='url(marken/rb1.png) center/84% no-repeat '+RB1;rbBtn.setAttribute('aria-label','RB1')
  rbBtn.onclick=()=>{if(!rbOk())return;P.tint=RB1;change()};ui('swatches').append(rbBtn)
  // William 0.221: den personliga bilen = den man senast ringde Micke efter. Den står på ICA-parkeringen när man börjar. Aldrig ringt: Sund 56
@@ -92,6 +96,8 @@ export function garage(P,ui){
   swatches.forEach((b,i)=>b.setAttribute('aria-pressed',P.tint===palette[i]))
   if(P.model!==1&&P.tint===CORAL||P.tint===FAGEL&&(P.model!==1||!fagOk())){P.tint=palette[0]}
   fagBtn.hidden=P.model!==1;fagBtn.classList.toggle('locked',!fagOk());fagBtn.setAttribute('aria-pressed',P.tint===FAGEL);fagBtn.title=fagOk()?'Fågeln':'🔒 Låst · hemligt achievement'
+  {const l=lackAv(P.tint);if(l&&(P.model!==1||!achOk(l.ach)))P.tint=palette[0]}
+  for(const [l,b] of lackBtn){const ok=achOk(l.ach);b.hidden=P.model!==1;b.classList.toggle('locked',!ok);b.setAttribute('aria-pressed',P.tint===l.c);b.title=ok?l.namn:'🔒 Låst · hemligt achievement'}
   if(P.tint===ICARED&&!(icaBil()&&icaOk()))P.tint=palette[0]
   icaBtn.hidden=!icaBil();icaBtn.classList.toggle('locked',!icaOk());icaBtn.setAttribute('aria-pressed',P.tint===ICARED)
   icaText()

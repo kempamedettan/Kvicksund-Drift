@@ -3,6 +3,7 @@
 // Stjärnorna ger racinglevel (KVRLEVEL i racing.js). platser.js ställer dit bilarna (racePlats), life.js ritar (racescen), game.js kör init, tick, label, use.
 //
 // HÄR ÄNDRAR MAN RACEN: bil = numret i garage.js, tider = sekunder för [tre, två, en stjärna], via = platser som banan går genom (den följer vägarna).
+import {REK} from './rekord.js'
 import {RACE} from './racing.js'
 import {vehicles} from './garage.js'
 import {slaIhop} from './bilhall.js'
@@ -42,6 +43,7 @@ function bana(i){
 }
 
 // ---------- läget
+const rekText=i=>{const q=REK.get('r'+(i+1));return q?'🏁 Serverrekord '+tid(q.t)+' · '+q.n:'🏁 Inget serverrekord än'}   // William 0.238
 let A=null,U=null,meny=null,vald=0,G=null,T=null
 const tider=(()=>{try{const s=JSON.parse(localStorage.getItem('kvd.racetid')||'{}'),o={};for(const k in s)if(/^r\d+$/.test(k)&&s[k]>5&&s[k]<3600)o[k]=+s[k];return o}catch{return {}}})()
 const st=i=>RACE.stjarnor('r'+(i+1)),oppen=i=>i===0||st(i-1)>0||st(i)>0
@@ -68,6 +70,8 @@ export function raceInit(a){
 #rned{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-start;padding-top:24vh;justify-content:center;pointer-events:none;font:italic 200px Race;color:#d6ff36;text-shadow:0 8px 40px #000a}
 @media(max-width:640px){.rgrid{gap:5px}.rgrid button{font-size:10px;padding:6px 5px;min-height:74px}.rinfo{grid-template-columns:1fr}#rned{font-size:120px}}`
  document.head.append(s)
+ REK.init({golv:Object.fromEntries(LOPP.map((l,i)=>['r'+(i+1),l.tider[0]*.45])),ny:(id,q)=>A.notify('🏁 '+q.n+' satte serverrekord på '+(LOPP[+id.slice(1)-1]?.namn||'ett race')+': '+tid(q.t),4.5)})
+ for(const id in tider)REK.satt(id,tider[id],true)   // tider man hade sedan tidigare räknas
  const el=(id,k)=>{const d=document.createElement('div');d.id=id;d.hidden=true;d.innerHTML=k;document.body.append(d);return d}
  meny=el('rmeny','<div class="rbox"><h2>Välkommen till street racing-scenen</h2><p id="rsag"></p><div class="rgrid" id="rgrid"></div><div class="rinfo" id="rinfo"></div><div class="rrad"><button class="rknapp tyst" id="rstang">Hejdå (E)</button></div></div>')
  el('rres','<div class="rbox"></div>');el('rhud','<strong></strong><div class="rtid"></div><small></small>');el('rned','')
@@ -90,7 +94,7 @@ function rita(){
  $('rgrid').innerHTML=LOPP.map((l,i)=>'<button data-i="'+i+'"'+(oppen(i)?'':' disabled')+(i===vald?' class="vald"':'')+'><em>'+(i+1)+(oppen(i)?'':' 🔒')+'</em>'+l.namn+stj(st(i))+'</button>').join('')
  for(const b of $('rgrid').children)b.onclick=()=>{vald=+b.dataset.i;rita()}
  const l=LOPP[vald],B=bana(vald),t=tider['r'+(vald+1)]
- $('rinfo').innerHTML='<div><h3>'+(vald+1)+'. '+l.namn+'</h3><p>'+l.text+'</p><small>'+vehicles[l.bil][0]+' · '+HK[l.bil]+' hästkrafter · '+(B.len/1000).toFixed(1).replace('.',',')+' km · '+B.portar.length+' portar'+(t?' · ditt bästa '+tid(t):'')+'</small><div class="rtid">'+[3,2,1].map((n,j)=>'<span>'+stj(n,n)+kort(l.tider[j])+'</span>').join('')+'</div></div><button class="rknapp" id="rkor">Kör</button>'
+ $('rinfo').innerHTML='<div><h3>'+(vald+1)+'. '+l.namn+'</h3><p>'+l.text+'</p><small>'+vehicles[l.bil][0]+' · '+HK[l.bil]+' hästkrafter · '+(B.len/1000).toFixed(1).replace('.',',')+' km · '+B.portar.length+' portar'+(t?' · ditt bästa '+tid(t):'')+'</small><p style="color:#ffc928;font-weight:700">'+rekText(vald)+'</p><div class="rtid">'+[3,2,1].map((n,j)=>'<span>'+stj(n,n)+kort(l.tider[j])+'</span>').join('')+'</div></div><button class="rknapp" id="rkor">Kör</button>'
  $('rkor').onclick=()=>{const i=vald;stang();starta(i)}
 }
 function starta(i){
@@ -106,10 +110,11 @@ function slut(text){
 function mal(){
  const i=U.i,t=U.t,n=klass(i,t),id='r'+(i+1),fore=st(i),basta=tider[id],lv=RACE.lv
  RACE.klar(id,n);if(!basta||t<basta){tider[id]=round(t*100)/100;try{localStorage.setItem('kvd.racetid',JSON.stringify(tider))}catch{}}
+ const srek=REK.satt(id,t)
  U.steg='klar';$('rhud').hidden=true;G.port.visible=false;A.prat(true);ton(n?880:220,.5);if(n)setTimeout(()=>ton(1320,.6),140)
  const nasta=i<9&&oppen(i+1),l=LOPP[i]
  $('rres').firstChild.innerHTML='<h2>'+l.namn+'</h2>'+stj(n)+'<strong>'+tid(t)+'</strong><p>'+(!n?'Under '+kort(l.tider[2])+' ger första stjärnan. En gång till?':n<3?'Nästa stjärna får du under '+kort(l.tider[2-n])+'.':'Alla tre. Det där var riktigt snabbt.')+'</p>'
-  +(basta&&t>=basta?'<p>Ditt bästa är '+tid(basta)+'</p>':basta?'<p>Nytt rekord för dig, '+(basta-t).toFixed(1).replace('.',',')+' sekunder bättre</p>':'')+(n>fore?'<p>Racinglevel '+lv+' → '+RACE.lv+(i<9&&!fore?' · race '+(i+2)+' är öppet':'')+'</p>':'')
+  +'<p style="color:#ffc928;font-weight:700">'+(srek?'🏁 NYTT SERVERREKORD!':rekText(i))+'</p>'+(basta&&t>=basta?'<p>Ditt bästa är '+tid(basta)+'</p>':basta?'<p>Nytt rekord för dig, '+(basta-t).toFixed(1).replace('.',',')+' sekunder bättre</p>':'')+(n>fore?'<p>Racinglevel '+lv+' → '+RACE.lv+(i<9&&!fore?' · race '+(i+2)+' är öppet':'')+'</p>':'')
   +'<div class="rrad">'+(nasta&&n?'<button class="rknapp" data-g="nasta">Nästa race</button>':'')+'<button class="rknapp'+(nasta&&n?' tyst':'')+'" data-g="igen">Kör igen</button><button class="rknapp tyst" data-g="hem">Tillbaka till killarna</button></div>'
  for(const b of $('rres').querySelectorAll('[data-g]'))b.onclick=()=>{const g=b.dataset.g;$('rres').hidden=true;if(g==='hem'){vald=nasta&&n?i+1:i;return slut()}A.prat(false);const j=g==='nasta'?i+1:i;vald=j;slut();starta(j)}
  $('rres').hidden=false
@@ -124,7 +129,7 @@ export const SR={
  use(l){if(l!=='Prata med street racing-killarna')return false;for(let i=0;i<10;i++)if(oppen(i)&&!st(i)){vald=i;break}A.prat(true);rita();meny.hidden=false;return true},
  tick(dt){
   if(!A)return
-  G?.tick(dt)
+  G?.tick(dt);REK.tick(dt)
   if(!U)return
   const P=A.P
   if(!A.kor())return slut(P.park?'':'Racet avbröts')   // bilen är borta (sjukhus, garage ...)

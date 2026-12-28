@@ -37,6 +37,9 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `lacker.js` – lackerna till Pilen RS som man låser upp med achievements
+- `rekord.js` – serverrekorden: alla bär på listan och skickar den till varandra (`rekord`, `rekordny`), snabbast vinner
+- `samtal.js` – samtalet från kunden innan varje taxiuppdrag (replikerna står i `ring` i `taxi.js`)
 - `mack.js` – bensinmacken: krockytor, elden, explosionen, kratern, Bilsalongens rutor och hur allt tonar in igen (meddelandet `mack`)
 - `garagelangan.js` – garagelängan vid vattnet nedanför Södra Kvicksundsvägen: huset, planen i slänten, grinden, stängslet och staketet vid Odd Jenny's (Odd Jenny's hus ritas i `premises()` i `world.js`)
 - `sodrahojd.js` – marken runt Södra Kvicksundsvägen och kullen efter Lantmäteriets höjder. `sodrahojd-data.js` görs av `bygg-sodrahojd.py` ur filen m659_57.tif (CC BY 4.0, källan ska stå kvar i `index.html`)
