@@ -1,5 +1,6 @@
 import {deck,trafficRoad} from './terrain.js'
 import {RB1} from './livery.js'
+import {VERK,trimma} from './verkstad.js'   // William 0.222
 import {BILPRIS as PRIS,BILRACE,RACE} from './racing.js'   // William 0.221
 export const vehicles=[
  ['Sund 56','Sport • balanserad',10.7,175,1,1,1,1,1,1,1],
@@ -79,12 +80,13 @@ export function garage(P,ui){
  // William 0.221: den personliga bilen = den man senast ringde Micke efter. Den står på ICA-parkeringen när man börjar. Aldrig ringt: Sund 56
  let personlig=0;try{const v=parseInt(localStorage.getItem('kvd.personlig'));if(vehicles[v]&&open(v))personlig=v}catch{}
  const valj=i=>{if(!open(i))return false;if(P.model!==i){finishes[P.model]=P.tint;P.model=i;P.tint=finishes[i]||palette[0];change()}return true}
+ // Hemlis: svart Pilen RS går lite bättre (1 % fart och acceleration, 10 % grepp och terräng). Visas inte i statsen.
+ const spec=(m,tint)=>{const v=trimma(vehicles[m]||vehicles[0],m);return m===1&&tint.toLowerCase()==='#141722'?Object.assign([...v],{2:v[2]*1.01,3:v[3]*1.01,4:v[4]*1.1,5:v[5]*.9}):v}
  let egen=null   // Kevin 0.183: min egen bil, som den ser ut i garaget. Den ändras aldrig av bilar man lånar
  function change(){
   if(P.fram)return
-  let v=vehicles[P.model]
-  // Hemlis: svart Pilen RS går lite bättre (1 % fart och acceleration, 10 % grepp och terräng). Visas inte i statsen.
-  P.spec=P.model===1&&P.tint.toLowerCase()==='#141722'?Object.assign([...v],{2:v[2]*1.01,3:v[3]*1.01,4:v[4]*1.1,5:v[5]*.9}):v
+  const v=trimma(vehicles[P.model],P.model)
+  P.spec=spec(P.model,P.tint)
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i===P.model))
   swatches.forEach((b,i)=>b.setAttribute('aria-pressed',P.tint===palette[i]))
   if(P.model!==1&&P.tint===CORAL){P.tint=palette[0]}
@@ -96,7 +98,7 @@ export function garage(P,ui){
   coralBtn.hidden=P.model!==1;coralBtn.classList.toggle('locked',!coralOk());coralBtn.setAttribute('aria-pressed',P.tint===CORAL)
   coralBtn.title=coralOk()?'Coral Ivory':'🔒 Låst · landa bilen på Coral Ivory (achievementet Ombord!)'
   ui('color').value=P.tint
-  ui('stats').innerHTML=[['Toppfart',v[3]/2.35,v[3]+' km/h'],['Acceleration',v[2]*5.6],['Väggrepp',Math.min(100,v[4]*82)],['Terräng',100-v[5]*61]].map(([label,score,n])=>'<div>'+label+'<i style="--pct:'+score+'%"></i>'+(n||'')+'</div>').join('')
+  ui('stats').innerHTML=[['Toppfart',Math.min(100,v[3]/3.1),v[3]+' km/h'],['Acceleration',Math.min(100,v[2]*5.6)],['Väggrepp',Math.min(100,v[4]*82)],['Terräng',100-v[5]*61]].map(([label,score,n])=>'<div>'+label+'<i style="--pct:'+score+'%"></i>'+(n||'')+'</div>').join('')
   ui('garageBtn').textContent='Garage · '+v[0]
   ui('garNamn').innerHTML='<strong>'+v[0]+'</strong><span>'+v[1]+'</span>'
   P.warp=true
@@ -108,12 +110,13 @@ export function garage(P,ui){
  ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8);P.reg=e.target.value.trim()||'KVD 056';change()}
  // Kevin 1.22: två steg (bilmodell, sedan färg/tillval/skylt) och en ruta där man snurrar på bilen. P.gar läses av kameran i world.js.
  P.gar={yaw:.6,tilt:.2,zoom:1,auto:true,goal:null}
- const steg=n=>{ui('garS1').hidden=n!==1;ui('garS2').hidden=ui('skylt').hidden=n!==2;ui('garNext').hidden=n!==1;ui('garBack').hidden=n!==2;ui('done').classList.toggle('garGo',n===2)
+ const steg=n=>{ui('garS1').hidden=n!==1;ui('garS2').hidden=n!==2;if(n===2)VERK.oppna();else VERK.stang();ui('garNext').hidden=n!==1;ui('garBack').hidden=n!==2;ui('done').classList.toggle('garGo',n===2)
   for(const b of ui('garSteg').children)b.setAttribute('aria-pressed',+b.dataset.s===n)}
+ VERK.init({P,byt:change})
  ui('garSteg').onclick=e=>{const b=e.target.closest('button');if(b)steg(+b.dataset.s)}
  ui('garNext').onclick=()=>steg(2);ui('garBack').onclick=()=>steg(1)
  {const box=ui('garCar'),G=P.gar,ptr=new Map();let pinch=0
-  box.onpointerdown=e=>{if(e.target.closest('button'))return;box.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;G.auto=false;G.goal=null}
+  box.onpointerdown=e=>{if(VERK.rullar){VERK.hoppa();return}if(e.target.closest('button'))return;box.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);pinch=0;G.auto=false;G.goal=null}
   box.onpointermove=e=>{const p=ptr.get(e.pointerId);if(!p)return
    if(ptr.size===1){G.yaw+=(e.clientX-p[0])*.009;G.tilt=Math.max(.03,Math.min(1.35,G.tilt+(e.clientY-p[1])*.006))}
    p[0]=e.clientX;p[1]=e.clientY
@@ -121,20 +124,20 @@ export function garage(P,ui){
   box.onpointerup=box.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0}
   box.addEventListener('wheel',e=>{e.preventDefault();G.zoom=Math.max(.7,Math.min(2.2,G.zoom*Math.exp(-e.deltaY*.0011)))},{passive:false})
   ui('garVy').onclick=e=>{const b=e.target.closest('button');if(b){G.goal=+b.dataset.v;G.auto=false}}}
- ui('garageBtn').onclick=()=>{fraga=-1;locks();change();ui('plate').value=P.reg;steg(1);Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true}
+ ui('garageBtn').onclick=()=>{fraga=-1;locks();change();ui('plate').value=P.reg;Object.assign(P.gar,{yaw:.6,tilt:.2,zoom:1,auto:true,goal:null});ui('garage').hidden=false;ui('intro').hidden=true;P.garage=true;P.warp=true;steg(P.gar.direkt?2:1);P.gar.direkt=false}
  function locks(){tjanstLocks();buttons.forEach((b,i)=>{const l=!open(i)
   if(PRIS[i]){const kr=kronor(),sp=sparr(i),rad=!sp&&kr>=PRIS[i];b.classList.toggle('locked',l&&!rad);b.classList.toggle('kop',l&&rad);b.title=l?'Kostar '+PRIS[i]+' kr. Du har '+kr+' kr':''
    b.querySelector('span').textContent=!l?vehicles[i][1]:fraga===i?'Köpa för '+PRIS[i]+' kr? Tryck igen':sp?'🔒 '+PRIS[i]+' kr · kräver '+sp:(rad?'🛒 Köp för ':'🔒 Kostar ')+PRIS[i]+' kr · du har '+kr+' kr';return}
   if(i===10){b.classList.toggle('locked',l);b.classList.toggle('kontur',l);b.title=l?'Låst':'';b.querySelector('strong').innerHTML=l?'<svg viewBox="0 0 120 50"><path d="M3 40V27q1-4 6-5l14-4L39 5q3-3 8-3h64q5 0 5 5v33h-8a10 10 0 0 0-20 0H36a10 10 0 0 0-20 0z"/><circle cx="26" cy="41" r="7.500"/><circle cx="98" cy="41" r="7.500"/></svg>???':vehicles[i][0];b.querySelector('span').textContent=l?'🔒 Klara ut Fiskopedia':vehicles[i][1];return}   // William 0.180: bara konturen syns
   b.classList.toggle('locked',l);const krav='klara 5 lastbilsuppdrag för Olles åkeri';b.title=l?'Låst · '+krav:'';const sp=b.querySelector('span');if(l)sp.textContent='🔒 Låst · '+krav;else sp.textContent=vehicles[i][1]})}
- globalThis.KVGARAGE={valj,open,get personlig(){return personlig},mina:()=>vehicles.map((v,i)=>({i,n:v[0],c:i===P.model&&!P.fram?P.tint:finishes[i]||palette[0]})).filter(q=>open(q.i)),
+ globalThis.KVGARAGE={spec,valj,open,get personlig(){return personlig},mina:()=>vehicles.map((v,i)=>({i,n:v[0],c:i===P.model&&!P.fram?P.tint:finishes[i]||palette[0]})).filter(q=>open(q.i)),
   personligBil(i){personlig=i;try{localStorage.setItem('kvd.personlig',String(i))}catch{}},refresh(){locks();if(!P.fram&&!P.loan&&!P.small)change()}}
  // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)
  globalThis.KVegenBil=()=>{const q=egen
   if(!q||!vehicles[q.id]||!open(q.id))return false
   P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,8);const sp=P.spec,w=P.warp;change();P.warp=w;if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
  locks()
- ui('done').onclick=()=>{ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
+ ui('done').onclick=()=>{VERK.stang();ui('plate').value=P.reg;ui('garage').hidden=true;ui('intro').hidden=false;P.garage=false;P.warp=true}
  change();valj(personlig)
 }
 export function points(){

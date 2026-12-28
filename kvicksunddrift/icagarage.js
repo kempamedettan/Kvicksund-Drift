@@ -84,7 +84,8 @@ export const GARAGE={
    p.o+=((upp?1:0)-p.o)*min(1,dt*(upp?3:1.6))
    p.blad.forEach((m,k)=>{const h=RUM.hojd/7,s=(k+.5)*h+p.o*(RUM.hojd+.05),o=s-RUM.hojd;m.position.y=o<=0?s:RUM.hojd+.1;m.position.z=RUM.r1-.12-(o<=0?0:min(o,3.6));m.rotation.x=o<=0?0:PI/2})})
   // Micke. Kör hen ut en bil åt mig står hen inte här
-  if(!micke){micke=globalThis.KVrider?.();if(!micke)return;micke.dress(KLADER);mun.g=micke.g;const [u,v]=ut(3,RUM.r0+2);micke.g.position.set(u,globalThis.KVfoot?.(u,v)??G.y,v);micke.hem=-G.a}
+  if(!micke){micke=globalThis.KVrider?.();if(!micke)return;micke.dress(KLADER);mun.g=micke.g;micke.hem=-G.a}
+  {const f=P.gar?.rum?(hypot(P.x-ut(0,8.7)[0],P.z-ut(0,8.7)[1])<hypot(P.x-ut(6,8.7)[0],P.z-ut(6,8.7)[1])?7.2:-1.2):3;if(micke.f!==f){micke.f=f;const [u,v]=ut(f,RUM.r0+(f===3?2:1.8));micke.g.position.set(u,globalThis.KVfoot?.(u,v)??G.y,v)}}   // William 0.222: ur vägen för kameran i verkstaden
   const g=micke.g;g.visible=d<90&&!globalThis.KVMEK?.ute;if(!g.visible)return
   const t=performance.now()/1000,mot=d<12?atan2(P.x-g.position.x,P.z-g.position.z):micke.hem
   g.rotation.y+=atan2(sin(mot-g.rotation.y),cos(mot-g.rotation.y))*min(1,dt*4);g.position.y=(globalThis.KVfoot?.(g.position.x,g.position.z)??G.y)+.02

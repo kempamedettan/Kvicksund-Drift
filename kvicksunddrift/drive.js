@@ -40,7 +40,7 @@ export function controls(P,keys,dt,grade,drag,grass){
   const v=-P.yaw*.4
   return [a+P.yaw*dt,-s*v,c*v]
  }
- let engine=brake?(f>0?-17:-6.5):gas?(f<0?15:power):-Math.sign(f)*Math.min(2.15,Math.abs(f)/dt)
+ let engine=brake?(f>0?-17*(globalThis.KVVERK?.BROMS()??1):-6.5):gas?(f<0?15:power):-Math.sign(f)*Math.min(2.15,Math.abs(f)/dt)
  if(P.burnout)engine=brake?-2:power*.48
  else if(both)engine=-Math.sign(f)*Math.min(17,Math.abs(f)/dt)
  let acc=engine-f*(.036+((power/(top/3.6)-.036)/(top/3.6))*speed+drag*rough+(hand?.43:0))
