@@ -118,7 +118,7 @@ export function taxistation(D,K){
   // rutorna där taxibilarna ställs, taxistolpen vid vägen, brevlådan, staketet och lampan
   for(const [i,f] of [9.5,14,18.5].entries()){for(const s of [-1,1])matta(D,K,S0,f+s*2.15-.05,f+s*2.15+.05,-10.6,-4.4,.09,0xf4e9b0,3);const S=K.site(x,z,a,G(f,-11.4),D);S.b(f,-11.4,.16,1.9,.12,.2,GUL);S.b(f,-11.9,.7,.06,1.4,.06,0x2a2f35);S.sign('TAXI '+(i+1),f,-11.84,1.3,1.1,.36,0,'#ffd21f','#14181c')}
   {const S=K.site(x,z,a,G(1.5,-4.4),D);S.cyl(1.5,-4.4,1.5,.07,3,0x2a2f35);S.b(1.5,-4.4,2.75,.14,.75,1.7,GUL);for(const s of [1,3])S.sign('TAXI',1.5+(s===1?.09:-.09),-4.4,2.75,1.6,.66,s,'#ffd21f','#14181c');S.solid(1.5,-4.4,.3,.3);S.light(1.5,-3.6,2.6,0xffdf9a,.8)}
-  {const S=K.site(x,z,a,G(3.4,3.6),D);S.b(3.4,3.6,.5,.08,1,.08,0x5b4630);S.b(3.4,3.6,1.12,.44,.34,.3,0xe9e9e4);S.b(3.4,3.6,1.31,.48,.05,.34,0x2f5d46)}
+  {const S=K.site(x,z,a,G(3.4,3.6),D);K.kross('brev',...S.P(3.4,3.6),()=>{S.b(3.4,3.6,.5,.08,1,.08,0x5b4630);S.b(3.4,3.6,1.12,.44,.34,.3,0xe9e9e4);S.b(3.4,3.6,1.31,.48,.05,.34,0x2f5d46)})}
   for(let f=22;f<35;f+=1.6){const h=G(f,-12.6);S0.b(f,-12.6,h+.5,.1,1,.1,VIT);if(f<33.4){const m=G(f+.8,-12.6);for(const q of [.4,.85])S0.b(f+.8,-12.6,m+q,1.6,.09,.04,VIT)}}
   {const S=K.site(x,z,a,G(4,-13),D);S.cyl(6,-13,2.6,.06,5.2,0x8b9398);S.b(6,-12.5,5.2,.16,.1,1.1,0x6b7378);S.glow(6,-12.2,5.14,.14,.05,.6,0xfff3cf);S.light(6,-11.8,4.9,0xffe8bd,1.4)}
  })
@@ -145,7 +145,7 @@ export function gata(D,K){
   for(const [s0,s1] of [[75.5,80.5],[85,96.5]])for(let s=s0;s<s1;s+=1.1){const [x,z,a]=at(s+.5,5.3),k=Math.sin(s*7.3)*.12,T=K.site(x,z,a,h(x,z),D);T.b(0,0,.95+k/2,1.2,1.9+k,1.25+k,GRON[Math.floor(s*3)%3]);T.s(0,0,1.85+k,1.3,.5,1.2,GRON[Math.floor(s*5)%3]);if(s+1.1>=s1||Math.floor(s-s0)%4===0)D.fixtures.push([x,z,4.4,1.2,a,2.1])}
   // elskåp, soptunnor och brevlådor vid infarterna
   for(const [s,r] of [[47.6,5.2],[82.2,5.6]]){B(s,r,.6,.8,1.2,.42,ELSK);B(s,r,1.22,.86,.06,.48,0x2f4638)}
-  for(const s of [82.0,97.6]){B(s+.9,4.7,.52,.55,1.0,.6,0x2f5c3f);B(s+.9,4.7,1.05,.6,.07,.66,0x274d35);B(s+1.8,4.6,.5,.08,1,.08,0x5b4630);B(s+1.8,4.6,1.12,.42,.32,.3,0xe9e9e4)}
+  for(const s of [82.0,97.6]){K.kross('tunna',...at(s+.9,4.7).slice(0,2),()=>{B(s+.9,4.7,.52,.55,1.0,.6,0x2f5c3f);B(s+.9,4.7,1.05,.6,.07,.66,0x274d35)});K.kross('brev',...at(s+1.8,4.6).slice(0,2),()=>{B(s+1.8,4.6,.5,.08,1,.08,0x5b4630);B(s+1.8,4.6,1.12,.42,.32,.3,0xe9e9e4)})}
   // gatlampor på höger sida, grusig kant mot skogen
   for(const s of [20,51,83]){const [x,z,a]=at(s,4.6),T=K.site(x,z,a,h(x,z),D);T.cyl(0,0,3,.07,6,0x8b9398);T.b(0,-.6,6,.16,.1,1.3,0x6b7378);T.glow(0,-1,5.94,.14,.05,.6,0xfff3cf);T.light(0,-1.4,5.6,0xffe8bd,1.4);D.fixtures.push([x,z,.3,.3,a])}
   // stenarna i slänten strax före taxistationen

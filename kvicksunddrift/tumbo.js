@@ -601,7 +601,7 @@ function langsVagen(D,K){
   const p=spar.reduce((b,q)=>hypot(q[0]-x,q[1]-z)<hypot(b[0]-x,b[1]-z)?q:b,spar[0]);if(!p||hypot(p[0]-x,p[1]-z)>25)continue
   const q=p[2],k=(x-p[0])*-sin(q)+(z-p[1])*cos(q)>0?1:-1,ut=k*(p[3]/2+1.7),u=p[0]-sin(q)*ut,v=p[1]+cos(q)*ut,ku=k>0?q:q+PI
   if(vagAvstand(D,u,v)<.7)continue
-  lagg(u,v,()=>{const T=K.site(u,v,ku,Y(u,v),D);T.b(0,0,1.35,.08,2.7,.08,0x777d80);T.b(0,0,2.85,.5,.5,.06,0x2a6c3a);for(const [f,r] of [[0,.05],[2,-.05]]){T.sign('BUSS',0,r,2.85,.46,.3,f,'#2a6c3a','#ffffff');T.sign(namn,0,r,2.4,1.5,.36,f,'#f5c400','#1b1b1b')}T.cyl(1,.5,.45,.2,.9,0x4d5a50);D.fixtures.push([u,v,.2,.2,0,2.7])
+  lagg(u,v,()=>{const T=K.site(u,v,ku,Y(u,v),D);K.kross('skylt',u,v,()=>{T.b(0,0,1.35,.08,2.7,.08,0x777d80);T.b(0,0,2.85,.5,.5,.06,0x2a6c3a);for(const [f,r] of [[0,.05],[2,-.05]]){T.sign('BUSS',0,r,2.85,.46,.3,f,'#2a6c3a','#ffffff');T.sign(namn,0,r,2.4,1.5,.36,f,'#f5c400','#1b1b1b')}});K.kross('tunna',...T.P(1,.5),()=>T.cyl(1,.5,.45,.2,.9,0x4d5a50));D.fixtures.push([u,v,.2,.2,0,2.7])
    if(kur&&fritt(...T.P(-2.6,2.2),1.2,1)){for(const f of [-4.4,-.8])T.b(f,1.6,1.15,.06,2.3,1.4,0x9cc3d1);T.b(-2.6,2.3,1.15,3.7,2.3,.06,0x9cc3d1);T.b(-2.6,1.6,2.38,4,.12,1.8,0x3b4045);T.b(-2.6,2,.45,2.8,.07,.4,0x8a6b4c);for(const f of [-4.4,-.8])T.b(f,1,1.15,.1,2.3,.1,0x3b4045);D.fixtures.push([...T.P(-2.6,2.3),3.8,.3,ku,2.5])}})
  }
  // vid sidovägarna: brevlådor på rad och soptunnor
@@ -610,8 +610,8 @@ function langsVagen(D,K){
   for(const [e,g] of [[p[0],p[1]],[p[p.length-1],p[p.length-2]]]){const s=spar.find(q=>hypot(q[0]-e[0],q[1]-e[1])<5.5);if(!s||nb>26)continue
    const r=atan2(g[1]-e[1],g[0]-e[0]),d=s[3]/2+3.2,u=e[0]+cos(r)*d-sin(r)*(w/2+1.3),v=e[1]+sin(r)*d+cos(r)*(w/2+1.3);if(!fritt(u,v,1.4,.9))continue
    nb++;const n=2+nb%4,m=nb
-   lagg(u,v,()=>{const T=K.site(u,v,r+PI/2,Y(u,v),D);T.b(0,0,.98,n*.42+.2,.06,.3,0x7a6a55);for(const f of [-1,1])T.b(f*n*.2,0,.5,.08,1,.08,0x7a6a55);for(let i=0;i<n;i++){const f=(i-(n-1)/2)*.42;T.b(f,0,1.2,.34,.4,.36,[0x2b3036,0x35553f,0x2f4a6b,0x7d2d28,0xe4e4de][(i+m)%5]);T.b(f,-.02,1.42,.38,.05,.42,0x22262a,.12)}
-    if(m%2)for(const i of [0,1]){const f=n*.21+.7+i*.75;T.b(f,.1,.55,.58,.95,.7,[0x2f5a3a,0x33383b][i]);T.b(f,.06,1.06,.62,.08,.76,[0x3b6d47,0x42484c][i]);D.fixtures.push([...T.P(f,.1),.6,.7,r+PI/2,1])}})}}
+   lagg(u,v,()=>{const T=K.site(u,v,r+PI/2,Y(u,v),D);K.kross('brev',u,v,()=>{T.b(0,0,.98,n*.42+.2,.06,.3,0x7a6a55);for(const f of [-1,1])T.b(f*n*.2,0,.5,.08,1,.08,0x7a6a55);for(let i=0;i<n;i++){const f=(i-(n-1)/2)*.42;T.b(f,0,1.2,.34,.4,.36,[0x2b3036,0x35553f,0x2f4a6b,0x7d2d28,0xe4e4de][(i+m)%5]);T.b(f,-.02,1.42,.38,.05,.42,0x22262a,.12)}},{r:n*.21+.1})
+    if(m%2)for(const i of [0,1]){const f=n*.21+.7+i*.75;K.kross('tunna',...T.P(f,.1),()=>{T.b(f,.1,.55,.58,.95,.7,[0x2f5a3a,0x33383b][i]);T.b(f,.06,1.06,.62,.08,.76,[0x3b6d47,0x42484c][i])});D.fixtures.push([...T.P(f,.1),.6,.7,r+PI/2,1])}})}}
  // höbalar på åkrarna nära vägen, stenrösen, solitärekar och buskar i dikena
  let sl=7;const rnd=()=>(sl=(sl*16807)%2147483647)/2147483647
  const falt=(u,v)=>D.fields.some(p=>K.pip(u,v,p))||(D.meadows||[]).some(p=>K.pip(u,v,p))

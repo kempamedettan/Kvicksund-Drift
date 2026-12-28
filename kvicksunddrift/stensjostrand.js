@@ -118,7 +118,8 @@ export function strand(D,K){
   const bjork=(x,z,h)=>{const y=Y(x,z)-.1;cyl(x,z,y+h*.33,.17,h*.66,0xe6e2d8);cyl(x+.05,z+.05,y+h*.76,.09,h*.36,0xd8d3c6);for(let i=0;i<7;i++)b(x+.16,z,y+.5+i*h*.08,.04,.09,.2,0x3a3733,0,0,i*1.7);solid(x,z,.45,.45)
    for(let i=0;i<120;i++){const t=(i+.5)/120,v=i*2.4,q=h*(.24+.75*t),R=h*.33*Math.sqrt(max(0,1-((t-.36)/.68)**2))*Math.sqrt(((i*7)%10+.6)/10),u=x+cos(v)*R,w=z+sin(v)*R,D1=h*(.088-.028*t);if(i%6===0)balk([x,y+q+h*.05,z],[u,y+q,w],.045,0x8d8377);s(u,w,y+q-h*.02,D1,D1*(1.5+R/h*2),D1,[0xdcae3f,0xcd9c34,0xe4bc55,0xc4902f,0xb3a645][i%5])}}
   bjork(43.6,-437,12.5)
-  const buske=(x,z,d,c,h=.85)=>{const y=Y(x,z);s(x,z,y+d*h*.42,d,d*h,d,c);s(x+d*.2,z-d*.12,y+d*h*.6,d*.65,d*h*.62,d*.65,c+0x0a0a04)}
+  const buske=(...q)=>K.kross('buske',q[0],q[1],()=>buske0(...q),{r:q[2]*.55})
+  const buske0=(x,z,d,c,h=.85)=>{const y=Y(x,z);s(x,z,y+d*h*.42,d,d*h,d,c);s(x+d*.2,z-d*.12,y+d*h*.6,d*.65,d*h*.62,d*.65,c+0x0a0a04)}
   const GUL=0xb98a2c,BRUN=0x8a5228,GRON=0x5f7434,VIN=0x7a3f30
   for(const [x,z,d,c] of [[33.6,-463.6,1.9,GUL],[36.6,-459.8,1.7,GUL],[41.4,-460.2,.9,BRUN],[29.4,-455.6,2.1,BRUN],[28.2,-452,2,VIN],[27,-449,2.1,BRUN],[25.6,-446.4,2,GRON],[27.8,-446,1.8,GUL],[45.2,-425.4,1.9,0x3f5130],[38,-390.6,1.9,VIN],[36.2,-390.4,1.6,VIN],[41,-384,1.2,GRON]])buske(x,z,d,c)
   for(const [x,z] of [[44.5,-383.6],[46,-377],[44.8,-372.2],[46,-367]]){const y=Y(x,z);cyl(x,z,y+.9,.07,1.8,0x5b4636);s(x,z,y+2.3,1.7,1.5,1.7,GRON);s(x+.3,z,y+2.7,1.1,1,1.1,GUL);solid(x,z,.3,.3)}
@@ -134,9 +135,10 @@ export function strand(D,K){
   for(const [x,z,w,h,d,c] of [[25.6,-482.4,3.4,3,2.8,0x8f7a70],[27.2,-481.6,2.4,2,2.2,0x7d6b64],[24.3,-483.6,2.2,2.2,2.4,0x9b867a]])s(x,z,Y(x,z)+h*.3,w,h,d,c);solid(25.8,-482.4,3.6,2.8)
 
   // ---- lyktstolpar, skylt, livbojar, bänkar
-  const lykta=(x,z,a)=>{const Q=plats(x,z,a);Q.cyl(0,0,.6,.085,1.2,0x9aa4aa);Q.cyl(0,0,2.75,.05,4,0xa3adb3);Q.b(.42,0,4.72,1.05,.1,.2,0xb3bcc1);Q.b(.5,0,4.66,.7,.03,.15,0xfff0cc);Q.solid(0,0,.2,.2)}
+  const lykta=(...q)=>K.kross('lykta',q[0],q[1],()=>lykta0(...q))
+  const lykta0=(x,z,a)=>{const Q=plats(x,z,a);Q.cyl(0,0,.6,.085,1.2,0x9aa4aa);Q.cyl(0,0,2.75,.05,4,0xa3adb3);Q.b(.42,0,4.72,1.05,.1,.2,0xb3bcc1);Q.b(.5,0,4.66,.7,.03,.15,0xfff0cc);Q.solid(0,0,.2,.2)}
   for(const [x,z,a] of [[12.2,-475.4,1.2],[23.4,-468.4,1],[33.8,-459.9,.8],[42.2,-452.6,.4],[48.6,-434.2,3.3],[53.2,-413.5,3.1],[51.2,-391,3.1],[46,-388,-1.4]])lykta(x,z,a)
-  {const Q=plats(19.4,-473.6,-2.2);Q.b(0,0,1,.07,2,.07,0x8f979c);Q.b(0,0,1.95,.78,.44,.04,0xe8c62f);Q.sign('Privat område',0,.03,1.95,.74,.3,0,'#e8c62f','#1b1d21');Q.sign('Privat område',0,-.03,1.95,.74,.3,2,'#e8c62f','#1b1d21');Q.solid(0,0,.15,.15)}
+  K.kross('skylt',19.4,-473.6,()=>{const Q=plats(19.4,-473.6,-2.2);Q.b(0,0,1,.07,2,.07,0x8f979c);Q.b(0,0,1.95,.78,.44,.04,0xe8c62f);Q.sign('Privat område',0,.03,1.95,.74,.3,0,'#e8c62f','#1b1d21');Q.sign('Privat område',0,-.03,1.95,.74,.3,2,'#e8c62f','#1b1d21');Q.solid(0,0,.15,.15)})
   const livboj=(x,z,a)=>{const Q=plats(x,z,a);Q.b(0,0,.75,.09,1.5,.09,VIT);Q.b(0,.05,1.45,.5,.75,.03,VIT);for(let i=0;i<12;i++){const t=i*PI/6;Q.b(cos(t)*.29,.1,1.45+sin(t)*.29,.14,.17,.1,i%3?0xe0532d:VIT,0,t+PI/2)}Q.solid(0,0,.2,.2)}
   livboj(29.5,-473.5,-.6);livboj(54,-408.6,-1.5);livboj(57.4,-428.6,-1.2)
   const bank=(x,z,a)=>{const Q=plats(x,z,a);for(const k of [-.75,.75]){Q.b(k,0,.22,.08,.44,.42,0x4a4f54);Q.b(k,-.22,.66,.07,.5,.06,0x4a4f54)}for(let j=-1;j<2;j++)Q.b(0,j*.15,.46,1.9,.05,.13,BANK);for(const h of [.66,.84])Q.b(0,-.25,h,1.9,.13,.05,BANK);Q.solid(0,0,1.9,.55)}

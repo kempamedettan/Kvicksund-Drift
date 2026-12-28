@@ -6,6 +6,7 @@
 // prepare(D) körs i game.js innan kollisionerna byggs: den räknar ut allt och lägger väggar, golv och vägar i D.
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
+import {KR as KROSS} from './krossbart.js'   // William 0.218
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
 import {GOTE} from './gote.js'
@@ -38,6 +39,9 @@ function pip(x,z,p){let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const
 const BOX=[],BALL=[],CYL=[],CONE=[],SPOTS={},GLASS=[],SIGNS=[],GROUND=[],TREES=[],LIGHTS=[],GLOW=[]
 // Sneda ytor (valmade tak och gavlar): [färg, trianglarnas hörn x,y,z efter varandra]
 const POLY=[]
+// William 0.218: det som ritas i fn går sönder när man kör på det (krossbart.js). k = sort: skylt, brev, tunna, lykta, trad, buske
+function kross(k,x,z,fn,o){const L=[BOX,BALL,CYL,CONE,SIGNS],n=L.map(l=>l.length);fn();const q={k,x,z,o};L.forEach((l,i)=>{for(let j=n[i];j<l.length;j++)l[j].kross=q})}
+const med=(b,fn)=>b.kross?KROSS.i(b.kross.k,b.kross.x,b.kross.z,fn,b.kross.o):fn()
 // Golv som man kan gå på (hus, altaner, bryggor) och dörrar.
 const pads=[],cells=new Map(),doors=[],inside=[],labels=[]
 
@@ -815,7 +819,8 @@ const FRIENDS=[
 const FRIEND_STARTS=[]
 // Brevlåda på stolpe. a pekar från vägen mot huset; lådan ligger längs vägen och namnet står på båda långsidorna,
 // så att hela namnet syns när man kör förbi.
-function mailbox(mx,mz,y,a,tag,col,css){
+function mailbox(...q){kross('brev',q[0],q[1],()=>brevlada(...q))}
+function brevlada(mx,mz,y,a,tag,col,css){
  BOX.push([mx,y+.6,mz,.1,1.2,.1,0x3a3c3f,0,0,0]);BOX.push([mx,y+1.32,mz,.3,.36,.82,col,-a,0,0])
  for(const k of [-1,1])SIGNS.push([tag,mx+k*cos(a)*.155,y+1.32,mz+k*sin(a)*.155,k*PI/2-a,.78,.24,css,'#ffffff'])
 }
@@ -938,7 +943,7 @@ function markus(D){
    lb(f,r,y+.45,.48,.05,.48,0x3a3c40);if(o)lb(f+o*.22,r,y+.75,.05,.6,.48,0x3a3c40);else lb(f,r+(r<3.3?-.22:.22),y+.75,.48,.6,.05,0x3a3c40)}
   for(const r of [-6.9,-5.9]){const y2=g(-12,r);lb(-12,r,y2+.32,1.6,.08,.65,0x2c2e31);lb(-12.95,r,y2+.55,.5,.08,.65,0x2c2e31,0,0,.9);for(const f of [-12.6,-11.3])lb(f,r,y2+.15,.06,.3,.6,0x2c2e31)}}
  // soptunnorna vid vägen
- for(const [r,c] of [[3.3,0x26282b],[4.1,0x6b4a2f],[4.9,0x4d6b3a]]){const y=g(-16.8,r);lb(-16.8,r,y+.5,.72,1,.62,c);lb(-16.8,r,y+1.03,.78,.06,.68,c)}
+ for(const [r,c] of [[3.3,0x26282b],[4.1,0x6b4a2f],[4.9,0x4d6b3a]]){const y=g(-16.8,r);kross('tunna',...pt(x,z,a,-16.8,r),()=>{lb(-16.8,r,y+.5,.72,1,.62,c);lb(-16.8,r,y+1.03,.78,.06,.68,c)})}
  // bilen på uppfarten, framför garaget
  {const y=g(-3.6,10.5),c=0x3c4148
   lb(-3.6,10.5,y+.62,4.5,.72,1.8,c);lb(-3.9,10.5,y+1.22,2.5,.56,1.62,0x2a3038);lb(-3.9,10.5,y+1.52,2.3,.06,1.5,c)
@@ -1347,7 +1352,7 @@ function grillen(D){
  b(.9,1.52,H1+1.75,4.5,.8,.06,WH);for(const f of [-.9,2.7])b(f,1.45,H1+1.3,.08,.9,.08,0x9a9ea2)
  sign('Kvicksunds Restaurang',.9,1.57,H1+1.75,4.3,.62,0,'#ffffff','#2440a8')
  // utanpå: gul brevlåda, röd soptunna, luftvärmepumpen på gaveln
- b(-3.95,hw+.16,1.35,.36,.3,.22,0xe9c44a);cyl(-1.75,hw+.38,-.05,.22,.62,0xc8202a)
+ b(-3.95,hw+.16,1.35,.36,.3,.22,0xe9c44a);kross('tunna',...S.P(-1.75,hw+.38),()=>cyl(-1.75,hw+.38,-.05,.22,.62,0xc8202a))
  b(-hl-.28,1.6,-.06,.32,.6,.85,0xe8e8e6);b(-hl-.45,1.6,-.06,.02,.42,.42,0x9a9ea2)
 
  // ---- altanen: trall, staket mot vägen, bord (vid staketet, så att vägen till dörrarna är fri) och ramperna ned (trallen och stolarna ritas i world.js)
@@ -1997,7 +2002,7 @@ function icaUte(D){
  text(2,3.15,1.75,.62,.2,'7:30–20:00','#c8202c','#ffffff')
  for(let i=0;i<6;i++){const f=.75+i*.33;b(f,-hd-.75,.72,.05,.5,.85,0x9aa1a6);b(f,-hd-.75,.5,.27,.05,.85,0x8b9297);b(f,-hd-1.2,1.02,.29,.06,.06,0xc8202c);for(const k of [-.1,.1])b(f+k,-hd-.75,.22,.04,.4,.7,0x6b7176)}
  solid(1.55,-hd-.75,2.1,.95)
- {const [f,r]=[.75,CF-.1];b(f,r,1.2,.42,.5,.34,0xf5c400);b(f,r,.5,.08,1,.08,0x4a4e51);solid(f,r,.42,.36)}
+ {const [f,r]=[.75,CF-.1];kross('brev',...S.P(f,r),()=>{b(f,r,1.2,.42,.5,.34,0xf5c400);b(f,r,.5,.08,1,.08,0x4a4e51)});solid(f,r,.42,.36)}
  cyl(-.35,-hd-1.1,.45,.24,.9,0x202325);solid(-.35,-hd-1.1,.45,.45)
  // blomvagnen till höger om dörren
  for(const h of [.35,.85,1.35]){b(-7.3,-hd-.75,h,2.3,.05,.6,0x35393c);for(let i=0;i<7;i++){s(-8.2+i*.3,-hd-.75,h+.2,.3,.36,.4,i%2?0x4f7a3a:0x6a9147);s(-8.2+i*.3,-hd-.8,h+.36,.18,.14,.2,[0xe64a6a,0xf2c230,0xf4f0ea,0xb35ac0][(i+floor(h*3))%4])}}
@@ -2107,7 +2112,7 @@ function icaUte(D){
   const say=(t,f,r,h,W,L,bg,fg)=>{const [m,n]=C.P(f,r);SIGNS.push([t,m,C.y0+h,n,PI-A,W,L,bg,fg,false])}
   say('Kvicksund',0,-.96,2.42,1.7,.17,'#25282b','#ffffff');say('Linje 61',1.45,.52,1.85,.7,.2,'#f5c400','#1b1b1b');say('Tidtabell',1.45,.52,1.55,.7,.16,'#f6f5f1','#26292b')
   // den gröna papperskorgen på stolpe väster om kuren
-  q(-2.9,-.1,.55,.08,1.1,.08,0x4a4e51);q(-2.9,-.18,.86,.44,.66,.38,0x1f3a2c);q(-2.9,-.18,1.21,.48,.06,.42,0x16291f);C.solid(-2.9,-.15,.45,.4)}
+  kross('tunna',...C.P(-2.9,-.18),()=>{q(-2.9,-.1,.55,.08,1.1,.08,0x4a4e51);q(-2.9,-.18,.86,.44,.66,.38,0x1f3a2c);q(-2.9,-.18,1.21,.48,.06,.42,0x16291f)});C.solid(-2.9,-.15,.45,.4)}
  D.realSigns.push([...R(27,7.4),A,'bus',11,2.35])
 
  // ================================================ skylten vid 56:an och masten bakom
@@ -2153,10 +2158,10 @@ function sodra(D){
  // ---- stenmur med häck ovanpå (nr 10) och fler häckar längre fram, på sidan bort från vattnet
  for(let f=50;f<110;f+=3){const [x,z,a]=at(p1,f+1.5,w1/2+.8);if(gap(x,z,4))continue
   piece(x,z,a,.45,3.05,.9,.55,0x8d8a83);piece(x,z,a,.93,3.05,.06,.6,0x9b978f)
-  const [u,v]=at(p1,f+1.5,w1/2+1.45);piece(u,v,a,1.2,3.1,2.4,.9,0x3f7a35);S.solid(x+(u-x)/2,z+(v-z)/2,3.05,1.6,a)}
+  const [u,v]=at(p1,f+1.5,w1/2+1.45);piece(u,v,a,1.2,3.1,2.4,.9,0x3f7a35);S.solid(x,z,3.05,.6,a);D.fixtures.at(-1).fast=true}   // William 0.218: muren är hård, häcken bakom mjuk
  for(let f=150;f<225;f+=3.5){const [x,z,a]=at(p1,f+1.75,w1/2+1.6);if(gap(x,z,5))continue;piece(x,z,a,.9,3.6,1.8,1.1,0x3d7334);S.solid(x,z,3.6,1.1,a)}
  // soptunnor vid infarterna (två gröna och en brun) och en flaggstång på vattensidan
- for(const f of [188,236]){const [x,z,a]=at(p1,f,w1/2+1.1);[0x2f6b3a,0x2f6b3a,0x6b4a2e].forEach((c,i)=>{const [u,v]=pt(x,z,a,(i-1)*.75,0);piece(u,v,a,.52,.62,1.04,.72,c);piece(u,v,a,1.06,.66,.06,.76,c)})}
+ for(const f of [188,236]){const [x,z,a]=at(p1,f,w1/2+1.1);[0x2f6b3a,0x2f6b3a,0x6b4a2e].forEach((c,i)=>{const [u,v]=pt(x,z,a,(i-1)*.75,0);kross('tunna',u,v,()=>{piece(u,v,a,.52,.62,1.04,.72,c);piece(u,v,a,1.06,.66,.06,.76,c)})})}
  {const [x,z]=at(p1,182,-(w1/2+4.5));piece(x,z,0,4.5,.12,9,.12,0xf2f2ee);piece(x+.7,z,0,8.3,1.3,.8,.04,0x2a63b8);piece(x+.7,z,0,8.3,1.32,.16,.05,0xf2c230);piece(x+.45,z,0,8.3,.16,.82,.05,0xf2c230)}
  // ---- busshållplatsen på högra sidan efter backen
  {const [x,z,a]=at(p3,72,w3/2+1.2);D.realSigns.push([x,z,a,'bus',120,2.05])}
@@ -2186,7 +2191,7 @@ function sodra(D){
   const L=len(gc)
   for(let f=12;f<L-8;f+=28){const A=at(gc,f,2.1),B=at(gc,f,-2.1),[x,z,a]=far(A[0],A[1])>far(B[0],B[1])?A:B
    if(far(x,z)<5)continue
-   piece(x,z,a,2.25,.11,4.5,.11,0x5d6670);const [u,v]=pt(x,z,a,0,(x===A[0]?-1:1)*.35);piece(u,v,a,4.45,.42,.14,.24,0x3e4650);piece(u,v,a,4.37,.36,.03,.2,0xfff0c4)}}
+   kross('lykta',x,z,()=>{piece(x,z,a,2.25,.11,4.5,.11,0x5d6670);const [u,v]=pt(x,z,a,0,(x===A[0]?-1:1)*.35);piece(u,v,a,4.45,.42,.14,.24,0x3e4650);piece(u,v,a,4.37,.36,.03,.2,0xfff0c4)})}}
 }
 // ---------------------------------------------------------------- Skjulet i skogen (Isak 0.67, "Tumbo-easteregg")
 // Står där det riktiga skjulet står: i skogen norr om Väg 940 väster om Tumbo (59.422811, 16.322034), drygt 60 m från vägen.
@@ -2487,7 +2492,7 @@ function zon(x,z,R,bygg){
  const L=[BOX,BALL,CYL,CONE,GLASS,SIGNS,POLY,GLOW],n=L.map(l=>l.length)
  bygg();ZONER.push({x,z,R,L:L.map((l,i)=>l.splice(n[i])),m:[]})
 }
-function tumboPlatser(D){const K={site,zon,area,span,pt,pip,addPolyPad,TREES,CONE,GLASS,SLIDES,labels,GLANTOR};tumbo(D,K);grondal(D,K);resort(D,K)}   // Kevin 1.40: resort   // Kevin 1.37: grondal
+function tumboPlatser(D){const K={site,zon,kross,area,span,pt,pip,addPolyPad,TREES,CONE,GLASS,SLIDES,labels,GLANTOR};tumbo(D,K);grondal(D,K);resort(D,K)}   // Kevin 1.40: resort   // Kevin 1.37: grondal
 export function prepare(D,{wet}){
  mainHouse(D);guestHouse(D);lot(D)
  // husen som fanns här förut ersätts av de nya
@@ -2505,7 +2510,7 @@ export function prepare(D,{wet}){
  D.realBumps=[];D.realSigns=[];D.paint=[];skrotHall(D,{site,zon,heightAt});sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
- {const K={site,zon,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K)}   // William 0.160
+ {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K)}   // William 0.160
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  // Inga skogsträd mitt på planerna, i husen, på lekplatsen eller runt rutschkanan (där står bara de fyra träden).
  const clear=[
@@ -2718,19 +2723,19 @@ export function prepare(D,{wet}){
 }
 
 // Oskar 0.181: körs efter sodrahus och byggHus, så att husens form och färger finns (D.ny)
-export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt,area,zon,addPolyPad})}
+export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt,area,zon,kross,addPolyPad})}
 
 // ---------------------------------------------------------------- körs från world.js
 // Mark: innan spelet gör om marken till ytor.
 export function ground({area:fill}){for(const [p,y,c] of GROUND)fill(p,y,c)}
 export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
- for(const b of BOX)box(...b)
- for(const b of BALL)obj(ball,...b)
+ for(const b of BOX)med(b,()=>box(...b))
+ for(const b of BALL)med(b,()=>obj(ball,...b))
  const cyl=new T.CylinderGeometry(.5,.5,1,14)
  if(junSite)globalThis.PL.jun=junBand(T,scene,cube,ball,cyl)
- for(const c of CYL)obj(cyl,...c)
+ for(const c of CYL)med(c,()=>obj(cyl,...c))
  const cone=new T.ConeGeometry(.5,1,16)
- for(const c of CONE)obj(cone,...c)
+ for(const c of CONE)med(c,()=>obj(cone,...c))
  // Stora Kullen: ett eget gräsnät som ligger ovanpå marken
  {
   const [cx,cz]=KULLE,N=16,M=48,pos=[],col=[],c=new T.Color()
@@ -2747,14 +2752,14 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals()
   const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));m.receiveShadow=true;scene.add(m)
  }
- for(const [x,z,h,k] of TREES){tree(x,z,h,k);globalThis.KVtree?.(x,z)}
+ for(const [x,z,h,k] of TREES)if(h<5.5)KROSS.i('trad',x,z,()=>tree(x,z,h,k));else{tree(x,z,h,k);globalThis.KVtree?.(x,z)}
  // sneda tak och gavlar: en mesh per färg
  {const by=new Map();for(const [c,p] of POLY){if(!by.has(c))by.set(c,[]);by.get(c).push(...p)}
   for(const [c,p] of by){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals()
    const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m)
   }}
- for(const s of SIGNS)label(...s)
+ for(const s of SIGNS)med(s,()=>label(...s))
  flush()
  // Isak 0.59: lysande ytor (glow i site), en mesh för alla med färg per bit
  if(GLOW.length){
@@ -2794,10 +2799,10 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  // Isak 1.35: zonerna i Tumbo och Gröndal (se zon ovan). m = det som hör till zonen och släcks på långt håll
  for(const Z of ZONER){
   const n0=scene.children.length,[bx,bl,cy,cn,gs,sg,po,gw]=Z.L
-  for(const b of bx)box(...b);for(const b of bl)obj(ball,...b);for(const c of cy)obj(cyl,...c);for(const c of cn)obj(cone,...c)
+  for(const b of bx)med(b,()=>box(...b));for(const b of bl)med(b,()=>obj(ball,...b));for(const c of cy)med(c,()=>obj(cyl,...c));for(const c of cn)med(c,()=>obj(cone,...c))
   const by=new Map();for(const [c,p] of po){if(!by.has(c))by.set(c,[]);by.get(c).push(...p)}
   for(const [c,p] of by){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m)}
-  for(const s of sg)label(...s)
+  for(const s of sg)med(s,()=>label(...s))
   flush()
   for(const [A,mat] of [[gw,()=>new T.MeshBasicMaterial()],[gs,()=>new T.MeshLambertMaterial({color:0xa9d2e2,transparent:true,opacity:.28,depthWrite:false})]]){if(!A.length)continue
    const m=new T.InstancedMesh(cube,mat(),A.length),o=new T.Object3D(),c=new T.Color()

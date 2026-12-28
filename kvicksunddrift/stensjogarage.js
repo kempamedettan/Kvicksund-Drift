@@ -146,7 +146,8 @@ export function garagen(D,K){
   lov(-54.6,-484.8,7.4,5.6,OXEL);lov(-51,-483.4,7.2,5.8);lov(-44.4,-471.4,7.6,6.8,[0x5a8a35,0x6b9a3f,0x4a752e,0x7aa648])
   lov(-72.3,-437.2,6.2,4.4,[0x5f9438,0x6fa544,0x4d7d30,0x7fb24f],44);lov(-37.4,-408.8,5.8,3.6);lov(-37.7,-412.8,5.4,3.4);lov(-27.2,-464.4,5,3.8)
   lov(-38.8,-495.8,8,6.6,[0x5a8a35,0x6b9a3f,0x4a752e,0x7aa648]);lov(-34.4,-492.2,6.4,4.8);lov(-24.8,-482.6,5.6,4.4)
-  const buske=(x,z,d,c,h=.8)=>{const y=Y(x,z);s(x,z,y+d*h*.4,d,d*h,d,c);s(x+d*.24,z-d*.16,y+d*h*.58,d*.66,d*h*.62,d*.66,c+0x0a0c04);s(x-d*.22,z+d*.2,y+d*h*.5,d*.6,d*h*.6,d*.6,c-0x060804)}
+  const buske=(...q)=>K.kross('buske',q[0],q[1],()=>buske0(...q),{r:q[2]*.55})
+  const buske0=(x,z,d,c,h=.8)=>{const y=Y(x,z);s(x,z,y+d*h*.4,d,d*h,d,c);s(x+d*.24,z-d*.16,y+d*h*.58,d*.66,d*h*.62,d*.66,c+0x0a0c04);s(x-d*.22,z+d*.2,y+d*h*.5,d*.6,d*h*.6,d*.6,c-0x060804)}
   for(const [x,z,d] of [[-36,-396.4,1.9],[-33.6,-394.6,1.8]])buske(x,z,d,0x3f5f2c,.95)
   // sly och buskar under tallarna, tätast mot gatan
   for(let i=0;i<46;i++){const t=(i+.5)/46,z=-486.4+t*24,k=VAST.findIndex(p=>p[1]>z),[a,c]=[VAST[k-1],VAST[k]],xo=a[0]+(c[0]-a[0])*(z-a[1])/(c[1]-a[1]),x=xo-1.5-(i*37%10)*.62;buske(x,z,1.2+(i*13%7)*.2,LOV[i%4],.72+(i%3)*.16)}
@@ -174,7 +175,8 @@ export function garagen(D,K){
     for(let j=0;j<5;j++){const w=v+j*1.26,u=x+cos(w)*.13,q=z+sin(w)*.13,l=.05+slump()*.18,o=.028+slump()*.02,t=y+h*(.65+slump()*.5);quad([[u-sin(w)*o,q+cos(w)*o,y],[u+sin(w)*o,q-cos(w)*o,y],[u+cos(w)*l,q+sin(w)*l,t],[u+cos(w)*l,q+sin(w)*l,t]],[0xa79d5c,0x7f9449,0xb8ac6c,0x6d8a3e,0x8d9a50][(n+j)%5])}}}
 
   // ---------------------------------------------------------------- stolpar och skyltar
-  const lykta=(x,z,a,skylt)=>{const Q=plats(x,z,a);Q.cyl(0,0,.55,.075,1.1,0x8b949b);Q.cyl(0,0,2.55,.048,4.1,0x98a1a8);Q.b(.28,0,4.6,.72,.09,.2,0x8b949b);Q.b(.34,0,4.54,.46,.03,.15,0xfff0cc);Q.solid(0,0,.2,.2)
+  const lykta=(...q)=>K.kross('lykta',q[0],q[1],()=>lykta0(...q))
+  const lykta0=(x,z,a,skylt)=>{const Q=plats(x,z,a);Q.cyl(0,0,.55,.075,1.1,0x8b949b);Q.cyl(0,0,2.55,.048,4.1,0x98a1a8);Q.b(.28,0,4.6,.72,.09,.2,0x8b949b);Q.b(.34,0,4.54,.46,.03,.15,0xfff0cc);Q.solid(0,0,.2,.2)
    if(skylt){const V=plats(x,z,skylt);V.b(0,.07,2.35,.72,.44,.03,0xe9b51f);for(const [i,t] of ['Privat','område'].entries())V.sign(t,0,.095,2.44-i*.18,.56,.15,0,'#e9b51f','#1b1d21');V.b(0,.07,1.35,.14,.7,.1,0x2a2d30)}}
   lykta(-56.6,-485.4,2.2,PI+.35);lykta(-42.4,-472.9,-1.2,PI+.6);lykta(-48.1,-467.4,3,0);lykta(-44.2,-445,3,0);lykta(-39.8,-418.6,3,0);lykta(-49.8,-476.8,3,0)
   // fackverksmasten vid Riksväg 56
@@ -182,7 +184,7 @@ export function garagen(D,K){
    for(let i=0;i<3;i++){for(let h=0;h<H;h+=6)balk(P3(i,h),P3(i,h+6),.065,c);for(let h=.3,j=0;h<H-.9;h+=.95,j++){balk(P3(j%2?i:(i+1)%3,h),P3(j%2?(i+1)%3:i,h+.95),.032,c)}}
    balk([x,y+H-.1,z],[x-1.7,y+H+.35,z+.55],.09,c);b(x-2,z+.65,y+H+.42,.95,.16,.4,0xbcc4c8,0,0,-.32);b(x-2,z+.65,y+H+.33,.7,.03,.3,0xfff0cc,0,0,-.32);b(x+.4,z,y+6.6,.3,.42,.2,0xc9cfd2)}
   // gatuskylten på hörnet
-  {const Q=plats(-79.9,-487.2,-.1);Q.cyl(0,0,1.35,.04,2.7,STAL);Q.b(0,0,2.55,1.5,.3,.04,0x2f4f3c);for(const k of [0,2]){const e=k?-1:1;Q.b(0,e*.024,2.55,1.44,.24,.01,0xf6f6f2);Q.sign('Kvicksundsvägen',0,e*.035,2.55,1.34,.2,k,'#f6f6f2','#17191c')};Q.solid(0,0,.15,.15)}
+  K.kross('skylt',-79.9,-487.2,()=>{const Q=plats(-79.9,-487.2,-.1);Q.cyl(0,0,1.35,.04,2.7,STAL);Q.b(0,0,2.55,1.5,.3,.04,0x2f4f3c);for(const k of [0,2]){const e=k?-1:1;Q.b(0,e*.024,2.55,1.44,.24,.01,0xf6f6f2);Q.sign('Kvicksundsvägen',0,e*.035,2.55,1.34,.2,k,'#f6f6f2','#17191c')};Q.solid(0,0,.15,.15)})
   // sopkärlet och planket vid Kvicksundsstigen
   {const Q=plats(-29.6,-488,.735);Q.b(0,0,.72,2.5,1.3,1.5,0x1f4a35);for(let f=-1.05;f<1.2;f+=.42)Q.b(f,.77,.7,.07,1.2,.05,0x173a29);Q.b(0,0,.06,2.2,.14,1.3,0x202325);Q.quad([[-1.3,-.82,1.62],[1.3,-.82,1.62],[1.3,.82,1.36],[-1.3,.82,1.36]],0x7a6a58);Q.b(0,-.76,1.46,2.5,.3,.06,0x1f4a35);Q.solid(0,0,2.5,1.5)
    const V=plats(-28,-484.7,.735);for(let y=.2;y<1.75;y+=.2)V.b(0,.2,y,3.4,.15,.04,(y*10|0)%4?0x6f5d4a:0x7d6a55);for(const f of [-1.7,0,1.7])V.b(f,.12,.95,.12,1.95,.12,0x8a7a66);V.solid(0,.2,3.4,.2)}
