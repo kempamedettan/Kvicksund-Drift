@@ -32,7 +32,7 @@ import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natu
 import {bunt} from './bunt.js'
 import {speltid,klocka,veckodag,stall as stallTid,kalender,KALCSS} from './kalender.js'   // Kevin 0.213: spelets tid och kalendern
 import {flygshow} from './flygshow.js'   // Kevin 0.215
-import {material as markMaterial,iRutan,smasaker,tick as markTick} from './mark.js'   // Oskar 0.249: markens struktur på Stensjöpärlan
+import {material as markMaterial,hela as nyMark,smasaker,tick as markTick} from './mark.js'   // Oskar 0.249: markens struktur på Stensjöpärlan
 import {bygg as vagarna} from './vagar.js'   // Oskar 0.246: vägar med mjuka kurvor och rundade korsningar
 import * as LOV from './lov.js'   // Oskar 0.249: lövklasar på Stensjöpärlan
 import {band as testband} from './testband.js'
@@ -302,13 +302,13 @@ function area(p,y,k){for(let [a,b,c] of T.ShapeUtils.triangulateShape(p.map(([x,
 function surface(){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  // Kevin 0.193: nio markrutor blir en (samma ytor och färger), så att marken ritas med en niondel så många anrop
- let rutor=[...ground.values()],mark=null;if(!ren.cpu&&iRutan(-1e6,-1e6,1e6,1e6))mark=markMaterial(T,D,rutor)   // Oskar 0.249
+ let rutor=[...ground.values()],mark=null;if(!ren.cpu&&nyMark)mark=markMaterial(T,D,rutor)   // Oskar 0.249
  if(!ren.cpu){const by=new Map();for(const r of rutor){const k=Math.floor(r.i/3)*1000+Math.floor(r.j/3);let l=by.get(k);if(!l)by.set(k,l=[]);let q=l.at(-1);if(!q||q.n+r.p.length>9e5)l.push(q={n:0,d:[],i:r.i,j:r.j});q.d.push(r);q.n+=r.p.length}
   const ihop=(d,k,n)=>{const a=new Float32Array(n);let o=0;for(const r of d){a.set(r[k],o);o+=r[k].length}return a}
   rutor=[...by.values()].flat().map(q=>({i:q.i,j:q.j,p:ihop(q.d,'p',q.n),c:ihop(q.d,'c',q.n)}))}
  for(let {p,c,i,j} of rutor){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals()
-  g.computeBoundingBox();const {min:a,max:b}=g.boundingBox;let m=new T.Mesh(g,mark&&iRutan(a.x,a.z,b.x,b.z)?mark:material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.still=true;m.userData.chunk=[i*144+72,j*144+72];scene.add(m)
+  let m=new T.Mesh(g,mark||material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.still=true;m.userData.chunk=[i*144+72,j*144+72];scene.add(m)
  }ground.clear()
 }
 const cells=atob(D.solidCells),canopy=atob(D.cover)

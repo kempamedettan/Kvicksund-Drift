@@ -4,8 +4,7 @@
 // kartorna uppifrån. #gammalnatur i adressen visar det gamla vattnet och den gamla himlen utan gräs.
 import * as T from './three.js'
 import {PA as TUVPA,FORM as TUVA} from './grastuva.js'   // Oskar 0.249
-import {visas} from './lov.js'
-import {grasu,gplats,MYS} from './mark.js'   // Oskar 0.249: vindbyar, motljus och skugga i testområdet. Vindbyarna och motljuset efter github.com/Steve245270533/three-stylized (MIT, three-stylized-LICENSE.txt)
+import {grasu,gplats,MYS,folj,KLASS,kval} from './mark.js'   // Oskar 0.249: vindbyar, motljus och skugga i testområdet. Vindbyarna och motljuset efter github.com/Steve245270533/three-stylized (MIT, three-stylized-LICENSE.txt)
 import {BANK,N as NV,VARV,SLUT,SIDA,RUTA as LARUTA,vat,SVN,SVR} from './sjogang.js'   // vågorna, som styrs av vädret
 
 const NARA=160,STRAND=1200          // meter som kartorna uppifrån täcker: gräset (färg och höjd) och stranden (land eller vatten)
@@ -29,7 +28,8 @@ vF=vec3(0.);
 #endif
 gl_Position=projectionMatrix*viewMatrix*p;}`,
   fragmentShader:`varying vec3 vF;varying float vH;void main(){if(${tak<0?'false':`vH<-.02||vH>${tak}.`})discard;gl_FragColor=${f};}`})
- const mark=ut('vec4(vF,vH+10.)',{vertexColors:true}),sak=ut('vec4(0.,0.,0.,vH+10.)'),stolpe=ut('vec4(1.)',{},-1),land=ut('vec4(1.)')
+ const kl={value:0},mark=ut('kl>.5?klass(vF):vec4(vF,vH+10.)',{vertexColors:true}),sak=ut('kl>.5?vec4(0.,0.,1.,0.):vec4(0.,0.,0.,vH+10.)'),stolpe=ut('vec4(1.)',{},-1),land=ut('vec4(1.)')
+ mark.uniforms={kl};sak.uniforms={kl};mark.fragmentShader='uniform float kl;'+KLASS+'\n'+mark.fragmentShader;sak.fragmentShader='uniform float kl;'+sak.fragmentShader
  // broarna är också mark i spelet. Det som är högre än 2 m räknas bara som land om det inte är vatten där enligt spelets egen karta (vat)
  const VN=STRAND/LARUTA+2,vk=new Uint8Array(VN*VN),vt=new T.DataTexture(vk,VN,VN,T.RedFormat),vo={value:new T.Vector2()};vt.unpackAlignment=1
  land.uniforms={vt:{value:vt},vo};land.vertexShader=land.vertexShader.replace('varying float vH;','varying float vH;varying vec2 vXZ;').replace('vH=p.y;','vH=p.y;vXZ=p.xz;')
@@ -83,7 +83,30 @@ void main(){ivec2 p=ivec2(gl_FragCoord.xy);
   const rt=ren.getRenderTarget(),a=ren.getClearAlpha(),sk=ren.shadowMap.autoUpdate;ren.getClearColor(fargen)
   ren.shadowMap.autoUpdate=false;ren.setClearColor(0,0);ren.setRenderTarget(k.rt);ren.clear();ren.render(k.S,k.c)
   ren.setRenderTarget(rt);ren.setClearColor(fargen,a);ren.shadowMap.autoUpdate=sk}
- return {nara,strand,stolpar,avst,folj(cam,gras){const {x,z}=cam.position
+ // Oskar 0.258: gruskanter, hjulspår och skuggor vid hus runt spelaren (mark.js). Sorterna ritas uppifrån, suddas och blir en mask
+ const FP=1024,kant=folj&&karta(S1,folj.plats.value.z,FP,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});let S5=null
+ const mellan=kant&&new T.WebGLRenderTarget(FP,FP,{depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter}),mask=kant&&new T.WebGLRenderTarget(FP,FP,{depthBuffer:false,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,generateMipmaps:true})
+ const sudd=new T.ShaderMaterial({depthTest:false,depthWrite:false,blending:T.NoBlending,uniforms:{k:{value:null},o:{value:null},sista:{value:0}},vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+  fragmentShader:`uniform sampler2D k,o;uniform float sista;
+void main(){ivec2 p=ivec2(gl_FragCoord.xy),d=sista>.5?ivec2(0,1):ivec2(1,0);vec4 a=vec4(0.);float n=0.;
+ for(int i=-7;i<=7;i++){float w=exp(-float(i*i)*.096);a+=w*texelFetch(k,clamp(p+d*i,ivec2(0),ivec2(${FP-1})),0);n+=w;}a/=n;
+ if(sista<.5){gl_FragColor=a;return;}
+ vec4 s=texelFetch(o,p,0);bool mjuk=s.r>.5,hard=s.g>.5;float e=hard&&!mjuk?a.r:mjuk&&!hard?a.g*.8:mjuk?.29:0.;
+ gl_FragColor=vec4(min(1.,e*1.9),s.a,${MYS?'smoothstep(.12,1.,a.b)*.6':'0.'},1.);}`})
+ const S6=new T.Scene(),hel6=new T.Mesh(hel.geometry,sudd);hel6.frustumCulled=false;S6.add(hel6)
+ function kanter(x,z){
+  if(!S5){S5=new T.Scene();const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(folj.spar.p,3));g.setIndex(new T.BufferAttribute(folj.spar.ix,1));folj.spar=null
+   const m=new T.Mesh(g,new T.ShaderMaterial({side:T.DoubleSide,depthTest:false,depthWrite:false,blending:T.CustomBlending,blendSrc:T.ZeroFactor,blendDst:T.OneFactor,blendEquationAlpha:T.MaxEquation,blendSrcAlpha:T.OneFactor,blendDstAlpha:T.OneFactor,
+    vertexShader:'void main(){gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:'void main(){gl_FragColor=vec4(0.,0.,0.,.24);}'}));m.frustumCulled=false;S5.add(m)}
+  kl.value=1;rita(kant,x,z);kl.value=0
+  const rt=ren.getRenderTarget(),sk=ren.shadowMap.autoUpdate,ac=ren.autoClear;ren.shadowMap.autoUpdate=false;ren.autoClear=false
+  ren.setRenderTarget(kant.rt);ren.render(S5,kant.c)
+  const u=sudd.uniforms;u.k.value=kant.rt.texture;u.o.value=null;u.sista.value=0;ren.setRenderTarget(mellan);ren.render(S6,c4)
+  u.k.value=mellan.texture;u.o.value=kant.rt.texture;u.sista.value=1;ren.setRenderTarget(mask);ren.render(S6,c4)
+  ren.setRenderTarget(rt);ren.shadowMap.autoUpdate=sk;ren.autoClear=ac
+  folj.karta.value=mask.texture;const q=folj.plats.value;q.x=x;q.y=z;q.w=1}
+ return {nara,strand,stolpar,avst,kant,folj(cam,gras){const {x,z}=cam.position
+  if(kant&&kval.hog&&cam.position.y<150&&Math.max(Math.abs(x-kant.x),Math.abs(z-kant.z))>45)kanter(x,z)
   if(gras&&Math.max(Math.abs(x-nara.x),Math.abs(z-nara.z))>NARA/2-RUTA/2-4)rita(nara,x,z)
   const bort=Math.max(Math.abs(x-strand.x),Math.abs(z-strand.z))
   if(!jobb&&bort>110)jobb={x,z,g:vattenkarta(x,z)}
@@ -226,7 +249,7 @@ function vattnet(K){
 }
 
 // ---------------------------------------------------------------- gräset
-const GRAS_V=`uniform float tid,sno,vind;uniform vec4 tryck;uniform vec3 plats;uniform sampler2D karta,gKarta;uniform float gPa;uniform vec2 vr;uniform vec4 gSol;attribute vec4 tuva;varying vec3 vG;
+const GRAS_V=`uniform float tid,sno,vind;uniform vec4 tryck;uniform vec3 plats;uniform sampler2D karta,gKarta,mFolj;uniform vec4 mFp;uniform float gPa;uniform vec2 vr;uniform vec4 gSol;attribute vec4 tuva;varying vec3 vG;
 float windHash(uvec2 p){uint y=p.y;uint h=y+(y<<10u);h^=h>>6u;h+=h<<3u;h^=h>>11u;uint x=p.x;h=((x*1664525u)+(h+(h<<15u))+1013904223u)*1664525u;
  h^=h>>11u;h^=(h<<7u)&2636928640u;h^=(h<<15u)&4022730752u;h^=h>>18u;return uintBitsToFloat((h&8388607u)|1065353216u)-1.;}
 float windNoise(vec2 p,float t){vec2 uv=p*.1+vec2(t*1.2,0.);ivec2 i=ivec2(floor(uv));vec2 f=fract(uv),s=f*f*(3.-2.*f);
@@ -240,7 +263,8 @@ const GRAS_P=`vec3 transformed=vec3(0.,-999.,0.);vG=vec3(0.);
   if(k.a>1.&&!golf&&k.g>k.r*1.08&&k.g>k.b*1.5){
    float byar=0.,bak=0.;if(gPa>0.){float v1=dot(r,vr),v2=dot(r,vec2(-vr.y,vr.x));byar=gPa*smoothstep(.25,1.,.5+.36*sin(v1*.42-tid*(1.5+2.2*vind)+windNoise(r*.7,tid*.25)*4.)+.14*sin(v2*.7+tid*.9));
     bak=gPa*gSol.w*pow(max(dot(normalize(vec3(r.x,k.a-10.,r.y)-cameraPosition),gSol.xyz),0.),3.);
-    vec2 gq=(r-vec2(${f(gplats[0])},${f(gplats[1])}))/${f(gplats[2])};if(min(gq.x,gq.y)>0.&&max(gq.x,gq.y)<1.)k.rgb*=1.-.5*gPa*textureLod(gKarta,gq,0.).b;}
+    vec2 gq=(r-vec2(${f(gplats[0])},${f(gplats[1])}))/${f(gplats[2])};if(min(gq.x,gq.y)>0.&&max(gq.x,gq.y)<1.)k.rgb*=1.-.5*gPa*textureLod(gKarta,gq,0.).b;
+    else if(mFp.w>.5){vec2 fq=(r-mFp.xy)/mFp.z;k.rgb*=1.-.5*gPa*textureLod(mFolj,vec2(fq.x+.5,.5-fq.y),0.).b;}}
    float flack=windNoise(r*1.3+900.,0.),h=(.11+.16*tuva.w)*(.55+1.1*flack)*s*(1.-.8*sno);
    vec2 bort=r-tryck.xy;float l=length(bort),falt=tryck.z>0.?1.-smoothstep(tryck.z*.45,tryck.z,l):0.;
    float a=tuva.z,t=uv.y,c=cos(a),e=sin(a);vec2 b=vec2(c*position.x-e*position.z,e*position.x+c*position.z)*(.7+.3*s);
@@ -252,7 +276,7 @@ const GRAS_P=`vec3 transformed=vec3(0.,-999.,0.);vG=vec3(0.);
    vG=mix(mix(k.rgb*.9,topp,t),vec3(.9,.93,.96),sno*.9);vG*=1.+t*(byar*.3+bak*1.5)*(1.-sno);}}}`
 
 function graset(K){
- const u={...grasu,...(MYS?{}:{gPa:{value:0}}),vr:{value:new T.Vector2(.9,.4)},gSol:{value:new T.Vector4(0,1,0,0)},tid:{value:0},vind:{value:0},sno:{value:0},tryck:{value:new T.Vector4()},plats:{value:new T.Vector3(1e9,1e9,NARA)},karta:{value:K.nara.rt.texture}}
+ const u={mFolj:folj?.karta||{value:null},mFp:folj?.plats||{value:{x:0,y:0,z:1,w:0}},...grasu,...(MYS?{}:{gPa:{value:0}}),vr:{value:new T.Vector2(.9,.4)},gSol:{value:new T.Vector4(0,1,0,0)},tid:{value:0},vind:{value:0},sno:{value:0},tryck:{value:new T.Vector4()},plats:{value:new T.Vector3(1e9,1e9,NARA)},karta:{value:K.nara.rt.texture}}
  const pos=[],uv=[];for(let i=0;i<3;i++){const a=i/3*Math.PI*2,x=Math.cos(a),z=Math.sin(a),ox=-z*.05,oz=x*.05   // tre strån, ett enda trekant var: kantigt
   pos.push(ox-x*.035,0,oz-z*.035,ox+x*.035,0,oz+z*.035,ox*2.2,1,oz*2.2);uv.push(0,0,1,0,.5,1)}
  const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -294,7 +318,7 @@ function blommorna(K,u){
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.userData.ingenSno=true
  return mesh}
 
-// Oskar 0.249: större tuvor (grastuva.js), en och en halv per kvadratmeter som mest, i fläckar. Syns bara i testområdet
+// Oskar 0.249: större tuvor (grastuva.js), en och en halv per kvadratmeter som mest, i fläckar. Hela kartan från 0.258, men inte på fotbollsplanerna (mättat grönt)
 const STOR=.8
 function tuvorna(u){
  const uv=[];for(let i=0;i<TUVA.length;i+=3)uv.push(Math.floor(i/36),TUVA[i+1])
@@ -305,7 +329,7 @@ function tuvorna(u){
  g.setAttribute('tuva',new T.InstancedBufferAttribute(tuva,4));g.instanceCount=n*n
  const byt=(q,a,b)=>{if(!q.includes(a))throw Error('tuvorna: hittar inte '+a);return q.replace(a,b)}
  let P=byt(GRAS_P,'h=(.11+.16*tuva.w)*(.55+1.1*flack)*s*(1.-.8*sno)','h=(.34+.3*fract(tuva.w*7.))*(.5+.9*flack)*s*(1.-.75*sno)')
- P=byt(P,'*(.7+.3*s);','*h*(1.45+.6*fract(tuva.w*23.));');P=byt(P,'if(k.a>1.&&!golf','if(k.a>1.&&tuva.w<.2+windNoise(r*1.3+900.,0.)*.9&&!golf')
+ P=byt(P,'*(.7+.3*s);','*h*(1.45+.6*fract(tuva.w*23.));');P=byt(P,'if(k.a>1.&&!golf','if(k.a>1.&&k.g<k.r*2.4&&tuva.w<.2+windNoise(r*1.3+900.,0.)*.9&&!golf')
  P=byt(P,'vG=mix(mix(k.rgb*.9,topp,t)','vG=mix(mix(k.rgb*vec3(.5,.62,.5),topp*vec3(1.08,1.06,.8),t)*(.86+.09*uv.x)')
  const m=new T.MeshLambertMaterial({side:T.DoubleSide})
  m.onBeforeCompile=q=>{Object.assign(q.uniforms,u)
@@ -324,7 +348,7 @@ export function natur(scene,ren){
    const W=globalThis.KVVADER?.now,moln=W?.cloud||0,c=cam.position
    S.tick(dt,W?.vind||0,W?.rikt||0,c.x,c.z);const t=S.tid
    const gras=!P.aerial&&!P.golf&&!P.shop&&!P.casino&&c.y<90&&!N.utanGras
-   G.mesh.visible=gras;if(TU)TU.visible=gras&&visas();K.folj(cam,gras)
+   G.mesh.visible=gras;if(TU)TU.visible=gras&&kval.hog;K.folj(cam,gras)
    V.mesh.position.set(Math.round(c.x/CELL/2)*CELL*2,0,Math.round(c.z/CELL/2)*CELL*2)
    if(S.version!==version){version=S.version;V.la.needsUpdate=true;V.u.laPlats.value.set(S.karta.x,S.karta.z,SIDA*LARUTA)}
    if(S.svall.version!==svv){svv=S.svall.version;V.sv.needsUpdate=true;V.u.svPlats.value.set(S.svall.x,S.svall.z,SVR)}

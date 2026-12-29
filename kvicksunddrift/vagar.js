@@ -2,6 +2,7 @@
 // Prov på Södra Kvicksundsvägen förbi nr 27 och korsningen med Gösvägen. Fler vägar läggs till i PROV.
 // forbered(D) räknar ut linjen (game.js, före vägbitarna), bygg(...) ritar den (world.js). Vägens egna punkter i D.roads ändras inte:
 // trafiken och GPS:en använder dem som förut. #gamlavagar i adressen visar den gamla vägen, för jämförelse.
+import {struktur} from './mark.js'   // Oskar 0.258
 const {hypot,min,max,floor,round,sin,cos,atan2,PI}=Math
 // väg, första och sista punkten i vägen, första punktens läge (kontroll) och sidovägarna: [väg, hur långt in den nya ytan går, hörnens längd]
 const PROV=[{id:120,fran:6,till:14,koll:[406.75,10.43],sido:[[28,14,8]]}]
@@ -64,7 +65,7 @@ function imun(q,at,x,z){const P=[];for(const [e,ner] of [[q.kanter[0],0],[q.kant
  let b=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [u,v]=P[i],[r,t]=P[j];if(v>z!==t>z&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
 
 export function bygg({T,D,scene,H}){
- const mat=new T.MeshLambertMaterial({vertexColors:true}),mat2=new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
+ const mat=struktur(new T.MeshLambertMaterial({vertexColors:true})),mat2=struktur(new T.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))
  const farg=k=>{const c=new T.Color(k);return [c.r,c.g,c.b]},blanda=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),A0=farg(ASFALT),G0=farg(GATA),S0=farg(GRUS),V0=farg(VIT)
  for(const V of AKTIVA){
   const {at,n,munnar}=V,mun=(f,s)=>munnar.some(q=>q.sida===s&&f>q.kanter[0].A&&f<q.kanter[1].A)
