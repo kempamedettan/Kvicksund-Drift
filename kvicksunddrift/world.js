@@ -4489,7 +4489,7 @@ const KVM=(()=>{
  function myState(){
   const q=P.loan&&!P.loan.ride&&borrowed.has(P.loan.id)?borrowed.get(P.loan.id).m.quaternion:car.quaternion,w=PK.walker.g,r3=v=>Math.round(v*1000)/1000
   // Gubben man går med (P.park betyder att bilen står parkerad och man går), och fordonet man åker på
-  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!(P.shop&&!P.shopAt)&&!P.passenger&&!P.bus&&!P.jet,   // Kevin 0.64: go = golfrundan
+  const go=P.golf&&globalThis.KVGOLF?.me()||0,walk=!!P.park&&!P.craft&&!go&&!(P.shop&&!P.shopAt&&!P.skapar)&&!P.passenger&&!P.bus&&!P.jet,   // Kevin 0.64: go = golfrundan
    ride=P.small&&!P.park?P.small:0
   // Kevin 1.16: har jag tagit en trafikbil är det den som skickas (min egen bil finns inte då)
   const lent=!!P.loan&&!P.loan.ride&&borrowed.has(P.loan.id),cp=lent?borrowed.get(P.loan.id).m.position:car.position
@@ -6728,7 +6728,11 @@ smoke.count=plumes.length
 plumes.forEach(([u,v,start,r],i)=>{let b=t-start;base.position.set(u+r*b*2,H(u,v)+.31+b,v+b*r);base.scale.setScalar(.43+b*1.53);base.updateMatrix();smoke.setMatrixAt(i,base.matrix);if(i<80)rokFarg(smoke,i,plumes[i][4])});smoke.instanceMatrix.needsUpdate=smoke.instanceColor.needsUpdate=true
 if(cam.view?.enabled&&!(menu&&P.garage))cam.clearViewOffset()
 if(menu&&P.garage&&!ren.cpu){cameraYaw=a;cameraSpeed=0;garageCam(P,dt,x,h,z,a)}
-else if(menu){
+else if(menu&&P.skapar){   // Oskar: gör din gubbe (nygubbe.js). Rutan är till vänster, på stående skärm nedtill
+ cameraYaw=a;cameraSpeed=0
+ const nara=P.skapar==='huvud',smal=cam.aspect<.8,L=P.langd||1,d=nara?(smal?2.7:2.05):(smal?7.4:Math.max(3.9,3.1/cam.aspect))*Math.max(1,L),y=400+(nara?1.6*L:.93),hh=d*Math.tan(19*Math.PI/180),cx=smal?0:-hh*cam.aspect*.42
+ cam.fov=38;cam.position.set(cx,y+.08,d);cam.lookAt(cx,y,0);if(smal)cam.setViewOffset(cam.aspect*1000,1000,0,280,cam.aspect*1000,1000)
+}else if(menu){
  cameraYaw=a;cameraSpeed=0
  let portrait=cam.aspect<.82,theta=a-(P.garage?.59:portrait?.61:.69)+Math.sin(t*.27)*(P.garage?.19:.053),d=portrait?9:Math.max(8.35,12.6/cam.aspect)
  cam.fov=portrait?64:48

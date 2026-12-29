@@ -29,7 +29,7 @@ body:has(#salon:not([hidden])) :is(#tools,#pause,#mapbtn,#camera,#air,#reset,#kv
 const FLIKAR=[['fris','Frisyr'],['kropp','Kropp'],['stil','Stil'],['stats','Stats'],['ach','Achievements']]
 // Kroppen är texten "längd.vikt.axlar.hud.skägg.kön.figur.smink.örhängen" (kön 0 = manlig, 1 = kvinnlig). Gamla sparningar har bara de fem första. Hudfärgerna är samma lista som SKIN i life.js.
 // Oskar 0.237: sist kommer ".modell" (0 = vanlig, 1 = mannekängen från Mesh2Motion, m2m.js).
-const STANDARD=['180.78.1.0.0.0.0.0.0.0','168.63.1.0.0.1.1.1.0.0'],MODELL=['Vanlig','Mannekäng'],KON=['Manlig','Kvinnlig'],
+export const STANDARD=['180.78.1.0.0.0.0.0.0.0','168.63.1.0.0.1.1.1.0.0'],MODELL=['Vanlig','Mannekäng'],KON=['Manlig','Kvinnlig'],
  FIGUR=[['Normal','Atletisk','Muskulös'],['Rak','Timglas','Päron','Atletisk']],SMINK=['Inget','Naturligt','Rött läppstift','Fest'],RINGAR=['Inga','Stift','Ringar','Hängande'],
  AXLAR=['Smala','Normala','Breda'],SKAGG=['Inget','Mustasch','Getskägg','Helskägg','Långt'],
  HUD=[['Mellanljus','#e6b184'],['Ljus','#f3cfae'],['Solbränd','#c6845a'],['Brun','#a8683f'],['Mörkbrun','#86543a'],['Mörk','#5a3524'],['Mannekäng','#f1aa60']]

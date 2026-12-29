@@ -1,3 +1,6 @@
+import './kontolagg.js'   // Oskar: måste stå först, lägger in kontots sparning innan något annat läser den
+import {KONTO} from './konto.js'
+import {nygubbe} from './nygubbe.js'   // Oskar: gör din gubbe vid första inloggningen
 import * as BAND from './band.js'
 import {stenLador,vidSten} from './tegelgarden.js'   // Oskar 0.245: stora stenen på skolgården
 import {golfControls} from './golf.js'
@@ -4023,6 +4026,7 @@ $('banbilar').onclick=()=>{KVNPC.on=!KVNPC.on;try{localStorage.setItem('kvd.banb
 settings()
 function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent='Sätt GPS hit';$('go').hidden=home;$('tpHit').hidden=home||!ADMIN.on;$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;legenden();$('legend').hidden=src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
+KONTO.init({hemma:()=>home,laddat:()=>!$('start').disabled,gubbe:f=>GUBBE.oppna(f)})   // Oskar: Google-kontot
 $('choose').hidden=true;$('garageBtn').hidden=true   // William 0.223: ingen startplats att välja, och garaget öppnas bara vid ICA
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 
@@ -4554,6 +4558,10 @@ const KARAKTAR=karaktar(P,{
  achievements:()=>ACH.map(a=>({...a,klar:achHas(a.id)})),
  valjTryck(i,id){if(id&&!owned.includes(id))return;prints[i]=id;saveMerch();drawPrintPick();fit()}
 })
+// Oskar: gör din gubbe (nygubbe.js)
+const GUBBE=nygubbe(P,{tyger:fabrics,frisyrer:HAIRS,harfarger:HAIRCOL,forst:kv=>HAIRKON[kv],las:()=>({kropp,hair,look:[...look]}),
+ prova(v){kropp=v.kropp;hair=hairPick=v.hair;look=[...v.look];fields.forEach((k,i)=>$(k).selectedIndex=look[i]);drawPrintPick();fit()},
+ spara(){try{localStorage.setItem('kvd.kropp',kropp);localStorage.setItem('kvd.hair',hair)}catch{}saveMerch()}})
 fit()   // Andersson 1.33: sparad frisyr och kropp syns direkt när spelet startar
 $('outfitOK').onclick=()=>dress(false,true)
 $('outfitExit').onclick=()=>dress(false)
@@ -5000,6 +5008,6 @@ function loop(t){
 
  message-=dt;if(message<0&&$('note').textContent)$('note').textContent=''
  if(P.warp||t-miniT>32){miniT=t;KLUBB.karta(()=>HANDELSER.karta(()=>SIXTEN.karta(mini)))}}   // Kevin 1.40: minikartan ritas 30 gånger i sekunden, det räcker
- if(!home||P.garage||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
+ if(!home||P.garage||P.skapar||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
 KVC.next(loop)

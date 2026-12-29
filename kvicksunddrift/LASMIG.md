@@ -47,6 +47,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `sedlar.js` – sedlarna man tappar när man dör (`se` i läget, meddelandet `sedel` när någon tar dem)
 - `vard.js` – dödsskärmen, vårdcentralens dörr och filmen när man går ut
 - `snut.js` – polisen som jagar en: brott, stjärnor, synfält, polisbilar, poliser till fots och helikoptrar. Alla siffror överst. Den jagade räknar ut sina poliser och skickar dem (`sn`)
+- `nygubbe.js` – skärmen Gör din gubbe, som visas första gången man loggar in med ett Google-konto. `kvd.figur` säger att det är gjort
+- `konto.js` – Google-kontot: knappen, rutan och när det sparas. `kontolagg.js` bestämmer vad som följer med och måste importeras först i `game.js`. `moln.js` är kopplingen till Firebase, reglerna står i `firestore.rules`. Hur man kopplar in och provar: `GOOGLE-KONTO.md`
 - `vapen.js` – vapnen (alla siffror överst), siktet över axeln, skotten, slagen och vapenhandlaren. Fotgängarnas liv: `KVfolkSkada` i life.js
 - `vapenbygge.js` – delarna till egna vapen (0.250): alla val, priser och siffror, och avtryckarna. Ordningen på valen är vapnets kod som skickas online. Lägger man till, tar bort eller flyttar ett val måste `VERSION` höjas (då nollställs sparade byggen)
 - `vapenmodell.js` – hur delarna ser ut i 3D
