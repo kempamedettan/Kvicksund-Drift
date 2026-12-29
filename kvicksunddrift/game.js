@@ -55,6 +55,9 @@ import {MEK} from './mekaniker.js'   // William 0.154: mekanikern som kör fram 
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: händelserna på Stensjöpärlan
 import {CORAL} from './missions.js'   // Oskar 0.192: Hampus Nemi och Coral Ivory
 import {FOLK,GRILLKROCK} from './folk.js'   // William 0.255
+import {POTTSKAR,POTTKROCK} from './pottskar.js'   // William 0.270
+import {LOPGANG} from './lopgang.js'
+import {HIMLEN} from './himlen.js'
 import {FEST,golv as festgolv} from './fest.js'   // William 0.263: hemmafesten hos William
 import {WATZ,KROCK} from './perwatz.js'   // Andersson 1.41: Per Watz och elskåpen
 import {SR,raceInit,RACEPLATS} from './streetrace.js'   // William 0.230: street racing
@@ -821,7 +824,7 @@ for(let [x,z,w,d,a] of outlines){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{ki
 // William 0.146: hustaken (tak.js). Bara ytor som hör till hus och liknande räknas, inte broar och skyltar över vägen.
 {const inne=(x,z)=>{for(const b of grid.get(cell(x,z))?.b||[]){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c+dz*b.s)<b.w+1.6&&Math.abs(dz*b.c-dx*b.s)<b.d+1.6)return true}return false}
  TAK.init(D,(x,z)=>!vidSten(x,z)&&(inne(x,z)||!(grid.get(cell(x,z))?.r||[]).some(s=>{const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);return Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)<s.w/2+2})&&!KM.wet(x,z)))}   // Oskar 0.245: stora stenen är inget tak
-D.fixtures.push(...GRILLKROCK);D.fixtures.push(...KROCK)   // Andersson 1.41: elskåpen
+D.fixtures.push(...GRILLKROCK,...POTTKROCK);D.fixtures.push(...KROCK)   // Andersson 1.41: elskåpen
 for(let q of D.fixtures){let [x,z,w,d,a,h]=q,m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:h||4,fast:q.fast})}
 for(let [[x,z],[X,Z],id] of D.rails){
  let u=X-x,v=Z-z,l=u*u+v*v
@@ -2833,6 +2836,7 @@ globalThis.KVtjanstUt=id=>{
  if(!garUte||!KVTJANST.oppen(id))return false
  garUte=false;menu(false)
  P.loan={id,spec:P.spec,park:borta(),stolen:true};P.spec=civilSpec(id);P.warp=true;P.lost='hemma';ingenKopia();notify(P.spec[0]+' är framkörd');message=3;return true}
+{const a={P,home:()=>home,hojd:(x,z)=>heightAt(D,x,z),yta:(x,z)=>D.yta(x,z),ljud:()=>playing&&!home?sound:null};POTTSKAR.init(a);LOPGANG.init(a);HIMLEN.init(a)}   // William 0.270
 festgolv(D,groundAt);FEST.init({P,home:()=>home,hojd:(x,z)=>heightAt(D,x,z),ljud:()=>playing&&!home?sound:null})
 FOLK.init({P,home:()=>home,starts:()=>starts,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
  handla:(vem,sager,l)=>talk(vem,sager,l,q=>buyItem(q,vem)),har:id=>hotbar.reduce((n,s)=>n+(s?.id===id?s.n:0),0),ta(id,n){for(let i=0;i<hotbar.length&&n>0;i++){const s=hotbar[i];if(s?.id!==id)continue;const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)hotbar[i]=null}drawHotbar();saveWallet()},
@@ -3825,11 +3829,13 @@ POIS.push(['taxi',TAXI.x,TAXI.z,'Taxistationen'],['lastbil',AKERI.x,AKERI.z,'Oll
 POIS.push(['flagga',RACEPLATS.x,RACEPLATS.z,'Street racing'])   // William 0.230
 POIS.push(['bilhall',...BILHALL.port,'Bilsalongen'])   // William 0.229
 if(KVSKROT.plats)POIS.push(['skrot',KVSKROT.plats.x,KVSKROT.plats.z,'Bilskroten'])   // Kevin 0.195
+POIS.push(['basketboll',1050,268.5,'Basketplanen'])   // William 0.270
 POIS.push(['vapen',...VAPEN.at(0,0),'Vapenhandlaren'])   // William 0.252
 if(globalThis.KVGAR)POIS.push(['garage',KVGAR.x,KVGAR.z,'Kvickan Customs'])
 {const h=D.houses.find(o=>o[5]===20);if(h)POIS.push(['gym',h[0],h[1],'Gymmet'])}
 // Varje symbol ritas i en ruta -1..1. Först en tjock svart kant, sedan vitt ovanpå, som GTA:s ikoner.
 const GLYPH={
+ basketboll(c){c.save();c.beginPath();c.arc(0,0,.82,0,2*PI);c.fill();if(c.fillStyle==='#ffffff'){c.fillStyle='#ff8a2a';c.beginPath();c.arc(0,0,.72,0,2*PI);c.fill();c.strokeStyle='#0b0d0f';c.lineWidth=.11;c.beginPath();c.moveTo(-.72,0);c.lineTo(.72,0);c.moveTo(0,-.72);c.lineTo(0,.72);c.stroke();for(const s of [-1,1]){c.beginPath();c.arc(s*.95,0,.62,s<0?-.85:PI-.85,s<0?.85:PI+.85);c.stroke()}}c.restore()},   // William 0.270
  vapen(c){c.beginPath();c.moveTo(-.95,-.6);c.lineTo(.8,-.6);c.lineTo(.95,-.42);c.lineTo(.95,-.12);c.lineTo(.62,-.08);c.lineTo(.86,.78);c.lineTo(.3,.78);c.lineTo(.1,.12);c.lineTo(-.95,.0);c.closePath();c.fill();c.lineWidth=.1;c.beginPath();c.arc(-.06,.18,.2,-.3,PI+.2);c.stroke()},   // William 0.252: pistolen
  hus(c){c.beginPath();c.moveTo(-.9,-.05);c.lineTo(0,-.85);c.lineTo(.9,-.05);c.lineTo(.62,-.05);c.lineTo(.62,.8);c.lineTo(-.62,.8);c.lineTo(-.62,-.05);c.closePath();c.fill()},
  basket(c){c.beginPath();c.moveTo(-.8,-.15);c.lineTo(.8,-.15);c.lineTo(.55,.75);c.lineTo(-.55,.75);c.closePath();c.fill()
@@ -4008,6 +4014,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  if(humps){c.fillStyle='#ffb12b';for(let [x,z] of D.bumps){c.beginPath();c.arc(X(x),Z(z),5,0,PI*2);c.fill()}}
  c.shadowBlur=0
  {const zm=KM.view?.zoom||1;for(const [icon,x,z,,ag] of POIS){const s=Math.min(52,36+zm*4);poi(c,X(x),Z(z),icon,s);if(ag)agarNamn(c,X(x),Z(z),ag,18)}}
+ SEDLAR.stor(c,X,Z)   // William 0.270: tappade pengar
  mapSymbol(c,X(trap.x),Z(trap.z),false,21)
  {const q=minPlats();if(q&&!q.gone)mapSymbol(c,X(q.x),Z(q.z),true,20)}   // William 0.161: bara den egna bilen
  for(const [x,z,name] of globalThis.KVM?.dots||[])dot(c,X(x),Z(z),name,13)
@@ -4015,7 +4022,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
 KM.redraw=()=>pick(selected)
 // William 0.182: legenden uppe till vänster på kartan: vad symbolerna betyder
-const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Kvickan Customs'],['vapen','Vapenhandlare'],['taxi','Taxistation'],['lastbil','Åkeri'],['flagga','Street racing'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
+const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['basketboll','Basketplan'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Kvickan Customs'],['vapen','Vapenhandlare'],['taxi','Taxistation'],['lastbil','Åkeri'],['flagga','Street racing'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
 function legenden(){
  if($('legend'))return
  const l=document.createElement('div');l.id='legend';l.innerHTML='<b>Legend</b>'
@@ -5019,7 +5026,7 @@ function loop(t){
  // höjden sparas: tågbrons golv över cykeltunneln gäller bara den som kommer uppifrån (platser.js)
  P.alt=H(P.x,P.z)+P.level
  $('drive').classList.toggle('on',!!P.gas)
- KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);verkNos();minnsPlats(dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);MACK.tick(dt);gamlaBilar(dt);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FOLK.tick(dt);FEST.tick(dt);FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);verkNos();minnsPlats(dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);MACK.tick(dt);gamlaBilar(dt);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FOLK.tick(dt);FEST.tick(dt);POTTSKAR.tick();LOPGANG.tick();HIMLEN.tick();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()

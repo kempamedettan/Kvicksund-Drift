@@ -6,6 +6,7 @@
 // Mått: (f, r) är husets egna meter, samma som i world.js ("Backastigen"): f längs huset, r ut mot poolen. L(f,r) ger kartans punkt.
 import * as T from './three.js'
 import {GRABBAR} from './grabbar.js'
+import {hop} from './ladfolk.js'   // William 0.270: gästernas kroppar, med ansikten
 const {sin,cos,atan2,hypot,PI,min,max,abs,floor}=Math
 const HUS=[-467.1,-1381.9,-.148],CA=cos(HUS[2]),SA=sin(HUS[2])
 const L=(f,r)=>[HUS[0]+CA*f-SA*r,HUS[1]+SA*f+CA*r],inv=(x,z)=>{const u=x-HUS[0],v=z-HUS[1];return [CA*u+SA*v,CA*v-SA*u]}
@@ -42,6 +43,8 @@ const SLINGOR=[
  [[-1.9,14.4,3.4],[-1.9,19.2,3],[-9.2,19.2,3.6,2.5,'vinka'],[-9.2,14.4,3.2]],
  // framsidan
  [[-8,-9,3.8],[-2,-17,3.8,2,'dansa'],[6,-15,3.6],[9,-9,3.4,2.2,'jubla']]]
+// William 0.270: de här står och hänger, och plötsligt vrålar någon och hoppar i. 'skrik' = då syns pratbubblan
+const NAKEN=[126,205].map((s,i)=>[[-1.7-i*.9,11.8+i*1.4,1,s,'prata'],[-1.72-i*.9,11.8+i*1.4,4.8,2.4,'skrik'],[.55,14.8,0,.2,'hopp'],[3.2,14.8,1.1,3,'sim'],[5.1,17.2,1,4,'sim'],[4.05,10.4,0,.6,'upp'],[4.05,9.3,2.6,2.5,'jubla'],[-1.4,9.3,2.4]])
 const LOPARE=[[0,3],[1,3],[2,4],[3,2],[4,2]]        // [slinga, antal]
 const DANS=[[-3,8.4],[-4.6,9.2],[-6.3,8.3],[-7.6,9.6],[-3.4,10.6],[-5.4,11.2]]
 const SOL=[[-10.6,8.4],[-10.6,10.2],[-10.6,12],[-10.6,13.8]]
@@ -63,6 +66,7 @@ const G_=[
  ['J-K',1.4,22.6,'prata',-.6,23,['Så jag sa till honom …','Fin tomt det här.']],
  ['Oskar',8,-6.9,'vinka',12,-12,['Här är det!','Kom in, kom in!']]]
 
+const mun=new T.Object3D()
 const figurer=[]          // {k: utseendet, typ, ...}
 function slinga(P_){      // räkna ut tiderna: [start, slut, från, till, sort]
  const n=P_.length,bitar=[];let t=0
@@ -74,40 +78,15 @@ function lista(){
  let i=0;const S=SLINGOR.map(slinga)
  for(const [s,n] of LOPARE)for(let k=0;k<n;k++)figurer.push({typ:'lop',S:S[s],o:k/n,k:tjej(i++)})
  for(const [f,r] of DANS)figurer.push({typ:'dans',f,r,k:tjej(i++)})
- for(const [f,r] of SOL)figurer.push({typ:'sol',f,r,k:tjej(i++)})
+ for(const [f,r] of SOL)figurer.push({typ:'sol',still:1,f,r,k:tjej(i++)})
  for(const [f,r,b] of BADAR)figurer.push({typ:'bad',f,r,k:b===1?tjej(i++):kille(i++)})
  STAR.forEach(([f,r],j)=>figurer.push({typ:j%3===2?'dans':'star',f,r,mot:STAR[j^1]||[f-1,r],k:j%4===1?kille(i++):gast(i++)}))
+ NAKEN.forEach((p,j)=>figurer.push({typ:'lop',S:slinga(p),o:j*.37,k:j?kille(i++):tjej(i++),nak:1}))
  figurer.forEach((q,j)=>q.nr=j)}
 
-// ---------------------------------------------------------------- kroppen av lådor
-const E=new T.Euler(),Q=new T.Quaternion(),V=new T.Vector3(),ETT=new T.Vector3(1,1,1),SK=new T.Matrix4(),M=new T.Matrix4()
-const BAS=new T.Matrix4(),L1=new T.Matrix4(),L2=new T.Matrix4(),DELAR=17,C=new T.Color()
-let n=0
-const led=(ut,far,x,y,z,rx,rz=0,ry=0)=>{E.set(rx,ry,rz);ut.compose(V.set(x,y,z),Q.setFromEuler(E),ETT);ut.premultiply(far)}
-const lada=(far,x,y,z,w,h,d)=>{SK.makeScale(w,h,d);SK.setPosition(x,y,z);M.multiplyMatrices(far,SK);GAST.setMatrixAt(n++,M)}
-function farga(q){   // samma ordning som i kropp
- const k=q.k,hud=k.hud,b=k.bad,t=b===2?hud:k.topp,arm=b?hud:k.topp,ben=b?hud:k.byx,sko=b?hud:0xf2f2f2
- const l=[hud,k.har,k.har,b===1?hud:t,b===1?k.topp:t,b===2?k.byx:k.byx,ben,sko,ben,sko,arm,hud,arm,hud,ben,ben,0xd8261c]
- l.forEach((c,i)=>GAST.setColorAt(q.nr*DELAR+i,C.set(c)))}
-// arm och ben: [vänster, höger], varje [framåt, ut, böj]
-function kropp(q,x,y,z,v,luta,ar,be,huv=0,mugg=0,rulla=0){
- const k=q.k,s=k.s;n=q.nr*DELAR
- if(P.park&&q.typ!=='sol'){const dx=x-P.x,dz=z-P.z,d=hypot(dx,dz);if(d<.75){const u=d>.05?dx/d:cos(v),w=d>.05?dz/d:-sin(v);x=P.x+u*.75;z=P.z+w*.75}}   // de väjer för mig
- E.set(luta,v,rulla,'YXZ');BAS.compose(V.set(x,y,z),Q.setFromEuler(E),ETT.set(s,s,s));E.order='XYZ';ETT.set(1,1,1)
- led(L1,BAS,0,1.42,0,huv);lada(L1,0,.15,.01,.25,.27,.25);lada(L1,0,.3,-.01,.28,.09,.29);k.lang?lada(L1,0,.06,-.13,.28,.46,.08):lada(L1,0,.2,-.12,.28,.2,.06)
- lada(BAS,0,1.13,0,.38,.52,.23);k.bad===1?lada(BAS,0,1.24,0,.392,.13,.242):lada(BAS,0,1.13,0,.386,.5,.236);lada(BAS,0,k.bad===2?.84:.9,0,k.bad===2?.4:.392,k.bad===2?.16:.13,k.bad===2?.26:.242)
- const knan=[]
- for(let i=0;i<2;i++){const e=i?1:-1,b=be[i];led(L1,BAS,e*.1,.874,0,b[0],e*(b[1]||0));lada(L1,0,-.21,0,.155,.42,.17);led(L2,L1,0,-.42,0,b[2]);lada(L2,0,-.4,.05,.14,.08,.26);knan.push(L2.clone())}
- for(let i=0;i<2;i++){const e=i?1:-1,a=ar[i];led(L1,BAS,e*.245,1.34,0,a[0],e*a[1]);lada(L1,0,-.14,0,.105,.3,.13);led(L2,L1,0,-.28,0,a[2]);lada(L2,0,-.15,0,.095,.32,.11);if(i)knan.push(L2.clone())}
- lada(knan[0],0,-.19,0,.13,.38,.14);lada(knan[1],0,-.19,0,.13,.38,.14)
- mugg?lada(knan[2],0,-.33,.07,.08,.12,.08):lada(BAS,0,1,0,.01,.01,.01)}
-const STA=[[0,.03,0],[0,.03,0]]
-function dansen(q,x,z,v,t,b){   // fyra olika danser i takt (b = slag)
- const w=sin(b*PI),h=abs(w),s=q.nr%4,g=[[-.3*h,.05,.6*h],[-.3*h,.05,.6*h]],y=mark(x,z)-.045*h
- if(s===0)kropp(q,x,y,z,v+.35*sin(b*PI/2),0,[[-2.7+.3*w,.25,-.4],[-2.7-.3*w,.25,-.4]],g)
- else if(s===1)kropp(q,x,y,z,v+.2*w,.06,[[-1.2+.6*w,.25,-1.2],[-1.2-.6*w,.25,-1.2]],g,.08*w)
- else if(s===2)kropp(q,x,y+.16*max(0,sin(b*PI*2)),z,v,0,[[-2.9,.35,-.15],[-.5,.4,-1.4]],STA,-.1)
- else kropp(q,x+.12*w,y,z,v+b*PI/8,0,[[-.4,.9+.3*w,-.6],[-.4,.9-.3*w,-.6]],g)}
+// ---------------------------------------------------------------- kropparna ritas av ladfolk.js
+const Q=new T.Quaternion(),V=new T.Vector3(),SK=new T.Matrix4(),C=new T.Color(),STA=[[0,.03,0],[0,.03,0]]
+let folk=null;const kropp=(...a)=>folk.kropp(...a),dansen=(q,x,z,v,t,b)=>folk.dans(q,x,mark(x,z),z,v,b)
 const vattnet=()=>Y0+YTAN
 function ligg(q,t){const v=vattnet()-1.12+.05*sin(t*2+q.nr);return v}
 function rita(q,ms){
@@ -128,6 +107,8 @@ function rita(q,ms){
  if(sort==='hopp'){const y0=Y0+DACKH,y1=vattnet()-1.12,y=y0+(y1-y0)*k+1.5*4*k*(1-k)*.55;if(k>.86&&t-(q.plask||0)>2){q.plask=t;plaska(x,z)}return kropp(q,x,y,z,v,.15,[[-2.7,.4,-.2],[-2.7,.4,-.2]],[[-1.2*sin(k*PI),.1,1.5*sin(k*PI)],[-1.2*sin(k*PI),.1,1.5*sin(k*PI)]])}
  if(sort==='upp'){const y=vattnet()-1.12+(Y0+DACKH-vattnet()+1.12)*min(1,k*1.15);return kropp(q,x,y,z,v,.2*(1-k),[[-1+.8*k,.15,-.8],[-1+.8*k,.15,-.8]],[[-.9*sin(k*PI),.05,1.1*sin(k*PI)],[0,.05,0]])}
  if(sort==='sim')return kropp(q,x,ligg(q,t),z,v,.12,[[-1.5+.7*sin(t*4),.35,-.3],[-1.5-.7*sin(t*4),.35,-.3]],[[.35*sin(t*6),.05,.3],[-.35*sin(t*6),.05,.3]])
+ if(sort==='skrik'){if(t-(q.skrek||0)>9){q.skrek=t;mun.position.set(x,mark(x,z),z);if(hypot(P.x-x,P.z-z)<40)globalThis.KVspeak?.({g:mun,prat:1.95},'NAKENBAAAD!',3600)}const j=max(0,sin(t*9));return kropp(q,x,mark(x,z)+.3*j,z,v,0,[[-2.9,.35,-.1],[-2.9,.35,-.1]],[[0,.08,0],[0,.08,0]])}
+ if(sort==='prata')return kropp(q,x,mark(x,z),z,1.2-HUS[2]+.3*sin(t*.3),0,[[-.2+.3*max(0,sin(t*1.2+q.nr)),.1,-.4],[-.8-.5*max(0,sin(t*.6+q.nr))**2,.05,-1.2]],STA,.05*sin(t),1)
  if(sort==='vinka')return kropp(q,x,mark(x,z),z,v+.5,0,[[0,.1,-.2],[-2.8,.3+.25*sin(t*9),-.3]],STA)
  if(sort==='jubla'){const j=max(0,sin(t*7));return kropp(q,x,mark(x,z)+.25*j,z,v,0,[[-2.9,.3+.1*sin(t*14),-.1],[-2.9,.3-.1*sin(t*14),-.1]],STA)}
  if(sort==='dansa')return dansen(q,x,z,v,t,b)
@@ -144,7 +125,7 @@ function dropparna(dt){let m=0;for(let i=0;i<DROPP;i++){const p=dropp[i];let s=0
 const golvrutor=[],lampor=[],fonster=[],skuggor=[]
 let boll=null,ringar=[]
 function bygg(){
- klar=true;const sc=globalThis.KVscene;G=new T.Group();G.name='fest';sc.add(G)
+ klar=true;const sc=globalThis.KVscene;G=new T.Group();G.name='fest';sc.add(G);G.add(mun)
  const lad=[],rot=new T.Quaternion().setFromEuler(new T.Euler(0,-HUS[2],0))
  const b=(f,r,h,w,l,d,c,mk)=>{const [x,z]=L(f,r);lad.push([x,(mk??mark(x,z))+h,z,w,l,d,c])}
  // DJ-bordet och högtalarna mot husväggen
@@ -176,11 +157,11 @@ function bygg(){
  LYS=new T.InstancedMesh(kub,new T.MeshBasicMaterial({color:0xffffff}),golvrutor.length+lampor.length+fonster.length)
  ;[...golvrutor,...lampor.map(([x,y,z])=>[x,y,z,.09,.11,.09]),...fonster].forEach(([x,y,z,w,l,d],i)=>{O.position.set(x,y,z);O.quaternion.copy(rot);O.scale.set(w,l,d);O.updateMatrix();LYS.setMatrixAt(i,O.matrix);LYS.setColorAt(i,C.set(0xffffff))})
  SKU=new T.InstancedMesh(kub,new T.MeshBasicMaterial({color:0x14101c}),skuggor.length*3)
- GAST=new T.InstancedMesh(kub,new T.MeshLambertMaterial({color:0xffffff}),figurer.length*DELAR);GAST.castShadow=true
+ folk=hop(figurer,()=>P);GAST=folk.mesh
  SP=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({color:0xd8f6ff}),DROPP);SP.visible=false
  SM.castShadow=true;SM.receiveShadow=true
  for(const m of [SM,BM,LYS,SKU,GAST,SP]){m.frustumCulled=false;m.raycast=()=>{};G.add(m)}
- for(const q of figurer)farga(q);GAST.instanceColor.needsUpdate=true
+ for(const q of figurer)folk.farga(q)
  // badringar och badboll
  for(const [f,r,c] of [[2.6,18.2,0xff7ab0],[5.6,11.4,0xffd21f]]){const m=new T.Mesh(new T.TorusGeometry(.42,.15,7,16),new T.MeshLambertMaterial({color:c}));m.rotation.x=PI/2;m.castShadow=true;G.add(m);ringar.push([m,f,r])}
  boll=new T.Mesh(new T.SphereGeometry(.19,10,8),new T.MeshLambertMaterial({color:0xff5a4a}));G.add(boll)

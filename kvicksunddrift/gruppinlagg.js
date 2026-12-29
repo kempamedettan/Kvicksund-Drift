@@ -87,6 +87,12 @@ export const SLUMP=[
 
 // händelser i spelet som får någon att skriva. {n} = spelarens namn, {v} = farten eller platsen. Flera varianter: en lottas
 export const HANDELSE={
+ // William 0.270: löpargänget skriver var de är. {v} = platsen
+ lopare:[
+  {v:'Löpargruppen',t:'Nu är vi {v} och springer förbi! Häng på! 🏃',k:[['Lasse','Jag hejar från soffan',15],['Anette','Så duktiga ni är!',30]]},
+  {v:'Löpargruppen',t:'Springer {v} just nu. Tuta gärna, men kör inte på oss. 👟',k:[['Göran','Bra tempo!',20],['Birgitta','Glöm inte reflexerna 😊',35],['Löpargruppen','Alltid reflex, Birgitta!',50]]},
+  {v:'Löpargruppen',t:'Dagens runda är i gång och vi är {v}. Alla är välkomna, det finns inga dåliga tider! 💪',k:[['Jimmy','Räknas det om man åker moped?',18],['Löpargruppen','Nej Jimmy.',30]]},
+  {v:'Löpargruppen',t:'Halvvägs! Vi är {v}. Någon har tappat en vattenflaska, hör av dig om den är din.',k:[['Adam','Den är min. Jag springer inte ens.',22]]}],
  // någon kör över 100 km/h förbi Kvicksundsgrillen
  fart:[
   {v:'Adam',t:'Fan vad fort de kör i Nyckelöbacken! Minst {v} km/h förbi Grillen nyss. Det bor FOLK här!',b:'grillen',k:[['Anette','Hörde det ända hit',15],['Göran','Tog du regnumret?',30],['Adam','Det gick för fort!',40]]},
