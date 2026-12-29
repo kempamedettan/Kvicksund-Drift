@@ -26,7 +26,11 @@ const BATAR=[
  {s:'motor',v:10,f:0x23272f,drag:'skidor',p:[[120,-420],[260,-450],[420,-540],[480,-640],[360,-650],[200,-520]]},
  {s:'motor',v:10,f:0x1f7f8c,drag:'tub',fas:.5,p:[[120,-420],[260,-450],[420,-540],[480,-640],[360,-650],[200,-520]]},
  {s:'motor',v:9.5,f:0xe0b030,drag:'tub',p:[[900,-700],[1200,-650],[1500,-700],[1450,-800],[1150,-830],[950,-790]]},
- {s:'motor',v:12,f:0x1f5e8c,drag:'skidor',p:[[1700,-900],[2000,-850],[2300,-900],[2250,-1000],[1950,-1040],[1750,-980]]}]
+ {s:'motor',v:12,f:0x1f5e8c,drag:'skidor',p:[[1700,-900],[2000,-850],[2300,-900],[2250,-1000],[1950,-1040],[1750,-980]]},
+ // William 0.254: vindsurfare
+ {s:'surf',v:6.2,f:0xe2543a,p:[[160,-325],[240,-305],[330,-330],[340,-395],[240,-405],[170,-370]]},
+ {s:'surf',v:5.4,f:0x25a8a0,fas:.4,p:[[-560,-300],[-430,-400],[-300,-380],[-330,-300],[-460,-260]]},
+ {s:'surf',v:5.8,f:0xf0b42c,fas:.7,p:[[260,-420],[420,-430],[560,-560],[470,-600],[330,-520]]}]
 const LINA=15   // draglinan i meter
 export function sjotrafik({T,scene,person,speak}){
  const klocka=()=>(globalThis.KVM?.now?.()??Date.now())/1000,mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),geo={}
@@ -53,6 +57,12 @@ export function sjotrafik({T,scene,person,speak}){
   }else if(q.s==='rodd'){
    skrov(B,[[-1.9,.05,.62,.05],[-1.3,.45,.52,.15],[0,.68,.45,.18],[1.1,.6,.46,.15],[1.75,.4,.52,.08]],q.f,0xe9e2d0,.14);for(const z of [-.85,.15,1.1])B.box(0,.36,z,1.15,.05,.28,0xc79a6a);q.folk=[[0,.38,.15,2]]
    q.ar=[-1,1].map(s=>{const A=bygge(T);A.box(s*1.1,0,0,2.2,.045,.045,0xc79a6a);A.box(s*2.3,0,0,.55,.03,.16,0xe9e2d0);const m=new T.Mesh(A.klar(),mat);m.position.set(s*.6,.52,-.3);g.add(m);return [m,s]})
+  }else if(q.s==='surf'){
+   B.quad([-.3,.1,-.6],[.3,.1,-.6],[.34,.1,1.25],[-.34,.1,1.25],0xf3f1ea);B.quad([-.3,.1,-.6],[.3,.1,-.6],[.08,.24,-1.45],[-.08,.24,-1.45],q.f);B.quad([-.3,.02,-.6],[.3,.02,-.6],[.34,.02,1.25],[-.34,.02,1.25],q.f);for(const s of [-1,1])B.quad([s*.3,.02,-.6],[s*.3,.1,-.6],[s*.34,.1,1.25],[s*.34,.02,1.25],q.f)
+   // seglet lutar mot den som står: mast, bom och fem våder
+   const P=(k,u)=>[.12+k*1.25-.32*sin(PI*u)*(1-k*.6),.3+k*4.1,-.45+k*.55+u*(k<.18?1.1+k*5.6:2.15*(1-(k-.18)/.86))];for(let i=0;i<6;i++)for(let j=0;j<2;j++)B.quad(P(i/6,j/2),P(i/6,j/2+.5),P(i/6+1/6,j/2+.5),P(i/6+1/6,j/2),i%2?0xf7f5ee:q.f)
+   for(let i=0;i<6;i++){const a=P(i/6,0),b=P(i/6+1/6,0);B.quad([a[0]-.03,a[1],a[2]-.03],[a[0]+.03,a[1],a[2]+.03],[b[0]+.03,b[1],b[2]+.03],[b[0]-.03,b[1],b[2]-.03],0x23272f)}
+   {const a=P(.3,0),b=P(.3,1);B.quad([a[0]+.12,a[1]-.03,a[2]],[a[0]+.12,a[1]+.03,a[2]],[b[0]+.12,b[1]+.03,b[2]],[b[0]+.12,b[1]-.03,b[2]],0x23272f)};q.folk=[[.12,.1,.62,4]]
   }else{
    skrov(B,[[-1.5,.08,.62,.06],[-.9,.42,.6,.16],[.2,.52,.42,.16],[1.4,.46,.42,.1]],q.f,0x23272f);B.box(0,.66,.35,.34,.3,1.3,0x1b1d21);B.box(0,.74,-.62,.42,.42,.7,0xf3f1ea,-.35);B.box(0,1.02,-.46,.72,.05,.05,0x15171b);q.folk=[[0,.84,.25,3]]
   }
@@ -62,6 +72,8 @@ export function sjotrafik({T,scene,person,speak}){
   q.gubbar=q.folk.map(([x,y,z,sort],i)=>{const b=person(440+BATAR.indexOf(q)*3+i);b.sort=sort;g.add(b.g);const S=.92;b.g.scale.setScalar(S);b.bas=[x,y+.085-.874*S,z];b.g.position.set(...b.bas);b.g.rotation.set(0,sort===2?0:sort===-1?PI/2:sort===1?-PI/2:PI,0)
    for(const [hip,knee,k] of b.legs){hip.rotation.set(sort===3?-1.15:-1.5,0,k*(sort===3?.42:.06));knee.rotation.x=sort===3?1.35:1.2}
    for(const [arm,,e] of b.arms){arm.rotation.set(sort===3?-1.1:sort===0?-1:-.6,0,0);e.rotation.x=-.4}
+   // vindsurfaren står upp, lutar sig utåt och håller i bommen
+   if(sort===4){b.g.position.y=y+.02;b.bas[1]=y+.02;b.g.rotation.set(-.42,-PI/2-.25,0,'YXZ');for(const [hip,knee,k] of b.legs){hip.rotation.set(-.2-k*.12,0,k*.24);knee.rotation.x=.32}for(const [arm,,e] of b.arms){arm.rotation.set(-1.35,0,0);e.rotation.x=-.25}}
    b.g.traverse(o=>{o.castShadow=false});return b})
  }
  // det som dras efter båten, i en egen grupp: skidåkaren eller badringen, och linan

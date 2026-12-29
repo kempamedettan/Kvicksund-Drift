@@ -1,4 +1,4 @@
-// Oskar 0.245: Tegelvikens skolgård: stora stenen, lekgrejerna och basketplanen (Williams lista 3). Barnen och basketspelet är inte gjorda än.
+// Oskar 0.245: Tegelvikens skolgård: stora stenen, lekgrejerna och basketplanen (Williams lista 3). Barnen finns i barn.js och basketspelet i basket.js.
 // Modellerna byggs i Blender (bygg-tegelgarden.py, tegelgarden-data.js). Körs i platser.js efter tegelvikenskola.
 import {heightAt} from './terrain.js'
 import {GARD} from './tegelgarden-data.js'
@@ -54,10 +54,14 @@ export function tegelgarden(D,K){
  // inga slumpade träd där det står något
  const upptaget=(x,z)=>hypot(x-STEN[0],z-STEN[1])<10||Math.abs(x-1009)<15.5&&Math.abs(z-284)<10||Math.abs(x-bx)<14.5&&Math.abs(z-bz)<8.5||SAKER.some(s=>hypot(x-s[1],z-s[2])<2.5)
  D.trees=D.trees.filter(t=>!upptaget(t[0],t[1]));const forr=D.noTree;D.noTree=(x,z)=>!!forr?.(x,z)||upptaget(x,z)
- K.zon(1010,270,330,()=>{
-  for(const [namn,x,z,a,krock] of SAKER){
-   const y=heightAt(D,x,z),c=cos(a),s=sin(a)
-   for(const [farg,[P,I]] of Object.entries(GARD[namn])){const v=avkoda(P,Int16Array),ut=[];for(const i of avkoda(I,Uint16Array)){const f=v[i*3]*.001,h=v[i*3+1]*.001,r=v[i*3+2]*.001;ut.push(x+c*f-s*r,y+h,z+s*f+c*r)}K.POLY.push([+farg,ut])}
-   for(const [f,r,w,d] of krock)D.fixtures.push([...pt(x,z,a,f,r),w,d,a,namn==='sten'?2.4:namn==='racke'?.8:namn==='torn'?3.6:2.4])
-  }})
+ K.zon(1010,270,330,()=>stall(D,K,SAKER))
 }
+// William 0.254: ställer ut sakerna. Används också av lekplatsen vid Gäddvägen (gaddlek.js). Det som rör sig ritas i barn.js: karusellen och däcksgungornas grannar (de två vanliga gungorna)
+const ROR=(namn,farg,P)=>namn==='karusell'||namn==='gunga'&&(farg==='11186870'||farg==='2435115')&&P.every(q=>q[0]>.7)
+export function stall(D,K,saker){
+ for(const [namn,x,z,a,krock] of saker){
+  const y=heightAt(D,x,z),c=cos(a),s=sin(a)
+  for(const [farg,[P,I]] of Object.entries(GARD[namn])){const v=avkoda(P,Int16Array),J=avkoda(I,Uint16Array),ut=[]
+   for(let n=0;n<J.length;n+=3){const T=[0,1,2].map(k=>[0,1,2].map(m=>v[J[n+k]*3+m]*.001));if(ROR(namn,farg,T))continue;for(const [f,h,r] of T)ut.push(x+c*f-s*r,y+h,z+s*f+c*r)}
+   if(ut.length)K.POLY.push([+farg,ut])}
+  for(const [f,r,w,d] of krock)D.fixtures.push([...K.pt(x,z,a,f,r),w,d,a,namn==='sten'?2.4:namn==='racke'?.8:namn==='torn'?3.6:2.4])}}

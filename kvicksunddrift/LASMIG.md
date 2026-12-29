@@ -37,6 +37,9 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `barn.js` – barnen på lekplatserna och fotbollsmatcherna. Allt räknas ur rummets klocka, så inget skickas
+- `gaddlek.js` – lekplatsen längst norrut på Gäddvägen
+- `trafikflyg.js` – passagerarplanen
 - `mot.js` – matcher mot bot eller kompis: meny, inbjudan, ställning och resultat. En ny sport läggs till med `MOT.sport(...)`
 - `tennis.js` – tennis på padelbanan
 - `basket.js` – basketspelet vid Tegelvikens skola

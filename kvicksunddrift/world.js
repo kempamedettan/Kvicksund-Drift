@@ -78,7 +78,7 @@ let jobBeam=null   // Kevin 1.11: ljuspelaren för lastbilsjobbet
 // Kevin 0.196: titta uppåt. uppLut = lutningen i förstaperson (brantare ju högre man tittar), uppVrid = hur mycket kameran bakom vrids
 // uppåt när den redan är nere vid marken, lagom = P.look för kamerans höjd, som inte ska ner under marken
 const uppLut=(l,k=1)=>l<0?Math.tan(Math.min(1.4,-l*k)):-l*k,uppVrid=(l,fran)=>Math.max(0,-l-fran)*1.25,lagom=(l,lagst)=>Math.max(l,-lagst)
-const scene=new T.Scene();globalThis.KVscene=scene;const cam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
+const scene=new T.Scene();globalThis.KVscene=scene;const cam=globalThis.KVcam=new T.PerspectiveCamera(61,1,.12,1300),sun=new T.DirectionalLight(0xffe6c1,2.4)
 // Kevin 1.40: högre fps. Förut räknades läget om för alla saker i världen varje bildruta, även de osynliga (två av tre). Nu hoppas de över
 // och räknas om när de syns igen. Marken och husen står still och räknas inte om alls.
 scene.matrixAutoUpdate=false

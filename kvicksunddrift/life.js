@@ -1,6 +1,8 @@
 import {tagen} from './tag.js'   // William 0.224
 import {avkast} from './avkast.js'   // William 0.225
 import {sjotrafik} from './sjotrafik.js'
+import {barn} from './barn.js'
+import {trafikflyg} from './trafikflyg.js'   // William 0.254
 import {fibernod} from './fibernod.js'   // William 0.228
 import {kskfest} from './kskhus.js'
 import {racescen} from './streetrace.js'   // William 0.230
@@ -1633,13 +1635,13 @@ export function life(T,scene,D,cube,ball,heightAt){
   glinTick(P,dt);sittTick(P,dt);butikTick(P,performance.now()/1000);hamnTick(P,dt);chatPlace()
   tallTick(P)   // Kevin 0.81: den långa mannen
  }
- const AV=avkast({D,heightAt,person,pose,ragStart:(b,o)=>{b.up=null;return b.rag=RAG.start(b,o)},ragBody,ragEnd,rise,splat,speak}),SJT=sjotrafik({T,scene,person,speak})   // William 0.225
+ const AV=avkast({D,heightAt,person,pose,ragStart:(b,o)=>{b.up=null;return b.rag=RAG.start(b,o)},ragBody,ragEnd,rise,splat,speak}),SJT=sjotrafik({T,scene,person,speak}),BARN=barn({T,scene,D,heightAt}),FLYG=trafikflyg({T,scene,cam:globalThis.KVcam})   // William 0.225
  fibernod({T,scene,D});kskfest({T,scene});bilsalong({T,scene});racescen({T,scene,mark:(x,z)=>heightAt(D,x,z)})   // William 0.227
  stensjohopp({T,scene,D})   // William 0.226
  return function animate(P,menu,t){
   stroll(P,P.day);skvattTick()
   let time=P.day
-  const dt=Math.min(.5,Math.max(0,time-(TAG.dag??time)));TAG.dag=time;TAG.tick(P);AV.tick(Math.min(dt,.05));SJT.tick(P,dt)
+  const dt=Math.min(.5,Math.max(0,time-(TAG.dag??time)));TAG.dag=time;TAG.tick(P);AV.tick(Math.min(dt,.05));SJT.tick(P,dt);BARN.tick(P,Math.min(dt,.1));FLYG.tick()
   beacon.visible=Math.hypot(P.x-2165.94,P.z+493.87)<530
   if(beacon.visible){
    let bearing=(Math.atan2(2165.94-P.x,P.z+493.87)*180/Math.PI+360)%360
