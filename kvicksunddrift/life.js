@@ -1100,7 +1100,8 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(const k of [...(gang?.kids||[]),...glin.flatMap(G=>G.kids)]){if(k.rag)ragEnd(k);k.pin=null}if(gang){gang.mode='walk';gang.calm=0}
   if(tall){if(tall.body.rag)ragEnd(tall.body);tall.pin=null}}
  globalThis.KVgang=gang&&{
-  near:P=>gang.mode==='walk'&&performance.now()>gang.calm&&gang.kids.some(k=>k.g.visible&&Math.hypot(k.g.position.x-P.x,k.g.position.z-P.z)<3.2),
+  net:()=>gang.mode==='chase'?gang.kids.flatMap(k=>[Math.round(k.x*100)/100,Math.round(k.z*100)/100,Math.round(k.angle*100)/100]):0,   // William 0.255
+  near:P=>gang.mode==='walk'&&!gang.fjarr&&performance.now()>gang.calm&&gang.kids.some(k=>k.g.visible&&Math.hypot(k.g.position.x-P.x,k.g.position.z-P.z)<3.2),
   pins:()=>gang.kids.map(k=>[k.x,k.z,k.rag?'fly':k.pin?.gone>performance.now()?'gone':'']),   // för test
   where:()=>{const L=gang.line.length;return gangSpot(gang.t<L?gang.t:Math.max(0,2*L-gang.t))},   // var gänget är (för test)
   talk:()=>{gang.mode='chase';gang.until=performance.now()+20000;gang.said=performance.now();gang.still=0;speak(gang.kids[0],'Vad glor du på? Ge oss dina pengar!',3200)}
@@ -1113,7 +1114,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const [cx,cz,f]=gangSpot(d),yaw=f+(back?Math.PI:0)
   const close=Math.hypot(P.x-cx,P.z-cz)<160
   // William 0.92: alla ser samma kids på samma ställe: var de går räknas ur klockan (Date.now) i stället för hos var och en
-  if(g.mode==='walk'){g.t=(tid()/1000*2.6)%(2*L);if(!close){for(const k of g.kids)k.g.visible=k.sparka.visible=false;return}}
+  if(g.mode==='walk'){g.t=(tid()/1000*2.6)%(2*L);if(!close&&!g.fjarr&&!(globalThis.KVM?.spelare||[]).some(o=>o.kg)){for(const k of g.kids)k.g.visible=k.sparka.visible=false;return}}
   if(g.mode==='chase'){
    const far=g.kids.every(k=>Math.hypot(P.x-k.x,P.z-k.z)>45)
    if(now>g.until||!onFoot||far){g.mode='leave';globalThis.KVgangSay?.(onFoot?'Kidsen tröttnade och går därifrån':'Kidsen ger upp')}
@@ -1126,6 +1127,8 @@ export function life(T,scene,D,cube,ball,heightAt){
     globalThis.KVgangRob?.(k.x,k.z)
    }
   }
+  // William 0.255: jagar kidsen någon annan spelare ser man dem där
+  const jagas=g.mode==='walk'&&(globalThis.KVM?.spelare||[]).find(o=>o.kg);if(jagas)g.fjarr=now;else if(g.fjarr&&now-g.fjarr>1500){g.fjarr=0;if(g.mode==='walk')g.mode='leave'}
   g.kids.forEach((k,i)=>{
    const side=(i-1)*.95,back2=i===1?-1.6:0
    let hx=cx+Math.cos(f)*side+Math.sin(f)*back2*(back?-1:1),hz=cz-Math.sin(f)*side+Math.cos(f)*back2*(back?-1:1)
@@ -1135,6 +1138,9 @@ export function life(T,scene,D,cube,ball,heightAt){
     const ax=P.x+Math.cos(i*2.1)*.9,az=P.z+Math.sin(i*2.1)*.9,dist=Math.hypot(ax-k.x,az-k.z)
     face=Math.atan2(P.x-k.x,P.z-k.z)
     if(dist>.35){const dir=steer(k.x,k.z,Math.atan2(ax-k.x,az-k.z));speed=Math.min(5,dist/Math.max(dt,1e-3));run=speed>2.5?1:.3;k.x+=Math.sin(dir)*speed*dt;k.z+=Math.cos(dir)*speed*dt;face=dist>2?dir:face}
+   }else if(jagas||g.fjarr){
+    if(jagas&&!i&&now-g.said>3500){g.said=now;speak(g.kids[Math.floor(now/3500)%3],GANG_SAY[Math.floor(now/3500)%GANG_SAY.length],3000)}
+    if(jagas){const [ax,az,av]=jagas.kg.slice(i*3,i*3+3),q=1-Math.exp(-dt*9),d0=Math.hypot(ax-k.x,az-k.z),ox=k.x,oz=k.z;if(d0>25){k.x=ax;k.z=az}else{k.x+=(ax-k.x)*q;k.z+=(az-k.z)*q}speed=Math.min(5,Math.hypot(k.x-ox,k.z-oz)/Math.max(dt,1e-3));run=speed>2.5?1:.3;face=av}else face=k.angle
    }else{
     const dist=Math.hypot(hx-k.x,hz-k.z)
     if(dist>.25&&g.mode==='leave'){const dir=steer(k.x,k.z,Math.atan2(hx-k.x,hz-k.z));speed=Math.min(4.6,dist/Math.max(dt,1e-3));k.x+=Math.sin(dir)*speed*dt;k.z+=Math.cos(dir)*speed*dt;face=dir}
@@ -1154,7 +1160,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    paSparkcykel(k,px,pz,heightAt(D,px,pz),k.angle,k.lut,now/300+i)
    if(k.pu){const tt=(now-k.pu.t0)/1000;if(tt<PUNCH)punch(k,k.pu.side,tt);else k.pu=null}
   })
-  if(g.mode==='leave'&&g.kids.every((k,i)=>{const side=(i-1)*.85;return Math.hypot(cx+Math.cos(f)*side-k.x,cz-Math.sin(f)*side-k.z)<1.2}))g.mode='walk'
+  if(g.mode==='leave'&&g.kids.every((k,i)=>{const side=(i-1)*.85;return Math.hypot(cx+Math.cos(f)*side-k.x,cz-Math.sin(f)*side-k.z)<2.2}))g.mode='walk'   // William 0.255: 2,2 m, för den mittersta går 1,6 m bakom (förut fastnade de här)
  }
 
  // William 0.147: fem gäng till går mellan ICA och skolan, bara för livet. De rånar ingen. Var de är räknas ur klockan, så alla ser samma.
@@ -1570,7 +1576,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(P.getup){P.getup.t+=dt;const k=Math.min(1,P.getup.t/.85);P.getup.blend(k);if(k>=1)P.getup=null}   // William 0.145: reser sig efter ragdollen
    if(P.hurt&&!(P.knock>0))hurt(player,(performance.now()-P.hurt)/1000,P.hurtSide)
    globalThis.KVFISKE?.egen(player)   // William 0.160: fiskespöet
-   globalThis.KVVAPEN?.egen(player);globalThis.KVMOT?.egen(player);globalThis.KVRPG?.egen(player);globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
+   globalThis.KVVAPEN?.egen(player);globalThis.KVMOT?.egen(player);globalThis.KVRPG?.egen(player);globalThis.KVPOLIS?.egen(player);globalThis.KVWATZ?.egen(player);globalThis.KVFOLK?.egen(player);globalThis.KVCORAL?.egen(player)   // Oskar 0.192
    // Andersson 1.41: polisens verktyg och handbojor
    player.g.visible=syns
   }

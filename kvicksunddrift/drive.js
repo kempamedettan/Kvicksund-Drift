@@ -24,23 +24,27 @@ export function controls(P,keys,dt,grade,drag,grass){
  }
  // Gilliniels 0.171: Bromsa till stillastående med W + S och låt bakhjulen spinna.
  const car=!P.small&&!P.park&&!P.craft&&(P.loan||P.model!==5&&P.model!==8)
- const both=gas&&brake&&car
+ // William 0.255: W + mellanslag stillastående bränner också däck. Ju längre man laddar (upp till 1,5 s), desto snabbare start när man släpper
+ const start=gas&&hand&&!brake&&car&&(speed<1||P.startl&&speed<2.5),both=gas&&brake&&car||start;P.startl=start
+ if(!gas)P.ladd=0
  // Gilliniels 0.172: Ett kort tryck ger hjulspinn i fart. Håll kvar för att bromsa.
  if(keys.rull){
   keys.rull=car&&gas&&!hand&&f>0&&(!brake||keys.rull>1.1-.25)?Math.max(0,keys.rull-dt):0
   P.burnout=keys.rull>0
  }
- if(both&&speed<1){
+ if(both&&(speed<1||start)){
+  P.ladd=Math.min(1.5,(P.ladd||0)+dt)
   keys.rull=0;P.burnout=true;P.slide=P.grip=0;P.slip=false
   spring(P,'steer',turn,14,.87,dt);P.wheel=P.steer*turnRate*.565
   spring(P,'lean',0,10,.53,dt);spring(P,'dive',0,12,.57,dt)
   P.shake*=Math.exp(-dt*6.4)
   // Gilliniels 0.172: Låt bakänden svänga ut när föraren rattar från stillastående.
-  P.yaw+=((turn?P.steer*2.35:0)-P.yaw)*(1-Math.exp(-9*dt))
+  P.yaw+=((turn&&!start?P.steer*2.35:0)-P.yaw)*(1-Math.exp(-9*dt))
   const v=-P.yaw*.4
   return [a+P.yaw*dt,-s*v,c*v]
  }
  let engine=brake?(f>0?-17*(globalThis.KVVERK?.BROMS()??1):-6.5):gas?(f<0?15:power):-Math.sign(f)*Math.min(2.15,Math.abs(f)/dt)
+ if(P.ladd>0){if(gas&&!brake&&f>=-.5)engine*=1+.62*Math.min(1,P.ladd/1.2);P.ladd=Math.max(0,P.ladd-dt*.62)}   // skjutsen efter en burnout
  if(P.burnout)engine=brake?-2:power*.48
  else if(both)engine=-Math.sign(f)*Math.min(17,Math.abs(f)/dt)
  let acc=engine-f*(.036+((power/(top/3.6)-.036)/(top/3.6))*speed+drag*rough+(hand?.43:0))
@@ -116,7 +120,7 @@ export function suspension(P,dt,bumps,grass){
  spring(P,'heave',P.airTime?.046:lift*1.28+texture,P.model===7?14:P.model===6?21:18,P.recover?.54:.39,dt)
  spring(P,'bumpPitch',(front-back)*.48+texture*.16,15,.36,dt)
 }
-export function hit(P,force,nx,nz,arm=0,bil=false){   // bil: krock mot en annan bil (vridningen räknas ut i stot, game.js)
+export function hit(P,force,nx,nz,arm=0,bil=false,racke=false){   // bil: krock mot en annan bil (vridningen räknas ut i stot, game.js)
  if(force<1.6)return
  globalThis.KVDdent?.(P,force,nx,nz)
  let side=-Math.sin(P.a)*nx+Math.cos(P.a)*nz
@@ -127,7 +131,7 @@ export function hit(P,force,nx,nz,arm=0,bil=false){   // bil: krock mot en annan
  P.diveRate+=Math.cos(P.a-Math.atan2(nz,nx))*Math.min(2.1,force*.12)
  P.heaveRate+=Math.min(1.45,force*.087)
  P.gx=(P.gx||0)-nx*Math.min(1.5,force*.07);P.gz=(P.gz||0)-nz*Math.min(1.5,force*.07)   // kameran fortsätter framåt och fjädrar tillbaka (world.js)
- tumble(P,force*(bil?.55:1),nx,nz,side)
+ if(!racke)tumble(P,force*(bil?.55:1),nx,nz,side)   // William 0.255: vägräcken kastar aldrig upp bilen i luften
 }
 // William 0.235: bilen är tyngre i luften än förut (9,81)
 export const TYNGD=12.5
@@ -452,8 +456,10 @@ export function flight(P,dt,ground){
   if(speed<12||P.recover>0)return
   const step=Math.max(.0001,speed*dt),prev=along(-step),approach=(prev-along(-step-2.8))/2.8,exit=(y-prev)/step
   const excess=Math.min(6.7,speed*approach)-speed*exit
-  if(approach<.008||excess<.87+10/speed||approach>.48||exit<-.55)return
-  P.altitude=prev;P.vertical=Math.min(6.7,speed*approach)
+  // William 0.255: långa krön, till exempel upp ur en tunnel: är backen brant och farten hög lättar bilen i stället för att klistra sig fast
+  const upp=(along(-1)-along(-9))/8,ner=(along(9)-along(1))/8,kron=speed>19&&upp>.045&&upp<.48&&speed*speed*(upp-ner)/10>TYNGD*1.1
+  if(kron?exit>upp+.02:approach<.008||excess<.87+10/speed||approach>.48||exit<-.55)return
+  P.altitude=kron?y:prev;P.vertical=Math.min(6.7,speed*(kron?upp:approach))
   P.launchPitch=Math.atan(approach)*(vx*Math.cos(P.a)+vz*Math.sin(P.a))/speed
   P.peak=0;P.airTime=0
  }

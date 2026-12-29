@@ -43,7 +43,7 @@ const TUMBO=[['Tumbo Möbler',1173,3401],['Släpcenter',1196,3284.3],['Tumbo Hus
 let A=null,P=null,U=null,vag=null
 // vag: "Visa vägen" i appen, bara en GPS-linje till platsen där jobbet börjar
 const gps={rutt:null,t:0,kvar:0,hela:0,mal:null}
-const stat={kr:0,lastbil:0,paket:0,talt:0,taxi:0,polis:0,watz:0,hampus:0}
+const stat={kr:0,lastbil:0,paket:0,talt:0,taxi:0,polis:0,watz:0,hampus:0,folk:0}
 const avst=(x,z)=>Math.hypot(P.x-x,P.z-z)
 const mal=()=>U?U.mal:vag
 const plats=([n,visa])=>{const s=A.starts().find(q=>q[0]===n);return s&&{name:visa||n,x:s[1],z:s[2]}}
@@ -257,6 +257,7 @@ function use(l){
 const meter=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km'
 function rubrik(){
  if(U.typ==='hampus')return CORAL.rubrik(U)
+ if(U.typ==='folk')return globalThis.KVFOLK.rubrik(U,gps.kvar)   // William 0.255
  if(U.typ==='polis')return U.mal?['Kör till '+U.mal.name,(avst(U.mal.x,U.mal.z)<28?'Framme! Stanna och lämna (E)':meter(gps.kvar)+' kvar · följ GPS:en')+' · '+POLIS.fangar+' i bilen']:['Carlsburgs högra hand',EKONOMI.polis.min+' kr i minuten · tjänat '+POLIS.tjanat+' kr']
  if(U.typ==='watz'&&WATZ.andel!==null)return ['Klipper elskåpet','Stå stilla · '+Math.round(WATZ.andel*100)+' %']
  if(U.steg==='vantar')return !taxibil()?['Taxi · ledig','Sätt dig i '+TJ.spec[U.bil][0]+' (F)']:SAMTAL.pagar?['Taxi · telefonen ringer','Någon behöver skjuts']:['Taxi · ledig','Väntar på att någon ringer']
@@ -363,6 +364,7 @@ export const JOBB={
  label,use,ui,kopplat,kopplaLoss,avbryt,
  watz:{ledig:()=>!U,uppdrag:()=>U?.typ==='watz'?U:null,lon:(x0,z0,x,z)=>lon('watz',vagLangd(x0,z0,x,z)),starta({i,kr,mal}){vag=null;U={typ:'watz',steg:'klipp',i,kr};nyttMal(mal)},
   klippt(m){U.steg='hem';nyttMal(m)},betalt(){const {kr}=U;sluta();klart('watz',kr,jobbXP('watz',kr),'Per Watz: "Snyggt jobbat!"')}},   // Andersson 1.41
+ folk:{ledig:()=>!U,uppdrag:()=>U?.typ==='folk'?U:null,starta(o){vag=null;U={typ:'folk',...o};nyttMal(o.mal)},mal:m=>nyttMal(m),klar(kr,text){sluta();klart('folk',kr,jobbXP('paket',kr),text)}},   // William 0.255
  hampus:{ledig:()=>!U,uppdrag:()=>U?.typ==='hampus'?U:null,starta(o){vag=null;U={typ:'hampus',...o};nyttMal(null)},avsluta(){if(U?.typ==='hampus')sluta()},
   klar(kr,text){if(U?.typ==='hampus')sluta();if(kr)klart('hampus',kr,2500,text);else{stat.hampus++;try{localStorage.setItem('kvd.jobb',JSON.stringify(stat))}catch{};A.xp(1000);A.notify(text+' +1000 XP',5)}}},   // Oskar 0.192
  polis:{ledig:()=>!U,starta(){vag=null;U={typ:'polis',mal:null};stat.polis++;gps.rutt=null},mal(m){if(U?.typ==='polis'&&(U.mal?.name!==m?.name))nyttMal(m)},sluta,

@@ -10,7 +10,7 @@ import * as T from './three.js'
 import {v70,blink} from './polisbil.js'
 import {krocka} from './drive.js'
 
-const BROTT={skott:.2,bil:.5,skada:1,dod:2.5,snut:1,snutdod:3}   // värme för varje sorts brott
+const BROTT={skap:1,ran:5,skott:.2,bil:.5,skada:1,dod:2.5,snut:1,snutdod:3}   // värme för varje sorts brott
 const STEG=[0,1,5,12]            // värmen som krävs för en, två och tre stjärnor
 const BILAR=[0,2,4,5],HELI=[0,0,0,2]
 const SYN=[0,85,115,150],KON=1.15,HELISYN=230

@@ -23,7 +23,7 @@ export function garage(P,ui){
  try{pref=JSON.parse(localStorage.getItem('kvd.garage'))||{}}catch{}
  P.model=Number.isInteger(pref.id)&&vehicles[pref.id]?pref.id:0
  P.tint=/^#[0-9a-f]{6}$/i.test(pref.color)?pref.color:palette[0]
- P.reg=String(pref.reg||'KVD 056').slice(0,8)
+ P.reg=String(pref.reg||'KVD 056').slice(0,9)
  P.orbit=0;P.look=0
  const finishes=Object.assign({6:'#2055cd',7:'#d87632'},pref.finishes||{})
  // Kevin 0.43: Sidvind GT är låst tills man har kommit upp i fartkameran. William 1.07: 270 km/h, achievementet Fartdåre
@@ -115,7 +115,7 @@ export function garage(P,ui){
  }
  ui('color').oninput=e=>{P.tint=e.target.value;change()}
  ui('plate').value=P.reg
- ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8);P.reg=e.target.value.trim()||'KVD 056';change()}
+ ui('plate').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,9);P.reg=e.target.value.trim()||'KVD 056';change()}
  // Kevin 1.22: två steg (bilmodell, sedan färg/tillval/skylt) och en ruta där man snurrar på bilen. P.gar läses av kameran i world.js.
  P.gar={yaw:.6,tilt:.2,zoom:1,auto:true,goal:null}
  VERK.init({P,byt:change})
@@ -139,7 +139,7 @@ export function garage(P,ui){
  // Filip 0.161: tillbaka till bilen man själv har valt i garaget (tillEgen i game.js)
  globalThis.KVegenBil=()=>{const q=egen
   if(!q||!vehicles[q.id]||!open(q.id))return false
-  P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,8);const sp=P.spec,w=P.warp;change();P.warp=w;if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
+  P.model=q.id;P.tint=/^#[0-9a-f]{6}$/i.test(q.color)?q.color:palette[0];P.reg=String(q.reg||'KVD 056').slice(0,9);const sp=P.spec,w=P.warp;change();P.warp=w;if(P.loan){P.loan.spec=P.spec;P.spec=sp}else if(P.small){P.regular=P.spec;P.spec=sp}return true}
  locks()
  ui('done').onclick=()=>{   // William 0.234: Lämna verkstan. Sitter det något på bilen som inte är köpt frågar vi först
   if(!P.garage)return;if(VERK.rullar&&!P.gar.tvinga)return VERK.hoppa()

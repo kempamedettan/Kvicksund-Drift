@@ -3,7 +3,7 @@
 //
 // Online: skåpet man klipper och skåpen man har klippt skickas i spelarens läge (wz, se net och tvatta), så alla ser
 // gnistorna och samma öppna skåp. Klockan är KVM.now, som är samma hos alla.
-// Efterlyst (stjärnor) finns inte än. Lägg det i klar(), där skåpet är klippt.
+// William 0.255: ibland märker polisen det och man blir efterlyst (KVbrott i klar).
 import * as T from './three.js'
 
 export const PER=[1496,1694.5,.5]
@@ -51,7 +51,7 @@ function use(l){
  return true
 }
 function klar(){
- const i=klipper.i;klipper=null;klippta.set(i,Math.round(klocka()));zap(.35,.3);A.klippt({name:'Per Watz',x:PER[0],z:PER[1]});setTimeout(()=>globalThis.KVGRUPP?.handelse('kabel',SKAP[i][0]),6000);A.notify('Elskåpet är klippt · åk tillbaka till Per Watz och ta betalt',4)
+ const i=klipper.i;klipper=null;klippta.set(i,Math.round(klocka()));zap(.35,.3);if(Math.random()<.55)globalThis.KVbrott?.('skap');A.klippt({name:'Per Watz',x:PER[0],z:PER[1]});setTimeout(()=>globalThis.KVGRUPP?.handelse('kabel',SKAP[i][0]),6000);A.notify('Elskåpet är klippt · åk tillbaka till Per Watz och ta betalt',4)
 }
 function zap(t,v){
  const S=A.ljud();if(!S?.ac||!S.out)return;const ac=S.ac,n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain()

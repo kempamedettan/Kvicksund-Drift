@@ -9,6 +9,9 @@ const {hypot,atan2,cos,sin,PI,abs}=Math
 // parkeringar utan målade rutor: en punkt i ytan och hur många bilar
 // William 0.225: bilar som bara står där ibland (tjugo minuter i taget, efter klockan): vid det vita teknikhuset bredvid Piren
 const IBLAND=[[41,-222.4,1.1,1]]
+// William 0.255: familjernas egna bilar vid grabbarnas hus, två per hus. De ligger sist så att alla andra bilar behåller sina nummer
+const FAMILJ=[[366.5,-1268.2,.86],[353,-1268.2,5.65],[-494.8,-1391.1,1.06],[-484.3,-1397.1,3.82],[-1410,-1881.9,3.08],[-1383,-1883.4,3.08],[1142.1,69.5,-3.11],
+ [1136.1,92,.03],[-54.7,638.4,2.66],[-57.7,641.4,5.8],[-1046.1,-1590.5,-2.5],[-1044.6,-1595,.65],[-1184,-1399,-2.49],[-1188.5,-1399,.65]]
 export const harIbland=e=>!e.ibland||e.x!==e.hem[0]||(Math.sin(Math.floor((globalThis.KVM?.now?.()??Date.now())/1200000)*91.7+e.ibland)*43758.5453%1+1)%1<.5
 const YTOR=[[1606,645,6],[-192,-657,4],[-124,-1268,3],[-1465,-2161,3]]
 const inne=(x,z,p)=>{let b=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [u,v]=p[i],[r,t]=p[j];if((v>z)!=(t>z)&&x<(r-u)*(z-v)/(t-v)+u)b=!b}return b}
@@ -36,5 +39,5 @@ export function parkerade(D,upptaget=[]){
    if(D.fixtures.some(q=>hypot(q[0]-X,q[1]-Z)<Math.max(q[2],q[3])/2+2.4)||D.houses.some(q=>hypot(q[0]-X,q[1]-Z)<Math.max(q[2],q[3])/2+2.5))continue
    if(D.roads.some(([q,w])=>q.some(([u,v],i)=>{if(!i)return false;const [r,t]=q[i-1],e=u-r,g=v-t,h=Math.max(0,Math.min(1,((X-r)*e+(Z-t)*g)/(e*e+g*g||1)));return hypot(X-r-e*h,Z-t-g*h)<w/2+2.2})))continue
    lagg(X,Z,B.a+PI/2*(k%3===1?s:-s));k++}}
- return l.concat(IBLAND).map(([x,z,a,ibland],i)=>({ibland,id:'park'+i,uid:'park'+i,park:true,traffic:PARKNR+i,x,z,a,hem:[x,z,a],roadId:-1,level:0,under:false,far:0}))
+ return l.concat(IBLAND,FAMILJ).map(([x,z,a,ibland],i)=>({ibland,id:'park'+i,uid:'park'+i,park:true,traffic:PARKNR+i,x,z,a,hem:[x,z,a],roadId:-1,level:0,under:false,far:0}))
 }
