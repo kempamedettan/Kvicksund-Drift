@@ -4639,7 +4639,7 @@ function punchClick(){
 }
 // Oskar 0.248: står man bredvid något (en bil, en vägg, ett träd) och ingen går att slå blir slaget en spark. Den som sitter på
 // en cykel eller moppe sparkas av. Gubben vänder sig mot det närmaste fordonet, kameran står kvar. Svarar om det blir en spark.
-const SPARKT=.2
+const SPARKT=.24
 function sparkMot(x,z){const v=Math.atan2(z-P.z,x-P.x);if(P.eye)return;const cam=P.a+(P.camA||0);P.a=v;P.camA=Math.atan2(sin(cam-v),cos(cam-v))}
 function sparkSak(){   // {x,z,bil}: närmaste punkten på det man når med foten
  let b=null;const y=P.jumpY||0;wb=walkBoxes()
@@ -4669,7 +4669,7 @@ globalThis.KVsparkad=(namn,x,z)=>{
 function punchTick(){
  const p=P.punch;if(!p)return
  const t=(performance.now()-p.t0)/1000
- if(Math.abs(p.side)===2){if(!p.done&&t>=SPARKT){p.done=true;sparkTraff()}if(t>.62)P.punch=null;return}   // Oskar 0.248
+ if(Math.abs(p.side)===2){if(!p.done&&t>=SPARKT){p.done=true;sparkTraff()}if(t>.7)P.punch=null;return}   // Oskar 0.248
  if(!p.done&&t>=.1){p.done=true   // Andersson 0.63: först andra spelare, annars fotgängarna (life.js)
   if(globalThis.KVM?.punch?.(p.side)||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),p.side)&&(SNUT.brott('skada',P.x,P.z),true)||SNUT.slag(P.x,P.z,P.a)||CORAL.slag(p.side))punchSound(true)}
  if(t>.42)P.punch=null

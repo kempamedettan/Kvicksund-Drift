@@ -393,17 +393,17 @@ export function life(T,scene,D,cube,ball,heightAt){
  // Som ett boxningsslag: båda händerna i garde vid hakan, slagarmen sträcks ut helt i axelhöjd mot mitten,
  // axeln skjuts fram, överkroppen vrids och lutar in i slaget, och näven stannar ute ett ögonblick. Ställer om armarna efter pose().
  const PUNCH=.42
- // Oskar 0.248: sparken, side 2 = vänster ben och -2 = höger. Benet dras bak, slungas rakt fram och stannar ute ett ögonblick.
- // Kroppen lutar bakåt, det andra benet fjädrar och armarna håller balansen. Träffen är efter SPARKT s (game.js).
- const SPARK=.62
+ // Oskar 0.248: sparken, side 2 = vänster ben och -2 = höger. Knät lyfts böjt framför kroppen, underbenet slungas fram,
+ // stannar ute ett ögonblick och viks in igen innan foten sätts ned. Kroppen lutar bakåt, det andra benet fjädrar och armarna håller balansen. Träffen är efter SPARKT s (game.js).
+ const SPARK=.7
  function spark(body,side,t){
   if(!(t>=0&&t<SPARK))return
   const {g,arms,legs,head}=body,f=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)},ben=side>0?1:-1
-  const bak=f(0,.12)*(1-f(.12,.2)),ut=f(.12,.22)*(1-f(.32,.58)),med=f(0,.1)*(1-f(.42,SPARK))
-  g.rotation.x+=.14*bak-.24*ut;g.rotation.y-=ben*(.22*ut-.12*bak)
-  head.rotation.x=.16*ut
+  const upp=f(0,.14)*(1-f(.48,SPARK)),ut=f(.15,.24)*(1-f(.32,.46)),med=f(0,.07)*(1-f(.54,SPARK))   // upp = knät är lyft, ut = underbenet är sträckt
+  g.rotation.x-=.07*upp+.15*ut;g.rotation.y-=ben*(.05*upp+.16*ut)
+  head.rotation.x=.05*upp+.11*ut
   for(const [hip,knee,k] of legs){const s=k===ben
-   hip.rotation.x+=((s?.5*bak-1.42*ut:.16*ut-.12*bak)-hip.rotation.x)*med;hip.rotation.y*=1-med;knee.rotation.x+=((s?1.25*bak+.1*ut:.22)-knee.rotation.x)*med}
+   hip.rotation.x+=((s?-1.3*upp-.14*ut:.05*upp+.1*ut)-hip.rotation.x)*med;hip.rotation.y*=1-med;knee.rotation.x+=((s?upp*(1.95-1.87*ut):.24)-knee.rotation.x)*med}
   for(const [arm,k,elbow] of arms){const s=k===ben   // armen på samma sida åker bak, den andra fram
    arm.rotation.x+=((s?.55:-.7)*ut-arm.rotation.x)*med;arm.rotation.z+=(k*(.2+.4*ut)-arm.rotation.z)*med;elbow.rotation.x+=(-.75-elbow.rotation.x)*med}
  }

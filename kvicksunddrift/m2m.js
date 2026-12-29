@@ -26,6 +26,8 @@ const VARV=[1.3,4.2,4.8],SMYG=1.28   // SMYG = samma sak när figuren duckar
 // Oskar: rullningen. tid = sekunder, slut = hur stor del av klippet som spelas (resten är att räta upp sig, det tonas), mark = när
 // kullerbyttan är klar (del av klippet), fart = meter i sekunden dit och ut = farten när figuren reser sig
 export const RULL={tid:1,slut:.8,mark:.6,fart:5.2,ut:2}
+// Så mycket dämpas huvudets och nackens vridning och överkroppens gungning (åt sidan, upp och ner) när figuren går och springer
+const LUGN={head:.5,neck_01:.3,sida:.55,hojd:.4}
 const LEMMAR=['upperarm','lowerarm','hand','thigh','calf','foot']
 let D=null,hamtar=null
 const alla=new WeakMap(),kl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
@@ -93,6 +95,11 @@ function rullLyft(ru){
  let lag=0;for(const [n,r] of TJOCK)lag=Math.min(lag,MO[D.id[n]].y-r)
  return -lag*ru
 }
+// Det gubben håller i (vapen, batong, mugg …) sitter i gubbens underarm. Här flyttas det till figurens hand, som är på ett annat ställe.
+// Görs både när skelettet ställs och när scenen räknar ut var allt är, för bunt.js samlar ihop bitarna innan skelettet ställs.
+function ihanden(m){
+ const r=m.r;for(const q of m.hander){let sak=false;for(const c of q.u.children)if(!c.isMesh||!r.egnaBitar?.includes(c)){if(!sak){sak=true;q.u.matrixWorld.fromArray(m.sk.boneMatrices,q.ben*16).multiply(q.lage).premultiply(r.g.matrixWorld)}c.updateMatrixWorld(true)}}
+}
 function stall(m){
  const nu=performance.now(),dt=(nu-m.nu)/1000;m.nu=nu
  const dans=nu-m.dansAt<150,mjuk=dt>.4?1:1-Math.exp(-dt/TONA),K=D.klipp,r=m.r
@@ -121,7 +128,8 @@ function stall(m){
   if(p[i]<0){MQ[i].copy(LQ[i]);MO[i].copy(HOFT)}
   else{MQ[i].copy(MQ[p[i]]).multiply(LQ[i]);MO[i].copy(t[i]).applyQuaternion(MQ[p[i]]).add(MO[p[i]])
    const v=i===id.spine_01?-.4*rak:i===id.spine_02||i===id.spine_03?-.3*rak:i===id.neck_01||i===id.head?nick/2:i===id.upperarm_l||i===id.upperarm_r?rak*.45:0
-   if(v)MQ[i].premultiply(vq.setFromAxisAngle(SIDA,v))}
+   if(v)MQ[i].premultiply(vq.setFromAxisAngle(SIDA,v))
+   const lu=del*(i===id.head?LUGN.head:i===id.neck_01?LUGN.neck_01:0);if(lu)MQ[i].slerp(Q[i],lu)}
   if(m.ut[i])MO[i].add(vv.set(m.ut[i],0,0).applyQuaternion(vq.copy(MQ[p[i]]).multiply(Qi[p[i]])))
   const F=m.folj[i];if(!F)continue
   const w=F.del<0?kropp:m.w[F.del];if(w<.001)continue
@@ -133,6 +141,9 @@ function stall(m){
  // fötterna: aldrig under marken, och alltid på den när figuren står eller går
  {let lag=9;for(const n of FOTTER){const i=id[n[0]];for(const z of n[1]){vv.set(n[0].endsWith('_l')?.1:-.1,0,z).sub(O[i]).applyQuaternion(vq.copy(MQ[i]).multiply(Qi[i]));lag=Math.min(lag,vv.y+MO[i].y)}}
   const upp=(lag<0?-lag:-lag*Math.max(0,1-3*run))*(kvar+hu)*(1-kropp)+rullLyft(ru);if(upp)for(let i=0;i<D.n;i++)MO[i].y+=upp}
+ // överkroppen gungar mindre än höften. Skillnaden tas upp i midjan, så att fötterna står kvar där de är
+ {const h=MO[id.head];m.hojd=m.hojd==null||dt>.4?h.y:m.hojd+(h.y-m.hojd)*(1-Math.exp(-dt/.6))
+  const dx=-h.x*LUGN.sida*del,dy=-kl(h.y-m.hojd,-.08,.08)*LUGN.hojd*del;if(dx||dy)for(let i=0;i<D.n;i++)if(m.over[i]){MO[i].x+=dx*m.over[i];MO[i].y+=dy*m.over[i]}}
  for(let i=0;i<D.n;i++){
   MO[i].multiplyScalar(S).applyQuaternion(vq2);vq.copy(vq2).multiply(MQ[i]).multiply(Qi[i])
   const s=gomt&&(i===id.head||i===id.neck_01)?1e-5:S;vv.copy(O[i]).applyQuaternion(vq)
@@ -142,6 +153,7 @@ function stall(m){
   B[k+8]=2*(x*z+y*w)*s;B[k+9]=2*(y*z-x*w)*s;B[k+10]=(1-2*(x*x+y*y))*s;B[k+11]=0
   B[k+12]=MO[i].x-vv.x*s;B[k+13]=MO[i].y-vv.y*s-lyft;B[k+14]=MO[i].z-vv.z*s;B[k+15]=1}
  for(const q of m.faste){q.g.matrix.fromArray(B,q.ben*16).multiply(q.lage);q.g.matrixWorld.multiplyMatrices(r.g.matrixWorld,q.g.matrix);for(const c of q.g.children)c.updateMatrixWorld(true)}
+ ihanden(m)
 }
 
 function bygg(r){
@@ -155,18 +167,23 @@ function bygg(r){
  const sk=new T.Skeleton(Array.from({length:D.n},()=>new T.Bone()),Array.from({length:D.n},()=>new T.Matrix4()))
  const nat=new T.SkinnedMesh(new T.BufferGeometry(),D.mat);nat.bindMode='detached';nat.bind(sk,new T.Matrix4());nat.castShadow=true;nat.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
  const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,steg:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,duk:0,rull:0,rullAt:-1e9,rullU:0,rullV:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
+ nat.updateMatrixWorld=function(f){T.SkinnedMesh.prototype.updateMatrixWorld.call(this,f);if(this.visible&&m.nu)ihanden(m)}
  sk.update=()=>{stall(m);if(sk.boneTexture)sk.boneTexture.needsUpdate=true}
+ const OV={spine_01:.35,spine_02:.7,spine_03:1};m.over=[];for(let i=0;i<D.n;i++){const n=Object.keys(OV).find(n=>id[n]===i);m.over[i]=n?OV[n]:D.p[i]<0?0:m.over[D.p[i]]}
+ m.hander=[['_l',0],['_r',1]].map(([s,a])=>({u:led[a][1],ben:id['hand'+s],s,lage:new T.Matrix4()}))
  m.ut=[];m.faste=[];r.g.add(nat);alla.set(r.g,m);return m}
 
 // Klär figuren: bygger om kroppen när kläderna eller måtten har ändrats, och flyttar över huvudet och trycken från gubbens leder.
 function kla(m){
- const r=m.r,{id,O}=D,F=utseende(r),M=r.matt,L=r.langd||1,nyckel=JSON.stringify([F,M,L])
+ const r=m.r,{id,O,noll}=D,F=utseende(r),M=r.matt,L=r.langd||1,nyckel=JSON.stringify([F,M,L])
  if(m.nyckel!==nyckel){
   m.nyckel=nyckel;m.nat.geometry.dispose();m.nat.geometry=kropp(id,F,M);m.nat.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
   const axel=(Math.abs(r.arms[0][0].position.x)-.249)/SKALA,hoft=(Math.abs(r.legs[0][0].position.x)-.102)/SKALA
   for(const [n,k] of [['l',1],['r',-1]]){m.ut[id['clavicle_'+n]]=k*axel;m.ut[id['thigh_'+n]]=k*hoft}
   const s=1/SKALA,fast=(hem,ben,x,y,z,sy=s/L,rygg=false)=>{let q=m.faste.find(q=>q.hem===hem&&q.rygg===rygg);if(!q){q={hem,rygg,ben:id[ben],g:new T.Group(),lage:new T.Matrix4()};q.g.matrixAutoUpdate=false;r.g.add(q.g);m.faste.push(q)}
    q.lage.makeScale(s,sy,s).setPosition(x,y,z)}
+  // handens mitt i viloläget (DELAR) är där gubbens hand sitter, .31 under armbågen
+  for(const q of m.hander){const v=noll[id['lowerarm'+q.s]].clone().multiply(D.Qi[id['lowerarm'+q.s]]).invert(),k=s/L;q.lage.compose(new T.Vector3((q.s==='_l'?1:-1)*.815,1.477,-.062).add(new T.Vector3(0,.31*k,0).applyQuaternion(v)),v,new T.Vector3(k,k,k))}
   fast(r.head,'head',0,1.665,.02,s)
   fast(r.g,'spine_02',0,0,BALZ+.016);fast(r.g,'spine_03',0,0,BALZ-.012,s/L,true)   // trycken på bröstet och på ryggen
   for(const [hip,knee,k] of r.legs){const n=k>0?'l':'r';fast(hip,'thigh_'+n,k*.1,O[id['thigh_'+n]].y,.006);fast(knee,'foot_'+n,k*.1,.05+.378*s,0)}
@@ -207,4 +224,4 @@ export function duckM(g,q){const m=har(g);if(!m)return false;m.duk=kl(q);return 
 export function rullaM(g,t,vrid=0){
  const m=har(g);if(!m||!(t>=0&&t<RULL.tid))return false
  m.rullAt=performance.now();m.rullU=t/RULL.tid*RULL.slut;m.rullV=Math.atan2(Math.sin(vrid),Math.cos(vrid));return true}
-globalThis.KVMANNE={gang,emote:emoteM,duck:duckM,rulla:rullaM,har:g=>!!har(g),RULL,av:g=>alla.get(g)}
+globalThis.KVMANNE={gang,emote:emoteM,duck:duckM,rulla:rullaM,har:g=>!!har(g),RULL,LUGN,av:g=>alla.get(g)}
