@@ -11,7 +11,7 @@ import {v70,blink} from './polisbil.js'
 import {krocka} from './drive.js'
 
 // William 0.260: det ska mycket mer till. Fem döda ger en stjärna, och sedan är det långt till två och tre
-const BROTT={skap:5,ran:6,skott:.04,bil:.2,skada:.25,dod:1,snut:.35,snutdod:2.5}   // värme för varje sorts brott
+const BROTT={snatt:5,skap:5,ran:6,skott:.04,bil:.2,skada:.25,dod:1,snut:.35,snutdod:2.5}   // värme för varje sorts brott
 const STEG=[0,5,16,32],GLOM=.03,TAKV=40            // värmen som krävs för en, två och tre stjärnor
 // William 0.256: det ska gå att komma undan även med tre stjärnor: färre poliser, kortare syn, och kör man fort hänger de inte med
 const BILAR=[0,1,2,3],HELI=[0,0,0,1]

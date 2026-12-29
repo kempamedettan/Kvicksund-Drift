@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- Kill-listan ligger i `world.js` (`killRad`, `KVdied`). Den som gör illa en spelare sätter `P.senast={av,sort,huvud,t}` innan skadan räknas (William 0.269)
 - `hojder.js` – rättade höjder i den gamla kartdelen och i skarven mot den större kartan. Läggs på höjdnätet i `game.js` direkt när det är ihopsatt. Med `?gamlahojder` i adressen syns de gamla höjderna (William 0.266)
 - `rasholmshus.js` – husen längs Rasholmsvägen (form, läge, tak, färg), ritas med `byggHus` i `sodrahus.js`. Fel färg på ett hus? Ändra första bokstaven i koden (William 0.265)
 - `fiskekarta.js` – fiskeområdena på den stora kartan, från samma regel som fisket (`omradet` i `fiske.js`)

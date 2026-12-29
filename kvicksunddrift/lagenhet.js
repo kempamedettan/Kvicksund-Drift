@@ -269,7 +269,7 @@ function vyval(n){   // samma vy nästa gång man går in
  if(!F.inne){F.inne=n;P.eye=F.eye;if(!F.sagt){F.sagt=true;A.notify('C byter kamera inne i lägenheten',4)}return}
  if(!!P.eye!==F.eye&&!P.emote){F.eye=!!P.eye;try{localStorage.setItem('kvd.lagvy',F.eye?'e':'f')}catch{}}}
 function folj(cam){
- const n=inneN();F.nara=false;if(!n||P.eye||P.aerial||P.junDown||!R||globalThis.KVM?.watchAt?.()){F.t=0;return}
+ const n=inneN();F.nara=false;if(!n||P.eye||P.aerial||P.junDown||!R){F.t=0;return}
  const t=nu(),dt=F.t?min(.1,(t-F.t)/1000):1,[cx,cz]=PLATS(n),v=P.a+(P.camA||0),c=cos(v),s=sin(v),d=vy(n),px=cam.position.x+c*P.chase-cx,pz=cam.position.z+s*P.chase-cz;F.t=t
  const lut=max(-.35,min(.95,.2+P.look*.75)),hoga=F.hoga||=B.FAST.filter(q=>q[5]>1.25).map(([a,b,e,f])=>[...B.px(a,b),...B.px(e,f)]),fri=(x,z)=>B.fri(x,z,.13,hoga)&&!(d?.m||[]).some(m=>TYP[m[0]].h>1.3&&tatt(m)&&inI(m,x,z,.1))
  let sida=.3;while(sida>.01&&!fri(px-s*sida,pz+c*sida))sida-=.1;sida=max(0,sida)

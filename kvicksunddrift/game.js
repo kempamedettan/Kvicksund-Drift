@@ -74,7 +74,7 @@ import {GRUPP} from './gruppen.js'   // William 0.205: Kvicksundsgruppen
 import {gangvagar,SITTER} from './avkast.js'   // William 0.225
 import {BOTER} from './boter.js'   // Oskar 0.177: fartböter, poliser vid vägen och Mailkorg
 import {BUTIK} from './butiker.js'   // William 0.239
-import {VAPEN,VAPENSAKER} from './vapen.js'   // William 0.240
+import {VAPEN,VAPENSAKER,VAPENLAS} from './vapen.js'   // William 0.240
 import {karaktar} from './karaktar.js'   // Andersson 1.33: karaktären på Azitas
 import './vader.js'   // Kevin 1.11: vädret (KVVADER)
 import {jord} from './speedway.js'   // Kevin 1.43
@@ -1564,7 +1564,7 @@ function die(why){
  deadUntil=performance.now()+VARD.TID;dodAvPolis=SNUT.av()
  VARD.dog((dodAvPolis?'Polisen tog dig':why?why.charAt(0).toUpperCase()+why.slice(1):'')+(tapp?' · −'+tapp+' kr':''))
  P.knock=Math.max(P.knock||0,VARD.TID/1000);P.emote={id:10,t0:performance.now()};P.punch=null
- globalThis.KVdied?.(why)
+ globalThis.KVdied?.(why,dodAvPolis)
 }
 function deadTick(){
  if(!deadUntil||performance.now()<deadUntil)return
@@ -2104,7 +2104,7 @@ globalThis.KVbumped=(text,name)=>{
  if(P.rag)return
  if(sp>3)startRag({hit:true,vx:vx*.85,vz:vz*.85,vy:1.5+sp*.15,why:'påkörd'})   // William 0.145: ragdoll   // Kevin 1.11: ramlar omkull i stället för att plattas till (såg ut som att man blev jätteliten)
  else{P.kbx=vx*.8;P.kbz=vz*.8;P.hurt=performance.now();P.hurtSide=1}
- damage(Math.min(75,5+sp*1.9),'påkörd')
+ P.senast={av:name||'Någon',sort:'bil',t:performance.now()};damage(Math.min(75,5+sp*1.9),'påkörd')
  notify((name||'Någon')+' körde på dig!')
 }
 // William 0.92: gå på länsbussen när den står vid en hållplats (E vid framdörren), sitt på ett ledigt säte, E kliver av
@@ -2478,7 +2478,7 @@ function hotFits(ids){
 }
 const tangent=i=>i<HOT?'tryck '+(i+1):'öppna inventoryt (I)'
 function giveItem(id){
- if(!SAKER[id]||!hotFits([id]))return -1
+ if(!SAKER[id]||VAPENLAS&&SAKER[id].vapen||!hotFits([id]))return -1   // William 0.269: vapnen är låsta
  let i=SAKER[id].vapen?-1:hotbar.findIndex(s=>s&&s.id===id&&s.n<STACK)
  if(i>=0)hotbar[i].n++;else{i=hotbar.indexOf(null);hotbar[i]={id,n:1}}
  drawHotbar();return i
@@ -2509,14 +2509,16 @@ function drawHotbar(){
   const b=hotEl.children[i],t=s&&SAKER[s.id]
   b.className=t?'full'+(FISKE.vald(s.id)||RPG.vald(s.id)||VAPEN.vald(s.id)?' vald':''):''
   b.title=t?t.v+' '+t.n.toLowerCase()+' ('+(i+1)+')':''
-  b.innerHTML='<kbd>'+(i+1)+'</kbd>'+(t?'<i>'+t.i+'</i><span>'+(t.k||t.n)+'</span>'+(s.n>1?'<b>'+s.n+'</b>':''):'')
+  b.innerHTML='<kbd>'+(i+1)+'</kbd>'+(t?'<i>'+t.i+'</i><span>'+(t.k||t.n)+'</span>'+(s.n>1?'<b>'+s.n+'</b>':'')+(globalThis.KVobetalt?.(s.id)?'<em>obetald</em>':''):'')
  })
 }
 // Kevin 0.61: hotbaren sparas också, så att köpta saker finns kvar efter en omladdning
-try{const v=JSON.parse(localStorage.getItem('kvd.hotbar')||'null');if(Array.isArray(v))v.slice(0,HOT+VASKA).forEach((s,i)=>{if(s&&SAKER[s.id]&&s.n>0)hotbar[i]={id:s.id,n:Math.min(STACK,Math.floor(s.n))}})}catch{}
+try{const v=JSON.parse(localStorage.getItem('kvd.hotbar')||'null');if(Array.isArray(v))v.slice(0,HOT+VASKA).forEach((s,i)=>{if(s&&SAKER[s.id]&&s.n>0&&!(VAPENLAS&&SAKER[s.id].vapen))hotbar[i]={id:s.id,n:Math.min(STACK,Math.floor(s.n))}})}catch{}
 let savedWallet=''
-function saveWallet(){const v=junCash+'|'+JSON.stringify(hotbar);if(v===savedWallet)return;savedWallet=v
- try{localStorage.setItem('kvd.pengar',String(junCash));localStorage.setItem('kvd.hotbar',JSON.stringify(hotbar))}catch{}}
+// William 0.269: det man har tagit på ICA men inte betalat sparas inte, så att man inte kan ladda om sidan och få det gratis
+function utanObetalt(){const l=globalThis.KVobetalt?.()||[];if(!l.length)return hotbar;const b=hotbar.map(s=>s&&{...s});for(const id of l){const i=b.findIndex(s=>s?.id===id);if(i>=0&&--b[i].n<=0)b[i]=null}return b}
+function saveWallet(){const spar=JSON.stringify(utanObetalt()),v=junCash+'|'+spar;if(v===savedWallet)return;savedWallet=v
+ try{localStorage.setItem('kvd.pengar',String(junCash));localStorage.setItem('kvd.hotbar',spar)}catch{}}
 addEventListener('pagehide',saveWallet)
 drawHotbar()
 // Isak 0.54: ICA Nära Bron. Man tar varor i butiken (korgen), betalar hos ICA-Jocke i kassan och då hamnar de i
@@ -2532,20 +2534,28 @@ P.kick=P.energi=0
 // Kevin 1.40: allt man har handlat för i kassan räknas ihop. Vid 1000 kr låses ICA-lacken upp (achievementet Stammis)
 const ICAMAL=1000;let icaKopt=0;try{icaKopt=Math.max(0,parseInt(localStorage.getItem('kvd.ica'))||0)}catch{}
 globalThis.KVica=()=>icaKopt
+// William 0.269: varorna hamnar direkt i inventoryt, så många som får plats, men är obetalda (ica.korg) tills man betalar hos ICA-Jocke.
+// Går man ut ändå ropar han. Kommer man inte tillbaka (TJUV) ringer han polisen.
+const TJUV={sek:12,m:24}   // sekunder man har på sig, och meter från dörren
+globalThis.KVobetalt=id=>id?ica.korg.filter(k=>k===id).length:ica.korg
+function icaTillbaka(){for(const id of ica.korg){const i=hotbar.findIndex(s=>s?.id===id);if(i>=0&&--hotbar[i].n<=0)hotbar[i]=null}ica.korg=[];ica.rop=0;ica.varnad=false;drawHotbar()}
+function icaRop(text,skicka){const q=PL.icaPunkt(3.2,-(PL.icaDjup||16)-.6);if(q){const o=ica.mun||={g:new T.Object3D(),prat:0};o.g.visible=true;o.g.position.set(q[0],heightAt(D,...q)+2.5,q[1]);o.g.updateMatrixWorld();globalThis.KVspeak?.(o,text,5200)}if(skicka)globalThis.KVM?.x?.send('*','icarop',text)}
 const korgSum=()=>ica.korg.reduce((s,k)=>s+ICAV[k][0],0)
 function icaLabel(){
  const q=PL.ica(P);if(!q)return ''
  const z=q.zone
- if(ICAV[z]&&ica.korg.length<4)return 'Ta '+ICAV[z][1]+' · '+ICAV[z][0]+' kr'
- if(z==='kassa'&&ica.korg.length&&junCash>=korgSum()&&hotFits(ica.korg))return 'Betala '+korgSum()+' kr'
+ if(ICAV[z])return 'Ta '+ICAV[z][1]+' · '+ICAV[z][0]+' kr'
+ if(z==='kassa'&&ica.korg.length&&junCash>=korgSum())return 'Betala '+korgSum()+' kr'
+ if(z==='kassa'&&ica.korg.length&&junCash<korgSum())return 'Lämna tillbaka varorna'
  if(z==='paket'&&ica.parcels.length)return ica.parcels.length>1?'Hämta paketen ('+ica.parcels.length+')':'Hämta paketet'
  return ''
 }
 function icaUse(label){
- if(label.startsWith('Ta ')&&label.endsWith(' kr')){const z=PL.ica(P)?.zone;if(!ICAV[z])return false;ica.korg.push(z);notify(SAKER[z].n+' i korgen · betala hos ICA-Jocke');return true}
- if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.korg.forEach(giveItem);ica.korg=[]
+ if(label.startsWith('Ta ')&&label.endsWith(' kr')){const z=PL.ica(P)?.zone;if(!ICAV[z])return false;if(giveItem(z)<0){notify('Du har ingen plats för mer');return true}ica.korg.push(z);drawHotbar();notify(SAKER[z].n+' · obetald · betala hos ICA-Jocke i kassan');return true}
+ if(label==='Lämna tillbaka varorna'){icaTillbaka();notify('ICA-Jocke: Ingen fara, jag ställer tillbaka dem.');return true}
+ if(label.startsWith('Betala ')){const sum=korgSum();junCash-=sum;ica.korg=[];ica.rop=0;ica.varnad=false;drawHotbar()
   icaKopt+=sum;try{localStorage.setItem('kvd.ica',icaKopt)}catch{}
-  notify('ICA-Jocke: Tack för handeln! −'+sum+' kr · varorna ligger i hotbaren'+(achHas('ica')||icaKopt>=ICAMAL?'':' · '+icaKopt+' av '+ICAMAL+' kr till ICA-lacken'));message=2.6;if(icaKopt>=ICAMAL)globalThis.KVach('ica');return true}
+  notify('ICA-Jocke: Tack för handeln! −'+sum+' kr'+(achHas('ica')||icaKopt>=ICAMAL?'':' · '+icaKopt+' av '+ICAMAL+' kr till ICA-lacken'));message=2.6;if(icaKopt>=ICAMAL)globalThis.KVach('ica');return true}
  if(label.startsWith('Hämta paket')){
   const got=ica.parcels.splice(0)
   for(const p of got)wearMerch(p.id,p.color)
@@ -2555,7 +2565,14 @@ function icaUse(label){
 function icaTick(){
  const inne=!!PL.ica(P)
  if(inne&&!ica.was)notify('ICA-Jocke: Hej och välkommen till ICA Nära Bron!')
- if(!inne&&ica.was&&ica.korg.length){ica.korg=[];notify('Du ställde tillbaka varorna · betala hos ICA-Jocke först')}
+ if(ica.korg.length&&!inne){
+  const [ix,iz]=PL.icaPunkt(3.2,-8)||[P.x,P.z],d=Math.hypot(P.x-ix,P.z-iz),t=performance.now()
+  if(home||deadUntil||!ica.rop&&!ica.was&&d>90)icaTillbaka()   // startsidan, död eller flyttad härifrån: varorna står kvar i butiken
+  else if(!ica.rop){
+   if(ica.varnad)ica.rop=1;else{ica.rop=t;ica.varnad=true;const s='Hallå, du måste betala för det där! Kom tillbaka genast, annars ringer jag polisen!';notify('ICA-Jocke: "'+s+'"');message=4.5;icaRop(s,true)}}
+  if(ica.rop&&(t-ica.rop>TJUV.sek*1000||d>TJUV.m+8)){ica.korg=[];ica.rop=0;ica.varnad=false;drawHotbar();icaRop('Nu ringer jag polisen!',true);notify('ICA-Jocke har ringt polisen');message=3;SNUT.brott('snatt',P.x,P.z)}
+ }
+ if(inne&&ica.rop){ica.rop=0;notify('ICA-Jocke: Tack. Betala i kassan, så är vi vänner igen.');message=3}
  ica.was=inne
  const now=performance.now()/1000;ica.t+=Math.min(.5,ica.last?now-ica.last:0);ica.last=now
  // ett beställt paket är framme: notis på telefonen från Ollkens Åkeri
@@ -2569,11 +2586,10 @@ function icaInfo(){
  if(P.energi>0&&P.park)return 'Energikick · '+Math.ceil(P.energi)+' s'
  if(P.kick>0&&P.park)return 'Sockerkick · '+Math.ceil(P.kick)+' s'
  const q=PL.ica(P);if(!q)return ''
- const names=ica.korg.map(k=>SAKER[k].n).join(', ')
+ const names=ica.korg.length?ica.korg.length+(ica.korg.length>1?' obetalda varor · ':' obetald vara · ')+korgSum()+' kr':''
  if(q.zone==='kassa'&&ica.korg.length&&junCash<korgSum())return 'Kassa · '+junCash+' kr · För lite pengar'
- if(q.zone==='kassa'&&ica.korg.length&&!hotFits(ica.korg))return 'Kassa · Hotbaren är full · ät eller drick något först'
  if(q.zone==='paket'&&!ica.parcels.length)return ica.orders.length?'Ollkens Åkeri · Ditt paket är på väg':'Ollkens Åkeri · Inga paket · beställ i telefonens shop'
- return 'ICA Nära Bron · '+junCash+' kr'+(names?' · Korgen: '+names:'')
+ return 'ICA Nära Bron · '+junCash+' kr'+(names?' · '+names:'')
 }
 // ===== Isak 0.68: skjulet i skogen vid Väg 940 ("Tumbo-easteregg" i patchnoterna, lowkey som casinot) =====
 // platser.js bygger skjulet och säljaren (PL.skjul säger var man står). Weed kostar 50 kr och hamnar i hotbaren.
@@ -2820,7 +2836,7 @@ globalThis.KVtjanstUt=id=>{
 festgolv(D,groundAt);FEST.init({P,home:()=>home,hojd:(x,z)=>heightAt(D,x,z),ljud:()=>playing&&!home?sound:null})
 FOLK.init({P,home:()=>home,starts:()=>starts,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
  handla:(vem,sager,l)=>talk(vem,sager,l,q=>buyItem(q,vem)),har:id=>hotbar.reduce((n,s)=>n+(s?.id===id?s.n:0),0),ta(id,n){for(let i=0;i<hotbar.length&&n>0;i++){const s=hotbar[i];if(s?.id!==id)continue;const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)hotbar[i]=null}drawHotbar();saveWallet()},
- hela:n=>{VIT.hp=Math.min(hpMax(),VIT.hp+n)},drick:k=>drink(k),zon:()=>PL.ica(P)?.zone||'',vapen:()=>VAPEN.nr>0,gar:()=>!!(keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown||keys.Space),...JOBB.folk})   // William 0.255
+ hela:n=>{VIT.hp=Math.min(hpMax(),VIT.hp+n)},drick:k=>drink(k),zon:()=>PL.ica(P)?.zone||'',icarop:t=>icaRop(t),vapen:()=>VAPEN.nr>0,gar:()=>!!(keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown||keys.Space),...JOBB.folk})   // William 0.255
 KLUBB.init({P,home:()=>home,sound:()=>sound,playing:()=>playing,cursor:()=>cursorState(),talk,buyItem,die,
  notify:(t,s=2.6)=>{notify(t);message=s},pengar:n=>{junCash+=n;saveWallet()},hela:()=>{VIT.hp=hpMax();VIT.st=stMax();VIT.tired=false},
  vakna:t=>respawnAt(['',...randomStreet()],t),
@@ -4683,8 +4699,8 @@ function gotHit(name,x,z,side=-1){
  const nx=d>.05?dx/d:-cos(P.a),nz=d>.05?dz/d:-sin(P.a),now=performance.now()
  P.kbx=nx*3.2;P.kbz=nz*3.2;P.hurt=now;P.hurtSide=(side>0?1:-1)*(nx*cos(P.a)+nz*sin(P.a)>0?2:1);P.emote=null;punchSound(true)   // Oskar 0.248: 2 = bakifrån
  P.hits=(P.hits||[]).filter(t=>now-t<6000);P.hits.push(now)
- if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:Math.abs(P.hurtSide)===2?18:10,t0:now,langd:3};notify(name+' slog ner dig');damage(22);return}
- notify(name+' slog dig');damage(5)
+ if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:Math.abs(P.hurtSide)===2?18:10,t0:now,langd:3};notify(name+' slog ner dig');P.senast={av:name,sort:'nave',t:now};damage(22);return}
+ notify(name+' slog dig');P.senast={av:name,sort:'nave',t:now};damage(5)
 }
 globalThis.KVgotHit=gotHit
 // Isak 0.66: kidsgänget på Södra Kvicksundsvägen (life.js). Står man still när de hunnit ikapp slår de ner en och tar
@@ -4692,7 +4708,7 @@ globalThis.KVgotHit=gotHit
 globalThis.KVgangRob=(x,z)=>{
  if(home||!P.park||P.foot||P.knock>0)return -1
  const now=performance.now(),d=Math.hypot(P.x-x,P.z-z)||1
- P.kbx=(P.x-x)/d*2.4;P.kbz=(P.z-z)/d*2.4;P.hurt=now;P.hurtSide=-1;P.hits=[];P.knock=3;P.punch=null;P.emote={id:P.kbx*cos(P.a)+P.kbz*sin(P.a)>0?18:10,t0:now,langd:3};punchSound(true);damage(20)
+ P.kbx=(P.x-x)/d*2.4;P.kbz=(P.z-z)/d*2.4;P.hurt=now;P.hurtSide=-1;P.hits=[];P.knock=3;P.punch=null;P.emote={id:P.kbx*cos(P.a)+P.kbz*sin(P.a)>0?18:10,t0:now,langd:3};punchSound(true);P.senast={av:'Kidsen',sort:'nave',t:now};damage(20)
  const take=Math.min(junCash,Math.max(20,Math.floor(junCash/2)))
  junCash-=take;saveWallet()
  notify(take?'Kidsen slog ner dig och tog '+take+' kr':'Kidsen slog ner dig, men du hade inga pengar');message=3.2

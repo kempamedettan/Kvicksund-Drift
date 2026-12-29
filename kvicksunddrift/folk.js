@@ -130,7 +130,7 @@ function klarGrill(){const g=gradd(gt());grill=null
  if(g===1){hand=[13,Math.round(klocka()),1];A.hela(20);A.notify('Perfekt! Gyllene utanpå och mjuk inuti · +20 hälsa',3)}
  else{hand=g?null:[13,Math.round(klocka()),0];A.notify(g?'Kolsvart. Den hamnade i elden.':'Den är fortfarande kall. Den fick duga ändå.',3)}}
 let kopplad=false
-function koppla(){const x=globalThis.KVM?.x;if(kopplad||!x?.on)return;kopplad=true;x.on(d=>{if(d.k==='icaran')ranad=max(ranad,klocka())})}
+function koppla(){const x=globalThis.KVM?.x;if(kopplad||!x?.on)return;kopplad=true;x.on(d=>{if(d.k==='icaran')ranad=max(ranad,klocka());if(d.k==='icarop'&&d.from!==x.me)A.icarop?.(String(d.text||'').slice(0,120))})}
 function tick(dt){
  if(!A)return
  koppla();figurer(dt);eld();namnen()

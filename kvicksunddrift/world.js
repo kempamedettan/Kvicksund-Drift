@@ -4769,6 +4769,19 @@ const KVM=(()=>{
  // William 0.182: achievements syns också där, för alla
  function achRad(namn,id){const a=globalThis.KVACH?.namn(id);if(a)rad(namn+' tog achievement ',a,'ach')}
  function rad(text,slut,klass){const el=document.getElementById('vem');if(!el)return;const d=document.createElement('div'),i=document.createElement('i');i.textContent=slut;i.className=klass;d.append(text,i);el.append(d);while(el.children.length>5)el.firstChild.remove();setTimeout(()=>d.classList.add('bort'),14000);setTimeout(()=>d.remove(),15200)}
+ // William 0.269: kill-listan i samma ruta: vem som dog, av vem och med vilket vapen. sort = vapnets nummer eller en nyckel i DODSORT
+ const DODSORT={bil:'🚗',tag:'🚆',fall:'⬇️',bomb:'💥',eld:'🔥',polis:'👮',nave:'👊',annat:'💀'},SKALLE='<svg viewBox="0 0 24 24"><path fill="#fff" d="M10 3a7 7 0 0 1 7 7c0 2-1 3-1 5v2h-3v4H6v-4.500C4.500 15 3 13 3 10a7 7 0 0 1 7-7z"/><path stroke="#ff4a3d" stroke-width="2.400" d="M23 9H8M11.500 5.500 8 9l3.500 3.500" fill="none"/></svg>'
+ function killRad(vem,sort,av,huvud){
+  const el=document.getElementById('vem');if(!el)return;const d=document.createElement('div'),b=t=>{const q=document.createElement('b');q.textContent=t;return q};d.className='kill'
+  if(av)d.append(b(av));const src=/^\d+$/.test(sort)&&globalThis.KVVAPEN?.bildNr(+sort)
+  if(src){const m=new Image();m.src=src;m.alt='';d.append(m)}else d.append(DODSORT[sort]||DODSORT.annat)
+  if(huvud){const s=document.createElement('span');s.innerHTML=SKALLE;s.title='Rakt i huvudet';d.append(s)}
+  d.append(b(vem));el.append(d);while(el.children.length>5)el.firstChild.remove();setTimeout(()=>d.classList.add('bort'),14000);setTimeout(()=>d.remove(),15200)}
+ // KVdied anropas i game.js när man dör. P.senast = den som gjorde illa en sist {av,sort,huvud,t}
+ globalThis.KVdied=(why='',polis)=>{
+  const P=globalThis.KVPLAYER||{},s=P.senast&&performance.now()-P.senast.t<5000?P.senast:null;P.senast=null
+  const sort=polis?'polis':s?String(s.sort):/tåg/.test(why)?'tag':/sprängd|sprängde/.test(why)?'bomb':/brann/.test(why)?'eld':/påkörd|vurpa|farten/.test(why)?'bil':/luften|föll|ramlade/.test(why)?'fall':'annat',av=polis?'Polisen':s?.av||'',h=!!s?.huvud
+  killRad(myName||'Du',sort,av,h);send('*','kill',sort+' '+(h?1:0)+' '+av)}
  function vem(namn,ut){if(performance.now()>=tystVem)rad(namn+' ',ut?'lämnade':'gick med',ut?'ut':'')}
  function remove(id){
   const o=others.get(id);if(!o)return
@@ -5473,10 +5486,7 @@ const KVM=(()=>{
 #kvm-hud.slow{background:#8a2a12d8}
 .kvm-locked{opacity:.5;cursor:not-allowed!important}
 .kvm-locked:after{content:' 🔒';font-size:.85em}
-#kvm-hud[hidden],body.kvc-film #kvm-hud{display:none}
-#kvm-watch{position:fixed;top:92px;left:50%;transform:translateX(-50%);z-index:6;font:600 13px Arial;color:#fff;background:#0a1e2cd8;border:1px solid #ffffff40;padding:6px 14px;border-radius:20px;cursor:pointer}
-#kvm-watch.on{background:#d6ff36;color:#0a1e2c;border-color:#d6ff36}
-#kvm-watch[hidden]{display:none}`
+#kvm-hud[hidden],body.kvc-film #kvm-hud{display:none}`
  document.head.appendChild(st)
  const box=document.createElement('div');box.id='kvm';box.hidden=true
  box.innerHTML=`<div class="box"><h2>ONLINE I KVICKSUND</h2>
@@ -5519,7 +5529,6 @@ const KVM=(()=>{
  function knapp(b){const t=net?'Online '+others.size+' spelare':busy?'Ansluter …':'Offline';if(b.sig===t)return;b.sig=t;b.classList.toggle('pa',!!net);b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M2.5 9.2a14 14 0 0 1 19 0M5.8 12.9a9 9 0 0 1 12.4 0M9 16.5a4.4 4.4 0 0 1 6 0"/><circle cx="12" cy="20" r="1.3" fill="currentColor"/></svg>'+t}
  let hudSig=''
  function hud(){
-  watchUi?.()
   // Kevin 0.67: gästen ser pingen till värden, värden ser mitten av gästernas. En enda långsam spelare höjer inte siffran för alla.
   const all=net?.conn?[net.conn.kv?.rtt]:[...(net?.conns?.values()||[])].map(c=>c.kv?.rtt),v=all.filter(q=>q!=null).sort((a,b)=>a-b)
   const ms=v.length?v[(v.length-1)>>1]:0
@@ -5622,56 +5631,10 @@ const KVM=(()=>{
   if(d.k==='nudge'&&net&&d.to===net.me&&typeof d.text==='string')globalThis.KVnudged?.(d.text)   // William 1.00
   if((d.k==='kick'||d.k==='grab'||d.k==='pass')&&net&&d.to===net.me)globalThis.KVkicked?.(d.k,d.name,String(d.text||''))   // William 0.87: någon tog bilen jag sitter i, eller satte sig bredvid   // William 0.83: någon klev in i en bil jag hade lämnat
  })
+ xHandlers.push(d=>{if(d.k!=='kill'||d.from===net?.me)return;const q=String(d.text||'').split(' ');killRad(cleanName(d.name||'Någon'),q[0],q.slice(2).join(' ').slice(0,24),q[1]==='1')})
  xHandlers.push(d=>{if(d.k==='banb'&&globalThis.KVNPC){KVNPC.on=d.text==='1';KVNPC.tryckt=performance.now()}})   // William 0.232: knappen vid racingbanan
  const xApi={send,on(fn){xHandlers.push(fn)},get me(){return net?.me||null},get host(){return net?net.host?net.me:net.conn?.peer||net.hid||null:null},get name(){return myName||'Jag'},
   pending:u=>xWait.has(u),get peer(){return net?.peer||null},get list(){return [...others].map(([id,o])=>({id,name:o.name}))}}
- // ---------- följ en annan spelare med kameran (knappen överst i mitten när man är minst två)
- // Bakom bilen när den kör sakta; i fart väljer kameran ibland en plats vid vägkanten en bit framåt och
- // zoomar in medan bilen närmar sig och kör förbi. Filmkameran (15 s stillastående) startar inte medan man följer.
- let watch=null,shot=null,wc=null
- const wbtn=document.createElement('button');wbtn.id='kvm-watch';wbtn.hidden=true;document.body.appendChild(wbtn)
- for(const ev of ['pointerdown','mousedown','click'])wbtn.addEventListener(ev,e=>e.stopPropagation())
- function watchLabel(){const o=watch&&others.get(watch);wbtn.textContent=o?'Följer '+o.name+' · klicka för nästa':'Följ en spelare';wbtn.classList.toggle('on',!!o)}
- wbtn.onclick=e=>{e.stopPropagation();const ids=[...others.keys()],i=ids.indexOf(watch);watch=i+1<ids.length?ids[i+1]:null;shot=null;wc=null;watchLabel()
-  notify(watch?'Kameran följer '+others.get(watch).name:'Kameran följer dig igen')}
- function watched(){const o=watch&&others.get(watch);if(!o||!o.r||!o.s){if(watch){watch=null;shot=null;wc=null;watchLabel()}return null}return o}
- function watchAt(){const o=watched();if(!o)return null;const g=o.s.f?o.w.g:o.r.g;return [g.position.x,g.position.z]}
- function watchCam(c,dt,H){
-  const o=watched();if(!o)return false
-  globalThis.KVC?.wake()                      // ingen filmkamera medan man följer någon
-  const s=o.s,foot=!!s.f,g=foot?o.w.g:o.r.g,x=g.position.x,y=g.position.y,z=g.position.z
-  const sp=Math.hypot(s.vx||0,s.vz||0)
-  if(!shot)shot={mode:'chase',t:0,ha:sp>1.5?Math.atan2(s.vz,s.vx):s.a||0}
-  if(sp>1.5){let d=Math.atan2(s.vz,s.vx)-shot.ha;d=Math.atan2(Math.sin(d),Math.cos(d));shot.ha+=d*(1-Math.exp(-dt*3))}
-  const fx=Math.cos(shot.ha),fz=Math.sin(shot.ha),rx=-fz,rz=fx
-  shot.t+=dt
-  let px,py,pz,lx=x,ly=y+(foot?1.1:.7),lz=z,fov,snap=!wc
-  if(shot.mode==='chase'){
-   const back=foot?4.6:7.4,up=foot?1.9:2.5
-   px=x-fx*back;pz=z-fz*back;py=Math.max(y+up,H(px,pz)+1);lx+=fx*2;lz+=fz*2
-   fov=58+Math.min(14,sp*.22)                 // lite vidare ju fortare det går
-   if(!foot&&sp>14&&shot.t>6){                // byt till en vinkel vid vägkanten framför bilen
-    const ahead=Math.max(35,Math.min(95,sp*2.6)),side=Math.random()<.5?-1:1
-    const cx=x+fx*ahead+rx*side*7.5,cz=z+fz*ahead+rz*side*7.5
-    shot={mode:'pass',t:0,ha:shot.ha,cx,cz,cy:H(cx,cz)+1.3};snap=true
-    return watchCam(c,0,H)
-   }
-  }else{
-   px=shot.cx;pz=shot.cz;py=shot.cy
-   const dx=x-px,dz=z-pz,d=Math.hypot(dx,dz)
-   fov=Math.max(9,Math.min(55,2*Math.atan(4.2/Math.max(d,.1))*180/Math.PI))   // zoomar in på långt håll, vidare när bilen är nära
-   if(dx*fx+dz*fz>14||shot.t>9||d>160||sp<6){shot={mode:'chase',t:0,ha:shot.ha};wc=null;return watchCam(c,0,H)}
-  }
-  if(snap||!wc)wc={px,py,pz,lx,ly,lz,fov}
-  else{
-   const k=shot.mode==='pass'?1:1-Math.exp(-dt*5),kl=1-Math.exp(-dt*(shot.mode==='pass'?12:8)),kf=1-Math.exp(-dt*4)
-   wc.px+=(px-wc.px)*k;wc.py+=(py-wc.py)*k;wc.pz+=(pz-wc.pz)*k
-   wc.lx+=(lx-wc.lx)*kl;wc.ly+=(ly-wc.ly)*kl;wc.lz+=(lz-wc.lz)*kl;wc.fov+=(fov-wc.fov)*kf
-  }
-  c.near=.12;c.fov=wc.fov;c.up.set(0,1,0);c.position.set(wc.px,wc.py,wc.pz);c.lookAt(wc.lx,wc.ly,wc.lz);c.updateProjectionMatrix()
-  return true
- }
- function watchUi(){const show=!!(net&&others.size&&!home&&$('overlay').hidden);if(wbtn.hidden===show)wbtn.hidden=!show;if(!others.has(watch)&&watch){watch=null;shot=null;wc=null}watchLabel()}
  return {ach(id){achRad(myName||'Du',id);send('*','ach',id)},now:clock,buddyOf:()=>myBud,carOf:(who,tom)=>{const o=others.get(who);return o?.r&&o.s&&(tom||!o.s.f)?o.r:null},   // Kevin 1.11: passagerare
   get online(){return !!net},get isGuest(){return !!net&&!net.host},get spots(){const l=[];for(const o of others.values())if(o.r){const g=o.s?.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,!!o.s?.f&&!o.s.bu])}return l},
   get olleRiders(){const l=[];for(const [id,o] of others)if(o.s?.ob&&o.s.f)l.push([id,o.s.ob[0],o.s.ob[1]]);return l},   // Oskar 0.194
@@ -5708,7 +5671,7 @@ const KVM=(()=>{
   left,
   // Kevin 1.16: släpen de andra har (vilket, kopplat, var, när de tog det)
   get trailers(){const l=[];for(const [who,o] of others){const t=o.s?.tl;if(t)l.push({i:t[0],h:t[1]&1,olle:!!(t[1]&2),x:t[2],z:t[3],b:t[4],ts:t[5],who,k:o.s.tk?.[0],c:o.s.tk?.[1]})}return l},get me(){return net?.me||''},
-  get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,watchCam,watchAt,x:xApi,spark,punch,get watching(){return !!watched()},get room(){return net?.code||null},
+  get dots(){const l=[];for(const o of others.values())if(o.r&&o.s){const g=o.s.f?o.w.g:o.r.g;l.push([g.position.x,g.position.z,o.name,o.s.a||0])}return l},hostIdle,frame,open,leave,follow,blocker,x:xApi,killRad,spark,punch,get watching(){return false},get room(){return net?.code||null},
   get table(){const l=[];for(const o of others.values())if(o.s?.cs)l.push([o.name,o.s.cs[0],o.s.cs[1],o.s.cs[2]||{}]);return l},   // Kevin 0.61: vilka som sitter vid casinots bord (0.62: och var de har lagt markerna)
   get players(){return others.size+1},
   get golfers(){const l=[];for(const o of others.values())if(o.s?.go)l.push([o.name,o.s.go]);return l},   // Kevin 0.64: vilka som spelar golf nu
@@ -6633,7 +6596,7 @@ let {x,z,a,vx,vz,steer,slip,stop}=P,t=performance.now()/1000
 const pr=Math.min(devicePixelRatio,/pr1/i.test(location.hash)?1:1.5)*SKARPA.k
 if(ren.cpu||prNu!==pr||view.width!==Math.floor(innerWidth*pr)||view.height!==Math.floor(innerHeight*pr)){prNu=pr
 ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight}
-layer=-1;scenery(...(globalThis.KVM?.watchAt()||P.golf?.ball||[x,z]))
+layer=-1;scenery(...(P.golf?.ball||[x,z]))
 P.footMenu=menu;P.closeCam=P.chase<1.12&&!KVVAPEN.vap(KVVAPEN.nr)?.mag
 displayTraffic(P);customize(P);animate(P,menu,t);layer=P.roadId
 for(let m of humpMeshes)m.visible=P.humps
@@ -6842,7 +6805,7 @@ else if(menu&&P.skapar){   // Oskar: gör din gubbe (nygubbe.js). Rutan är till
  let targetAhead=P.rig?.hook?-2.8:4,tx=x+Math.cos(angle)*targetAhead,tz=z+Math.sin(angle)*targetAhead
  cam.lookAt(tx,Math.max(CH(tx,tz)+air*.76+.64+.12*rush,free||air>.4?carY+.5:-1e9),tz);cam.rotateX(uppVrid(P.look,.25));cam.rotateZ(-P.lean*.18+wobble*.048*Math.sin(t*46))}}
  cam.near=!menu&&far===2&&(!P.loan||lanOga(P))&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.aerial&&!P.splash?.06:.12
- if(!menu&&!globalThis.KVM?.watchCam(cam,dt,H)&&globalThis.KVC&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.loan)KVC.cam(cam,P,x,h,z,a,t,dt,H,scene)
+ if(!menu&&globalThis.KVC&&!P.park&&!P.dock&&!P.craft&&!P.golf&&!P.shop&&!P.loan)KVC.cam(cam,P,x,h,z,a,t,dt,H,scene)
  scene.userData.lakeView=!!P.craft&&!P.aerial&&!menu;scene.userData.waveTime=P.day
  scene.userData.aerial=!!P.aerial;scene.fog.density=P.aerial?.0012:.0031
  if(!P.park&&P.under&&!P.aerial&&!P.splash&&!menu&&far!==2){
@@ -6867,7 +6830,7 @@ else if(menu&&P.skapar){   // Oskar: gör din gubbe (nygubbe.js). Rutan är till
  // Gilliniels 0.164: Håll följekameran under taket även på väg ut ur porten.
  if(!menu&&!P.aerial&&!P.shop&&!P.golf&&!P.splash&&!P.craft&&P.level<1&&Math.abs(P.x+250)<23&&Math.abs(P.z+1324)<8){
   const [f,r]=D.batPort(P.x,P.z),near=Math.max(0,Math.min(1,(18-Math.abs(f))/5,(5-Math.abs(r))/2))
-  if(near&&(P.park?!P.eye&&!P.closeCam:far!==2)&&!globalThis.KVM?.watchAt()){
+  if(near&&(P.park?!P.eye&&!P.closeCam:far!==2)){
    const [u,v]=D.batPort(cam.position.x,cam.position.z)
    const k=Math.min(1,8/Math.max(.01,Math.abs(u-f)),Math.max(0,1.95-Math.abs(r))/Math.max(.01,Math.abs(v-r)))
    cam.position.x+=(P.x-cam.position.x)*(1-k)*near
@@ -6878,7 +6841,7 @@ else if(menu&&P.skapar){   // Oskar: gör din gubbe (nygubbe.js). Rutan är till
   }
  }
  // Gilliniels 0.50: Gunga bara spelkameran, inte menyer och kartor.
- if(P.junSway&&!menu&&!P.aerial&&!P.shop&&!P.golf&&!P.splash&&!globalThis.KVM?.watchAt()){
+ if(P.junSway&&!menu&&!P.aerial&&!P.shop&&!P.golf&&!P.splash){
   cam.rotateZ(.047*P.junSway*Math.sin(P.junTime*1.93))
   cam.rotateY(.021*P.junSway*Math.sin(P.junTime*1.37))
  }

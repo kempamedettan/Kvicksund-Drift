@@ -2645,6 +2645,7 @@ export function prepare(D,{wet}){
    else if(f>10.8&&f<14.8&&r>-11.4&&r<-9.6)zone='paket'
    return {zone,f,r}
   },
+  get icaDjup(){return icaSite?.hd},
   icaPunkt(f,r){if(!icaSite)return null;const {x,z,a}=icaSite;return [x-f*cos(a)-r*sin(a),z-f*sin(a)+r*cos(a)]},   // Oskar 0.192: tvärtom, från butikens mått till kartan
   // Isak 0.67: var i skjulet man står: zone = saljare, stol0, stol1, stol2 eller ''
   skjul(P){
