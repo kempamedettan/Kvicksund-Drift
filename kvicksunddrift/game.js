@@ -31,6 +31,8 @@ import {world} from './world.js'
 import {prepare as preparePlaces,hemHus} from './platser.js'
 import * as T from './three.js'
 import {HEMLIG} from './grondal.js'   // Kevin 1.37: den hemliga husbilen i Gröndal
+import {forbered as nyaVagar} from './vagar.js'   // Oskar 0.246
+import {ADMIN} from './admin.js'   // Oskar 0.246
 import {gronska} from './gronska.js'
 import {KR} from './krossbart.js'   // William 0.218: skyltar, stolpar, brevlådor och buskar som går sönder
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
@@ -771,12 +773,14 @@ byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
 hemHus(D)   // Oskar 0.184
 KM.labels=[...KM.labels,...PL.labels]
 
+nyaVagar(D)   // Oskar 0.246: mjuka vägar (vagar.js), slat = den mjuka linjen
 let segments=[]
-for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries())for(let i=1;i<p.length;i++){
+for(let [id,[p,w,name,main,dirt,bridge,limits]] of D.roads.entries()){const slat=D.roads[id].slat;if(slat){p=slat;limits=slat.map(()=>limits[0])}
+for(let i=1;i<p.length;i++){
  let [x,z]=p[i-1],[X,Z]=p[i],u=X-x,v=Z-z,l=u*u+v*v
  if(!l)continue
  let s={kind:'r',id,x,z,u,v,l,w,name,main,dirt,bridge,limit:limits[i-1]}
- segments.push(s);add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),s)}
+ segments.push(s);add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),s)}}
 // Isak 0.50: gång- och cykelbanorna går att köra bil på. De ligger i en egen lista (c), så att trafiken och
 // startplatserna inte använder dem. Lagret är detsamma som när de ritas i world.js (-i-2), så cykelbroarna vid
 // Trafikplatsen och Tumbo (D.decks) bär bilen i stället för att den kör rakt igenom dem. Hoppas över: cykelväg 0
@@ -3981,7 +3985,7 @@ $('traffic').onclick=()=>{traffic=!traffic;settings()}
 $('humps').onclick=()=>{humps=!humps;settings()}
 $('banbilar').onclick=()=>{KVNPC.on=!KVNPC.on;try{localStorage.setItem('kvd.banbilar',KVNPC.on?'1':'0')}catch{}settings()}
 settings()
-function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent='Sätt GPS hit';$('go').hidden=home;$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;legenden();$('legend').hidden=src;if(!src)pick(selected)}
+function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent='Sätt GPS hit';$('go').hidden=home;$('tpHit').hidden=home||!ADMIN.on;$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;legenden();$('legend').hidden=src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
 $('choose').hidden=true;$('garageBtn').hidden=true   // William 0.223: ingen startplats att välja, och garaget öppnas bara vid ICA
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
@@ -3998,6 +4002,13 @@ $('pause').onclick=()=>menu(true)
 // William 0.223: det går inte att byta plats på kartan längre. Klicka på kartan för att få en GPS-rutt dit i stället.
 $('go').onclick=()=>{const [n,x,z]=starts[selected];$('overlay').hidden=true
  if(JOBB.gps({name:n,x,z}))notify('GPS: '+n);else notify('Avsluta jobbet först');message=3}
+// Oskar 0.246: i adminläget (admin.js) går det att teleportera igen, med bilen om man sitter i den och annars till fots
+function tpTill(x,z,a,namn){
+ if(!ADMIN.on||home||jobbSparr())return false
+ if(P.passenger||P.bus||P.jet||P.gote||P.ship||P.golf||P.casino||P.shop||P.salon||P.garage||P.under||P.rag||P.bail||P.doorSeq||P.junDown||P.knock>0||deadUntil){notify('Det går inte att teleportera just nu');message=3;return false}
+ if(P.park)tillFots(x,z,a,P.park);else warp(x,z,a)
+ keys={};notify('Teleporterad: '+namn);message=3;return true}
+$('tpHit').onclick=()=>{const [n,x,z,a]=starts[selected];$('overlay').hidden=true;tpTill(x,z,a||0,n)}
 if(!document.fullscreenEnabled)$('full').hidden=true
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 // Kevin: nytt motorljud. Sund 56 och Pilen RS har V8, Sidvind GT är elbil (0.43), Viken diesel, Gnistan trecylindrig och bärgningsbilen en stor diesel.
@@ -4652,6 +4663,7 @@ window.onkeydown=e=>{
  if(k==='KeyH'&&!home&&$('overlay').hidden&&!e.repeat){tutaNu();return}   // William 0.222
 
 
+ if(k==='Enter'&&P.aerial&&ADMIN.on&&!home&&$('overlay').hidden&&!e.target?.closest?.('input,textarea')){const [u,v]=P.aerial,r=nearest(u,v,segments);if(r&&r.dist<80)tpTill(r.x,r.z,r.a,r.s.name||'vägen');else{notify('Ingen väg i närheten');message=3}return}   // Oskar 0.246
  if(k==='KeyM'){if($('overlay').hidden)show();else $('close').click();return}
  if(!$('overlay').hidden){if(k==='Enter'&&$('src').hidden)$('go').click();return}
  if(home&&['Enter','KeyW','ArrowUp','Space'].includes(k))menu(false)

@@ -32,6 +32,7 @@ import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natu
 import {bunt} from './bunt.js'
 import {speltid,klocka,veckodag,stall as stallTid,kalender,KALCSS} from './kalender.js'   // Kevin 0.213: spelets tid och kalendern
 import {flygshow} from './flygshow.js'   // Kevin 0.215
+import {bygg as vagarna} from './vagar.js'   // Oskar 0.246: vägar med mjuka kurvor och rundade korsningar
 import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
 import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
 import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
@@ -469,14 +470,17 @@ for(let [id,[p,w,name,main,dirt,bridge]] of D.roads.entries()){
  let steps=0
  link(p,(x,z,a,l)=>{
  let c=dirt?0xb19970:main?0x444957:0x57595e,y=dirt?.037:main?.063:.043
- strip(x,z,a,l,w+1,0,.033,0x928977);strip(x,z,a,l,w,0,y,c)
- for(let i=0;i<10;i++)tri([x,z],point(x,z,i*.62832,w/2,0),point(x,z,(i+1)*.62832,w/2,0),y,c)
+ // Oskar 0.246: hoppa = så många meter av biten som ritas av vagar.js i stället
+ const ny=D.roads[id].ny,hoppa=ny&&steps>ny[0]-.1&&steps<ny[1]-.1?Math.min(l,ny[1]-steps):0
+ if(hoppa<l-.1){const [x0,z0]=point(x,z,a,hoppa,0)
+ strip(x0,z0,a,l-hoppa,w+1,0,.033,0x928977);strip(x0,z0,a,l-hoppa,w,0,y,c)
+ for(let i=0;i<10;i++)tri([x0,z0],point(x0,z0,i*.62832,w/2,0),point(x0,z0,(i+1)*.62832,w/2,0),y,c)}
  // Isak 0.66: vägar med egen målning efter Street View (look sätts i platser.js, t.ex. Södra Kvicksundsvägen):
  // center = streckad mittlinje, edge = 'dash' (streckade kantlinjer) eller 'none', walk = heldragen linje för gångfältet
  // på den sidan (-1 vänster, 1 höger), lamps = vilken sida lyktstolparna står på
  const look=D.roads[id].look
  if(look&&!dirt){
-  const paint=(r,dash,gapLen,width)=>{for(let f=dash?(gapLen-steps%gapLen)%gapLen:0;f<l;f+=dash?gapLen:3){const n=Math.min(dash||3,l-f),[u,v]=point(x,z,a,f,0);if(!gap(...point(u,v,a,n/2,r)))strip(u,v,a,n,width,r,.086,0xeee9d9)}}
+  const paint=(r,dash,gapLen,width)=>{if(hoppa)return;for(let f=dash?(gapLen-steps%gapLen)%gapLen:0;f<l;f+=dash?gapLen:3){const n=Math.min(dash||3,l-f),[u,v]=point(x,z,a,f,0);if(!gap(...point(u,v,a,n/2,r)))strip(u,v,a,n,width,r,.086,0xeee9d9)}}
   if(look.center)paint(0,3,9,.13)
   if(look.edge==='dash')for(const s of [-1,1])paint(s*(w/2-.3),1,4,.12)
   else for(const s of [-1,1])if(s!==look.walk)paint(s*(w/2-.35),0,0,.13)
@@ -1274,7 +1278,7 @@ placesGround({area})
 // Isak 0.66: vita fält på vägen från platser.js (övergångsställe, parkeringsrutor), före surface() så att de kommer med
 for(const q of D.lamps||[])lamp(...q)   // Isak 1.29: lyktstolpar som inte följer en väg [x,z,a,sida]
 for(const [x,z,a,l,w] of D.paint||[])strip(...point(x,z,a,-l/2,0),a,l,w,0,.088,0xf2efe4)
-surface();flush()
+surface();vagarna({T,D,scene,H:(x,z)=>groundAt(D,x,z)});flush()
 const tiles=new Map()
 // William 0.218: väldigt små träd går att köra omkull i hög fart
 const smatt=o=>{if(!(o[2]<5.5))return false;KR.grupp('trad',o[0],o[1]);return true}
@@ -5136,6 +5140,7 @@ const KVM=(()=>{
  let setLocked=false,ownSet=null,setSeen=false
  function applySet(s,tell){
   // William 0.232: inställningarna är borta, alla kör med samma fasta val och klockan är den riktiga
+  if(Number.isFinite(s.ti))KVT.skjut=s.ti   // Oskar 0.246: utom när någon i adminläget har ställt den (admin.js)
  }
  function lockSettings(on){
   return
@@ -5684,7 +5689,7 @@ const KVP=(()=>{
 #kvp .scr{position:relative;height:100%;border-radius:26px;overflow:hidden;background:linear-gradient(160deg,#2a4b7c,#7a3f6d 60%,#d07a4a);color:#fff}
 #kvp .notch{position:absolute;top:7px;left:50%;transform:translateX(-50%);width:64px;height:18px;background:#000;border-radius:12px;z-index:5}
 #kvp .bar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 14px 0 18px;font:600 12px Arial;z-index:4;pointer-events:none}
-#kvp .bat{display:inline-block;width:20px;height:9px;border:1.5px solid currentColor;border-radius:3px;position:relative;vertical-align:-1px}
+#kvp .bat{display:inline-block;width:20px;height:9px;border:1.5px solid currentColor;border-radius:3px;position:relative;vertical-align:-1px;pointer-events:auto}#kvp .bat:before{content:'';position:absolute;inset:-9px -9px -9px -4px}
 #kvp .bat:after{content:'';position:absolute;inset:1px;right:5px;background:currentColor;border-radius:1px}
 #kvp .peek{position:absolute;top:0;left:0;right:0;height:44px;cursor:pointer;z-index:6}
 #kvp .banner{position:absolute;top:42px;left:17px;right:17px;z-index:9;transition:top .35s;background:#f2f2f7ee;color:#111;border-radius:14px;padding:7px 10px;font-size:12px;z-index:6;box-shadow:0 4px 14px #0005;cursor:pointer;display:none}
@@ -6454,7 +6459,7 @@ ${KALCSS}
   if(isOpen&&page==='chat'){const s=el.querySelector('.stat');const mine=chatOf(chat).msgs.filter(m=>m.me).at(-1);if(s&&mine)s.textContent=mine.ok?'Levererat':'Skickas …'}
  },500)
  // Kevin 0.215: bara lobbyns admin (eller den som spelar ensam) ställer klockan. Ljuset blir Dygn 20+10, och allt går till de andra med rummets inställningar
- const stallFor=()=>null   // William 0.232: klockan är den riktiga och går inte att ställa
+ const stallFor=()=>globalThis.KVADMIN?.on?KVADMIN.klocka:null   // William 0.232: klockan är den riktiga. Oskar 0.246: utom i adminläget (admin.js)
  // brovakten skriver själv (t.ex. när ett fartyg kommer)
  function broSay(text){broLog.push({me:false,text,ts:Date.now()});if(broLog.length>40)broLog.splice(1,2);if(isOpen&&page==='bro')broDraw(true);else{banner('TIM · nu','Tim: '+text,()=>go('bro'));ping('msg')}}
  // Isak 0.54: notis på telefonen från något annat än en person, till exempel Ollkens Åkeri (paket på ICA)
@@ -6739,7 +6744,7 @@ else if(menu){
  }else if(P.park&&globalThis.KVVAPEN?.kamera(cam,personX,personHeight,personZ,personA,dt)){   // William 0.240: över axeln med vapnet framme
  }else if(P.park){
   const eye=P.eye||P.closeCam,dist=eye?0:P.chase||4.75
-  let c=Math.cos(personA+(P.eye||P.closeCam?0:P.camA||0)),s=Math.sin(personA+(P.eye||P.closeCam?0:P.camA||0))   // Kevin 0.38: kameran kan snurra runt gubben
+  let c=Math.cos(personA+(P.eye?0:P.camA||0)),s=Math.sin(personA+(P.eye?0:P.camA||0))   // Kevin 0.38: kameran kan snurra runt gubben. Oskar 0.246: även intill väggar (closeCam), annars hoppade bilden
   let cx=personX-c*dist,cz=personZ-s*dist
   cam.fov=eye?73:62
   const sway=eye?Math.sin(P.step*2)*.018:0

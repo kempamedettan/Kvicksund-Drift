@@ -173,9 +173,11 @@ function draw(box){
  let h=real?row('🌡️','#3a7bd5',Math.round(real.temp)+' °C · '+DESC(real.code),'Kvicksund just nu · moln '+Math.round(real.cloud)+' % · vind '+Math.round(real.wind/3.6)+' m/s'+(real.depth>.01?' · '+Math.round(real.depth*100)+' cm snö':''),'style="cursor:default"')
   :row('🌡️','#3a7bd5','Kvicksund',realErr||'Hämtar vädret …','style="cursor:default"')
  for(const [k,n,ico] of MODES)h+=row(ico,k===vald?'#0a84ff':'#c7c7cc',n+(k===vald?' ✓':''),k==='real'?'Samma väder som i Kvicksund nu':k==='sno'?'Snö faller och lägger sig, halt':k==='storm'?'Hård vind, höga vågor och ösregn':k==='regn'?'Blött, sämre grepp, vattenplaning i hög fart':k==='mulet'?'Grå himmel':'Klart och torrt','data-vader="'+k+'"')   // Andersson 1.28: inte grått för gäster, alla kan välja
+ if(globalThis.KVADMIN?.on)h+=row('☀️','#f5a623','Gör det till dag','Klockan blir 12:00 för alla i rummet','data-tid="12"')+row('🌙','#2b2f55','Gör det till natt','Klockan blir 23:00 för alla i rummet','data-tid="23"')   // Oskar 0.246: admin.js
  h+='<div class="l" style="padding:8px 12px 0;font-size:10.5px;color:#777">'+(las||globalThis.KVM?.x?.me?'Alla i rummet kan ändra vädret. Det är samma för alla.':'')   // Andersson 1.28+'</div>'
  h+='<div class="l" style="padding:8px 12px;font-size:10px;color:#999">Väderdata: Open-Meteo.com</div>'
  box.innerHTML=h
+ for(const r of box.querySelectorAll('[data-tid]'))r.onclick=()=>KVADMIN.klocka(null,+r.dataset.tid,0)
  for(const r of box.querySelectorAll('[data-vader]'))r.onclick=()=>{const k=r.dataset.vader,x=globalThis.KVM?.x   // Andersson 1.28: gästen skickar valet, värden byter själv och berättar för alla
   if(guest()){if(!x?.send||!x.send('*','vader',k)){globalThis.KVnote?.('Kunde inte skicka vädret till de andra');return}if(host)host.mode=k}
   else{mode=k;if(mode==='real')fetchReal();if(x?.me)x.send('*','vader',k)}

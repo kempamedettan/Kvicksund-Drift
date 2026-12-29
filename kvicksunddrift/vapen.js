@@ -162,12 +162,15 @@ function narmast(m=LAS){
 // vänder sig mot den närmaste och tar ett steg fram. Används också av de vanliga slagen (punchClick i game.js)
 function las(m=LAS,stanna=.95){
  const b=narmast(m);if(!b)return null
- P.a=atan2(b.z-P.z,b.x-P.x);P.camA=(P.camA||0);const l=b.d-stanna;if(l>.05){P.kbx=cos(P.a)*l*7;P.kbz=sin(P.a)*l*7}
+ // Oskar 0.246: bara gubben vänder sig, kameran står kvar åt samma håll. I förstaperson siktar man själv
+ const v=atan2(b.z-P.z,b.x-P.x),av=atan2(sin(v-P.a),cos(v-P.a));if(P.eye&&abs(av)>1)return b
+ if(!P.eye){const cam=P.a+(P.camA||0);P.a=v;P.camA=atan2(sin(cam-v),cos(cam-v))}
+ const l=b.d-stanna;if(l>.05){P.kbx=cos(v)*l*7;P.kbz=sin(v)*l*7}
  return b
 }
 function sla(){
  const w=VAPNEN[nr],t=nu();if(t<nastaT)return
- const cam=P.a+(P.camA||0);P.a=cam;const m=las(w.m+.6,min(1.15,w.m-.7));P.camA=atan2(sin(cam-P.a),cos(cam-P.a))
+ const cam=P.a+(P.camA||0);P.a=cam;P.camA=0;const m=las(w.m+.6,min(1.15,w.m-.7))
  nastaT=t+w.takt*1000;P.hand=-1;P.punch={side:-1,t0:t,done:true};P.punchAt=t;P.emote=null;A.sus();slagT={t:t+(w.takt>.6?210:130),m,n:nr}
 }
 function slagTick(){
