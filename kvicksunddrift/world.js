@@ -1287,8 +1287,11 @@ surface();vagarna({T,D,scene,H:(x,z)=>groundAt(D,x,z)});mysBygg(scene,(x,z)=>gro
 const tiles=new Map()
 // William 0.218: väldigt små träd går att köra omkull i hög fart
 const smatt=o=>{if(!(o[2]<5.5))return false;KR.grupp('trad',o[0],o[1]);return true}
+// Oskar 0.259: de stora träden, som får en ny form nära kameran (lov.js)
+const nyttTrad=o=>o[2]>=5.5&&(o.length<=4?!SKOG.inom(o[0],o[1]):(o[6]==='skog'||o[6]==='osm')&&o[3]<4),fjarrobj=(g,...a)=>obj(LOV.fjarr(g,mat),...a)
 function put(o){
  if(o.length<=4&&D.noTree?.(o[0],o[1]))return
+ if(!ren.cpu&&nyttTrad(o))LOV.plantera(o,(x,z)=>groundAt(D,x,z))
  if(o.length<=4&&!SKOG.inom(o[0],o[1])&&!smatt(o))globalThis.KVtree?.(o[0],o[1])   // trädstammen går inte att köra igenom
  let id=Math.floor(o[0]/144)*1000+Math.floor(o[1]/144)
  if(!tiles.has(id))tiles.set(id,[]);tiles.get(id).push(o)}
@@ -1692,7 +1695,7 @@ function scenery(x,z){
  KR.strom=new Set()
  for(let o of A){
  KR.nu=null
- if(typeof o[6]==='string'){if(o[6]==='skog'){if(o[3]!==4&&o[2]<5.5)KR.nu=KR.grupp('trad',o[0],o[1]);SKOG.rita(o,obj,cube,H);continue}if(o[6]==='osm'){OSM.rita(o,obj,cube,H);continue}
+ if(typeof o[6]==='string'){if(o[6]==='skog'){if(o[3]!==4&&o[2]<5.5)KR.nu=KR.grupp('trad',o[0],o[1]);SKOG.rita(o,nyttTrad(o)?fjarrobj:obj,cube,H);continue}if(o[6]==='osm'){OSM.rita(o,nyttTrad(o)?fjarrobj:obj,cube,H);continue}
  let [x,z,X,Z,j,k,type]=o
  // Render the visible 144 m tiles only. Keep the centre line free of decoration.
  if(type==='stones'){
@@ -1759,7 +1762,7 @@ function scenery(x,z){
  continue}
  if(o.length<=4){
  let [x,z,h,dense]=o,k=rnd(),b=H(x,z);if(SKOG.inom(x,z))continue   // utbytt mot icaskog.js
- const ny=h>=5.5&&LOV.inom(x,z),G=ny?LOV.gammal:g=>g;if(ny)LOV.skog(x,z,h,dense,k,b,obj,cube,ball)   // Oskar 0.249: båda sorterna läggs ut, testband.js avgör vilken som visas
+ const G=h>=5.5?g=>LOV.fjarr(g,mat):g=>g;o.k=k   // Oskar 0.259: nära kameran byts trädet mot ett nytt (lov.js)
  let size=Math.min(9.4,h*(dense?.51:.53));if(h<5.5)KR.nu=KR.grupp('trad',x,z)
  obj(G(cube),x,b+h*.19-.3,z,.43,h*.44+.72,.43,0x624532)
  if(k<(dense?.83:.63)){

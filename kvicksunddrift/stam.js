@@ -34,7 +34,7 @@ float m=(1.-smoothstep(.02,.16,h))*smoothstep(-.2,.7,sin(vS.x*6.283/max(1.,floor
 {vec2 u=vec2(vS.x+vT.z*3.,vS.y/1.15+vT.x*5.);vec3 t=texture2D(sNorm,u).xyz*2.-1.;t.xy*=${k===2?'.35':'1.15'}*sKlar;
 vec3 e=dFdx(-vViewPosition),f=dFdy(-vViewPosition),N=normal,x=cross(f,N),y=cross(N,e);vec2 p=dFdx(u),q=dFdy(u);
 vec3 A=x*p.x+y*q.x,B=x*p.y+y*q.y;float d=max(dot(A,A),dot(B,B)),g=d==0.?0.:inversesqrt(d);normal=normalize(A*(t.x*g)+B*(t.y*g)+N*t.z);}`)}
- m.customProgramCacheKey=()=>'stam'+k;return m}
+ m.userData.egen=m.onBeforeCompile;m.customProgramCacheKey=()=>'stam'+k;return m}
 
 // ett rör genom punkterna P [x,y,z,radie], n sidor. su = [varv runt, längd uppåt, höjd 0-1]
 function ror(ut,P,n,varv,hojd,form=()=>1){
