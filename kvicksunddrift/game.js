@@ -1,4 +1,5 @@
 import * as BAND from './band.js'
+import {stenLador,vidSten} from './tegelgarden.js'   // Oskar 0.245: stora stenen på skolgården
 import {golfControls} from './golf.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa,krocka,KLASS,farKora,TRAIL,BERG,tippa} from './drive.js'
 import './ragdoll.js'
@@ -798,7 +799,7 @@ const outlines=D.houses.flatMap((o,i)=>o.gone||o.open?[]:D.ny?.[i]?.parts||[o])
 for(let [x,z,w,d,a] of outlines){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:6.5})}
 // William 0.146: hustaken (tak.js). Bara ytor som hör till hus och liknande räknas, inte broar och skyltar över vägen.
 {const inne=(x,z)=>{for(const b of grid.get(cell(x,z))?.b||[]){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c+dz*b.s)<b.w+1.6&&Math.abs(dz*b.c-dx*b.s)<b.d+1.6)return true}return false}
- TAK.init(D,(x,z)=>inne(x,z)||!(grid.get(cell(x,z))?.r||[]).some(s=>{const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);return Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)<s.w/2+2})&&!KM.wet(x,z))}
+ TAK.init(D,(x,z)=>!vidSten(x,z)&&(inne(x,z)||!(grid.get(cell(x,z))?.r||[]).some(s=>{const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);return Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)<s.w/2+2})&&!KM.wet(x,z)))}   // Oskar 0.245: stora stenen är inget tak
 D.fixtures.push(...KROCK)   // Andersson 1.41: elskåpen
 for(let q of D.fixtures){let [x,z,w,d,a,h]=q,m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:h||4,fast:q.fast})}
 for(let [[x,z],[X,Z],id] of D.rails){
@@ -1140,6 +1141,7 @@ function walkBoxes(){
  {const S=globalThis.KVSLAP;if(S){const add=(x,z,b,o)=>{const m=o?TRAIL.mid:S.mid??4.8;l.push({x:x-cos(b)*m,z:z-sin(b)*m,a:b,L:o?TRAIL.L:S.half??5.8,W:1.3,h:3.9,level:null})}
   if(S.hooked&&P.park&&KVTJANST.drar())add(S.hx,S.hz,S.b,S.olle)
   for(const q of S.list)if(q.on&&!q.ghost&&Math.hypot(q.x-P.x,q.z-P.z)<30)add(q.x,q.z,q.b,q.olle)}}   // Kevin 1.16: alla släp som står still
+ l.push(...stenLador(P.x,P.z))   // Oskar 0.245
  return l
 }
 let wb=[],walkUp=0
@@ -1252,7 +1254,7 @@ function walkSurface(x,z,exit=false){
   return CORAL.walk(x,z)   // Oskar 0.192
  }
  const paTak=walkUp>1.2&&takOver(x,z,heightAt(D,x,z)+walkUp,.75)!=null   // William 0.146: går på ett hustak
- if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||!paTak&&(solidAt(x,z)&&!PL.over(x,z)||PL.blocked(x,z))||trainHit(x,z,.3))return null
+ if(KM.edge(x,z)||globalThis.KB?.gap(x,z)||!paTak&&(solidAt(x,z)&&!PL.over(x,z)&&!vidSten(x,z)||PL.blocked(x,z))||trainHit(x,z,.3))return null
  if(paTak)return {x,z,roadId:-1,level:0,under:false}
  const list=grid.get(cell(x,z)),ner=!!(P.strand||P.swim)&&!!P.park,nu=heightAt(D,P.x,P.z)+(P.level||0),land=()=>!STRAND.vat(x,z)||PL.walk(x,z)||!ner&&TORN.gang(x,z,P)   // Isak 1.13: gångvägen över bron, förut föll man igenom den
  const sub=passageHere(x,z)?subway(D,x,z):null
@@ -1624,7 +1626,9 @@ function walkTick(dt){
  // hopp: mellanslag när gubben står på marken eller på ett tak
  if(keys.Space&&!still&&!swim&&(P.jumpY||0)<=floor+.02&&!P.jumpHeld){P.jumpV=4.3*(P.hopp||1);P.jumpY=floor+.001}
  P.jumpHeld=!!keys.Space
- if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){const v=-P.jumpV;P.jumpY=floor;P.jumpV=0;if(v>9&&!swim&&!P.djupt){startRag({vx:P.vx||0,vy:-1,vz:P.vz||0,y:floor+.1});damage(Math.min(70,(v-8)*7),'föll från hög höjd');return}}}
+ if(P.jumpY>floor||P.jumpV>0){P.jumpY+=P.jumpV*dt;P.jumpV-=9.81*dt;if(P.jumpY<=floor){const v=-P.jumpV;P.jumpY=floor;P.jumpV=0;if(P.sten>1.5&&floor<.5&&v>6){P.sten=0;startRag({vx:P.vx||0,vy:-1,vz:P.vz||0,y:.1});damage(12,'ramlade från stora stenen');return}   // Oskar 0.245
+  if(v>9&&!swim&&!P.djupt){startRag({vx:P.vx||0,vy:-1,vz:P.vz||0,y:floor+.1});damage(Math.min(70,(v-8)*7),'föll från hög höjd');return}}}
+ if(!P.jumpV&&(P.jumpY||0)<=floor)P.sten=floor?roofAt(P.x,P.z).top?.sten||0:0   // Oskar 0.245: står man på stora stenen?
  P.roofY=floor;P.roofOn=floor&&(P.jumpY||0)<=floor+.05?roofAt(P.x,P.z).top?.o||null:null
  P.walkV+=(target-P.walkV)*(1-Math.exp(-dt*15))
  const sideT=side*(swim?.8*simf:smyg*(sprint?4.2*socker:1.9)*kick*(1+KLUBB.fart()/100))*(drive?.75:1)
