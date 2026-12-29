@@ -46,6 +46,7 @@ import {stridsplan,glanta} from './stridsplan.js'
 import {konvoj} from './konvoj.js'   // Kevin 0.208: militärkonvojen
 import {sodrahus,byggHus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TUMBOHUS,TUMBOBORT} from './tumbohus.js'   // Isak 1.35: husen mellan Kvicksund och Gröndal
+import {RASHUS,RASBORT} from './rasholmshus.js'   // William 0.265: husen längs Rasholmsvägen
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {JOBB,EKONOMI} from './jobb.js'   // Andersson 1.39: alla jobb (lastbil, paketbud, taxi)
@@ -784,6 +785,7 @@ BAT.init({P,D,hamn:hamnPlatser(),mark:(x,z)=>heightAt(D,x,z),hojd:()=>heightAt(D
 BTR.init({P,fler:UPPLAG,tow:()=>tow(),lang(){far=1},notify:(t,s=2)=>{notify(t);message=s}})   // William 0.220
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
+byggHus(D,RASHUS,RASBORT,5000)   // William 0.265
 hemHus(D)   // Oskar 0.184
 KM.labels=[...KM.labels,...PL.labels]
 

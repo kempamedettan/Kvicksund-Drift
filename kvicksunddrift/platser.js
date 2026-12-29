@@ -830,6 +830,19 @@ function brevlada(mx,mz,y,a,tag,col,css){
  BOX.push([mx,y+.6,mz,.1,1.2,.1,0x3a3c3f,0,0,0]);BOX.push([mx,y+1.32,mz,.3,.36,.82,col,-a,0,0])
  for(const k of [-1,1])SIGNS.push([tag,mx+k*cos(a)*.155,y+1.32,mz+k*sin(a)*.155,k*PI/2-a,.78,.24,css,'#ffffff'])
 }
+// William 0.265: det lilla extra på Tims tomt (Rasholmsvägen 28). Själva huset ligger i rasholmshus.js.
+// f går längs huset, r tvärs: minus mot vägens slut och dörren, plus mot vattnet.
+function timsTomt(D){
+ const L=site(374.5,-1275.13,-2.0027,0,D),{b,s,cyl,solid}=L,g=(f,r)=>L.ground(f,r)
+ for(const k of [-1,1])for(let i=0;i<9;i++){   // rabatter längs framsidan
+  const f=k*(2+i*.52),y=g(f,-6.15);b(f,-6.15,y+.08,.56,.22,.75,0x5b4a3c);s(f,-6.15+.12*Math.sin(i*2.1),y+.36,.42,.4,.42,[0xe25b8a,0xf2f2f2,0xf1c232,0x8a5fc4][(i+(k>0?1:0))%4])}
+ for(const f of [-1.7,1.7]){const y=g(f,-8.4);cyl(f,-8.4,y+.45,.05,.9,0x2b2e33);s(f,-8.4,y+.98,.24,.26,.24,0xffe7b0)}   // lyktor vid gången
+ {const f=-8.6,r=-7,y=g(f,r);cyl(f,r,y+4,.05,8,0xf4f3ee);s(f,r,y+8.05,.14,.14,.14,0xd8b545);solid(f,r,.2,.2)
+  b(f,r-.85,y+7.35,.03,1,1.6,0x1f5fa8);b(f,r-.55,y+7.35,.04,1,.2,0xf5c400);b(f,r-.85,y+7.35,.04,.2,1.6,0xf5c400)}
+ {const f=-3,r=10.4,y=g(f,r)   // grill, bord och bänkar på baksidan
+  cyl(f-2.4,r,y+.45,.04,.9,0x2b2e33);s(f-2.4,r,y+.95,.62,.42,.62,0x23262b);b(f,r,y+.72,1.9,.06,.85,0x9a7650);solid(f,r,1.9,1.9)
+  for(const k of [-1,1]){b(f,r+k*.72,y+.44,1.9,.05,.3,0x9a7650);b(f+k*.7,r,y+.36,.08,.72,.75,0x7d5f40)}}
+}
 function friends(D){
  for(const [name,addr,tag,lat,lon,gx,gz,door] of FRIENDS){
   if(door){   // lägenhet: namnskylt bredvid porten (huset från kartdata [x,z,vinkel,djup,porten längs huset])
@@ -2526,7 +2539,7 @@ export function prepare(D,{wet}){
  // Grillen (Kvicksunds Restaurang) går att gå in i: det gamla massiva huset ersätts
  grillen(D);papaJun(D);ica(D);casino(D)
  for(const h of D.houses)if(abs(h[0]+268.99)<.2&&abs(h[1]+1061.89)<.2)h.gone=true
- ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D)
+ ksk(D);kullen(D);tegelviken(D);farm(D);olsHus(D);busStops(D);friends(D);timsTomt(D)
  // Isak 0.66: Södra Kvicksundsvägen efter Street View. Riktiga gupp gäller alltid, låtsasguppen bara med gupp på (game.js)
  D.realBumps=[];D.realSigns=[];D.paint=[];skrotHall(D,{site,zon,heightAt});sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940

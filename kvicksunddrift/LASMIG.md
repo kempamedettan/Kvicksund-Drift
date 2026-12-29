@@ -37,6 +37,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `rasholmshus.js` – husen längs Rasholmsvägen (form, läge, tak, färg), ritas med `byggHus` i `sodrahus.js`. Fel färg på ett hus? Ändra första bokstaven i koden (William 0.265)
 - `fiskekarta.js` – fiskeområdena på den stora kartan, från samma regel som fisket (`omradet` i `fiske.js`)
 - `fest.js` – festen hemma hos William: gästerna, musiken, lamporna och poolen. Allt räknas ut från den gemensamma klockan, så inget skickas online
 - `folk.js` – Isak och Olles mamma, glassen, borden på Papa Jun, grillplatserna, maten i handen och namnen på dem som går på stan
