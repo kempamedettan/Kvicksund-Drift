@@ -55,6 +55,7 @@ import {MEK} from './mekaniker.js'   // William 0.154: mekanikern som kör fram 
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: händelserna på Stensjöpärlan
 import {CORAL} from './missions.js'   // Oskar 0.192: Hampus Nemi och Coral Ivory
 import {FOLK,GRILLKROCK} from './folk.js'   // William 0.255
+import {PAPAJUN} from './papajun.js'   // William 0.271
 import {POTTSKAR,POTTKROCK} from './pottskar.js'   // William 0.270
 import {LOPGANG} from './lopgang.js'
 import {HIMLEN} from './himlen.js'
@@ -2749,6 +2750,7 @@ MOT.init({P,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);mess
  tillFots(){if(!P.park)P.park={x:P.x,z:P.z,a:P.a,roadId:P.roadId??-1,level:P.level||0,under:!!P.under,far:0};P.duck=false;P.foot=null},
  res(x,z,y=null,a=null){P.x=x;P.z=z;P.vx=P.vz=P.walkV=0;P.jumpY=P.jumpV=0;P.level=y==null?0:y-heightAt(D,x,z);P.roadId=-1;if(a!=null)P.a=a;P.warp=true}})
 TENNIS.init(MOT.A);BASKET.init(MOT.A)
+PAPAJUN.init({...MOT.A,home:()=>home,pengar:n=>{junCash+=n;saveWallet()}})   // William 0.271: pizzajobbet
 MOT.sport('golf',{rubrik:'Golf mot kompisar',namn:'golf',plats:'golfbanan',info:'Ni går rundan du har valt samtidigt, på var sin skärm. Den som har minst antal slag vinner.',nivaer:false,egen:true,val:()=>golfUI.val(),
  borja(o){if(!P.golf){MOT.A.res(1601,632,null);setTimeout(()=>{openGolf();golfUI.starta(o)},120)}else golfUI.starta(o)}})
 SEDLAR.init({P,home:()=>home,dod:()=>!!deadUntil,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},jag:()=>heightAt(D,P.x,P.z)+(P.level||0),pengar:n=>{junCash+=n;saveWallet()}})
@@ -2918,7 +2920,7 @@ function bandLoad(q,ac){
 }
 function bandMusic(){
  const S=sound,sp=globalThis.KVstage;if(!S?.ac||!sp)return 0
- const ac=S.ac,d=Math.hypot(P.x-sp[0],P.z-sp[1]),vol=!playing||home||P.shop||P.casino||d>90?0:.24/(1+(d/14)**2)*Math.min(1,(90-d)/25)   // Kevin 1.17: tydligt på parkeringen utanför, svagt vid Piren (35 m) och ICA (40–55 m)
+ const ac=S.ac,d=Math.hypot(P.x-sp[0],P.z-sp[1]),kv=1+.7*(globalThis.KVT?.night||0),inn=PAPAJUN.inne(P.x,P.z)&&P.park?.6:1,vol=!playing||home||P.shop||P.casino&&!globalThis.KVPIZZA?.pa||d>90*kv?0:inn*.24/(1+(d/(14*kv))**2)*Math.min(1,(90*kv-d)/25)   /* William 0.271: på kvällen hörs bandet längre bort */   // Kevin 1.17: tydligt på parkeringen utanför, svagt vid Piren (35 m) och ICA (40–55 m)
  if(!band.bus){if(!vol)return 0;band.bus=musicBus(0,2600)}
  const B=band.bus,now=ac.currentTime
  B.g.gain.setTargetAtTime(vol,now,.3);B.lp.frequency.setTargetAtTime(Math.max(1300,6500-Math.max(0,d-14)*200),now,.3)   // dovare ju längre bort
@@ -3050,6 +3052,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(!bil){const l=RPG.label();if(l)return l}   // Oskar 0.230
  if(FISKE.nara())return 'Prata med Lindström'   // William 0.160
  {const l=FOLK.label();if(l)return l}   // William 0.255
+ if(!bil){const l=PAPAJUN.label();if(l)return l}   // William 0.271
  {const l=icaLabel();if(l)return l}
  {const l=JOBB.label();if(l)return l}   // Andersson 1.39
  {const l=BOSTAD.label();if(l)return l}   // Oskar 0.184
@@ -3199,7 +3202,7 @@ function interact(bil){
   return
  }
  if(CORAL.use(label)||HANDELSER.use(label))return   // Oskar 0.192
- if(FOLK.use(label))return   // William 0.255
+ if(FOLK.use(label)||PAPAJUN.use(label))return   // William 0.255, 0.271
  if(SIXTEN.use(label)||FYR.use(label)||OLLEB.use(label)||GOTE.use(label))return   // Filip 0.176
  if(RPG.use(label))return   // Oskar 0.230
  if(label==='Prata med Lindström')return FISKE.lind()
@@ -5026,7 +5029,7 @@ function loop(t){
  // höjden sparas: tågbrons golv över cykeltunneln gäller bara den som kommer uppifrån (platser.js)
  P.alt=H(P.x,P.z)+P.level
  $('drive').classList.toggle('on',!!P.gas)
- KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);verkNos();minnsPlats(dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);MACK.tick(dt);gamlaBilar(dt);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FOLK.tick(dt);FEST.tick(dt);POTTSKAR.tick();LOPGANG.tick();HIMLEN.tick();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);verkNos();minnsPlats(dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);MACK.tick(dt);gamlaBilar(dt);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FOLK.tick(dt);FEST.tick(dt);POTTSKAR.tick();LOPGANG.tick();HIMLEN.tick();PAPAJUN.tick();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()

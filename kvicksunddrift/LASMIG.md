@@ -37,6 +37,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `pizza.js` – William: pizzajobbet. Siffrorna (lön, tid, tålamod, ugn) och menyn ligger överst i filen
+- `papajun.js` – William: rummet på Papa Jun, folket där inne, ljuset på kvällen och knappen till pizzajobbet
 - `himlen.js` – William: luftballongen och planet med banderoll. Prova med `KVHIMLEN.prov='ballong'` eller `'plan'` i konsolen
 - `lopgang.js` – William: löpargänget längs cykelvägarna, och deras inlägg i Kvicksundsgruppen
 - `pottskar.js` – William: den ständiga festen på Pottskär. Allt räknas ur den gemensamma klockan

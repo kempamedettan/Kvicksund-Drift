@@ -18,6 +18,7 @@ import * as NPCBIL from './trafikbilar.js'   // William 0.148
 import {subway,heightAt,groundAt,deck,roadHeight,trafficRoad} from './terrain.js'
 import {KR} from './krossbart.js'   // William 0.218: saker som går sönder
 import {ground as placesGround,build as placesBuild} from './platser.js'
+import {DORR as JDORR} from './papajun.js'   // William 0.271
 import {RUM as BRUM,butikKamera} from './butiker.js'   // William 0.239
 import {lackAv,lackMaterial} from './lacker.js'   // William 0.238
 import {livery,arRb1} from './livery.js'   // Isak 0.167: RB1-liveryn
@@ -2562,9 +2563,7 @@ function premises(x,z,w,d,a,type){
     const junY=H(x,z)+D.junLift
     let front=frame(...m.pos(-7.59,0),a+Math.PI/2,junY)
     for(let f of [-4.84,3.28,5.51])for(let h of [1.73,4.87])front.pane(f,.13,h,1.71,1.73,1)
-    front.b(-1.3,.12,1.47,2.46,2.77,.25,cream)
-    front.b(-1.3,.29,1.43,2.22,2.49,.12,steel)
-    for(let k of [-1,1])front.b(-1.3+k*.54,.38,1.76,.85,1.41,.11,0x73949c)
+    // William 0.271: dörren går att öppna (papajun.js)
     // Gilliniels 0.48: Papa Jun mäts längs fasaden och ut mot räcket.
     const trim=0xfffaeb, charcoal=0x323234
     front.b(0,1.76,.085,14.95,.16,3.54,0xad9480)
@@ -2880,7 +2879,7 @@ for(let o of D.houses){
  }
  // William 0.163: sockeln och väggen har ett hål där garaget är (icagarage.js)
  const runt=(h,l,c,e)=>{const {f0,f1,r0}=RUM,W=w/2+e,R=d/2+e;block((f0-W)/2,R/2,h,f0+W,l,R,c);block((f1+W)/2,R/2,h,W-f1,l,R,c);block((f0+f1)/2,r0/2,h,f1-f0,l,r0,c)}
- if(type===1){runt(-.7,2,0x736e67,.06);block(0,-d/4-.03,-.7,w+.12,2,d/2+.06,0x736e67)}else block(0,0,-.7,w+.12,2,d+.12,0x736e67)
+ if(type===1){runt(-.7,2,0x736e67,.06);block(0,-d/4-.03,-.7,w+.12,2,d/2+.06,0x736e67)}else block(0,0,type===11?-.87:-.7,w+.12,2,d+.12,0x736e67)
  if(type===1){
   // Isak 1.29: här ritas bara de gula väggarna med öppningen för entrén. Tak, skärmtak, skyltar och allt runt om finns i
   // icaUte(D) i platser.js, och insidan i ica(D). Huset är ihåligt framtill (Isak 0.54).
@@ -2893,7 +2892,8 @@ for(let o of D.houses){
   for(let k=-d/2+.4;k<d/2-.2;k+=.42)for(let s of [-1,1]){let [u,v]=point(x,z,a,s*(w/2+.02),k);box(u,y+1.78,v,.05,3.46,.05,0xc99c4f,-a)}
   // Kevin 0.64: busskuren som stod mitt på parkeringen är flyttad till Södra Kvicksundsvägen (busStops i platser.js)
  }else if(type===11){
-  block(0,0,1.65,w,3.3,d,0xf4eee1);block(0,0,4.92,w,3.26,d,0xac4936)
+  for(const [f,r,W,D_,h0,h1] of [[0,-6.94,15,.12,0,3.3],[0,6.94,15,.12,0,3.3],[7.44,0,.12,14,0,3.3],[-7.44,(-7+JDORR[0])/2,.12,JDORR[0]+7,0,3.3],[-7.44,(7+JDORR[1])/2,.12,7-JDORR[1],0,3.3],[-7.44,(JDORR[0]+JDORR[1])/2,.12,JDORR[1]-JDORR[0],2.5,3.3]])block(f,r,(h0+h1)/2,W,h1-h0,D_,0xf4eee1)   // William 0.271: ihåligt, inredningen ligger i papajun.js
+  block(0,0,4.92,w,3.26,d,0xac4936)
   roof(6.54,3.1,0x313d45,0xa44130)
   windows(1.67,-1,5);windows(4.9,-1,4)
   block(-1,-1.3,3.22,w+5,.3,d+4.4,0xfaf6e7)

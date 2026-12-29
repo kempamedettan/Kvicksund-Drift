@@ -6,6 +6,7 @@
 // prepare(D) körs i game.js innan kollisionerna byggs: den räknar ut allt och lägger väggar, golv och vägar i D.
 // ground(api) och build(api) körs i world.js och ritar det som prepare räknade ut.
 // globalThis.PL används av game.js och life.js medan man spelar (dörrar, fordon, golvhöjder).
+import {inred} from './papajun.js'   // William 0.271
 import {KR as KROSS} from './krossbart.js'   // William 0.218
 import {heightAt} from './terrain.js'
 import {stall} from './parkerade.js'   // William 0.149
@@ -2978,6 +2979,7 @@ function papaJun(D){
  const {P,b,s,cyl,sign,pad,ground,quad}=site(x,z,a,y,D)
  const white=0xfffaeb,wood=0x875338,dark=0x262933,h=.32
  junSite=globalThis.KVJUN={x,z,a,y:y+h}
+ house.open=true;inred(D,site,{x,z,a,y})   // William 0.271: man kan gå in
  const stop=(f,r,w,d,l,angle=0)=>D.fixtures.push([...P(f,r),w,d,a+angle,l])
  const edge=[[-14,-7],[-16.4,-8.9],[-17,-11],[-16.4,-13.5],[-14.6,-15.4],[-11.6,-16.2],[-5,-16],[2,-15.4],[4,-15],[5.6,-14.68],[9,-14],[9,-7]]
  addPolyPad(edge.map(q=>P(...q)),y+h)
