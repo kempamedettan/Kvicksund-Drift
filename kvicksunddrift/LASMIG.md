@@ -37,6 +37,9 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `mot.js` – matcher mot bot eller kompis: meny, inbjudan, ställning och resultat. En ny sport läggs till med `MOT.sport(...)`
+- `tennis.js` – tennis på padelbanan
+- `basket.js` – basketspelet vid Tegelvikens skola
 - `sedlar.js` – sedlarna man tappar när man dör (`se` i läget, meddelandet `sedel` när någon tar dem)
 - `vard.js` – dödsskärmen, vårdcentralens dörr och filmen när man går ut
 - `snut.js` – polisen som jagar en: brott, stjärnor, synfält, polisbilar, poliser till fots och helikoptrar. Alla siffror överst. Den jagade räknar ut sina poliser och skickar dem (`sn`)

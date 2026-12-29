@@ -1,6 +1,9 @@
 import * as BAND from './band.js'
 import {stenLador,vidSten} from './tegelgarden.js'   // Oskar 0.245: stora stenen på skolgården
 import {golfControls} from './golf.js'
+import {MOT} from './mot.js'
+import {TENNIS} from './tennis.js'
+import {BASKET} from './basket.js'
 import {flight,controls,suspension,hit,fleet,advanceTraffic,tumbling,units,VIKT,knuffa,krocka,KLASS,farKora,TRAIL,BERG} from './drive.js'
 import './ragdoll.js'
 import './tjanstebilar.js'   // William 0.169
@@ -2708,6 +2711,15 @@ const inneNu=()=>!!(P.shop||P.salon||P.golf||P.casino||P.cell||P.boj||P.garage||
 SNUT.init({P,cars,units,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},hojd:(x,z)=>heightAt(D,x,z),vat:(x,z)=>KM.wet(x,z),
  jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),dod:()=>!!deadUntil||VARD.film,tjanst:()=>!!POLIS.pa,inne:inneNu,natt:()=>globalThis.KVT?.night||0,knuffa:(o,...d)=>globalThis.KVM?.isGuest?knuffGast(o,...d):knuffa(o,...d)})
 VARD.init({P,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},hojd:(x,z)=>heightAt(D,x,z),golv:(x,z)=>D.pads?.(x,z,1e9)??heightAt(D,x,z),jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0)})
+// William 0.253: matcher mot botar och kompisar. kan() säger varför man inte kan börja just nu, tillFots() kliver ur bilen där den står
+MOT.init({P,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},hojd:(x,z)=>heightAt(D,x,z),dod:()=>!!deadUntil,las(){keys={};unlockMouse();cursorState()},fri(){keys={};P.casino=false;cursorState()},
+ ledig:()=>!home&&!deadUntil&&!(P.casino&&!MOT.lage),
+ kan(){return deadUntil||P.junDown||P.rag||P.knock>0||P.boj||P.cell?'Det går inte just nu':P.loan||P.small||P.craft||P.swim||P.dack||P.passenger||P.bus||P.jet||P.gote||P.ship?'Kliv av det du åker först':P.shop||P.salon||P.golf||P.garage||(P.casino&&!MOT.lage)||KLUBB.nere()||HANDELSER.nere()||SIXTEN.nere()?'Gå ut först':''},
+ tillFots(){if(!P.park)P.park={x:P.x,z:P.z,a:P.a,roadId:P.roadId??-1,level:P.level||0,under:!!P.under,far:0};P.duck=false;P.foot=null},
+ res(x,z,y=null,a=null){P.x=x;P.z=z;P.vx=P.vz=P.walkV=0;P.jumpY=P.jumpV=0;P.level=y==null?0:y-heightAt(D,x,z);P.roadId=-1;if(a!=null)P.a=a;P.warp=true}})
+TENNIS.init(MOT.A);BASKET.init(MOT.A)
+MOT.sport('golf',{rubrik:'Golf mot kompisar',namn:'golf',plats:'golfbanan',info:'Ni går rundan du har valt samtidigt, på var sin skärm. Den som har minst antal slag vinner.',nivaer:false,egen:true,val:()=>golfUI.val(),
+ borja(o){if(!P.golf){MOT.A.res(1601,632,null);setTimeout(()=>{openGolf();golfUI.starta(o)},120)}else golfUI.starta(o)}})
 SEDLAR.init({P,home:()=>home,dod:()=>!!deadUntil,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},jag:()=>heightAt(D,P.x,P.z)+(P.level||0),pengar:n=>{junCash+=n;saveWallet()}})
 VAPEN.init({P,cars,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},kan:()=>canPunch(),rita:()=>drawHotbar(),hojd:(x,z)=>heightAt(D,x,z),
  jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),golv:(x,z)=>D.pads?.(x,z,1e9)??heightAt(D,x,z),har:id=>hotbar.some(s=>s?.id===id),ge:id=>{const i=giveItem(id);saveWallet();return i},kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
@@ -3013,6 +3025,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if((P.park||Math.hypot(P.vx,P.vz)<1&&!P.airTime)&&
     (marinaDistance(1601,638)<32||P.x>1575&&D.course.holes.some(h=>marinaDistance(...h.tee)<14)))return 'Spela golf'
  {const l=VAPEN.label();if(l)return l}   // William 0.240
+ {const l=MOT.label();if(l)return l}   // William 0.253
  {const l=BUTIK.label(P);if(l)return l}   // William 0.239: ställen på Navet och stolarna på Azitas
  if(P.park&&globalThis.KVresetSpot&&marinaDistance(...KVresetSpot)<2.2)return 'Tryck på den röda knappen'   // William 0.97
  if(P.park&&P.loan&&marinaDistance(P.loan.park.x,P.loan.park.z)<3.8&&Math.abs(P.level-P.loan.park.level)<1.1)return 'Din egen bil'
@@ -3177,7 +3190,7 @@ function interact(bil){
  if(label==='Ta bilen'){const R=nearbyRemote();if(R)return takeRemote(R)}
  if(label==='Ta bilen')return changeCar(nearbyCar())
  if(label==='Din egen bil')return changeCar(null)
- if(VAPEN.use(label))return   // William 0.240
+ if(VAPEN.use(label)||MOT.use(label))return   // William 0.240, 0.253
  if(PL.use(label,P,takeRide))return
 
 }
@@ -4363,6 +4376,7 @@ const ACH=[
  {id:'last15',i:'🚛',n:'Olles bästa förare',get how(){return 'Kör 15 lastbilsuppdrag åt Olles åkeri. Du har kört '+Math.min(15,globalThis.KVleveranser?.()||0)+'.'},gives:'Åkerilacken till Pilen RS'},
  {id:'taxi30',i:'🚕',n:'Kör på!',get how(){return 'Nå taxilevel 30: ett uppdrag är en level. Du är på '+Math.min(30,globalThis.KVtaxiresor?.()||0)+'.'},gives:'Taxilacken till Pilen RS'},
  {id:'jump',i:'🪂',n:'Parkbänkshoppet',how:'Hoppa från bordet på Piren och landa på gräset vid Stensjöpärlan inom fem sekunder.',gives:'20 % snabbare springfart, för alltid'},
+ {id:'hio',i:'⛳',n:'Hole in one',how:'Slå i bollen på första slaget på golfbanan.',gives:'Golfklubban hos vapenhandlaren'},   // William 0.253
  {id:'wanted',i:'🚨',n:'Most Wanted',how:'Ha tre stjärnor i fem minuter och överlev.',gives:'Polislacken till Pilen RS'},   // William 0.252
  {id:'alla',i:'🏆',n:'The Completionist',get how(){const n=ACH.length-1;return 'Få alla andra achievements. Du har '+Math.min(n,achDone.filter(i=>i!=='alla').length)+' av '+n+'.'},gives:'Guldlacken till Pilen RS och nyckeln till ett jetplan'},   // sist. Nya achievements räknas med av sig själva
 ]

@@ -331,6 +331,35 @@ export function golfControls(D,H,$,P,leave){
   text('gTip',speed?'Lås i grönt. Upp ger mer längd.':'Lås i mitten för ett rakt slag.')
   animateMeter()
  }
+ // William 0.253: runda mot en kompis (inbjudan: mot.js). Båda går samma hål samtidigt på var sin skärm, och den med minst slag vinner
+ let duell=null,duellHor=false
+ const M=()=>globalThis.KVMOT,skickaD=(...a)=>duell&&globalThis.KVM?.x.send(duell.mot,'gd',JSON.stringify([...a]))
+ const fritt=q=>String(q).slice(0,24)
+ function duellText(){
+  if(!duell)return ''
+  const d=duell,g=golfers().find(q=>q[0]===d.namn)
+  if(d.res)return d.res
+  return d.min==null?'Du spelar mot '+d.namn+(M()?.stall('golf',d.namn).some(Boolean)?' · ställningen är '+M().rad('golf',d.namn):''):'Väntar på '+d.namn+(g?' · hål '+(g[1][0]+1)+', '+(g[1][7]+(g[1][5]===3?0:g[1][6]))+' slag':'')
+ }
+ function duellKlar(gav){
+  const d=duell;if(!d||d.res||!gav&&(d.min==null||d.andra==null))return
+  const vann=gav||d.min<d.andra,lika=!gav&&d.min===d.andra
+  if(lika)d.res='Lika mot '+d.namn+' · '+d.min+' slag var'
+  else{const r=M().spara('golf',d.namn,vann);d.res=(gav?d.namn+' lämnade rundan, du vann':(vann?'Du vann mot '+d.namn:d.namn+' vann')+' · '+d.min+' mot '+d.andra+' slag')+' · ställningen är '+r.join('–')}
+  globalThis.notify?.(d.res);if(mode==='score'&&match?.done)text('gBest',d.res)
+ }
+ function duellSlapp(){if(duell&&!duell.res){if(duell.min==null){skickaD('l');M()?.spara('golf',duell.namn,false)}}duell=null}
+ function lyssna(){
+  const x=globalThis.KVM?.x;if(duellHor||!x?.on)return;duellHor=true
+  x.on(d=>{if(d.k!=='gd'||!duell||d.from!==duell.mot)return;let a;try{a=JSON.parse(d.text)}catch{return}
+   if(a?.[0]==='k'&&Number.isFinite(a[1])){duell.andra=a[1];duellKlar()}else if(a?.[0]==='l')duellKlar(true)})
+ }
+ function starta(o){   // o = {mot,namn,d:{r,h,t}}
+  duellSlapp();lyssna();const q=o.d||{},tee=[41,47,55].includes(q.t)?q.t:55,round=[0,1,2].includes(q.r)?q.r:1,hole=Math.max(0,Math.min(8,q.h|0))
+  config={count:1,round,hole,tee};redraw();duell={mot:o.mot,namn:fritt(o.namn),d:q,min:null,andra:null,res:''};begin()
+  notice='Du spelar mot '+duell.namn;noticeTime=3.2
+ }
+ $('gVan').onclick=()=>M()?.meny('golf')
  function focus(message=''){
   s=P.golf=match.active;last='';blur()
   notice=message;noticeTime=message?2.45:0
@@ -364,6 +393,7 @@ export function golfControls(D,H,$,P,leave){
   const p=match.players[match.turn],r=v=>Math.round(v*100)/100
   return [s.index,r(s.ball[0]),r(s.ball[1]),r(s.y),r(s.aim),{ready:0,swing:1,flight:2,score:3}[s.phase]??0,s.strokes,p.total,p.scores.length,p.relative]}}
  function begin(){
+  if(duell&&duell.min!=null)duell=null
   settings={...config,names:fields.slice(0,config.count).map(f=>f.value.trim()||f.placeholder)}
   match=golfMatch(D,H,settings);recordMessage='';closePanel()
   globalThis.KVM?.x.send('*','golf','')
@@ -413,15 +443,15 @@ export function golfControls(D,H,$,P,leave){
     cell(player.total+(player.ball.phase==='score'?0:player.ball.strokes),done&&match.winners.includes(player)?'won':'')
    }
   }
-  text('gBest',!help&&golfers().length?(done?'Resultat online: ':'Online just nu: ')+[...(done?[(globalThis.KVM?.x.name||'Du')+' '+match.players[0].total+' slag']:[]),...golfers().map(standing)].join('  ·  '):help?'Ge skärmen till nästa spelare när namnet byts. Banan bygger på OpenStreetMap och längder från Caddee. Utslag och bunkrar är uppskattade.':recordMessage||(done?'Rekord sparas för hela niohålsrundor.':score?'Nästa utslag på hål '+(match.order[match.at+1]+1)+'  ·  '+match.players[(match.at+1)%match.players.length].name:'Välj Ny runda för att byta spelare, hål eller tee.'))
-  text('gNext',!score?'Fortsätt spela':done?'Spela igen':'Nästa hål  ›  '+(match.order[match.at+1]+1))
+  text('gBest',!help&&duell?duellText():!help&&golfers().length?(done?'Resultat online: ':'Online just nu: ')+[...(done?[(globalThis.KVM?.x.name||'Du')+' '+match.players[0].total+' slag']:[]),...golfers().map(standing)].join('  ·  '):help?'Ge skärmen till nästa spelare när namnet byts. Banan bygger på OpenStreetMap och längder från Caddee. Utslag och bunkrar är uppskattade.':recordMessage||(done?'Rekord sparas för hela niohålsrundor.':score?'Nästa utslag på hål '+(match.order[match.at+1]+1)+'  ·  '+match.players[(match.at+1)%match.players.length].name:'Välj Ny runda för att byta spelare, hål eller tee.'))
+  text('gNext',!score?'Fortsätt spela':done?duell?'Bjud på revansch':'Spela igen':'Nästa hål  ›  '+(match.order[match.at+1]+1))
   $('gNext').onclick=()=>{
-   if(done){config=settings;match=golfMatch(D,H,settings);recordMessage='';closePanel();focus();return}
+   if(done){if(duell){const q=duell;return M()?.bjudNamn('golf',q.mot,q.d)}config=settings;match=golfMatch(D,H,settings);recordMessage='';closePanel();focus();return}
    if(score){match.next();focus()}
    closePanel()
   }
   text('gSelect','Ny runda')
-  $('gSelect').onclick=lobby
+  $('gSelect').onclick=()=>{duellSlapp();lobby()}
  }
  function course(){
   const [x,z]=s.ball,[u,v]=s.hole.pin,d=Math.hypot(u-x,v-z)
@@ -489,7 +519,8 @@ export function golfControls(D,H,$,P,leave){
  }
  $('gSlider').oninput=e=>!meter.phase&&s.adjust(0,Number(e.target.value)-s.power)
  $('gStrike').onclick=()=>tap('Space')
- $('gExit').onclick=$('gBack').onclick=leave
+ const lamna=leave;leave=()=>{duellSlapp();lamna()}
+ $('gExit').onclick=$('gBack').onclick=()=>leave()
  $('gMenu').onclick=()=>card('menu')
  $('gHelp').onclick=()=>card('help')
  $('golf').onpointerdown=e=>{
@@ -511,13 +542,15 @@ export function golfControls(D,H,$,P,leave){
   }
   const before=match.turn
   if(!match.update(dt))return
+  if(s.phase==='score'&&s.sunk&&s.strokes===1)globalThis.KVach?.('hio')   // William 0.253
   const p=match.players[before],after=match.players[match.turn]
-  if(match.complete){record();return card('score')}
+  if(match.complete){record();if(match.done&&duell&&duell.min==null){duell.min=match.players[0].total;skickaD('k',duell.min);duellKlar()}return card('score')}
   const result=s.phase==='score'?p.name+' · '+s.strokes+' slag':s.notice
   focus(match.players.length===1?'':(result?result+'  /  ':'')+after.name+' slår nu')
  }
  function paint(){
   if(match)online()
+  if(duell&&!duell.res&&duell.min!=null&&mode==='score')text('gBest',duellText())
   if(mode)return
   const ready=s.phase==='ready',putt=s.club===5,d=Math.hypot(s.ball[0]-s.hole.pin[0],s.ball[1]-s.hole.pin[1])
   let pt=s.pinScreen,pin=$('gPin')
@@ -541,5 +574,5 @@ export function golfControls(D,H,$,P,leave){
   text('gStrike',meter.phase===1?'Lås sikte':meter.phase===2?'Lås fart':ready?putt?'Putta':'Slå':s.phase==='swing'?'Sving':putt?'Rullar':'I spel')
   $('gStrike').disabled=!ready;$('gSlider').disabled=!ready||!!meter.phase
  }
- return {start,key,blur,paint,update}
+ return {start,starta,key,blur,paint,update,val:()=>({r:config?.round??1,h:config?.hole??0,t:config?.tee??55})}
 }

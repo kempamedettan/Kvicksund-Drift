@@ -2820,7 +2820,7 @@ for(let o of D.houses)if(o[5]>=20&&o[5]<30&&!o.bilhall)premises(...o)   // Willi
 premises(-225.9,-1370.68,11.66,8.03,-.1364,25)
 {
  // Water court, floating landing and small rental boats
- const a=.03,x=155.8,z=-216.9,y=Math.max(...[[-10.7,-5.7],[10.7,-5.7],[-10.7,5.7],[10.7,5.7],[0,0]].map(([f,r])=>H(...point(155.8,-216.9,.03,f,r))))+.12
+ const a=.03,x=155.8,z=-216.9,y=Math.max(...[[-10.7,-5.7],[10.7,-5.7],[-10.7,5.7],[10.7,5.7],[0,0]].map(([f,r])=>H(...point(155.8,-216.9,.03,f,r))))+.12;globalThis.KVPADEL={x,z,a,y:y+.13}   // William 0.253: tennis.js
  function stage(f,r,h,w,d,l,c){let [u,v]=point(x,z,a,f,r);box(u,y+h,v,w,d,l,c,-a)}
  stage(0,0,-2.5,21.4,5,11.4,0x8f8c86);stage(0,0,.06,20,.14,10,0x2d819d)
  for(let s of [-1,1]){
@@ -4519,6 +4519,7 @@ const KVM=(()=>{
    ba:globalThis.KVBAT?.net()||0,bsl:globalThis.KVBTR?.net()||0,bo:walk&&globalThis.KVBAT?.min()||0,   // William 0.180: båtarna jag har tagit, och var på en båt jag är
    hv:(q=>q&&q.hp<q.hpMax?Math.max(1,Math.round(q.hp/q.hpMax*100)):0)(globalThis.KVstats?.()),   // Oskar 0.250: livet i procent, för bioskannern (0 = fullt)
    sn:globalThis.KVSNUT?.net()||0,se:globalThis.KVSEDLAR?.net()||0,   // William 0.252: poliserna efter mig (snut.js) och sedlarna jag har tappat (sedlar.js)
+   mo:globalThis.KVMOT?.net()||0,   // William 0.253: matchen jag spelar (tennis.js, basket.js)
    vp:walk&&globalThis.KVVAPEN?.net()||0,   // William 0.240: vapnet i handen (vapen.js)
    rp:walk&&globalThis.KVRPG?.net()||0,   // Oskar 0.230: RPG:n på axeln
    fi:walk&&globalThis.KVFISKE?.net()||0,   // William 0.160: fiskespöet (spö, läge, flötets plats)
@@ -4553,7 +4554,7 @@ const KVM=(()=>{
   const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,(globalThis.KVVEH?.length||10)-1)),
    /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF,tvattaFlak(c[10]),dmTvatt(c[11]),num(+c[12],-2.2,2.2),agTvatt(c[13])]):[]
   const pk=Array.isArray(s.pk)?s.pk.slice(0,12).filter(q=>Array.isArray(q)&&q.length===5&&q.every(v=>Number.isFinite(+v))).map(q=>[Math.round(num(+q[0],0,1e4)),num(+q[1],-2e4,2e4),num(+q[2],-2e4,2e4),num(+q[3],-1e3,1e3),num(+q[4],0,1e14)]):[]
-  return {sn:globalThis.KVSNUT?.tvatta(s.sn)||0,se:globalThis.KVSEDLAR?.tvatta(s.se)||0,lc,pk,hv:Math.max(0,Math.min(100,s.hv|0)),vp:globalThis.KVVAPEN?.tvatta(s.vp)||0,rp:globalThis.KVRPG?.tvatta(s.rp)||0,bsl:globalThis.KVBTR?.tvatta(s.bsl)||0,kv:globalThis.KVKONV?.tvatta(s.kv)||0,mx:globalThis.KVMEK?.xlTvatta(s.mx)||0,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ub:globalThis.KVSIXTEN?.tvatta(s.ub)||0,ly:s.ly?1:0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),Math.round(num(+s.tx[2]||0,0,2))]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
+  return {mo:globalThis.KVMOT?.tvatta(s.mo)||0,sn:globalThis.KVSNUT?.tvatta(s.sn)||0,se:globalThis.KVSEDLAR?.tvatta(s.se)||0,lc,pk,hv:Math.max(0,Math.min(100,s.hv|0)),vp:globalThis.KVVAPEN?.tvatta(s.vp)||0,rp:globalThis.KVRPG?.tvatta(s.rp)||0,bsl:globalThis.KVBTR?.tvatta(s.bsl)||0,kv:globalThis.KVKONV?.tvatta(s.kv)||0,mx:globalThis.KVMEK?.xlTvatta(s.mx)||0,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ub:globalThis.KVSIXTEN?.tvatta(s.ub)||0,ly:s.ly?1:0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),Math.round(num(+s.tx[2]||0,0,2))]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
    ri:Math.round(n('ri',-1e4,1e4,-1)),ln:Math.round(n('ln',-1,1e4,-1)),ai:Array.isArray(s.ai)&&Number.isFinite(+s.ai[0])?[num(+s.ai[0],-60,60)]:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',tj:Array.isArray(s.tj)&&s.tj.length===3?s.tj.map((v,i)=>num(+v||0,0,[15,30,5][i])|0):0,lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,11)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,ag:agTvatt(s.ag),
@@ -4997,7 +4998,7 @@ const KVM=(()=>{
      o.emTurn=(o.emTurn||0)+W.rotation.y-ry}
     else if(o.puWas){o.puWas=false;if(!s.em)o.w.head[0].rotation.set(0,0,0)}
     if(o.up){o.up.t+=dt;const k3=Math.min(1,o.up.t/.85),px=W.position.x,pz=W.position.z;o.up.blend(k3);if(k3>=1)o.up=null;else W.position.x=px,W.position.z=pz}
-    globalThis.KVVAPEN?.annan(o.name+s.r,o.w,s,id);globalThis.KVRPG?.annan(o.w,s);globalThis.KVFISKE?.annan(o.w,s)   // William 0.160
+    globalThis.KVVAPEN?.annan(o.name+s.r,o.w,s,id);globalThis.KVMOT?.annan(o.w,s,id);globalThis.KVRPG?.annan(o.w,s);globalThis.KVFISKE?.annan(o.w,s)   // William 0.160
     globalThis.KVPOLIS?.annan(o.name+s.r,o.w,s);globalThis.KVWATZ?.annan(o.w,s);globalThis.KVCORAL?.annan(o.w,s)   // Andersson 1.41, Oskar 0.192
     globalThis.KVFYR?.annan(o.w,s);globalThis.KVSIXTEN?.annan(o.w,s);globalThis.KVOLLEB?.annan(o.w,s);globalThis.KVGOTE?.annan(o.w,s)   // Filip 0.176
     if(globalThis.KVBJ?.sitt(o.w,id))o.bjWas=true;else if(o.bjWas){o.bjWas=false;o.w.head[0].rotation.set(0,0,0);for(const [hip] of o.w.legs)hip.rotation.y=hip.rotation.z=0}   // Filip 0.158: sitter vid blackjackbordet
@@ -6239,12 +6240,15 @@ ${KALCSS}
   },900+Math.random()*700)
  }
  // William 0.154: Micke, mekanikern (mekaniker.js)
- const mekLog=[{me:false,text:'Hej! Säg vilken av dina bilar du vill ha, så kör jag fram den. Den du ringer efter sist blir din personliga bil, och den står framme nästa gång du loggar in. Nya bilar köper du i Bilsalongen.',ts:Date.now()}]
- let mekSig=''
- function mekDraw(){const st=globalThis.KVMEK?.status()||'Mekaniker',G=globalThis.KVGARAGE,mina=G?.mina()||[],sig=st+mekLog.length+G?.personlig+mina.map(q=>q.i+q.c);if(sig===mekSig)return;mekSig=sig
-  q('.ms').textContent=st;{const l=q('.mkl');l.innerHTML='';for(const c of mina.sort((a,b)=>(b.i===G.personlig)-(a.i===G.personlig))){const b=document.createElement('button');b.innerHTML='<i></i>Kör fram '+c.n+(c.i===G.personlig?'<small>★ personlig</small>':'');b.firstChild.style.background=c.c;b.disabled=!!globalThis.KVMEK?.pa;b.onclick=()=>mekRing(c);l.append(b)}}
+ const mekLog=[{me:false,text:'Hej! Jag kör fram din personliga bil dit du är. Vill du ha en annan av dina bilar som personlig byter du här. Den personliga bilen står framme nästa gång du loggar in. Nya bilar köper du i Bilsalongen.',ts:Date.now()}]
+ let mekSig='',mekByt=false   // mekByt: listan där man väljer personlig bil (William 0.253)
+ function mekDraw(){const st=globalThis.KVMEK?.status()||'Mekaniker',G=globalThis.KVGARAGE,mina=G?.mina()||[],sig=st+mekByt+mekLog.length+G?.personlig+mina.map(q=>q.i+q.c);if(sig===mekSig)return;mekSig=sig
+  q('.ms').textContent=st;{const l=q('.mkl'),nu=mina.find(c=>c.i===G.personlig)||mina[0],rad=(t,f,g,p)=>{const b=document.createElement('button');b.innerHTML=(f?'<i></i>':'')+t;if(f)b.firstChild.style.background=f;b.disabled=!!p;b.onclick=g;l.append(b)};l.innerHTML=''
+   if(!mekByt){if(nu)rad('📞 Kör fram min '+nu.n+'<small>★ personlig</small>',nu.c,()=>mekRing(nu),globalThis.KVMEK?.pa);if(mina.length>1)rad('★ Byt personlig bil',null,()=>{mekByt=true;mekDraw()})}
+   else{for(const c of mina.sort((a,b)=>(b.i===G.personlig)-(a.i===G.personlig)))rad(c.n+(c.i===G.personlig?'<small>★ nu</small>':''),c.c,()=>mekValj(c));rad('‹ Tillbaka',null,()=>{mekByt=false;mekDraw()})}}
   const box=q('.mekmsgs');box.innerHTML='';for(const m of mekLog){const b=document.createElement('div');b.className='msg '+(m.me?'me':'them');b.textContent=m.text;box.appendChild(b)}box.scrollTop=box.scrollHeight}
  setInterval(()=>{if(isOpen&&page==='mek')mekDraw()},500)
+ const mekValj=c=>{mekByt=false;const samma=c.i===globalThis.KVGARAGE.personlig;globalThis.KVGARAGE.personligBil(c.i);mekLog.push({me:true,text:samma?'Jag behåller min '+c.n+'.':'Jag vill ha '+c.n+' som personlig bil.',ts:Date.now()},{me:false,text:samma?'Det blir bra!':'Fixat! '+c.n+' är din personliga bil nu. Ring när du vill ha den.',ts:Date.now()});ping('msg');mekDraw()}
  const mekRing=c=>{mekLog.push({me:true,text:'📞 Kan du köra fram min '+c.n+'?',ts:Date.now()});mekDraw()
   setTimeout(()=>{const t=globalThis.KVMEK.ring(c.i);mekLog.push({me:false,text:t,ts:Date.now()});if(mekLog.length>30)mekLog.splice(1,2)
    if(isOpen&&page==='mek')mekDraw();else banner('MICKE · nu','Micke: '+t,()=>go('mek'));ping('msg')},900)}
@@ -6869,7 +6873,7 @@ else if(menu){
   cam.fov=Math.max(18,Math.min(138,cam.fov*(1+k*(.36+.07*n)*Math.sin(q)+k*.03*n*Math.sin(q*2.7))))}
  if(P.vrid&&!menu&&!P.aerial&&!P.golf&&!P.splash)cam.rotateZ(P.vrid)   // Isak 1.09: mystisk drink, upp och ner
  if(!menu)globalThis.KVBJ?.kamera(cam)   // Filip 0.158: glider ner till blackjackbordet
- if(!menu){globalThis.KVBILJ?.kamera(cam);globalThis.KVLAG?.kamera(cam)}   // Oskar 0.192: biljarden, 0.193: när man inreder
+ globalThis.KVMOT?.kamera(cam,menu);if(!menu){globalThis.KVBILJ?.kamera(cam);globalThis.KVLAG?.kamera(cam)}   // Oskar 0.192: biljarden, 0.193: när man inreder
  if(!menu)globalThis.KVJET?.kamera(cam,scene)   // Kevin 0.178
  
  if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
