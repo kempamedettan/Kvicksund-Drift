@@ -5,7 +5,7 @@ export const REGLER={
  vanlig:[5,30],       // hur ofta den nappar
  varde:[380,600],     // kr gånger vanlig: en dyr fisk måste vara ovanlig
  kg:[.01,15],v:[1,6],t:[.4,3],amp:[.3,.85],
- leg:{kr:500,kg:[10,35],v:[4,5.5],t:[.5,1.5],amp:[.65,.8]}}
+ leg:{kr:500,kg:[.1,35],v:[4,5.5],t:[.5,1.5],amp:[.65,.8]}}
 const mellan=(v,[a,b])=>typeof v==='number'&&v>=a&&v<=b,par=(l,g)=>Array.isArray(l)&&l.length===2&&l[0]<l[1]&&l.every(v=>mellan(v,g))
 export function fel(id,o,{VAR,bild,leg=false,platser=[]}){
  const R=REGLER,L=leg?R.leg:R,f=[]

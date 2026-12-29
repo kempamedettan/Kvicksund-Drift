@@ -2640,23 +2640,19 @@ function premises(x,z,w,d,a,type){
   for(let j=0;j<3;j++)b(1,-6.02-j*.34,.07-j*.086,2.7,.85-j*.172,.79,0xaba598)
   b(7.59,0,1.56,1.94,3.16,7.31,ivory);b(7.62,0,3.33,2.29,.21,7.53,iron,0,-.12)
   for(let j=-3;j<=3;j++)b(8.61,j,1.92,.12,2.21,.88,0x73949e)
-  // Two deck sections surround the pool. Segmented clear cover and ribs.
+  // William 0.263: poolen är öppen (täcket är borta) och däcket går att gå på (golv i fest.js). Festen finns i fest.js.
   let deck=.53
-  b(4.05,12.58,deck-.58,8.52,1.11,18.05,0x9d7753)
+  for(const [f,r,w,d] of [[.57,12.58,1.56,18.05],[7.53,12.58,1.56,18.05],[4.05,6.84,5.4,6.57],[4.05,20.54,5.4,2.13]])b(f,r,deck-.58,w,1.11,d,0x9d7753)
   for(let j=0;j<76;j++){
    let r=3.68+j*.236,part=(r>=10.18&&r<=19.39)
    if(part)for(let k of [-1,1])b(4.05+3.46*k,r,deck,1.54,.085,.23,j%3?0xd4b68c:0xd9bf9f)
    else b(4.05,r,deck,8.48,.085,.23,j%3?0xd4b68c:0xd9bf9f)
   }
-  b(4.05,14.8,.56,5.4,.15,9.34,0x27a5be)
-  for(let j=-4;j<=4;j++){
-   let f=j*.585,h=1.36-.033*j*j
-   b(4.05+f,14.8,h,.61,.094,9.31,j%2?0x8dbdc7:0x81b3c0,0,-j*.109)
-   for(let i=0;i<=8;i++)b(4.05+f,10.17+i*1.16,h+.066,.64,.07,.06,0xe5e8d9,0,-j*.109)
-  }
-  for(let k of [-1,1]){b(4.05+k*2.69,14.8,.744,.14,.31,9.45,0xbfc6bf);b(2.4+k*1.17,7.26,.79,1.01,.28,2.4,ivory);b(2.4+k*1.17,6.38,1.1,1,.12,.94,ivory,.52)}
-  b(6.51,6.83,1.29,1.45,.14,1.52,0x966847);b(6.51,6.83,.92,.17,.82,.16,ink)
-  for(let k of [-1,1])b(6.51,6.83+1.24*k,.86,.75,.66,.67,0x5c5246)
+  b(4.05,14.8,.28,5.4,.15,9.34,0x35bfe0);for(let j=0;j<3;j++)b(4.05,12+j*2.8,.352,4.6,.012,.1,0x8fe4f6)
+  for(let k of [-1,1]){b(4.05+k*2.62,14.8,.44,.16,.3,9.34,0xf4f7f4);b(4.05,14.8+k*4.59,.44,5.4,.3,.16,0xf4f7f4);b(2.4+k*1.17,7.26,.79,1.01,.28,2.4,ivory);b(2.4+k*1.17,6.38,1.1,1,.12,.94,ivory,.52)}
+  for(let j=0;j<2;j++)b(-.21-.55+j*.4,12.58,-.02+j*.2,.42,.36,18.05,0xb08a60)
+  for(let k of [-.25,.25]){b(4.05+k,10.2,.85,.05,.7,.05,0xc9d0d4);b(4.05+k,10.35,1.18,.05,.05,.35,0xc9d0d4)}
+  for(let i=0;i<6;i++)for(let j=0;j<5;j++){const [u,v]=pos(-7.9+i,7.9+j);b(-7.9+i,7.9+j,H(u,v)-y,1,.05,1,0x24272c)}   // under dansgolvet, så att gräset inte växer där
   for(let i=0;i<=20;i++)b(-10+i*.49,20.33,1.15,.11,2.57,.14,0x56493c)
   for(let j=0;j<3;j++)b(-5.1,20.33,.5+j*.75,10,.11,.14,0x7d664a)
   for(let j=0;j<4;j++)s(-6.8+1.67*j,4.54,.54,1.65,1.2,1.54,j%2?0x759355:0x487340)
@@ -3484,6 +3480,13 @@ function platta(p,m){if(m===5){p.position.set(0,.65/1.55,3.425/1.8);p.scale.set(
  {const d=bit(kl,stal,X(.05)-.2,-.1,Z(.06),.02,.075,.035);d.rotation.z=.3;bit(kl,M(0xd23a2a),X(.09)+.21,-.11,Z(.09),.03,.03,.08);bit(new T.TorusGeometry(.03,.006,4,8,4),stal,X(.09)+.21,-.17,Z(.1));bit(kub,M(0xc9b9a0),X(.45)+.265,.09,Z(.45),.02,.02,.3).rotation.x=.5}
  for(const t of [.4,.66]){const [h,b,m]=prof(t),q=new T.Mesh(new T.TorusGeometry(1,.035,4,18),rem);q.position.set(X(t),m-.01,Z(t));q.scale.set(b+.02,h+.02,1.1);f.add(q);bit(kub,mork,X(t),-.32,Z(t),1.02,.05,.07);for(const s of [-1,1])bit(kub,mork,X(t)+s*.42,-.36,Z(t),.07,.1,.12)}
  f.position.set(0,1.72,.75);f.rotation.y=Math.PI;f.traverse(m=>{if(m.isMesh)m.castShadow=true});g.add(f);pilenBody.add(g);PRS.opt.takfisk_1=g}
+// William 0.263: hemlig takdel nummer två: en festhatt (låses upp av ett achievement)
+{const g=new T.Group();g.name='opt_takhatt_1';g.visible=false;const M=c=>new T.MeshPhongMaterial({color:c,flatShading:true,shininess:50}),H=1.25,R=.46,N=8
+ for(let i=0;i<N;i++){const a=R*(1-i/N),b=R*(1-(i+1)/N),m=new T.Mesh(new T.CylinderGeometry(Math.max(.012,b),a,H/N,18,1,true),M([0xffd21f,0xe8327c,0x2aa8ff,0xf4f4f4][i%4]));m.position.y=H/N*(i+.5);g.add(m)}
+ for(let i=0;i<14;i++){const k=.1+(i*5%14)/18,r=R*(1-k)+.01,m=new T.Mesh(new T.SphereGeometry(.04,8,6),M([0xf4f4f4,0x46e06a,0xff7a2a][i%3]));m.position.set(Math.cos(i*2.4)*r,H*k,Math.sin(i*2.4)*r);g.add(m)}
+ for(let i=0;i<12;i++){const m=new T.Mesh(new T.IcosahedronGeometry(.075,0),M([0xff5a9a,0x46e0ff,0xffe04a][i%3]));m.position.set(Math.cos(i*2.4)*.08,H+.02+(i%4)*.035,Math.sin(i*2.4)*.08);g.add(m)}
+ {const m=new T.Mesh(new T.TorusGeometry(R,.035,6,20),M(0xe8b92e));m.rotation.x=Math.PI/2;m.position.y=.02;g.add(m);for(const s of [-1,1]){const q=new T.Mesh(new T.BoxGeometry(.5,.02,.05),M(0x24272c));q.position.set(s*.42,-.02,0);q.rotation.z=-s*.12;g.add(q)}}
+ const f=new T.Group();f.add(...g.children.slice());f.position.set(0,1.36,.55);f.rotation.x=-.1;f.traverse(m=>{if(m.isMesh)m.castShadow=true});g.add(f);pilenBody.add(g);PRS.opt.takhatt_1=g}
 // William 1.07 / Kevin 1.17: Coral Ivory-lacken på Pilen RS (när lacken är #ff5a2d). Hela karossen får en ritad lackering:
 // korall, marinblått, elfenben och turkos i vågor, med sponsortext på dörrar, huv, tak och bak. Bilden läggs på samma ytor
 // som lacken (samma geometri), så att den följer med när dörren öppnas och när bilen blir bucklig.
@@ -3843,7 +3846,8 @@ const KVKIT=(()=>{
   ['rok','Däckrökens färg',['Vit','Röd','Blå','Grön','Rosa','Lila','Gul','Orange','Svart'],0,2,['#fff7f0','#ff4a3a','#4a90ff','#4be06a','#ff7ac4','#a45cff','#ffe04a','#ff9a3a','#2a2a2e']],
   ['takfisk','Gammelgäddan på taket',['Nej','Ja'],0,1],
   // William 0.222: fälgarna (falgar.js) och tutan (verkstad.js)
-  ['falgtyp','Fälgtyp',FALGAR,0,2],['tuta','Tuta',['Vanlig','Ljus','Lastbil','Trestämmig','Melodi 1','Melodi 2'],0,1]]   // takfisk: William 0.160: bara Pilen RS, låst tills man har klarat ett achievement
+  ['falgtyp','Fälgtyp',FALGAR,0,2],['tuta','Tuta',['Vanlig','Ljus','Lastbil','Trestämmig','Melodi 1','Melodi 2'],0,1],
+  ['takhatt','Festhatt på taket',['Nej','Ja'],0,1]]   // takfisk: William 0.160: bara Pilen RS, låst tills man har klarat ett achievement
  const GENERIC=['falg','lack','rutor','lyktor','neon','skylt'],AT=Object.fromEntries(SORTS.map((s,i)=>[s[0],i]))
  const hexes=k=>[...SORTS[AT[k]][5]].map(c=>c?parseInt(c.slice(1),16):0),RIM=hexes('falg'),LAMP=hexes('lyktor'),NEON=hexes('neon'),RAND=hexes('rand'),DACK=hexes('dack'),ROK=hexes('rok'),KROK=hexes('krok'),LAST=hexes('lastfarg'),MOTIV=hexes('motivfarg')
  const SKYLT=[['#fffcf6','#0c1922'],['#ffcf2b','#0c1922'],['#15171c','#f4f6f8'],['#1d57b8','#ffffff'],['#b3201c','#ffffff'],['#f79ac4','#2a1420']]

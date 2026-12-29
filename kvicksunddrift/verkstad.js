@@ -16,14 +16,14 @@ const GER={motor:[.05,.02],vaxel:[.02,.02],turbo:[.08,.03],broms:.12}
 // priset på tillbehören. Ett tal = alla val, en lista = ett pris per val. Bilens egen originaldel och "ingen" är alltid gratis
 const PRIS={spoiler:[0,100,175,250],huv:[0,150,200],kjol:150,ljus:150,rand:100,falg:100,skarm:[0,150,200],tak:[0,150,175,200],lack:[0,100,150,100,250],
  rutor:125,lyktor:100,neon:200,skylt:100,flak:150,fram:[0,150,200],bak:[0,125,200],krok:100,camber:[0,100,150],last:150,lastfarg:100,motiv:100,motivfarg:100,
- dekor:200,neonlage:[0,150,175,250],hojd:[0,150,200,150],dack:100,rok:125,takfisk:0,falgtyp:[0,150,200,150,200,200,100,175,175,250],tuta:[0,100,125,150,200,250]}
+ dekor:200,neonlage:[0,150,175,250],hojd:[0,150,200,150],dack:100,rok:125,takfisk:0,takhatt:0,falgtyp:[0,150,200,150,200,200,100,175,175,250],tuta:[0,100,125,150,200,250]}
 // val som kräver en viss vanlig level: 'sort:nummer'
 const LEVEL={'lack:2':3,'lack:4':10,'neonlage:1':4,'neonlage:2':5,'neonlage:3':8,'rok:8':6,'falgtyp:2':4,'falgtyp:5':6,'falgtyp:8':8,'falgtyp:9':12,
  'tuta:3':3,'tuta:4':6,'tuta:5':10,'dekor:2':3,'dekor:5':5,'dekor:8':7,'dekor:9':10,'skarm:2':5,'spoiler:3':6}
 const KAT=[['broms','Bromsar',['broms']],['stot','Stötfångare',['fram','skarm','kjol','krok']],['motor','Motor',['motor','vaxel','turbo']],
  ['avgas','Avgasrör',['bak']],['huv','Huv',['huv']],['tuta','Tuta',['tuta']],['ljus','Lampor',['lyktor','ljus','neon','neonlage']],['skylt','Skylt',['skylt']],
  ['lack','Lack',['lack']],['dekor','Dekorer',['rand','dekor']],['falg','Fälgar och däck',['falgtyp','falg','dack','rok']],['fjadring','Fjädring',['hojd','camber']],
- ['spoiler','Spoiler och tak',['spoiler','tak','flak','takfisk']],['rutor','Rutor',['rutor']],['last','Last och släp',['last','lastfarg','motiv','motivfarg']]]
+ ['spoiler','Spoiler och tak',['spoiler','tak','flak','takfisk','takhatt']],['rutor','Rutor',['rutor']],['last','Last och släp',['last','lastfarg','motiv','motivfarg']]]
 
 const $=id=>document.getElementById(id),{cos,sin,min,max,exp,PI}=Math
 const las=(k,f)=>{try{return JSON.parse(localStorage.getItem(k)||'null')??f}catch{return f}},spara=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
@@ -46,8 +46,9 @@ function agar(){
  spara('kvd.kit',kopt);return kopt}
 const ags=(m,s,j)=>!j||j===s.std||!!agar()[m]?.includes(s.key+':'+j)
 const pris=(s,j)=>s.trim?TRIM[s.key][2][j]:!j||j===s.std?0:Array.isArray(PRIS[s.key])?PRIS[s.key][j]??150:PRIS[s.key]??150
+const HEMLIG={takfisk:'gammel',takhatt:'festfisk'},last=s=>!!HEMLIG[s.key]&&!globalThis.KVachHas?.(HEMLIG[s.key])   // William 0.263
 function hinder(s,j){
- if(s.key==='takfisk'&&j&&!globalThis.KVachHas?.('gammel'))return 'kräver ett achievement'
+ if(last(s)&&j)return 'kräver ett achievement'
  const r=s.trim?TRIM[s.key][3][j]:0,l=s.trim?TRIM[s.key][4][j]:LEVEL[s.key+':'+j]
  return r&&RACE.lv<r?'racinglevel '+r:l&&lv()<l?'level '+l:''}
 
@@ -75,9 +76,9 @@ function rita(){
  topp.querySelector('.vkBak').onclick=bak
  L.innerHTML='';const el=(t,c,h)=>{const e=document.createElement(t);e.className=c;e.innerHTML=h;L.append(e);return e}
  if(!K){for(const k of KAT){const s=finns(S,k);if(!s.length)continue
-   const b=el('button','vkRad','<span>'+k[1]+'</span><small>'+(k[0]==='lack'?'färgen är gratis':s[0].key==='takfisk'?'':s[0].names[s[0].nu]||'')+'</small>');b.onclick=()=>{kat=k[0];fel='';rita();$('verkLista').scrollTop=0}}}
+   const b=el('button','vkRad','<span>'+k[1]+'</span><small>'+(k[0]==='lack'?'färgen är gratis':HEMLIG[s[0].key]?'':s[0].names[s[0].nu]||'')+'</small>');b.onclick=()=>{kat=k[0];fel='';rita();$('verkLista').scrollTop=0}}}
  else for(const s of finns(S,K)){
-  const hemlig=s.key==='takfisk'&&!globalThis.KVachHas?.('gammel')
+  const hemlig=last(s)
   if(K[2].length>1||s.key==='lack')el('h5','',hemlig?'Hemligt':s.label)
   s.names.forEach((n,j)=>{if(hemlig&&!j)return
    const nej=hinder(s,j),ag=ags(P.model,s,j),pa=(prov?.s.key===s.key?prov.j:s.nu)===j,f=s.dots?.[j]

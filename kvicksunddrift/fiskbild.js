@@ -55,6 +55,22 @@ Object.assign(ART,{
 ART.gammelgos={...ART.gos,topp:[[0,3],[.08,14],[.2,27],[.38,37],[.68,27],[1,11]],buk:[[0,5],[.1,17],[.28,30],[.45,33],[.7,23],[1,10]],farg:[0x20281f,0x7d8a5c,0xe6ddb4],oga:[.1,-7,9.5,0xf2f6c4,1],mun:[.1,.14],tander:1,
  monster:(u,v)=>{const b=max(0,sin(u*36+brus(u*9,v*2)*3.2))**2*(v<.4?1:max(0,1-(v-.4)*2.4));return [0x141a10,b*.8*(u>.2?1:0)]},
  fenor:[[[[76,62],[80,16],[104,6],[130,20],[138,64]],0x4c5638,2],[[[144,64],[152,28],[178,38],[198,78]],0x565f3e,3],[[[156,116],[166,150],[184,140],[188,106]],0x9a8560],[[[86,122],[90,154],[112,148],[114,120]],0xa08a62],[[[72,106],[88,130],[108,120],[88,102]],0x907c54,1]],stjart:[0x545a3a,42,.45]}
+// William 0.263: fem egna fiskar i varje vatten
+const randig=(antal,farg,styrka=.7,till=.7)=>(u,v)=>[farg,max(0,sin(u*antal+v*.6))**6*styrka*(u>.18&&v<till?1:0)]
+Object.assign(ART,{
+ benloja:{...ART.sikloja,topp:[[0,1.5],[.1,6],[.25,10],[.45,12],[.72,9],[1,4]],buk:[[0,3],[.1,9],[.25,16],[.45,19],[.72,12],[1,4]],farg:[0x3d6f4c,0xdfe8ea,0xffffff],mun:[-1.4,.05],stjart:[0x9fb0a8,24,.6]},
+ bjorkna:{...ART.braxen,x0:34,x1:214,topp:[[0,2],[.07,11],[.2,29],[.4,50],[.66,30],[1,9]],buk:[[0,4],[.1,15],[.28,34],[.46,42],[.66,31],[1,9]],farg:[0x5a6a72,0xd2d8d8,0xf8f6ee],oga:[.1,-5,9,0xe8ddb0],fenor:ART.braxen.fenor.map(([p,,t],i)=>[p,i>1?0xc4634a:0x68747a,t]),stjart:[0x68747a,36,.6]},
+ farna:{...ART.id,topp:[[0,4],[.08,17],[.2,27],[.42,31],[.7,24],[1,12]],buk:[[0,5],[.08,17],[.25,28],[.45,31],[.7,24],[1,12]],farg:[0x3a3a2a,0xb9a468,0xf6eed2],fjall:11,mun:[.05,.09],stjart:[0x3c3a34,36,.3]},
+ stensimpa:{...ART.gers,topp:[[0,6],[.08,22],[.2,32],[.34,27],[.6,14],[1,6]],buk:[[0,8],[.08,20],[.22,25],[.42,20],[.7,12],[1,5]],farg:[0x3a3020,0x7d6a44,0xd9ccaa],glans:.12,fjall:2.6,gal:.33,oga:[.15,-17,7,0xe0a040],mun:[.1,.16],monster:prick(5,8,.4,0x241c10,.6,.05),fenor:ART.gers.fenor.map(([p,,t])=>[p,0x7a6844,t]),stjart:[0x7a6844,20,.05]},
+ vimma:{...ART.id,topp:[[0,5],[.07,14],[.2,25],[.42,33],[.7,21],[1,9]],buk:[[0,2],[.08,11],[.25,27],[.45,33],[.7,21],[1,9]],farg:[0x26313e,0xa9b6be,0xf4e2c4],mun:[1.6,.05],fenor:ART.id.fenor.map(([p,,t],i)=>[p,i?0xe0862e:0x39434c,t]),stjart:[0x39434c,40,.65]},
+ karp:{...ART.ruda,x0:8,x1:226,topp:[[0,4],[.08,18],[.2,36],[.42,50],[.7,34],[1,14]],buk:[[0,6],[.1,20],[.26,36],[.48,42],[.72,30],[1,13]],farg:[0x4a3a16,0xb58a34,0xf0dca0],fjall:17,mun:[.5,.07],oga:[.1,-6,5.5,0xd8a838],stjart:[0x8a4a22,42,.5]},
+ faren:{...ART.braxen,x0:22,x1:222,topp:[[0,2],[.08,10],[.22,24],[.42,33],[.68,20],[1,7]],buk:[[0,4],[.1,14],[.28,30],[.46,36],[.68,28],[1,7]],farg:[0x24505a,0xd6e4e4,0xfcfcf8],glans:.85,fjall:7,oga:[.09,-4,8,0xf0e6b0],stjart:[0x5c7076,40,.72]},
+ nissoga:{...ART.lake,x0:18,x1:228,topp:[[0,3],[.06,9],[.2,12],[.5,12],[.8,10],[1,7]],buk:[[0,4],[.06,10],[.2,12],[.5,12],[.8,10],[1,7]],farg:[0x8a6a3a,0xdcbf86,0xfaf0d4],fjall:2,oga:[.06,-5,3.4,0xe0a040],gal:.13,mun:[.3,.04],monster:(u,v)=>[0x3e2a14,abs(v+.05)<.32&&((u*15)%1)<.6&&u>.12?.8:abs(v+.75)<.2&&((u*18)%1)<.5?.6:0],
+  fenor:[[[[112,82],[118,62],[132,64],[138,82]],0xcaa86a],[[[164,100],[170,116],[182,112],[186,100]],0xcaa86a],[[[52,100],[60,114],[72,110],[66,98]],0xcaa86a,1]],stjart:[0xcaa86a,17,.05]},
+ al:{...ART.lake,x0:4,x1:252,topp:[[0,3],[.05,9],[.14,14],[.4,14],[.75,10],[1,2]],buk:[[0,4],[.05,9],[.14,14],[.4,15],[.75,10],[1,2]],farg:[0x1c2218,0x5a5a30,0xe8dca0],glans:.5,fjall:2,oga:[.045,-4,3.6,0xd8b040],gal:.12,mun:[.1,.05],monster:null,
+  fenor:[[[[96,80],[130,66],[200,70],[250,86]],0x2c3020],[[[124,104],[160,116],[214,110],[250,96]],0x5a5630],[[[36,98],[46,112],[58,108],[48,96]],0x3c3e24,1]],stjart:[0x2c3020,7,.02]},
+ festfisk:{...ART.abborre,topp:[[0,3],[.08,19],[.22,36],[.4,42],[.68,28],[1,10]],farg:[0xd81e8c,0xff8a3a,0xffe45a],glans:.8,fjall:9,oga:[.12,-8,10,0x46e0ff],mun:[-1.1,.1],hatt:1,monster:randig(34,0x35d0ff,.95,1.1),
+  fenor:ART.abborre.fenor.map(([p,,t],i)=>[p,[0x7a3cff,0x35d0ff,0x46e06a,0xff3c6a,0xffe04a][i%5],t]),stjart:[0x7a3cff,40,.6]}})
 // den ena som inte är en fisk
 ART.baver={x0:16,x1:206,y:92,topp:[[0,8],[.06,20],[.14,30],[.24,31],[.42,46],[.68,48],[.9,30],[1,8]],buk:[[0,8],[.08,19],[.2,26],[.42,40],[.7,43],[.9,30],[1,10]],farg:[0x3e2413,0x7d4e2a,0xb08452],glans:.14,pals:1,oga:[.13,-13,4.6,0x1a100a],gal:0,mun:[.2,.09],fenor:[],stjart:null}
 function fena(c,P,farg,typ=0){   // mjuk kontur, genomskinligare mot kanten, med strålar från fästet
@@ -103,6 +119,7 @@ function mala(art){
  {const [u,y,r,f,glas]=S.oga,x=S.x0+L*u,Y=S.y+y,[a,b,g]=hex(f);c.fillStyle='rgba(15,14,12,.55)';c.beginPath();c.arc(x,Y,r+1.3,0,7);c.fill()
   const q=c.createRadialGradient(x,Y,r*.3,x,Y,r);q.addColorStop(0,`rgb(${a*.7|0},${b*.7|0},${g*.7|0})`);q.addColorStop(1,`rgb(${a},${b},${g})`);c.fillStyle=q;c.beginPath();c.arc(x,Y,r,0,7);c.fill()
   c.fillStyle=glas?'#8f9a86':'#0b0b0c';c.beginPath();c.arc(x,Y,r*.52,0,7);c.fill();c.fillStyle='rgba(255,255,255,.92)';c.beginPath();c.arc(x-r*.28,Y-r*.34,r*.2,0,7);c.fill()}
+ if(S.hatt){const x=S.x0+L*.27,y=S.y-top(.27)+5,h=48;c.save();c.translate(x,y);c.rotate(-.16);c.beginPath();c.moveTo(-23,0);c.lineTo(0,-h);c.lineTo(23,0);c.quadraticCurveTo(0,9,-23,0);c.fillStyle='#ffd21f';c.fill();c.save();c.clip();c.lineWidth=8;for(let i=0;i<5;i++){c.strokeStyle=['#e8327c','#2aa8ff'][i%2];c.beginPath();c.moveTo(-34,2-i*15);c.lineTo(34,-14-i*15);c.stroke()}c.restore();c.strokeStyle='#5a2a10';c.lineWidth=1.4;c.stroke();for(let i=0;i<9;i++){c.fillStyle=['#ffffff','#ff5a9a','#46e0ff'][i%3];c.beginPath();c.arc(Math.cos(i*.7)*7,-h+Math.sin(i*.7)*7,4.6,0,7);c.fill()}c.restore()}
  return cv}
 const klara={}
 export const harBild=art=>!!ART[art]   // William 0.182: till kontrollen i fiskregler.js

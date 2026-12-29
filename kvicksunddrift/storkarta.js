@@ -2,6 +2,7 @@
 // hus och stränder är lika skarpa hur långt man än zoomar in. Ju närmare man kommer desto fler detaljer: uppfarter, staket, träd,
 // gatunamn och parkeringsrutor. Det ritade sparas i ett lager som används igen så länge vyn är densamma.
 // Mått: världen är i meter, kartan är 960 x 1060 enheter (BV.zoom = 1 visar allt), S = bildpunkter per enhet på skärmen.
+import {zoner,ritaZoner,ritaNamn} from './fiskekarta.js'   // William 0.263
 const {min,max,abs,floor,ceil,hypot,PI,sin,cos}=Math
 
 // konturen runt allt där f > iso i ett rutnät (marching squares). Hål går åt andra hållet, så att de blir hål när man fyller.
@@ -53,6 +54,7 @@ export function storkarta({D,KX,BV,solid,wood,nx,nz,x0,z0,inOld,land,bs,box,boz,
   c.setTransform(S*k,0,0,S*k,S*ox,S*oz);c.lineJoin=c.lineCap='round'
   c.save();c.clip(G.kant)
   c.fillStyle='#35546f';c.fillRect(vx0,vz0,vx1-vx0,vz1-vz0)
+  const fisk=globalThis.KVFISKE?.F.karta===1;if(fisk)ritaZoner(c,G.fisk??=zoner(q=>{for(const [x,z,b] of G.rader)q.fillRect(x,z,b,20);for(const [p] of G.land){q.beginPath();for(const [x,z] of p)q.lineTo(x,z);q.fill()}},nx,nz,x0,z0),px)   // William 0.263: fiskekartan
   const LAND='#2f3438',o=max(.3,px(.3));c.fillStyle=LAND;for(const [x,z,b] of G.rader)if(z<vz1&&z+20>vz0&&x<vx1&&x+b>vx0)c.fillRect(x-o,z-o,b+2*o,20+2*o)
   fyll(G.land,LAND);linje(G.strand2,'#4f6f8c',px(1.1*vx),true);linje(G.strand,'#4f6f8c',px(1.1*vx))
   // skogen: mjuk kant genom rutornas mittpunkter
@@ -82,6 +84,7 @@ export function storkarta({D,KX,BV,solid,wood,nx,nz,x0,z0,inOld,land,bs,box,boz,
    c.strokeStyle='#eef1f2';c.lineWidth=max(.12,px(.9));for(const q of G.rutor){c.save();c.translate(q.x,q.z);c.rotate(q.a);c.strokeRect(-2.6,-1.35,5.2,2.7);c.restore()}}
   c.restore()
   c.strokeStyle='#a9b2b866';c.lineWidth=px(2);c.stroke(G.kant)   // den diskreta kanten
+  if(fisk){c.setTransform(S,0,0,S,0,0);ritaNamn(c,k,ox,oz)}
   // gatunamnen följer vägen
   if(k>.55){c.setTransform(S,0,0,S,0,0);c.font='600 '+min(19,13+k*.8).toFixed(1)+'px Arial';c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';const satta=[]
    for(const v of V){if(!v.n)continue;const bredd=c.measureText(v.n).width
@@ -95,7 +98,7 @@ export function storkarta({D,KX,BV,solid,wood,nx,nz,x0,z0,inOld,land,bs,box,boz,
  // c: kartans duk. Under en snabb zoom på en långsam dator visas det förra lagret så länge, och det skarpa ritas strax efter.
  function rita(c,S){
   if(!G)bygg()
-  const W=960*S,H=1060*S,q=[BV.zoom,BV.ux,BV.uy,S].join()
+  const W=960*S,H=1060*S,karta=globalThis.KVFISKE?.F.karta===1,q=[BV.zoom,BV.ux,BV.uy,S,karta].join();if(karta!==rita.karta){rita.karta=karta;oversikt=null}
   if(q!==nyckel){
    if(!lager||lager.width!==W)lager=duk(W,H),vy=null
    const nu=performance.now()

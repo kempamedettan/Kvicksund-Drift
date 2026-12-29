@@ -32,10 +32,14 @@ Det finns fem levels. Varje fisk räknas. Leveln avgör vad man får köpa hos L
 | Kod | Vatten |
 |---|---|
 | `allt` | alla vatten (står alltid ensamt) |
-| `nord` | stranden på Nyckelön och norra sidan |
-| `syd` | stranden i södra Kvicksund |
+| `nord` | Nyckelön: hela stranden runt ön utom Åvändan, från Lillövägen ner till Rasholmsvägen |
+| `syd` | södra Kvicksund: hela stranden från Sjöhammarvägen bort till Lundsuddevägen |
 | `avan` | Åvändan, även från båt |
-| `oppet` | öppet vatten, från en båt |
+| `oppet` | öppet vatten: hela Mälaren, från en båt eller från andra stränder |
+
+**Varje vatten har fem egna fiskar** (det vatten som står först i `var`). Lägger du till en fisk är det bra om alla vatten får lika många.
+
+**Fiskekartan** (köps hos Lindström) ringar in vattnen på den stora kartan. Den ritas i `fiskekarta.js` från samma regel som fisket (`omradet` i `fiske.js`), så de två stämmer alltid överens.
 
 **Alla båtar följer samma regler.** Götes fiskebåt är ett alternativ till att ta en egen båt. Man åker med, går runt på däck och fiskar, och det räknas som öppet vatten. Ett lånespö ingår. Där finns inga egna fiskar, inga högre priser och ingen extra tur. Samma sak gäller nya båtar.
 
@@ -58,7 +62,7 @@ Det finns fem levels. Varje fisk räknas. Leveln avgör vad man får köpa hos L
 - Varje legendarisk fisk har **en egen plats** (`LEGPLATS`) och finns ingen annanstans. Två får inte ha samma plats.
 - De nappar först från fiskelevel 3, och då på ungefär vart fjärde napp på rätt plats.
 - De är svårare att få upp: fältet är mindre och man måste hålla ut längre.
-- `kg` 10–35, `v` 4–5,5, `t` 0,5–1,5 och `amp` 0,65–0,8.
+- `kg` 0,1–35, `v` 4–5,5, `t` 0,5–1,5 och `amp` 0,65–0,8.
 - `led` är en ledtråd i Fiskopedia. Den får inte avslöja platsen.
 - **Skriv aldrig ut vilken fisk det är eller var den finns** i patch notes, roadmap eller andra texter. Skriv bara "hemligheter tillagda".
 
