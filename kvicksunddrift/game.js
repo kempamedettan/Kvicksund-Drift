@@ -46,6 +46,7 @@ import {stridsplan,glanta} from './stridsplan.js'
 import {konvoj} from './konvoj.js'   // Kevin 0.208: militärkonvojen
 import {sodrahus,byggHus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TUMBOHUS,TUMBOBORT} from './tumbohus.js'   // Isak 1.35: husen mellan Kvicksund och Gröndal
+import {rattaHojder} from './hojder.js'   // William 0.266
 import {RASHUS,RASBORT} from './rasholmshus.js'   // William 0.265: husen längs Rasholmsvägen
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
@@ -91,7 +92,7 @@ for(let j=0;j<=nz;j++)elev.push(new Array(nx+1).fill(18))
 for(const [i0,j0,w,h,b64] of KX.blocks){const s=atob(b64)
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const k=(j*w+i)*2;let v=s.charCodeAt(k)|s.charCodeAt(k+1)<<8;if(v>32767)v-=65536;elev[j0+j][i0+i]=v}}
 for(let j=0;j<old.length;j++)for(let i=0;i<old[j].length;i++)elev[oj+j][oi+i]=old[j][i]
-D.elev=elev
+D.elev=elev;if(!/gamlahojder/.test(location.search))rattaHojder(elev,oi,oj)   // William 0.266
 // Land- och skogsrutor
 const unb=(s,n)=>{const b=atob(s),a=new Uint8Array(n);for(let k=0;k<n;k++)a[k]=b.charCodeAt(k>>3)>>(k&7)&1;return a}
 const solid=unb(KX.solid,nx*nz),wood=unb(KX.wood,nx*nz),oc=atob(D.solidCells),ow=atob(D.cover),ON=old[0].length-1,OZ=old.length-1
