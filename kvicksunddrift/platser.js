@@ -27,6 +27,7 @@ import {gaddlek} from './gaddlek.js'   // William 0.254
 import {ramsjo} from './ramsjo.js'   // William 0.175
 import {geo as LOVGEO,pa as LOVPA,hog as LOVHOG} from './lov.js'   // Oskar 0.249
 import {buskar as MARKBUSK} from './mark.js'   // Oskar 0.249: mjuk skugga under buskarna
+import * as ICABRON from './icabron.js'   // Oskar 0.267: nya ICA i Grafik Hög
 import {skiss as husSkiss,lagg as husLagg} from './fasad.js'   // Oskar 0.249
 import {stensjo,OLLES_PORT} from './stensjo.js'   // Oskar 0.188
 import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
@@ -1990,6 +1991,7 @@ function icaUte(D){
  const house=D.houses.find(o=>o[5]===1);if(!house)return
  const [x,z,w,d,a]=house,hw=w/2,hd=d/2,y0=heightAt(D,x,z),S=site(x,z,a,y0,D),{b,cyl,s,solid,quad,ground}=S
  const SLATE=0x43494d,RIB=0x2f3437,RED=0xc8202c,POST=0xb8404e,ORANGE=0xc9452e,GRAN=0x8f8c87,BLACK=0x25282b,WHITE=0xf6f5f1,WOOD=0x6b5442,IR='#e3000f'
+ const gammal=()=>ICABRON.start([BOX,BALL,CYL,POLY,SIGNS,GLOW]),stenar=[];let klart=gammal();ICABRON.satt(x,z,w,d,a,y0,ground,stenar)   // Oskar 0.267: allt fram till klart() visas bara i Grafik Låg
  // ---- hjälp: skivor och text på en vägg. k: 2 = framsidan, 3 = mot 56:an, 1 = mot Tumbovägen, u = läget längs väggen
  const pos=(k,u,o)=>k===2?[u,-hd-o]:k===3?[-hw-o,u]:[hw+o,u]
  const plate=(k,u,h,W,L,c,o=.06)=>{const [f,r]=pos(k,u,o);(c===WHITE?S.glow:b)(f,r,h,k===2?W:.05,L,k===2?.05:W,c)}
@@ -2073,10 +2075,12 @@ function icaUte(D){
   for(const [p,q,l,v] of [[-W/2,0,L,1],[0,-L/2,W,0],[0,L/2,W,0]]){for(const h of [.42,.72,1.02])b(f+p,r+q,g+h,v?.06:l,.12,v?l:.06,WOOD);solid(f+p,r+q,v?.12:l,v?l:.12)
    for(let i=0;i<=(v?6:2);i++){const t=-l/2+i*l/(v?6:2);b(f+p+(v?0:t),r+q+(v?t:0),g+.5,.1,1.05,.1,WOOD)}}
   for(const q of [-3,0,3]){b(f,r+q,g+.8,1.9,.07,.8,0x8f7354);for(const k of [-.68,.68])b(f,r+q+k,g+.48,1.9,.06,.28,0x8f7354);for(const k of [-.65,.65])b(f+k,r+q,g+.42,.08,.75,1.3,0x5e4c3a);solid(f,r+q,1.9,1.5)}
-  const h=ground(f-.5,r+7.2);for(let i=0;i<7;i++){s(f-.9+i%3*.8,r+6.6+(i>>1)*.6,h+.55,1.5,1.4,1.5,0x4d7340);s(f-1.2+i%3*.85,r+6.4+(i>>1)*.62,h+1.05+i%2*.2,.24,.24,.24,0xe0708e)}}
+  klart()   // buskarna är samma i båda
+  const h=ground(f-.5,r+7.2);for(let i=0;i<7;i++){s(f-.9+i%3*.8,r+6.6+(i>>1)*.6,h+.55,1.5,1.4,1.5,0x4d7340);s(f-1.2+i%3*.85,r+6.4+(i>>1)*.62,h+1.05+i%2*.2,.24,.24,.24,0xe0708e)}klart=gammal()}
  // ---- den låga beigea utbyggnaden på baksidan med skylten mot 56:an
  {const f=-13.4,r=hd+2.4,g=ground(f,r);b(f,r,g+1.25,5.4,2.7,4.8,0xd9cdb0);b(f,r,g+2.66,5.7,.14,5.1,0x4d5357);solid(f,r,5.4,4.8)
   word(3,f-2.78,r,g+1.75,3.6,.8,'ICA nära BRON','#f6f5f1',IR)}
+ klart()
 
  // ================================================ avfarten från 56:an (väg 11)
  const Y=(u,v)=>heightAt(D,u,v),A=atan2(-9.6,22.7),R=(f,r)=>pt(31.5,-168.4,A,f,r),G=site(0,0,0,0,D)
@@ -2125,8 +2129,10 @@ function icaUte(D){
  line([S.P(-16,-22.5),S.P(-9.6,-22.5)],.1);line([S.P(2.2,-22.5),S.P(15.7,-22.5)],.1)
  line([S.P(-9,-22.5),S.P(1,-22.5),S.P(1,-19.6),S.P(-9,-19.6),S.P(-9,-22.5)],.1);for(let f=-8.6;f<-.9;f+=1.25)line([S.P(f,-22.5),S.P(f+1.7,-19.6)],.1)
  // grusremsan mellan vägen och parkeringen med de stora stenarna
+ klart=gammal()
  area([R(5,8),R(28,8),[61.8,-168.7],[66,-165.2],[55,-161.8],[40,-157.3],[39,-160.6]],.045,0x94866d)
- for(const [f,r,e,k] of [[18.9,10.6,1.75,.3],[14.8,10.7,1.5,1.1],[11,10.6,1.1,.6],[8,10.2,1.3,2],[22.6,10.8,1.2,.9]]){const [u,v]=R(f,r),y=Y(u,v);G.s(u,v,y+e*.22,e*1.2,e*.85,e,0x8e8880);G.s(u+.2,v+.12,y+e*.34,e*.8,e*.72,e*.75,0x9d968c);G.solid(u,v,e,e*.85,k)}
+ for(const [f,r,e,k] of [[18.9,10.6,1.75,.3],[14.8,10.7,1.5,1.1],[11,10.6,1.1,.6],[8,10.2,1.3,2],[22.6,10.8,1.2,.9]]){const [u,v]=R(f,r),y=Y(u,v);stenar.push([u,v,y,e,k]);G.s(u,v,y+e*.22,e*1.2,e*.85,e,0x8e8880);G.s(u+.2,v+.12,y+e*.34,e*.8,e*.72,e*.75,0x9d968c);G.solid(u,v,e,e*.85,k)}
+ klart()
  D.lamps=[[...R(16.6,9.6),A,1],[...S.P(10,-hd-3.3),a+PI,1]]
  for(const [u,v] of D.lamps)G.solid(u,v,.3,.3)
  // raden längs skogen på andra sidan Tumbovägen fortsätter söderut
@@ -2764,12 +2770,13 @@ export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt,area,
 // ---------------------------------------------------------------- körs från world.js
 // Mark: innan spelet gör om marken till ytor.
 export function ground({area:fill}){for(const [p,y,c] of GROUND)fill(p,y,c)}
-export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
- for(const b of BOX)med(b,()=>b.lov?obj(LOVGEO(b.lov,cube),...b):box(...b))
- for(const b of BALL)med(b,()=>obj(LOVGEO(b.lov,ball),...b))
+export function build({T,scene,obj,box,ball,cube,flush,tree,label,D,mat}){
+ const IG=(q,g)=>ICABRON.geo(q,g,mat)   // Oskar 0.267
+ for(const b of BOX)med(b,()=>b.lov||b.ica?obj(b.ica?IG(b,cube):LOVGEO(b.lov,cube),...b):box(...b))
+ for(const b of BALL)med(b,()=>obj(b.ica?IG(b,ball):LOVGEO(b.lov,ball),...b))
  const cyl=new T.CylinderGeometry(.5,.5,1,14)
  if(junSite)globalThis.PL.jun=junBand(T,scene,cube,ball,cyl)
- for(const c of CYL)med(c,()=>obj(LOVGEO(c.lov,cyl),...c))
+ for(const c of CYL)med(c,()=>obj(c.ica?IG(c,cyl):LOVGEO(c.lov,cyl),...c))
  const cone=new T.ConeGeometry(.5,1,16)
  for(const c of CONE)med(c,()=>obj(cone,...c))
  // Stora Kullen: ett eget gräsnät som ligger ovanpå marken
@@ -2790,19 +2797,19 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  }
  for(const [x,z,h,k] of TREES)if(h<5.5)KROSS.i('trad',x,z,()=>tree(x,z,h,k));else{tree(x,z,h,k);globalThis.KVtree?.(x,z)}
  // sneda tak och gavlar: en mesh per färg
- {const by=new Map();for(const [c,p] of POLY){if(!by.has(c))by.set(c,[]);by.get(c).push(...p)}
+ for(const del of [POLY.filter(q=>!q.ica),POLY.filter(q=>q.ica)]){const by=new Map();for(const [c,p] of del){if(!by.has(c))by.set(c,[]);by.get(c).push(...p)}
   for(const [c,p] of by){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals()
-   const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m)
+   const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m);if(del[0].ica)ICABRON.gammal(m)
   }}
  husLagg(scene,LOVHOG)   // Oskar 0.249
- for(const s of SIGNS)med(s,()=>label(...s))
- flush()
+ for(const s of SIGNS)med(s,()=>{const m=label(...s);if(s.ica)ICABRON.gammal(m)})
+ flush();ICABRON.samla(scene)
  // Isak 0.59: lysande ytor (glow i site), en mesh för alla med färg per bit
- if(GLOW.length){
-  const m=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),GLOW.length),o=new T.Object3D(),c=new T.Color()
-  GLOW.forEach(([x,y,z,w,h,d,col,r],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,r,0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(col))})
-  scene.add(m)
+ for(const GL of [GLOW.filter(q=>!q.ica),GLOW.filter(q=>q.ica)])if(GL.length){
+  const m=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),GL.length),o=new T.Object3D(),c=new T.Color()
+  GL.forEach(([x,y,z,w,h,d,col,r],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,r,0);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.set(col))})
+  scene.add(m);if(GL[0].ica)ICABRON.gammal(m)
  }
  // glasrutorna går att se igenom
  if(GLASS.length){
