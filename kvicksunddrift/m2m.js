@@ -211,7 +211,7 @@ export function gang(g,ph,st,run,luft=false,lyft=0){
  const m=alla.get(g);if(!m)return
  // gubbens steg är kortare än figurens, så fasen räknas om till figurens egen steglängd
  const d=ph-m.ph,i=2*kl(run),V=i<1?VARV[0]+(VARV[1]-VARV[0])*i:VARV[1]+(VARV[2]-VARV[1])*(i-1),smyger=m.duk>.5;m.ph=ph;m.duk=0
- if(Math.abs(d)<2)m.steg+=d*TAU/(smyger?SMYG:V)/(4.03-1.84*kl((.1+3*kl(run))/3.3))/Math.max(.4,Math.min(1,smyger?st*1.7:st))
+ if(Math.abs(d)<2)m.steg+=d*TAU/(smyger?SMYG:V)/(4.03-1.84*kl((.1+3*kl(run))/3.3))/Math.max(.4,Math.min(1,smyger?st*1.7:st))/(m.r.langd||1)
  m.mal[0]=luft?0:st;m.mal[1]=run;m.mal[2]=luft?1:0;tal(m.led,m.spar);m.gatt=true;raka(m,g,g.rotation.y,lyft)}
 // emoten id har just ställt gubben. Bara dansen har en egen rörelse, de andra följs led för led
 export function emoteM(g,id,t,turn,dy){

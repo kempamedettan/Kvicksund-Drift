@@ -4966,7 +4966,7 @@ const KVM=(()=>{
     if(s.bu&&globalThis.KVBUS){const b=KVBUS.list().find(q=>q.id===s.bu[0]),q=KVBUS.SEATS[s.bu[1]];if(b&&q){fx=b.x+Math.cos(b.a)*q[0]-Math.sin(b.a)*q[1];fz=b.z+Math.sin(b.a)*q[0]+Math.cos(b.a)*q[1];fa=Math.PI/2-b.a;W.position.x=fx;W.position.z=fz;W.rotation.y=fa}}   // Kevin 0.156: sitter på samma säte i bussen hos alla
     // William 0.180: på en båt: platsen på däcket, så att gubben inte släpar efter när båten rör sig
     o.boV=0;if(s.bo&&globalThis.KVBAT&&!s.ra){const m=o.boL&&o.boL[0]===s.bo[0]?o.boL:o.boL=[...s.bo],k=1-Math.exp(-dt*10),a=m[1],b=m[2];for(const i of [1,2,5])m[i]+=(s.bo[i]-m[i])*k;m[3]=s.bo[3];m[4]+=Math.atan2(Math.sin(s.bo[4]-m[4]),Math.cos(s.bo[4]-m[4]))*k;o.boV=Math.hypot(m[1]-a,m[2]-b)/Math.max(dt,1e-3)
-     const q=KVBAT.varld(m);if(q){[fx,fz,fy,fa]=q;if(s.bo[3])fy-=.39;W.position.set(fx,fy,fz);W.rotation.y=fa;o.lut=s.bo[3]?KVBAT.lutning(m):null}}else o.boL=o.lut=null
+     const q=KVBAT.varld(m);if(q){[fx,fz,fy,fa]=q;if(s.bo[3])fy-=.39+.9*((globalThis.KVMANNE?.av(W)?.r.langd||1)-1);W.position.set(fx,fy,fz);W.rotation.y=fa;o.lut=s.bo[3]?KVBAT.lutning(m):null}}else o.boL=o.lut=null
     // William 0.145: ragdoll. Fallet räknas ut här från samma fart, och kroppen dras mjukt till där den andra säger att den är.
     if(s.ra&&o.raT!==s.ra[0]&&globalThis.KVRAG&&o.w.life){o.raT=s.ra[0];o.emDy=o.emTurn=0;W.visible=true;W.position.set(fx,fy,fz);W.rotation.set(0,fa,0);o.rag=KVRAG.start(o.w,{vx:s.ra[1],vy:s.ra[2],vz:s.ra[3],hit:!!s.ra[4]})}
     if(o.rag){const R=o.rag,k2=1-Math.exp(-dt*4),lag=Math.min(age,.3);R.step(dt,{ground:(x,z,y)=>globalThis.KVfoot?.(x,z,y)??heightAt(D,x,z),solid:(x,z,y)=>!!globalThis.KVsolid?.(x,z,y)})

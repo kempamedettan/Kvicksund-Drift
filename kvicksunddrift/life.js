@@ -773,6 +773,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   if(!r.egnaBitar){r.egnaBitar=[];r.g.traverse(m=>{if(m.isMesh)r.egnaBitar.push(m)})}
   kroppOn(r,code);mannekang(r,typeof code==='string'&&/^\d{3}\.\d{2,3}(\.\d){7}\.1$/.test(code))
  }
+ const MINDRE=.9   // Oskar 0.268: hela mannekängen är 10 % mindre än den vanliga gubben. Kameran, vapnen och sätena läser r.langd och följer med
  function kroppOn(r,code){
   code=typeof code==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4,5})?$/.test(code)?code:'180.78.1.0.0'
   const sits=!!r.sits||r.g.parent!==scene,key=code+sits;if(r.bodyKey===key)return
@@ -786,13 +787,13 @@ export function life(T,scene,D,cube,ball,heightAt){
    r.skinMat=new T.MeshLambertMaterial({color:0xe6b184});r.beard=[]
    r.g.traverse(m=>{if(m.isMesh&&!m.material.map&&m.material.color?.getHex()===0xe6b184)m.material=r.skinMat})
   }
-  let [cm,kg,ax,hud,sk,kon=0,fig=0,smink=0,ring=0]=code.split('.').map(Number)
+  let [cm,kg,ax,hud,sk,kon=0,fig=0,smink=0,ring=0,manne=0]=code.split('.').map(Number)
   const kv=kon===1,lista=FIGUR[+kv],mus=kv?0:Math.min(2,fig)
   if(kv)sk=0   // skägg finns bara för manlig
   cm=Math.min(210,Math.max(150,cm));kg=Math.min(160,Math.max(45,kg))
   // Vikten: BMI avgör hur mycket fett (u) eller hur mager (n) gubben är. Överkroppen får en egen form (TORSO), och hakan,
   // kinderna och rumpan blir rundare. Armar och ben ändras mindre. En mager gubbe får smal midja, hals och smala lemmar.
-  const f=sits?1:cm/180,bmi=kg/(cm/100)**2,u=Math.min(1.35,Math.max(0,(bmi-24.1)/20-(kon?0:.1*Math.min(2,fig)))),n=Math.min(1,Math.max(0,(23-bmi)/8))
+  const f=sits?1:cm/180*(manne===1&&!globalThis.KVCPU?MINDRE:1),bmi=kg/(cm/100)**2,u=Math.min(1.35,Math.max(0,(bmi-24.1)/20-(kon?0:.1*Math.min(2,fig)))),n=Math.min(1,Math.max(0,(23-bmi)/8))
   const tx=([.88,1,1.14][ax]??1)*(kv?.9:1),bx=tx*(1+.1*u-.13*n),bz=1+.3*u-.2*n,leg=(1+.34*u-.24*n)*(kv?.98:1+.06*mus),vad=(1+.16*u-.2*n)*(kv?.88:1+.05*mus),arm=(1+.32*u-.26*n)*(kv?fig===3?.86:.78:1+.15*mus),und=(1+.15*u-.2*n)*(kv?.8:1+.1*mus)
   const K={l:leg,v:vad,a:arm,u:und},S0=lista[fig]||lista[0],mjuk=Math.min(.75,u*.7)   // ju mer man väger, desto mindre syns midjan
   const S=[S0[0].map(w=>w<1?w+(1-w)*mjuk:w),S0[1],S0[2]],steg=.102*(1+.22*u-.06*n)*(kv?.96:1)
@@ -1564,7 +1565,7 @@ export function life(T,scene,D,cube,ball,heightAt){
     for(const [hip,knee,k] of player.legs){hip.rotation.x=.25*Math.sin(ph*2.6+(k>0?Math.PI:0));knee.rotation.x=.15}
     player.head.rotation.x=-.9}
    if(Math.abs(player.g.scale.y-1.035)>.01)player.g.scale.setScalar(1.035)   // Kevin 1.11: ingen tillplattning längre (man ramlar i stället, emote 10)
-   if(P.dack&&P.sits){const g=player.g;g.position.y-=.39;{const v=KVBAT.sate(),[a,b]=KVBAT.lut(v);g.rotation.set(a,Math.PI/2-v,b,'YXZ')};for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=P.sits===1?-1.05:-.35;e.rotation.x=P.sits===1?-.4:-.6}}   // William 0.180: sitter i båten
+   if(P.dack&&P.sits){const g=player.g;g.position.y-=.39+.9*((player.langd||1)-1);{const v=KVBAT.sate(),[a,b]=KVBAT.lut(v);g.rotation.set(a,Math.PI/2-v,b,'YXZ')};for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=P.sits===1?-1.05:-.35;e.rotation.x=P.sits===1?-.4:-.6}}   // William 0.180: sitter i båten
    if(P.bus){const g=player.g;g.position.y+=.36-.9*((player.langd||1)-1);for(const [hip,knee] of player.legs){hip.rotation.x=-1.45;knee.rotation.x=1.45}for(const [arm,k,e] of player.arms){arm.rotation.x=-.35;e.rotation.x=-.6}}   // William 0.92: sitter på bussen
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    // Kevin 0.49: emote – avbryts när man går eller hoppar
