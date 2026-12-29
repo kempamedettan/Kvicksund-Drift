@@ -14,16 +14,16 @@ const {PI,sin,cos,min,max,abs,hypot,exp,atan2,random,round}=Math,klamp=(v,a,b)=>
 // skada i procent av livet (så att fem skott med Glocken alltid räcker, vilken level man än har), m = hur långt det når, takt = sekunder mellan skotten, mag = skott i magasinet, sprid = hur mycket det spretar, zoom = kamerans synfält när man siktar,
 // skott = [antal, pris] när man köper ammunition. Ordningen är vapnets nummer online: lägg nya sist.
 export const VAPNEN=[null,
- {id:'v_knog',n:'Knogjärn',typ:'nar',pris:120,skada:14,m:1.7,takt:.36,text:'Slår hårdare än bara nävarna'},
- {id:'v_kniv',n:'Kniv',typ:'nar',pris:180,skada:34,m:1.8,takt:.5,text:'Tre hugg räcker'},
- {id:'v_tra',n:'Basebollträ',typ:'nar',pris:150,skada:28,m:2.2,takt:.72,text:'Når längst. Rakt i skallen'},
- {id:'v_glock',n:'Glock',typ:'pistol',pris:900,skada:20,m:90,takt:.17,mag:17,sprid:.011,ladda:1.4,zoom:44,skott:[34,60],text:'Pålitlig pistol'},
- {id:'v_deagle',n:'Desert Eagle',typ:'pistol',pris:1900,skada:42,m:110,takt:.45,mag:7,sprid:.013,ladda:1.7,zoom:42,skott:[14,90],text:'Tung pistol som sparkar rejält'},
- {id:'v_mac',n:'Mac 10',typ:'pistol',pris:2400,skada:13,m:60,takt:.065,mag:30,sprid:.034,ladda:1.8,zoom:46,auto:true,skott:[60,110],text:'Håll in för att spruta. Spretar mycket'},
- {id:'v_ak',n:'AK 47',typ:'gevar',pris:4800,skada:25,m:180,takt:.1,mag:30,sprid:.016,ladda:2.2,zoom:36,auto:true,skott:[60,180],text:'Automatkarbin för långt håll'},
- {id:'v_kar',n:'KAR 98K',typ:'gevar',pris:4200,skada:72,m:350,takt:1.35,mag:5,sprid:.003,ladda:2.6,zoom:24,skott:[10,120],text:'Repetergevär. Två träffar räcker'},
- {id:'v_awp',n:'AWP',typ:'gevar',pris:8900,skada:100,m:500,takt:1.6,mag:5,sprid:.001,ladda:3.2,zoom:13,skott:[10,220],text:'Prickskyttegevär. En träff räcker'},
- {id:'v_golf',n:'Golfklubba',typ:'nar',pris:350,skada:30,m:2.3,takt:.75,ach:'hio',text:'Bara för den som gjort en hole in one'}]
+ {id:'v_knog',n:'Knogjärn',typ:'nar',pris:70,skada:10,m:1.7,takt:.36,text:'Slår hårdare än bara nävarna'},
+ {id:'v_kniv',n:'Kniv',typ:'nar',pris:110,skada:24,m:1.8,takt:.5,text:'Fem hugg räcker'},
+ {id:'v_tra',n:'Basebollträ',typ:'nar',pris:90,skada:20,m:2.2,takt:.72,text:'Når längst. Rakt i skallen'},
+ {id:'v_glock',n:'Glock',typ:'pistol',pris:540,skada:14,m:90,takt:.17,mag:17,sprid:.011,ladda:1.4,zoom:44,skott:[34,35],text:'Pålitlig pistol'},
+ {id:'v_deagle',n:'Desert Eagle',typ:'pistol',pris:1140,skada:29,m:110,takt:.45,mag:7,sprid:.013,ladda:1.7,zoom:42,skott:[14,55],text:'Tung pistol som sparkar rejält'},
+ {id:'v_mac',n:'Mac 10',typ:'pistol',pris:1440,skada:9,m:60,takt:.065,mag:30,sprid:.034,ladda:1.8,zoom:46,auto:true,skott:[60,65],text:'Håll in för att spruta. Spretar mycket'},
+ {id:'v_ak',n:'AK 47',typ:'gevar',pris:2880,skada:18,m:180,takt:.1,mag:30,sprid:.016,ladda:2.2,zoom:36,auto:true,skott:[60,110],text:'Automatkarbin för långt håll'},
+ {id:'v_kar',n:'KAR 98K',typ:'gevar',pris:2520,skada:50,m:350,takt:1.35,mag:5,sprid:.003,ladda:2.6,zoom:24,skott:[10,70],text:'Repetergevär. Två träffar räcker'},
+ {id:'v_awp',n:'AWP',typ:'gevar',pris:5340,skada:70,m:500,takt:1.6,mag:5,sprid:.001,ladda:3.2,zoom:13,skott:[10,130],text:'Prickskyttegevär. Två träffar räcker, från hur långt håll som helst'},
+ {id:'v_golf',n:'Golfklubba',typ:'nar',pris:210,skada:21,m:2.3,takt:.75,ach:'hio',text:'Bara för den som gjort en hole in one'}]
 const LAS=2.6          // så nära måste någon vara för att man ska gå fram och slå just den (räckvidden plus ungefär en meter)
 const BILSKYDD=.5      // så stor del av skadan som når den som sitter i en bil
 const HANDLARE=[-1015.3,-1576.1,.6458,5.75,10.5]   // Markus hus och garagets mitt (samma tal som i platser.js)

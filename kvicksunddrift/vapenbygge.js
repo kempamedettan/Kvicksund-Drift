@@ -158,13 +158,17 @@ export const FORSLAG=[
 // ---------------------------------------------------------------- siffrorna. Samma form som raderna i VAPNEN (vapen.js), plus det som bara byggen har
 const GANGER=['skada','m','takt','mag','sprid','ladda','rekyl','sikt','ljud','hoft','fart','r']
 const cache=new Map()
+// William 0.252: alla vapen kostar mindre och skadar mindre
+const BILLIGARE=.6,SVAGARE=.7
+export const pris=d=>round((d.pris||0)*BILLIGARE/5)*5
 export function rakna(kod){
  if(cache.has(kod))return cache.get(kod)
  const v=avkoda(kod),B=STOMMAR[v[0]],w={...B,bygge:true,kod,id:'b'+kod,sort:B.id,typ:'gevar',kulor:1,ljud:1,hoft:1,zoom:46,huvud:1.5,stor:1,pris:0,fart:B.fart||0,r:B.r||0}
- platser(v).forEach((p,i)=>{const d=p.val[v[i]];w.pris+=d.pris;if(!i)return
+ platser(v).forEach((p,i)=>{const d=p.val[v[i]];w.pris+=pris(d);if(!i)return
   for(const k in d)if(GANGER.includes(k))w[k]*=d[k];else if(!['n','text','pris','c','id','k'].includes(k))w[k]=d[k]})
  for(const id of ['laddning','gang','verkan','holje','tandare'])w[id]=val(v,id)?.id||''
  w.c=SKEN[vilken(v,'sken')][1]||val(v,'laddning').c;w.klass=val(v,'storlek').k;w.snall=!!(w.hela||w.saft)
+ if(!w.snall)w.skada*=SVAGARE
  w.skada=round(w.skada*10)/10;w.m=round(w.m);w.mag=max(w.salva?3:1,round(w.mag));w.takt=max(.045,round(w.takt*1000)/1000);w.ladda=round(w.ladda*100)/100;w.n=namn(v)
  if(cache.size>400)cache.clear();cache.set(kod,w);return w
 }

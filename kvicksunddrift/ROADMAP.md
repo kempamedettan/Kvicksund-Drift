@@ -957,6 +957,13 @@ Hemliga saker står bara som "hemligheter". Fråga William om detaljerna.
 
 **Skolgården och lekplatserna**
 
+- [x] William: En pistolsymbol över vapenbutiken på kartan. (0.252)
+- [x] William: Alla vapen kostar lite mindre och skadar lite mindre. (0.252)
+- [x] William: När man dör droppas sedlarna på marken där man dog. De guppar och ligger kvar tills någon plockar upp dem. Man kan tappa pengar högst en gång var femte minut. (0.252)
+- [x] William: Ta bort att man slår över ett vägstängsel om man kör in i det för fort. Tillbaka som det var förut. (0.252)
+- [ ] William: När man ringer Micke väljer man mellan att ringa efter sin personliga bil och att byta personlig bil. Byter man får man välja mellan sina ägda bilar.
+- [ ] William: Mer som händer runt om i hela Kvicksund: folk som spelar fotboll på fotbollsplanerna vid KSK, någon vindsurfare ute på Mälaren, och då och då ett enkelt passagerarflygplan (väldigt low poly) högt uppe på himlen.
+- [ ] William: Tennis på padelbanan, mot bot eller mot varandra. Man bjuder in folk i multiplayer. Det spelas på padelbanan men med tennisregler. Man styr gubben med WASD och trycker för att slå, enkelt som Wii Sports. Bollens och rackets hitboxar ska vara bra.
 - [ ] William: En lekpark längst norrut på Gäddvägen, där den finns på riktigt.
 - [ ] William: Mycket mer lekgrejer på Tegelvikens skolgård, med en massa barn som leker. Barnen ska vara mindre än de vuxna. *Delvis klart i 0.245 (Oskar): lekgrejerna finns, barnen saknas.*
 - [ ] William: Stora stenen på Tegelvikens skolgård: stor och avlång som ett lastbilssläp, stenig åt alla håll, med grus och en liten kant runt om. Barn springer runt den, och ramlar man ner gör man sig illa. *Delvis klart i 0.245 (Oskar): stenen, gruset, kanten och fallskadan finns, barnen saknas. Den står söder om skolan (`STEN` i `tegelgarden.js`); William får gärna säga om platsen är rätt.*

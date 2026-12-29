@@ -141,14 +141,6 @@ function tumble(P,force,nx,nz,side){
  P.tumble={t:0,T,p:0,r:0,np:0,nr:sideways&&force>28?(side>0?1:-1):0,
   ap:sideways?0:(head>0?-1:1)*(.16+.22*k),ar:sideways?(side>0?.4:-.4):0}
 }
-// Över räcket: farten mot räcket var för stor. Bilen behåller farten och rullar över åt det hållet. fall = höjden ner på andra sidan
-export function tippa(P,force,nx,nz,fall){
- const side=-Math.sin(P.a)*nx+Math.cos(P.a)*nz,v0=3.2+Math.min(2.2,force*.1)
- globalThis.KVDdent?.(P,force*.6,nx,nz)
- P.shake=1;P.tippar=1.1;P.airTime=.001;P.vertical=v0;P.peak=0;P.launchPitch=0
- const T=(v0+Math.sqrt(v0*v0+2*TYNGD*Math.max(0,fall)))/TYNGD,tvars=Math.abs(side)>.35
- P.tumble={t:0,T,p:0,r:0,np:0,nr:tvars?(side>0?1:-1)*(P.small?0:1):0,ap:tvars?0:-.5,ar:0}
-}
 // Kör varje bildruta: vinklarna under luftfärden, och sedan tillbaka på hjulen efter landningen
 export function tumbling(P,dt){
  const T=P.tumble;if(!T)return

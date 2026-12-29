@@ -1930,6 +1930,12 @@ function premises(x,z,w,d,a,type){
    b(7.06,k*1.94,2.06,.17,4.12,.18,white)
   }
   pane(-1.6,e-.8,1.75,1.7,1.7,-1)
+  // William 0.252: vårdcentralen i norra gaveln: dörr (bladet svänger i vard.js), fönster, ramp, räcke, lampa och skylt
+  {const n=-w/2,g=H(...point(x,z,a,n-1,1.6))-y;b(n-.06,1.6,g+1.12,.1,2.24,1.3,white);b(n-.075,1.6,g+1.05,.1,2.06,1.04,0x20282c);b(n-.95,1.6,g+.01,1.8,.05,1.9,0xb9bab6);b(n-.45,1.6,g+2.5,.9,.09,2,0x2f7f8c)
+   for(const k of [-1,1])b(n-.82,1.6+k*.9,g+1.25,.06,2.5,.06,white)
+   b(n-.06,-1.9,1.75,.1,1.5,1.9,white);b(n-.1,-1.9,1.75,.06,1.3,1.7,glass);b(n-.13,-1.9,1.75,.05,1.3,.07,white)
+   sign('ACHIMA CARE',n-.14,-.35,3.25,4.4,.72,-1,'#ffffff','#1f6f7c');sign('Vårdcentral',n-.12,-1.9,.72,1.7,.32,-1,'#1f6f7c','#ffffff')
+   b(n-.35,3.7,g+.42,.5,.08,1.5,0x9a7650);for(const k of [-.55,.55])b(n-.35,3.7+k,g+.2,.4,.4,.07,0x4a4f53)}
   // luckor med sneda ribbor på gaveln mot vägen
   for(let k of [-1,1]){
    b(w/2+.06,k*3.45,1.75,.08,2.1,1.5,white)
@@ -4512,6 +4518,7 @@ const KVM=(()=>{
    ob:walk&&globalThis.KVOLLEB?.net()||0,gb:walk&&globalThis.KVGOTE?.net()||0,   // Filip 0.176: var på Götes båt jag står
    ba:globalThis.KVBAT?.net()||0,bsl:globalThis.KVBTR?.net()||0,bo:walk&&globalThis.KVBAT?.min()||0,   // William 0.180: båtarna jag har tagit, och var på en båt jag är
    hv:(q=>q&&q.hp<q.hpMax?Math.max(1,Math.round(q.hp/q.hpMax*100)):0)(globalThis.KVstats?.()),   // Oskar 0.250: livet i procent, för bioskannern (0 = fullt)
+   sn:globalThis.KVSNUT?.net()||0,se:globalThis.KVSEDLAR?.net()||0,   // William 0.252: poliserna efter mig (snut.js) och sedlarna jag har tappat (sedlar.js)
    vp:walk&&globalThis.KVVAPEN?.net()||0,   // William 0.240: vapnet i handen (vapen.js)
    rp:walk&&globalThis.KVRPG?.net()||0,   // Oskar 0.230: RPG:n på axeln
    fi:walk&&globalThis.KVFISKE?.net()||0,   // William 0.160: fiskespöet (spö, läge, flötets plats)
@@ -4546,7 +4553,7 @@ const KVM=(()=>{
   const lc=Array.isArray(s.lc)?s.lc.slice(0,8).filter(c=>Array.isArray(c)&&typeof c[0]==='string'&&c[0]).map(c=>[c[0].replace(/[^a-z0-9]/g,'').slice(0,10),num(+c[1],-2e4,2e4),num(+c[2],-2e4,2e4),num(+c[3],-10,10),Math.round(num(+c[4],0,(globalThis.KVVEH?.length||10)-1)),
    /^#[0-9a-f]{6}$/i.test(c[5])?c[5]:'#ed3925',String(c[6]??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),Math.round(num(+c[7],-1,1e4,-1)),num(+c[8],-50,300),KVKIT.ok(c[9])?c[9]:KVKIT.DEF,tvattaFlak(c[10]),dmTvatt(c[11]),num(+c[12],-2.2,2.2),agTvatt(c[13])]):[]
   const pk=Array.isArray(s.pk)?s.pk.slice(0,12).filter(q=>Array.isArray(q)&&q.length===5&&q.every(v=>Number.isFinite(+v))).map(q=>[Math.round(num(+q[0],0,1e4)),num(+q[1],-2e4,2e4),num(+q[2],-2e4,2e4),num(+q[3],-1e3,1e3),num(+q[4],0,1e14)]):[]
-  return {lc,pk,hv:Math.max(0,Math.min(100,s.hv|0)),vp:globalThis.KVVAPEN?.tvatta(s.vp)||0,rp:globalThis.KVRPG?.tvatta(s.rp)||0,bsl:globalThis.KVBTR?.tvatta(s.bsl)||0,kv:globalThis.KVKONV?.tvatta(s.kv)||0,mx:globalThis.KVMEK?.xlTvatta(s.mx)||0,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ub:globalThis.KVSIXTEN?.tvatta(s.ub)||0,ly:s.ly?1:0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),Math.round(num(+s.tx[2]||0,0,2))]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
+  return {sn:globalThis.KVSNUT?.tvatta(s.sn)||0,se:globalThis.KVSEDLAR?.tvatta(s.se)||0,lc,pk,hv:Math.max(0,Math.min(100,s.hv|0)),vp:globalThis.KVVAPEN?.tvatta(s.vp)||0,rp:globalThis.KVRPG?.tvatta(s.rp)||0,bsl:globalThis.KVBTR?.tvatta(s.bsl)||0,kv:globalThis.KVKONV?.tvatta(s.kv)||0,mx:globalThis.KVMEK?.xlTvatta(s.mx)||0,sk:globalThis.KVSKROT?.tvatta(s.sk)||0,jp:globalThis.KVJET?.tvatta(s.jp)||0,gb:globalThis.KVGOTE?.tvatta(s.gb)||0,ub:globalThis.KVSIXTEN?.tvatta(s.ub)||0,ly:s.ly?1:0,ob:globalThis.KVOLLEB?.tvatta(s.ob)||0,mk:Array.isArray(s.mk)&&s.mk.length===5&&s.mk.every(v=>Number.isFinite(+v))?s.mk.map((v,i)=>i===3?Math.round(num(+v,0,2)):num(+v,-20000,20000)):0,tx:Array.isArray(s.tx)&&(s.tx.length===2||s.tx.length===3)&&s.tx.every(v=>Number.isFinite(+v))?[Math.round(num(+s.tx[0],0,4)),Math.round(num(+s.tx[1],0,500)),Math.round(num(+s.tx[2]||0,0,2))]:0,th:globalThis.KVTAXIH?.tvatta(s.th)||0,dm:dmTvatt(s.dm),bt:n('bt',-2.2,2.2),fi:globalThis.KVFISKE?.tvatta(s.fi)||0,ba:globalThis.KVBAT?.tvatta(s.ba)||0,bo:globalThis.KVBAT?.tvattaMin(s.bo)||0,sp:n('sp',0,9),sw:n('sw',0,1e7),kr:n('kr',.2,1,1),bu:Array.isArray(s.bu)&&s.bu.length===2&&s.bu.every(v=>Number.isFinite(+v))?[Math.round(num(+s.bu[0],-1e12,1e12)),Math.round(num(+s.bu[1],0,60))]:0,bl:tvattaFlak(s.bl),tk:Array.isArray(s.tk)&&KVKIT.ok(s.tk[0])&&/^#[0-9a-f]{6}$/i.test(s.tk[1])?[s.tk[0],s.tk[1]]:0,tl:Array.isArray(s.tl)&&s.tl.length===6&&s.tl.every(v=>Number.isFinite(+v))?[num(+s.tl[0],0,5)|0,num(+s.tl[1],0,3)|0,num(+s.tl[2],-2e4,2e4),num(+s.tl[3],-2e4,2e4),num(+s.tl[4],-1e3,1e3),num(+s.tl[5],0,1e14)]:0,
    ri:Math.round(n('ri',-1e4,1e4,-1)),ln:Math.round(n('ln',-1,1e4,-1)),ai:Array.isArray(s.ai)&&Number.isFinite(+s.ai[0])?[num(+s.ai[0],-60,60)]:0,ps:typeof s.ps==='string'&&/^[\w-]{1,80}$/.test(s.ps)?s.ps:'',tj:Array.isArray(s.tj)&&s.tj.length===3?s.tj.map((v,i)=>num(+v||0,0,[15,30,5][i])|0):0,lv:n('lv',1,100,1)|0,pg:n('pg',0,1e9)|0,sc:n('sc',0,1e9)|0,x:n('x',-2e4,2e4),y:n('y',-50,800),z:n('z',-2e4,2e4),qx:n('qx',-1,1),qy:n('qy',-1,1),qz:n('qz',-1,1),qw:n('qw',-1,1,1),
    sx:n('sx',.5,2,1),sy:n('sy',.5,2,1),sz:n('sz',.5,2.5,1),m:Math.round(n('m',0,11)),
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,ag:agTvatt(s.ag),
@@ -5678,6 +5685,7 @@ const KVM=(()=>{
    if(o.otr?.g.visible){const p=o.otr.g,b=-p.rotation.y-Math.PI/2,m=TRAIL.mid;l.push({x:p.position.x-Math.cos(b)*m,z:p.position.z-Math.sin(b)*m,a:b,L:TRAIL.L,W:TRAIL.W,h:TRAIL.h,vx:s.vx||0,vz:s.vz||0,trailer:true})}}return l},   // William 0.87: vem som kör, för Ta bilen och Sätt dig bredvid
   // William 0.89: de andra som går till fots (för att kunna köra på dem)
   // Andersson 1.41: de andra spelarna för polisen: var de är, om de går och polisens läge (po)
+  snutar:()=>[...others].filter(([,o])=>o.s?.sn).map(([id,o])=>({id,sn:o.s.sn})),sedlar:()=>[...others].flatMap(([,o])=>o.s?.se||[]),   // William 0.252
   get spelare(){const l=[];for(const [id,o] of others)if(o.s&&o.r){const g=o.s.f?o.w.g:o.r.g,d=o.s.f&&o.du||[0,0,0];l.push({id,name:o.name,du:o.s.f&&o.s.du?1:0,x:g.position.x-d[0],y:g.position.y-d[1],z:g.position.z-d[2],vx:o.s.vx,vz:o.s.vz,th:o.s.th,a:o.s.a||0,foot:!!o.s.f,po:o.s.po,wz:o.s.wz,ci:o.s.ci,sk:o.s.sk||0,hv:o.s.hv||0})}return l},
   get walkersRemote(){const l=[];for(const [who,o] of others){if(!o.s?.f||o.s.bu||!o.w?.g.visible)continue;l.push({who,x:o.w.g.position.x,z:o.w.g.position.z})}return l},
   // William 0.75: poängtavlan, jag själv först och sedan de andra
@@ -6865,7 +6873,7 @@ else if(menu){
  if(!menu)globalThis.KVJET?.kamera(cam,scene)   // Kevin 0.178
  
  if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
- cam.updateProjectionMatrix();globalThis.KVRPG?.frame(cam,menu);globalThis.KVVAPEN?.frame(cam,menu);if(sky)sky.position.copy(cam.position)
+ cam.updateProjectionMatrix();globalThis.KVRPG?.frame(cam,menu);globalThis.KVVAPEN?.frame(cam,menu);if(!menu)globalThis.KVVARD?.frame(cam);globalThis.KVSNUT?.frame(menu);globalThis.KVSEDLAR?.frame();if(sky)sky.position.copy(cam.position)
  if(nat)nat.tick(cam,P,sunVector,KVT.night,himlen,menu,dt)   // Oskar: natur.js
  LOV.tick(performance.now()/1000,globalThis.KVVADER?.now.vind??.1,menu?null:P,ren,scene,cam);markTick(LOV.visas(),dt);husTick(menu?null:P,dt);mysTick(performance.now()/1000,dt,menu?null:P,KVT.night)   // Oskar 0.249
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27

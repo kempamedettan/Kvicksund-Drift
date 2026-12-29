@@ -1,7 +1,7 @@
 // Oskar 0.250: vapensmedjan, menyn där man bygger egna vapen (delarna och siffrorna står i vapenbygge.js, skotten i vapenskott.js). Hämtas först
 // när man öppnar den. Den har en egen bild och en egen liten värld, så inget i Kvicksund ändras medan den är uppe. Köpen sköts av vapen.js (b i oppna).
 import * as T from './three.js'
-import {DELAR,FORSLAG,platser,nr,val,vilken,bytStomme,koda,avkoda,giltig,rakna,dps,mekanik} from './vapenbygge.js'
+import {DELAR,FORSLAG,platser,nr,val,vilken,bytStomme,koda,avkoda,giltig,rakna,dps,mekanik,pris as prisPa} from './vapenbygge.js'
 import {byggModell,fasten,mynningen} from './vapenmodell.js'
 import {motor,marken} from './vapenskott.js'
 const {PI,sin,cos,min,max,abs,hypot,exp,random,round}=Math,klamp=(v,a,b)=>max(a,min(b,v)),nu=()=>performance.now(),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
@@ -114,7 +114,7 @@ function nav(){
 let valT=0
 function valen(){
  const n=nr(v,plats),p=platser(v)[n],box=$('.val'),fokus=document.activeElement?.closest?.('.val')?v[n]:-1,fa=RUTA.includes(plats);valT=0;if(!uppe){box.innerHTML='';return}$('.valtop>span').textContent=p.n
- box.innerHTML=p.val.map((d,i)=>'<button data-v="'+i+'" aria-pressed="'+(v[n]===i)+'" class="'+(v[n]===i?'pa ':'')+(fa?'f':'')+'">'+(fa?'<i style="background:'+(d.c||val(v,'laddning').c)+'"></i>':'<canvas width="356" height="164"></canvas>')+'<b>'+d.n+'</b>'+(d.text?'<p>'+d.text+'</p>':'')+(fa&&!d.pris?'':'<em>'+(d.pris?kr(d.pris):'Ingår')+'</em>')+'</button>').join('')
+ box.innerHTML=p.val.map((d,i)=>'<button data-v="'+i+'" aria-pressed="'+(v[n]===i)+'" class="'+(v[n]===i?'pa ':'')+(fa?'f':'')+'">'+(fa?'<i style="background:'+(d.c||val(v,'laddning').c)+'"></i>':'<canvas width="356" height="164"></canvas>')+'<b>'+d.n+'</b>'+(d.text?'<p>'+d.text+'</p>':'')+(fa&&!d.pris?'':'<em>'+(d.pris?kr(prisPa(d)):'Ingår')+'</em>')+'</button>').join('')
  if(fokus>=0)box.children[fokus]?.focus();box.children[v[n]]?.scrollIntoView({block:'nearest',inline:'nearest'})
  if(RITAD.includes(plats))box.querySelectorAll('canvas').forEach((d,i)=>teckna(d.getContext('2d'),plats,p.val[i]))
  else if(!fa)valT=2   // bilderna ritas efter nästa bildruta, så att klicket känns direkt
