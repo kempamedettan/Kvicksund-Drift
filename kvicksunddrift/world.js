@@ -4495,7 +4495,7 @@ const KVM=(()=>{
    burnout:P.burnout&&!walk&&!P.foot&&!home?1:0,bs:P.stop&&!walk&&!P.foot&&!home?1:0,   // Kevin 0.174: bs = bromsar (bromsljusen)
    g:!P.foot&&!walk&&!ride&&!P.craft&&!go&&!home&&!!(keys.KeyW||keys.ArrowUp)?1:0,sl:P.slip&&!P.foot&&!walk?1:0,   // Kevin 0.75: ingen gas när man har klivit ur
    tp:Math.round(P.spec?.[3]||175),
-   go,f:foot,lu:P.jumpY>(P.roofY||0)+.02?1:0,du:walk&&P.duck&&!P.shop?1:0,wh:ride===2?r3(P.wheelie||0):0,ph:globalThis.KVP?.isOpen&&!(walk&&globalThis.KVFISKE?.hand())?1:0,   // Kevin 0.38: telefonen är uppe
+   go,f:foot,lu:P.jumpY>(P.roofY||0)+.02?1:0,du:walk&&P.duck&&!P.shop?1:0,rl:walk&&P.rull&&performance.now()-P.rull.t0<1000?[Math.round(clock()-(performance.now()-P.rull.t0)),r3(P.rull.a)]:0,wh:ride===2?r3(P.wheelie||0):0,ph:globalThis.KVP?.isOpen&&!(walk&&globalThis.KVFISKE?.hand())?1:0,   // Kevin 0.38: telefonen är uppe
    fl:P.flat>performance.now()&&walk?1:0,   // William 0.94: tillplattad av en bil
    pu:P.punch&&walk?[P.punch.side,Math.round(clock()-(performance.now()-P.punch.t0))]:null,hu:P.hurt&&walk&&!(P.knock>0)&&performance.now()-P.hurt<600?[Math.round(clock()-(performance.now()-P.hurt)),P.hurtSide]:0,   // Andersson 0.63: slag (hand, när) och träff (när, handen som slog)
    ci:globalThis.KVCORAL?.net()||0,   // Oskar 0.192: uppdraget på Coral Ivory (missions.js)
@@ -4552,7 +4552,7 @@ const KVM=(()=>{
    c:/^#[0-9a-f]{6}$/i.test(s.c)?s.c:'#ed3925',r:String(s.r??'').toUpperCase().replace(/[^A-Z0-9ÅÄÖ ]/g,'').slice(0,8),k:KVKIT.ok(s.k)?s.k:KVKIT.DEF,ag:agTvatt(s.ag),
    px:n('px',-2e4,2e4),pz:n('pz',-2e4,2e4),a:n('a',-1e3,1e3),vx:n('vx',-140,140),vz:n('vz',-140,140),st:n('st',-1.5,1.5),d:n('d',0,1),g:s.g?1:0,sl:s.sl?1:0,burnout:s.burnout===1?1:0,bs:s.bs?1:0,tp:n('tp',60,520,175),ts:n('ts',0,1e14),
    f:Array.isArray(s.f)&&s.f.length===4?s.f.map(v=>num(+v,-2e4,2e4)):null,
-   v:Math.round(n('v',0,5)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,lu:s.lu?1:0,du:s.du?1:0,ra:Array.isArray(s.ra)&&s.ra.length===5&&s.ra.every(v=>Number.isFinite(+v))?[num(+s.ra[0],0,1e14),num(+s.ra[1],-90,90),num(+s.ra[2],-40,60),num(+s.ra[3],-90,90),s.ra[4]?1:0]:0,fl:s.fl?1:0,ci:globalThis.KVCORAL?.tvatta(s.ci)||0,wz:globalThis.KVWATZ?.tvatta(s.wz)||0,po:globalThis.KVPOLIS?.tvatta(s.po)||0,pu:Array.isArray(s.pu)&&s.pu.length===2?[(+s.pu[0]>0?1:-1)*(Math.abs(+s.pu[0])===2?2:1),num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),(+s.hu[1]>0?1:-1)*(Math.abs(+s.hu[1])===2?2:1)]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
+   v:Math.round(n('v',0,5)),wh:n('wh',0,1.2),cr:Math.round(n('cr',0,2)),ph:s.ph?1:0,lu:s.lu?1:0,du:s.du?1:0,rl:Array.isArray(s.rl)&&s.rl.length===2&&s.rl.every(v=>Number.isFinite(+v))?[num(+s.rl[0],0,1e14),num(+s.rl[1],-1e4,1e4)]:0,ra:Array.isArray(s.ra)&&s.ra.length===5&&s.ra.every(v=>Number.isFinite(+v))?[num(+s.ra[0],0,1e14),num(+s.ra[1],-90,90),num(+s.ra[2],-40,60),num(+s.ra[3],-90,90),s.ra[4]?1:0]:0,fl:s.fl?1:0,ci:globalThis.KVCORAL?.tvatta(s.ci)||0,wz:globalThis.KVWATZ?.tvatta(s.wz)||0,po:globalThis.KVPOLIS?.tvatta(s.po)||0,pu:Array.isArray(s.pu)&&s.pu.length===2?[(+s.pu[0]>0?1:-1)*(Math.abs(+s.pu[0])===2?2:1),num(+s.pu[1],0,1e14)]:null,hu:Array.isArray(s.hu)&&s.hu.length===2?[num(+s.hu[0],0,1e14),(+s.hu[1]>0?1:-1)*(Math.abs(+s.hu[1])===2?2:1)]:0,em:Array.isArray(s.em)&&s.em.length===2?[Math.round(num(+s.em[0],0,20)),num(+s.em[1],0,1e14)]:null,
    rg:Array.isArray(s.rg)&&s.rg.length===4?[num(+s.rg[0],-2e4,2e4),num(+s.rg[1],-2e4,2e4),num(+s.rg[2],-1e3,1e3),num(+s.rg[3],-5,30)]:null,ou:Array.isArray(s.ou)?s.ou.slice(0,4).map(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)?c:null).concat(typeof s.ou[4]==='string'&&/^[a-z.]{0,40}$/.test(s.ou[4])?[s.ou[4]].concat(typeof s.ou[5]==='string'&&/^\d{1,2}\.\d(\.\d)?$/.test(s.ou[5])?[s.ou[5]].concat(typeof s.ou[6]==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4,5})?$/.test(s.ou[6])?[s.ou[6]]:[]):[]):[]):null,   // Isak 0.58: ou[4] = trycken på merch-kläderna
    go:Array.isArray(s.go)&&s.go.length===10&&s.go.every(v=>Number.isFinite(+v))?(g=>[num(g[0],0,8)|0,num(g[1],-2e4,2e4),num(g[2],-2e4,2e4),num(g[3],-50,900),num(g[4],-1e3,1e3),num(g[5],0,3)|0,num(g[6],0,99)|0,num(g[7],0,999)|0,num(g[8],0,9)|0,num(g[9],-99,999)|0])(s.go.map(Number)):0,   // Kevin 0.64: golf
    cs:Array.isArray(s.cs)&&s.cs.length>=2?[Math.round(num(+s.cs[0],0,2)),Math.round(num(+s.cs[1],0,1e7)),cleanBets(s.cs[2])]:0,
@@ -4967,8 +4967,9 @@ const KVM=(()=>{
     for(const [hip,knee,kk] of o.w.legs){hip.rotation.x=st*(kk*.45*Math.sin(ph)-.05);knee.rotation.x=st*(.15+.65*Math.max(0,kk*Math.cos(ph)))}
     for(const [arm,fore,kk] of o.w.arms){arm.rotation.set(-kk*st*.55*Math.sin(ph),0,-kk*.05);fore.rotation.set(-.25-st*.5,0,0)}
     {const v=Math.min(sp,9);o.gph=(o.gph||0)+dt*v*(4.03-1.84*Math.min(1,Math.max(0,(v-2)/3.3)));globalThis.KVMANNE?.gang(W,o.gph,Math.min(1,st*1.45),Math.min(1,Math.max(0,(v-2.1)/3)),!!s.lu)}   // Oskar 0.237: mannekängens egna steg
+    if(s.rl&&!s.sw)globalThis.KVMANNE?.rulla(W,Math.max(0,(clock()-s.rl[0])/1000),Math.PI/2-W.rotation.y-s.rl[1])   // Oskar: rullar
     o.duQ=(o.duQ||0)+((s.du&&!s.sw&&!s.go?1:0)-(o.duQ||0))*(1-Math.exp(-dt*10))
-    if(o.duQ>.01&&globalThis.KVduck){const q=o.duQ,[ner,fram,lut]=KVduck(o.w,q,o.gph,Math.min(1,st*1.6)),r=W.rotation.y,k=W.scale.y*q;o.duckat=true;W.rotation.order='YXZ';W.rotation.x+=lut*q
+    if(o.duQ>.01&&globalThis.KVduck&&!KVMANNE.duck(W,o.duQ)){const q=o.duQ,[ner,fram,lut]=KVduck(o.w,q,o.gph,Math.min(1,st*1.6)),r=W.rotation.y,k=W.scale.y*q;o.duckat=true;W.rotation.order='YXZ';W.rotation.x+=lut*q
      o.du=[Math.sin(r)*fram*k,ner*k,Math.cos(r)*fram*k];W.position.x+=o.du[0];W.position.y+=o.du[1];W.position.z+=o.du[2]}   // Oskar 0.242
     else if(o.duckat){o.duckat=false;o.w.head[0].rotation.set(0,0,0)}
     golfer(o,s.go,dt)
@@ -5433,7 +5434,7 @@ const KVM=(()=>{
   if(net){try{net.close()}catch(e){}}
   net=null;busy=false;world=null;kbSeen=null;clearAll();lockSettings(false);if(!quiet)status('Du lämnade rummet');ui()
  }
- addEventListener('beforeunload',()=>{if(net)try{net.close()}catch(e){}})
+ addEventListener('pagehide',()=>{if(net)try{net.close()}catch(e){}})   // Oskar: inte beforeunload, för där kan man välja att stanna kvar
  // ---------- meny: knapp på startskärmen, en ruta för rummet och en liten rad i spelet
  const st=document.createElement('style')
  st.textContent=`#kvm{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:#05101acc;backdrop-filter:blur(6px);font-family:inherit}

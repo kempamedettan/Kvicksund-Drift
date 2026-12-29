@@ -1546,7 +1546,8 @@ export function life(T,scene,D,cube,ball,heightAt){
    let v=Math.hypot(P.vx,P.vz)
    player.luft=P.jumpY>(P.roofY||0)+.02
    pose(player,P.x,P.z,heightAt(D,P.x,P.z)+P.level+(P.jumpY||0),Math.PI/2-P.a,P.step,P.jumpY>(P.roofY||0)+.02?.35:Math.min(1,v*.66),Math.min(1,Math.max(0,(v-2.1)/3)))
-   if(P.duckQ>.01&&!P.swim){const g=player.g,s=g.scale.y,q=P.duckQ,[ner,fram,lut]=KVduck(player,q,P.step,Math.min(1,v*.9)),y=heightAt(D,P.x,P.z)+P.level+(P.jumpY||0)   // Oskar 0.242
+   if(P.rull&&!P.swim)KVMANNE.rulla(player.g,(performance.now()-P.rull.t0)/1000,P.a-P.rull.a)   // Oskar: bara mannekängen rullar
+   if(P.duckQ>.01&&!P.swim&&!KVMANNE.duck(player.g,P.duckQ)){const g=player.g,s=g.scale.y,q=P.duckQ,[ner,fram,lut]=KVduck(player,q,P.step,Math.min(1,v*.9)),y=heightAt(D,P.x,P.z)+P.level+(P.jumpY||0)   // Oskar 0.242
     g.rotation.x+=(lut-g.rotation.x)*q;g.position.y+=(y+ner*s-g.position.y)*q;g.position.x+=Math.cos(P.a)*fram*s*q;g.position.z+=Math.sin(P.a)*fram*s*q}
    // William 0.85: hoppat ur i farten: kullerbyttor runt magen, sedan platt på asfalten
    // William 1.03: simmar: liggande i vattenytan, crawl med armarna och fladdrande ben

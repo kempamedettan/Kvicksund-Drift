@@ -1612,8 +1612,9 @@ function walkTick(dt){
  if(P.energi>0)P.energi=Math.max(0,P.energi-dt)   // Isak 1.31: energidryck, 50 % fortare (colans 25 % läggs inte ovanpå)
  const kick=P.energi>0?1.5:1,socker=P.kick>0&&kick===1?1.25:1
  // Oskar 0.242: Z duckar. Man reser sig med Z igen, eller genom att springa, hoppa eller hamna i vattnet
+ if(P.rull){if(down||P.swim||performance.now()-P.rull.t0>KVMANNE.RULL.tid*1000){P.rull=null;if(ctrlHall&&!down&&canEmote()&&!P.swim)ctrlDuck=P.duck=true}else keys.Space=false}   // håller man Ctrl fortsätter man ducka efteråt
  if(P.duck&&(down||P.swim||keys.Space||keys.ShiftLeft||keys.ShiftRight))P.duck=false
- P.duckQ=(P.duckQ||0)+((P.duck?1:0)-(P.duckQ||0))*(1-Math.exp(-dt*10))
+ P.duckQ=(P.duckQ||0)+((P.duck||P.rull?1:0)-(P.duckQ||0))*(1-Math.exp(-dt*10))
  const smyg=1-.55*P.duckQ
  const sprint=!!(keys.ShiftLeft||keys.ShiftRight)&&!VIT.tired&&!down,running=sprint&&(drive>0||side!==0)   // William 0.93: springa tar stamina
  vitalsTick(dt,running)
@@ -1640,6 +1641,7 @@ function walkTick(dt){
  const sideT=side*(swim?.8*simf:smyg*(sprint?4.2*socker:1.9)*kick*(1+KLUBB.fart()/100))*(drive?.75:1)
  P.sideV=(P.sideV||0)+(sideT-(P.sideV||0))*(1-Math.exp(-dt*15))
  if(DRUNK.n&&!swim){const t=performance.now()/1000,k=Math.min(1,DRUNK.n/6);P.sideV+=Math.sin(t*1.7)*Math.sin(t*.6)*1.4*k*dt*8*Math.min(1,Math.abs(P.walkV)+.3);P.a+=Math.sin(t*.9)*.5*k*dt}   // William 1.04: full: vinglar
+ if(P.rull){const R=KVMANNE.RULL,t=(performance.now()-P.rull.t0)/1000/R.tid*R.slut,f=t<R.mark?R.fart:R.ut,d=P.rull.a-P.a;P.walkV=f*cos(d);P.sideV=f*sin(d)}   // Oskar: rullningen har sin egen fart och riktning
  walkUp=P.jumpY||0
  let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)-P.sideV*sin(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+P.sideV*cos(P.a)+(P.kbz||0))*dt
  if(P.kbx||P.kbz){const f=Math.exp(-dt*7);P.kbx*=f;P.kbz*=f;if(Math.hypot(P.kbx,P.kbz)<.05)P.kbx=P.kbz=0}   // Andersson 0.63: knuffen när man blir träffad
@@ -4715,7 +4717,7 @@ window.onkeydown=e=>{
  if(!$('emotes').hidden&&!canEmote())emoteMenu(false)
  if(!home&&k==='KeyE'&&!CARL.includes(action()))interact()
  if(!home&&k==='KeyF')door()
- if(k==='KeyZ'&&!home&&!e.target?.closest?.('input,textarea')){if(P.duck)P.duck=false;else if(canEmote()&&!P.swim){P.duck=true;P.emote=null}return}   // Oskar 0.242
+ if(k==='KeyZ'&&!home&&!e.target?.closest?.('input,textarea')){if(P.rull||(keys.ShiftLeft||keys.ShiftRight)&&rulla())return;ctrlDuck=false;if(P.duck)P.duck=false;else if(canEmote()&&!P.swim){P.duck=true;P.emote=null}return}   // Oskar 0.242
  if(k==='KeyJ'&&!home&&!e.repeat&&!e.target?.closest?.('input,textarea')&&JOBB.avbryt())return   // Andersson 1.41: avbryt jobbet
  if(!home&&k==='KeyJ'&&trap.time>0)retryTrap()
  if(k==='KeyN'&&!home&&P.craft){toggleRoute();return}
@@ -4737,6 +4739,37 @@ function pedal(k,down){
 }
 window.onkeyup=e=>{if(P.golf)return golfUI.key(e,false);if(!e.repeat)pedal(e.code,false)}
 window.onblur=()=>{if(P.golf)return golfUI.blur();if(P.shop)return;keys={};P.dragging=false}
+// Oskar: Ctrl duckar så länge man håller in den, men bara i helskärm. Där kan webbläsaren (Chrome och Edge) låsa W, T och N åt spelet,
+// så att Ctrl+W går framåt i stället för att stänga fliken. Esc låses inte, den lämnar helskärm som vanligt.
+// Utan låset går Ctrl+W inte att stoppa. Då frågar webbläsaren först, men bara om Ctrl hålls in mitt i spelet.
+let ctrlLas=false,ctrlNere=false,ctrlDuck=false
+const ctrlSkriv=e=>!!e.target?.closest?.('input,textarea'),ctrlFull=()=>!!document.fullscreenElement||matchMedia('(display-mode: fullscreen)').matches
+let ctrlHall=false,ctrlTid=0
+// Oskar: rulla åt det håll man går. Bara mannekängen kan, den vanliga gubben duckar som förut
+function rulla(){
+ const f=Number(!!(keys.KeyW||keys.ArrowUp))-Number(!!(keys.KeyS||keys.ArrowDown)),s=Number(!!keys.KeyD)-Number(!!keys.KeyA)
+ if(!f&&!s||P.rull||!canEmote()||P.swim||P.rag||P.knock>0||P.dack||(P.jumpY||0)>(P.roofY||0)+.05||!globalThis.KVMANNE?.har(globalThis.KVgubbe?.g))return false
+ P.rull={t0:performance.now(),a:P.a+(P.camA||0)+Math.atan2(s,f)};P.duck=ctrlDuck=false;P.emote=P.punch=null;return true
+}
+function ctrlSlapp(){ctrlNere=ctrlHall=false;if(ctrlDuck){ctrlDuck=false;P.duck=false}}
+document.addEventListener('fullscreenchange',()=>{
+ ctrlSlapp();ctrlLas=false
+ if(document.fullscreenElement)navigator.keyboard?.lock?.(['KeyW','KeyT','KeyN']).then(()=>{if(!document.fullscreenElement)return;ctrlLas=true;if(!home)notify('Håll in Ctrl för att ducka')},()=>{if(!home)notify('Webbläsaren låste inte tangentbordet, så Ctrl+W kan stänga fliken')})
+ else navigator.keyboard?.unlock?.()
+})
+addEventListener('keydown',e=>{
+ if(e.code==='F11'&&document.fullscreenEnabled){e.preventDefault();if(!e.repeat)$('full').click();return}   // F11 ger samma helskärm som knappen, annars går tangenterna inte att låsa
+ if(isAlt(e)){ctrlSlapp();return}   // AltGr skickar Ctrl först
+ if(e.key==='Control'||e.key==='Meta')ctrlNere=true
+ else if(!e.ctrlKey&&!e.metaKey||e.code==='KeyR'||e.code==='F5')ctrlNere=false   // omladdning ska inte fråga
+ if(!ctrlFull()||ctrlSkriv(e))return
+ if(e.key==='Control'){if(e.repeat)return;const n=performance.now(),dubbel=n-ctrlTid<350;ctrlTid=dubbel?0:n;ctrlHall=true;if(dubbel&&rulla()||P.rull)return   // Ctrl två gånger = rulla
+  if(!P.duck&&canEmote()&&!P.swim){ctrlDuck=P.duck=true;P.emote=null}}
+ else if(e.ctrlKey&&/^(Key|Digit|Space)/.test(e.code))e.preventDefault()
+},true)
+addEventListener('keyup',e=>{if(e.key==='Control'||e.key==='Meta')ctrlSlapp()},true)
+addEventListener('blur',ctrlSlapp)
+addEventListener('beforeunload',e=>{if(ctrlNere&&!home){ctrlNere=false;e.preventDefault();e.returnValue=''}})
 for(let b of document.querySelectorAll('[data-key]')){
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);pedal(b.dataset.key,true);b.classList.add('active')}
  b.onlostpointercapture=()=>{pedal(b.dataset.key,false);b.classList.remove('active')};b.oncontextmenu=e=>e.preventDefault()}

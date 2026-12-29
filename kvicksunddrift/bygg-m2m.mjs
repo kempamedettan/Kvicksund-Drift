@@ -1,7 +1,7 @@
 // Oskar 0.237: bygger m2m.bin: skelettet och rörelserna till figuren Mannekäng, från Mesh2Motion (CC0, se m2m-LICENSE.txt).
 // Själva kroppen är lådor och klot i spelets stil och står i DELAR i m2m.js.
 //   node bygg-m2m.mjs <mapp med glb-filerna> <meshopt_decoder.module.js från three.js> <motion.npz från Kimodo> m2m.bin
-// Mappen ska ha model.glb, idle-a.glb, walk.glb, jog.glb, sprint.glb och jump-air.glb från static/assets/human i
+// Mappen ska ha model.glb, idle-a.glb, walk.glb, jog.glb, sprint.glb, jump-air.glb, crouch-idle.glb, crouch-walk.glb och roll.glb från static/assets/human i
 // https://github.com/Mesh2Motion/mesh2motion-app. Dansen är gjord med Kimodo (Apache 2.0): kimodo-soma-rp/06_root_waypoints/motion.npz
 // under kimodo/assets/demo/examples i https://github.com/nv-tlabs/kimodo. Filen läses av m2m.js, formatet står i `ut` längst ner.
 import fs from 'node:fs'
@@ -10,7 +10,7 @@ import path from 'node:path'
 import {pathToFileURL} from 'node:url'
 const [mapp,avkodare,dansfil,malfil]=process.argv.slice(2)
 const {MeshoptDecoder}=await import(pathToFileURL(path.resolve(avkodare)));await MeshoptDecoder.ready
-const KLIPP=[['std','idle-a'],['ga','walk'],['jogg','jog'],['spring','sprint'],['hopp','jump-air']],FPS=30
+const KLIPP=[['std','idle-a'],['ga','walk'],['jogg','jog'],['spring','sprint'],['hopp','jump-air'],['huk','crouch-idle'],['smyg','crouch-walk'],['rull','roll']],FPS=30
 // benen som rör sig i klippen (fingrarna får en avslappnad hand ur std)
 const ROR=/^(pelvis|spine_0[123]|neck_01|head|clavicle_[lr]|upperarm_[lr]|lowerarm_[lr]|hand_[lr]|thigh_[lr]|calf_[lr]|foot_[lr]|ball_[lr])$/
 
@@ -53,7 +53,7 @@ for(const [namn,fil] of KLIPP){
  const fot=T=>{let q=[0,0,0,1],p=[0,0,0];for(const n of ['pelvis','thigh_l','calf_l','foot_l']){const i=vila.findIndex(b=>b.n===n),d=vrid(q,i?vila[i].t:hoft(T));p=p.map((x,k)=>x+d[k]);q=mul(q,lok(i,T))}return p}
  let fram=0,mz=-9,min=9;for(let f=0;f<antal;f++){const z=fot(f/antal*langd);if(z[2]>mz){mz=z[2];fram=f/antal}min=Math.min(min,z[2])}
  for(let f=0;f<antal;f++){const T=f/antal*langd;for(const i of ror)KV.push(...lok(i,T).map(x=>Math.round(x*32767)));HO.push(...hoft(T))}
- klipp.push({n:namn,antal,langd,fram:namn==='std'||namn==='hopp'?0:fram})
+ klipp.push({n:namn,antal,langd,fram:['std','hopp','huk','rull'].includes(namn)?0:fram})
  const g=[0,1,2].map(k=>{const l=HO.slice(-antal*3).filter((_,i)=>i%3===k);return [Math.min(...l).toFixed(3),Math.max(...l).toFixed(3)].join('..')})
  console.log(namn,antal,'bilder',langd.toFixed(2),'s, vänster fot fram vid',fram.toFixed(2),'steg',(mz-min).toFixed(2),'m, höften',g.join(' '))
 }
