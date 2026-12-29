@@ -38,6 +38,11 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
 - `vapen.js` – vapnen (alla siffror överst), siktet över axeln, skotten, slagen och vapenhandlaren. Fotgängarnas liv: `KVfolkSkada` i life.js
+- `vapenbygge.js` – delarna till egna vapen (0.250): alla val, priser och siffror, och avtryckarna. Ordningen på valen är vapnets kod som skickas online. Lägger man till, tar bort eller flyttar ett val måste `VERSION` höjas (då nollställs sparade byggen)
+- `vapenmodell.js` – hur delarna ser ut i 3D
+- `vapenskott.js` – kulor, raketer, pulser, strålar och smällar. Används av både spelet och skjutbanan
+- `vapensmedja.js` – smedjans sida och skjutbanan. Vapnet står i mitten med en skylt per del (`SKYLT`, `stallSkyltar`), `under()` hittar delen man trycker på, och resten är rutor nedtill. Hämtas först när man öppnar den. Smeden står hos Tommen: platsen är `SMED` i `handelser.js`, och han ritas i `vapen.js`
+- `Smedja.ttf` – smedjans font, gjord av Barlow Condensed med `bygg-smedfont.py` (kräver fonttools). Licens: SIL Open Font License 1.1, <https://openfontlicense.org>
 - `butiker.js` – Navet och Azitas Salong: rummen, ställen, stolarna, personalen och kameran när man provar
 - `lacker.js` – lackerna till Pilen RS som man låser upp med achievements
 - `rekord.js` – serverrekorden: alla bär på listan och skickar den till varandra (`rekord`, `rekordny`), snabbast vinner

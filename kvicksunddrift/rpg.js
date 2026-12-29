@@ -320,6 +320,9 @@ export const RPG=globalThis.KVRPG={PAKOPPLAD,
  init(a){A=a;P=a.P},frame,klick,vaxla,undan,label,use,egen,annan,net,tvatta,LABEL,
  minBil:()=>A.minBil(),fx:{puff,small,rok},   // William 0.235: röken och elden används av macken också
  vald:id=>pa&&id==='rpg',
+ // Oskar 0.250: en raket från ett eget bygge träffade en bil rakt på ('t'+trafikbilens nummer eller 's'+spelaren)
+ nara(x,y,z){let b=null,l=2.9;for(const k of alla())if('tpl'.includes(k[0])){const m=var_(k),d=m?hypot(m.x-x,m.y-y,m.z-z):9;if(d<l){l=d;b=k}}if(b)this.bil(b)},
+ bil(k){const m=var_(k);if(!m)return;const r=v=>Math.round(v*10)/10,[x,y,z]=[m.x,m.y,m.z];skicka(['b','v'+Math.floor(random()*1e6).toString(36),k,r(x),r(y),r(z)]);traff(k,x,y,z,'')},
  // vraken som hinder: trafiken köar bakom dem och bilar studsar mot dem
  vrak:()=>vrak.filter(w=>!w.plan&&w.vy==null&&!w.sank),
  kroppar:(x,z,r)=>vrak.filter(w=>!w.plan&&w.vy==null&&!w.sank&&abs(w.x-x)<r&&abs(w.z-z)<r).map(w=>({e:{uid:'vrak',level:max(0,w.y-A.hojd(w.x,w.z))},x:w.x,z:w.z,a:w.a,vx:0,vz:0,w:0,m:1500,L:w.L,W:w.W,knuff(vx,vz){w.x+=vx*.05;w.z+=vz*.05}})),

@@ -352,6 +352,8 @@ return KM
 })()
 const H=(x,z)=>heightAt(D,x,z)
 let P={};globalThis.KVPLAYER=P;let home=true,paused=false,far=0,selected=0,save,road,clock=0,message=0,playing=false,keys={},sound=null
+// Oskar 0.250: en lånad bil har sin egen skada (P.loan.dmg). Förut följde den egna bilens skada med, så var den sprängd gick alla bilar man tog bara i 60
+{let egen={front:0,rear:0,left:0,right:0};Object.defineProperty(P,'dmg',{enumerable:true,configurable:true,get:()=>P.loan?P.loan.dmg||={front:0,rear:0,left:0,right:0}:egen,set(d){if(P.loan)P.loan.dmg=d;else egen=d}})}
 // Kevin: trafikbilarna kör alltid vidare i stället för att försvinna vid slutet av sin rutt:
 //  - vid slutet svänger de in på en annan väg som går förbi, eller vänder (U-sväng) in på rutten åt andra hållet
 //  - går det inte (kartans kant) flyttas bilen bara när ingen spelare är i närheten
@@ -2696,6 +2698,7 @@ BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segm
 VAPEN.init({P,cars,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},kan:()=>canPunch(),rita:()=>drawHotbar(),hojd:(x,z)=>heightAt(D,x,z),
  jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),golv:(x,z)=>D.pads?.(x,z,1e9)??heightAt(D,x,z),har:id=>hotbar.some(s=>s?.id===id),ge:id=>{const i=giveItem(id);saveWallet();return i},kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
  spoUndan(){const s=hotbar.find(s=>s&&/^spo/.test(s.id)&&FISKE.vald(s.id));if(s)SAKER[s.id].use();RPG.undan()},polis:()=>!!POLIS.balte,last:()=>mouseLocked(),las(){keys={};unlockMouse();cursorState()},fri(){keys={};cursorState()},
+ vat:(x,z)=>KM.wet(x,z),yta:(x,z)=>D.yta(x,z),kasta:(vx,vz,vy)=>startRag({hit:true,vx,vz,vy,why:'sprängd'}),hela:n=>{if(!deadUntil)VIT.hp=Math.min(hpMax(),VIT.hp+n)},   // Oskar 0.250: egna byggen
  skada:damage,liv:()=>hpMax(),dod:()=>!!deadUntil,sus:()=>punchSound(false),duns:()=>punchSound(true),ach:id=>!!achHas(id)})
 // Oskar 0.230: RPG:n
 RPG.init({P,cars,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},kan:()=>canPunch(),rita:()=>drawHotbar(),
@@ -3987,6 +3990,7 @@ $('banbilar').onclick=()=>{KVNPC.on=!KVNPC.on;try{localStorage.setItem('kvd.banb
 settings()
 function show(src=false){P.dragging=false;keys={};$('overlay').hidden=false;$('go').textContent='Sätt GPS hit';$('go').hidden=home;$('tpHit').hidden=home||!ADMIN.on;$('big').hidden=document.querySelector('aside').hidden=src;$('src').hidden=!src;legenden();$('legend').hidden=src;if(!src)pick(selected)}
 $('info').onclick=()=>show(true);$('close').onclick=()=>$('overlay').hidden=true
+$('smedjaBtn').onclick=()=>VAPEN.smedja()   // Oskar 0.250
 $('choose').hidden=true;$('garageBtn').hidden=true   // William 0.223: ingen startplats att välja, och garaget öppnas bara vid ICA
 $('choose').onclick=$('mapbtn').onclick=$('mini').onclick=()=>show()
 
@@ -4888,6 +4892,7 @@ function loop(t){
  // (performance.now()), och kan då vara mindre än förra t. Då blev dt negativt, och vädret i vader.js gick åt fel håll
  // tills dimman blev mörkröd. Tiden får inte gå baklänges.
  t=Math.max(t,t0);let dt=Math.min(.32,(t-t0)*.001);t0=t
+ if(globalThis.KVSMEDJA?.oppen){KVSMEDJA.frame();globalThis.KVM?.hostIdle(dt);KVC.next(loop);return}   // Oskar 0.250: vapensmedjan ritar sin egen bild
  if(P.golf){
   golfUI.update(dt);draw(P,false,dt,far);golfUI.paint();P.warp=false
   KVC.next(loop);return

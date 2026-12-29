@@ -494,7 +494,8 @@ export function life(T,scene,D,cube,ball,heightAt){
   cyclists.forEach((c,i)=>{if(c.body?.g.visible&&!c.body.rag&&!c.stulen)f('c',i,c.body.g.position,c.body.g.position)})
   for(const [nr,o] of PIN){const b=o.body||o;if(b.g.visible&&!b.rag&&!(o.pin?.gone>nu))f('p',nr,b.g.position,b.g.position)}}
  globalThis.KVskottFolk=(o,d,max,start=0)=>{let b=null;const l=d.x*d.x+d.z*d.z||1e-9
-  folkAlla((sort,nr,q,g)=>{const t=((q.x-o.x)*d.x+(q.z-o.z)*d.z)/l;if(t<start||t>max||b&&t>b.t||Math.hypot(o.x+d.x*t-q.x,o.z+d.z*t-q.z)>.36)return;const y=o.y+d.y*t;if(y>g.y-.05&&y<g.y+1.95)b={t,sort,nr}});return b}
+  folkAlla((sort,nr,q,g)=>{const t=((q.x-o.x)*d.x+(q.z-o.z)*d.z)/l;if(t<start||t>max||b&&t>b.t||Math.hypot(o.x+d.x*t-q.x,o.z+d.z*t-q.z)>.36)return;const y=o.y+d.y*t;if(y>g.y-.05&&y<g.y+1.95)b={t,sort,nr,h:y-g.y}});return b}   // Oskar 0.250: h = hur högt på kroppen
+ globalThis.KVfolkLiv=(sort,nr)=>{const l=sort==='w'&&walkers[+nr]?.liv;return l&&performance.now()-l[1]<25000?l[0]:100}
  globalThis.KVfolkNara=(x,z,m,f)=>folkAlla((sort,nr,q,g)=>{if(Math.hypot(q.x-x,q.z-z)<m)f(sort,nr,q.x,g.y,q.z)})
  const bakifran=(w,x,z)=>w.angle!=null&&x*Math.sin(w.angle)+z*Math.cos(w.angle)>0   // Oskar 0.248: kommer slaget (riktningen x,z) bakifrån?
  globalThis.KVfolkSkada=(sort,nr,skada,vx,vz,fjarr)=>{const now=performance.now(),F=k=>({vx:vx*k,vz:vz*k,a:Math.atan2(vz,vx),x:0,z:0,at:now})

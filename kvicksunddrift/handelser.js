@@ -202,7 +202,9 @@ const MOBLER=[
  [1123,564,1207,591,1.7,1.73,VIT,1],[1207,564,1234,772,1.7,1.73,VIT],[1123,717,1207,772,.0,.9,VIT],[1126,566,1205,588,.7,1.6,0x596c8a,1],[1209,600,1232,650,.6,1.6,0xb0503f,1],[1209,655,1232,710,.6,1.6,0x3f4a3a,1],[1123,717,1207,772,1.7,1.73,VIT,1],
  // badrummet: tvättmaskin, toalett, handfat, duschvägg
  [1009,781,1063,834,0,.86,VIT],[1024,834,1048,836,.32,.62,MORK,1],[1087,781,1111,798,.38,.82,VIT],[1085,798,1113,838,0,.42,VIT],[1134,781,1183,820,.72,.86,VIT],[1138,781,1179,784,1.15,1.8,0xbcd3dc,1],[1254,800,1260,835,.95,2,GRA,1]]
-const hind=l=>l.filter(m=>!m[7]&&m[4]<1).map(([a,b,c,d])=>[...px(a,b),...px(c,d)]).concat([[...px(1194,785),...px(1198,880)]]),HINDER=hind(MOBLER)
+// Oskar 0.250: smeden som säljer de egenbyggda vapnen står bakom matbordet (ritas i vapen.js). kund = där man handlar, vagg = mitten av väggen bakom och dess vinkel
+const SMED={plats:px(340,380),kund:px(494,380),vagg:[...px(307.5,384),atan2(33.5,379)]}
+const hind=l=>l.filter(m=>!m[7]&&m[4]<1).map(([a,b,c,d])=>[...px(a,b),...px(c,d)]).concat([[...px(1194,785),...px(1198,880)]]),HINDER=hind(MOBLER).concat([[SMED.plats[0]-.25,SMED.plats[1]-.3,SMED.plats[0]+.25,SMED.plats[1]+.3]])
 // Oskar 0.193: det som sitter fast och finns i alla lägenheter: köket, skåpen, klädkammarens hyllor och badrummet
 const FAST=MOBLER.filter(([x,y,,,,,c])=>x<594&&y>560||x===1000&&y===745||x===1207&&y===502||x>=1120&&y>=564&&y<780&&![0x596c8a,0xb0503f,0x3f4a3a].includes(c)||x>=1009&&y>=781),FHIND=hind(FAST)
 const IN=px(918,900),DANS=px(745,320)
@@ -343,7 +345,7 @@ function label(){
  {const l=LAGENHET.label();if(l||LAGENHET.iLag(P.x,P.z))return l}
  if(avst(...lokUte(.6))<1.3)return 'Gå in i lokalen'
  if(inne(P.x,P.z))return hypot(P.x-KX-IN[0],P.z-KZ-IN[1])<1.1?'Gå ut från Tommen':''
- return TOM.pa&&TOM.bjud&&avst(DORR[0]+DORRUT[0]*.8,DORR[1]+DORRUT[1]*.8)<1.7?'Gå in till Tommen':''}
+ return avst(DORR[0]+DORRUT[0]*.8,DORR[1]+DORRUT[1]*.8)<1.7?'Gå in till Tommen':''}   // Oskar 0.250: dörren är alltid öppen, för smeden bor också här
 function use(l){
  if(!l||l!==label())return false
  if(LAGENHET.label())return LAGENHET.use(l)
@@ -360,8 +362,11 @@ const nere=()=>!!A&&!A.home()&&inne(P.x,P.z),fest=()=>!!A&&!A.home()&&hosT(P.x,P
 // minikartan och avståndet till bilen räknas från dörren
 const vid=()=>LAGENHET.iLag(P.x,P.z)?(({x,z})=>({x,z}))(LAGENHET.utan()):iLok(P.x,P.z)?(([x,z])=>({x,z}))(lokUte(1)):({x:DORR[0]+DORRUT[0]*1.9,z:DORR[1]+DORRUT[1]*1.9})
 function karta(rita){if(!nere())return rita();const {x,z}=P;Object.assign(P,vid());try{rita()}finally{P.x=x;P.z=z}}
+let skylt=null
 function tick(){
  if(!A||!globalThis.KVrider||!globalThis.KVscene)return
  const n=nu(),dt=min(.1,(n-(T0||n))/1000),t=klocka()%1e5;T0=n
+ if(!skylt&&avst(...DORR)<90){skylt=namnskylt('TOMMEN',0);skylt.position.set(DORR[0]+DORRUT[0]*2.5,A.golv(DORR[0]+DORRUT[0],DORR[1]+DORRUT[1])+2.45,DORR[1]+DORRUT[1]*2.5);globalThis.KVscene.add(skylt)}
+ if(skylt)skylt.visible=avst(...DORR)<40
  fona(dt,t);gripa(dt,t);tommen(dt,t);rum(t);lokal();LAGENHET.tick()}
-export const HANDELSER=globalThis.KVHANDELSER={init(a){A=a;P=a.P;LAGENHET.init(a,{skal,skugga,px,RUM,inuti,fri,FAST,FH:FHIND,IN,tona,flytta,namnskylt})},plats,walk,inne,nere,fest,vid,stopp,label,use,tick,karta,light,prov,TOM,FON,GRIP,HEM,VAG,HELA,DORR,fri,friL,px,klocka,lokUte,get fon(){return fon},get grip(){return grip}}
+export const HANDELSER=globalThis.KVHANDELSER={init(a){A=a;P=a.P;LAGENHET.init(a,{skal,skugga,px,RUM,inuti,fri,FAST,FH:FHIND,IN,tona,flytta,namnskylt})},plats,walk,inne,nere,fest,vid,stopp,label,use,tick,karta,light,prov,TOM,FON,GRIP,HEM,VAG,HELA,DORR,fri,friL,px,klocka,SMED:{x:KX,z:KZ,...SMED},lokUte,get fon(){return fon},get grip(){return grip}}
