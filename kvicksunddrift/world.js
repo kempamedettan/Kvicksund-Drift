@@ -2394,7 +2394,7 @@ function premises(x,z,w,d,a,type){
   }
   // School forecourt, brick plinths, sheltered cycle racks and entrance lettering.
   {
-   for(let i of [0,3,4,5]){
+   for(let i of D.skola?[0]:[0,3,4,5]){
     let [x,z,w,d,a,h]=D.wings[i],m=frame(x,z,a)
     for(let k of [-1,1]){
      m.b(0,k*(d/2+.065),.46,w,.16,.1,0x7d4833)
@@ -2664,6 +2664,7 @@ function premises(x,z,w,d,a,type){
  for(let [i,p]of [[-477,-1409,11],[-471,-1402,9],[-481,-1394,7],[-481,-1383,6],[-462,-1392,7.6],[-451,-1408,7],[-448,-1382,9],[-477,-1369,6.3],[-483,-1366,8],[-476,-1350,8],[-489,-1375,8],[-491,-1360,10],[-448,-1370,8]].entries())tree(...p,i%3)
  // Tegelviken: brick wings, gym hall, entry roofs and schoolyard.
  for(let [i,[x,z,w,d,a,h,rise]] of D.wings.entries()){
+  if(D.skola&&i>2&&i<14)continue   // Oskar 0.244: tegelvikenskola.js
   let {b,pane,gable,sign}=frame(x,z,a),wall=i===14?0x775241:0xb76d50
   b(0,0,-.55,w+.09,2.1,d+.08,0x848382);if(i!==2)b(0,0,h/2+.11,w,h-.2,d,wall)
   if(i===0){   // Andersson 0.59: förut även längorna 3 och 4, men fotona visar tegel ända upp där
