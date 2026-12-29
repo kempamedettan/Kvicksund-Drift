@@ -12,6 +12,7 @@ import {hopp as stensjohopp} from './stensjohopp.js'   // William 0.226
 import {BUTIK,butikFolk} from './butiker.js'   // William 0.239
 import {sittare} from './sittare.js'   // William 0.150
 import {hamnen} from './hamnen.js'   // William 0.160
+import {hastModell,ryttare} from './hast.js'   // William 0.272
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
 import {arenden} from './arenden.js'   // Oskar 0.204
@@ -986,10 +987,11 @@ export function life(T,scene,D,cube,ball,heightAt){
    remove(){for(const m of [R,B,J])m.removeFromParent();sea?.g.removeFromParent()}}
  }
  // William 0.148: cyklarna (modellen i trafikbilar.js). Gubben sitter på sadeln, händerna på styret och fötterna följer pedalerna.
- function nyCykel(f,typ){const g=cykel(f,typ);g.userData.f=f;g.userData.typ=typ;scene.add(g);return g}
+ function nyCykel(f,typ){const g=typ===9?hastModell(f):cykel(f,typ);g.userData.f=f;g.userData.typ=typ;scene.add(g);return g}
  const cq=new T.Quaternion(),cx=new T.Vector3(1,0,0),cv=new T.Vector3()
  function led(dy,dz,a,b){const d=Math.max(.08,Math.min(a+b-.004,Math.hypot(dy,dz))),fi=Math.atan2(dz,-dy);return [fi,Math.acos(Math.max(-1,Math.min(1,(a*a+d*d-b*b)/(2*a*d)))),Math.PI-Math.acos(Math.max(-1,Math.min(1,(a*a+b*b-d*d)/(2*a*b))))]}
  function paCykel(r,bike){
+  if(bike.userData.typ===9)return ryttare(r,bike)   // William 0.272: en häst
   const u=bike.userData,q=bike.position,l=u.sist
   if(l){const d=Math.hypot(q.x-l[0],q.z-l[1]);if(d<3){u.ph=(u.ph||0)+d*1.55;u.rull=(u.rull||0)+d/.345}}
   u.sist=[q.x,q.z];u.tramp?.(u.ph||0,u.rull||0)
@@ -1398,6 +1400,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   for(const g of karts.values())g.visible=false
   // Golfbilen, mopeden och traktorn står parkerade ute på kartan tills du tar dem.
   if(PL)for(const v of PL.rides){
+   if(v.typ===9)continue   // hästarna ritas i hast.js
    let m=parked.get(v)
    if(m&&v.kind===5&&m.userData.f!==v.f){scene.remove(m);m=null}
    if(!m&&v.kind===5){m=nyCykel(v.f,v.typ);parked.set(v,m)}
@@ -1411,6 +1414,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const y=heightAt(D,x,z)+level+(P.clearance||0)+.079
   const tilt=bike?Math.min(1,Math.hypot(P.vx,P.vz)*.2)*P.steer*.31:0
   const wh=bike?P.wheelie||0:0   // stegring: moppen vrids upp kring bakhjulet
+  if(ridden?.typ===9)body.userData.egen=true
   body.visible=true;body.position.set(x-Math.cos(a)*.66*(1-Math.cos(wh)),(P.splash?Math.max(-2.6,P.entry+.08-P.splash*2.7):y)+.66*Math.sin(wh),z-Math.sin(a)*.66*(1-Math.cos(wh)))
   body.rotation.set(-Math.atan(P.grade||0)-P.dive-wh,Math.PI/2-a,tilt-P.lean,'YXZ')
   for(let f of front)f.rotation.y=-P.wheel

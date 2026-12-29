@@ -59,6 +59,8 @@ import {PAPAJUN} from './papajun.js'   // William 0.271
 import {POTTSKAR,POTTKROCK} from './pottskar.js'   // William 0.270
 import {LOPGANG} from './lopgang.js'
 import {HIMLEN} from './himlen.js'
+import {TPLAN,mark as tennisMark} from './tennisplan.js'
+import {HAST,HASTSPEC} from './hast.js'   // William 0.272
 import {FEST,golv as festgolv} from './fest.js'   // William 0.263: hemmafesten hos William
 import {WATZ,KROCK} from './perwatz.js'   // Andersson 1.41: Per Watz och elskåpen
 import {SR,raceInit,RACEPLATS} from './streetrace.js'   // William 0.230: street racing
@@ -102,7 +104,7 @@ const unb=(s,n)=>{const b=atob(s),a=new Uint8Array(n);for(let k=0;k<n;k++)a[k]=b
 const solid=unb(KX.solid,nx*nz),wood=unb(KX.wood,nx*nz),oc=atob(D.solidCells),ow=atob(D.cover),ON=old[0].length-1,OZ=old.length-1
 for(let j=0;j<OZ;j++)for(let i=0;i<ON;i++){const n=j*ON+i,m=(oj+j)*nx+oi+i;solid[m]=oc.charCodeAt(n>>3)>>(n%8)&1;wood[m]=ow.charCodeAt(n>>3)>>(n%8)&1}
 D.grid={x0,z0,nx,nz,solid,wood};globalThis.KVkarta=D
-D.mark=(x,z)=>{const b=D.bank;D.bank=null;const y=groundAt(D,x,z);D.bank=b;return y};byggBro(D);gardMark(D);sodrahojd(D);garagePlan(D);damm(D)   // D.mark: marken utan banken
+D.mark=(x,z)=>{const b=D.bank;D.bank=null;const y=groundAt(D,x,z);D.bank=b;return y};byggBro(D);gardMark(D);tennisMark(D);sodrahojd(D);garagePlan(D);damm(D)   // D.mark: marken utan banken
 // Strandbitar (rutor som är delvis land), indexerade per ruta för vattentestet
 const oldLand=D.land.slice(),coastAt=new Map()
 for(const p of KX.coast){let sx=0,sz=0;for(const q of p){sx+=q[0];sz+=q[1]}
@@ -826,7 +828,7 @@ for(let [x,z,w,d,a] of outlines){let m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{ki
 {const inne=(x,z)=>{for(const b of grid.get(cell(x,z))?.b||[]){const dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c+dz*b.s)<b.w+1.6&&Math.abs(dz*b.c-dx*b.s)<b.d+1.6)return true}return false}
  TAK.init(D,(x,z)=>!vidSten(x,z)&&(inne(x,z)||!(grid.get(cell(x,z))?.r||[]).some(s=>{const t=clamp(((x-s.x)*s.u+(z-s.z)*s.v)/s.l,0,1);return Math.hypot(x-s.x-t*s.u,z-s.z-t*s.v)<s.w/2+2})&&!KM.wet(x,z)))}   // Oskar 0.245: stora stenen är inget tak
 D.fixtures.push(...GRILLKROCK,...POTTKROCK);D.fixtures.push(...KROCK)   // Andersson 1.41: elskåpen
-for(let q of D.fixtures){let [x,z,w,d,a,h]=q,m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:h||4,fast:q.fast})}
+for(let q of D.fixtures){let [x,z,w,d,a,h]=q,m=Math.hypot(w,d)/2;add(x-m,z-m,x+m,z+m,{kind:'b',x,z,w:w/2,d:d/2,c:cos(a),s:sin(a),h:h||4,fast:q.fast,hopp:q.hopp})}
 for(let [[x,z],[X,Z],id] of D.rails){
  let u=X-x,v=Z-z,l=u*u+v*v
  add(Math.min(x,X),Math.min(z,Z),Math.max(x,X),Math.max(z,Z),{kind:'rail',x,z,u,v,l,id})
@@ -1151,7 +1153,7 @@ function rideBoxes(){
  {const b=KVJET.lada();if(b&&Math.abs(b.x-P.x)<40&&Math.abs(b.z-P.z)<40)l.push(b)}   // Kevin 0.178
  for(const v of PL.rides){   // William 0.161: cyklar, mopeder, gokartar, golfbilen och traktorn har också en hitbox
   if(v.remote||v.flak||P.loan?.ride===v||Math.abs(v.x-P.x)>40||Math.abs(v.z-P.z)>40)continue
-  const [L,W,h]=RIDEMATT[v.kind];l.push({x:v.x,z:v.z,a:v.a,L,W,h,vx:v.vx||0,vz:v.vz||0,ride:v})}
+  const [L,W,h]=v.typ===9?[1.15,.36,1.6]:RIDEMATT[v.kind];l.push({x:v.x,z:v.z,a:v.a,L,W,h,vx:v.vx||0,vz:v.vz||0,ride:v})}
  return l
 }
 const RIDEMATT={1:[1.25,.6,1.8],2:[.95,.32,1.1],3:[1.9,1,2.4],4:[.95,.65,.6],5:[.88,.26,1.1]},RIDEVIKT={1:420,2:110,3:3200,4:170,5:18}
@@ -1202,7 +1204,7 @@ function solidAt(x,z,extra=.27){
  if(KR.stoppar(x,z,extra))return true   // William 0.218: lyktstolpar och små träd
  for(let b of list?.b||[]){
   let dx=x-b.x,dz=z-b.z
-  if(MACK.borta&&MACK.ar(b))continue   // William 0.235
+  if(MACK.borta&&MACK.ar(b)||b.hopp&&HAST.pa(P))continue   // William 0.235, 0.272: hästen hoppar över staketen
   if(b.r){if(dx*dx+dz*dz<(b.r+extra)**2)return true;continue}   // William 0.218: runda stenar
   if(Math.abs(dx*b.c+dz*b.s)<b.w+extra&&Math.abs(dz*b.c-dx*b.s)<b.d+extra)return true
  }
@@ -1713,8 +1715,8 @@ function walkTick(dt){
 function ride(kind){
  if(!P.small)P.regular=P.spec
  P.small=kind;far=0
- P.spec=kind===5?['Cykel','Trampas',2.5,29,1.2,.3,1.7,.1,.35,.8,.4]:kind===4?['Gokart','Bensin',9.4,86,1.5,1.5,1.25,.12,.42,.42,.66]:kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:kind===3?['Traktor','Diesel',3.6,38,1.4,.1,.85,1.25,.78,1.3,.95]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
- notify(kind===5?'Cykel · trampa med W':kind===4?'Gokart · Eskilstuna Track & Resort':kind===1?'Golfbil · El':kind===3?'Traktor · Watts gård':'Moppe · ICA')
+ P.spec=kind===5&&P.loan?.ride?.typ===9?[...HASTSPEC]:kind===5?['Cykel','Trampas',2.5,29,1.2,.3,1.7,.1,.35,.8,.4]:kind===4?['Gokart','Bensin',9.4,86,1.5,1.5,1.25,.12,.42,.42,.66]:kind===1?['Golfbil','El',4.15,32,1.28,.18,1.16,.65,.51,.89,.64]:kind===3?['Traktor','Diesel',3.6,38,1.4,.1,.85,1.25,.78,1.3,.95]:['Moppe','50 cc',5.38,51,1.09,.75,1.44,.41,.42,.71,.39]
+ notify(kind===5&&P.loan?.ride?.typ===9?'Häst · rid med W':kind===5?'Cykel · trampa med W':kind===4?'Gokart · Eskilstuna Track & Resort':kind===1?'Golfbil · El':kind===3?'Traktor · Watts gård':'Moppe · ICA')
 }
 function leaveRide(){
  if(P.small){P.spec=P.regular;P.small=0}
@@ -1741,7 +1743,7 @@ globalThis.KVlostRide=v=>{
  if(P.loan?.ride!==v)return
  const L=P.loan;P.small=0;P.spec=L.spec;P.loan=null
  if(L.park)P.park=L.park
- notify('Någon tog '+(v.kind===1?'golfbilen':v.kind===3?'traktorn':v.kind===4?'gokarten':v.kind===5?'cykeln':'mopeden'))
+ notify('Någon tog '+(v.kind===1?'golfbilen':v.kind===3?'traktorn':v.kind===4?'gokarten':v.typ===9?'hästen':v.kind===5?'cykeln':'mopeden'))
 }
 function takeRide(v){
  slappFram()
@@ -2838,7 +2840,7 @@ globalThis.KVtjanstUt=id=>{
  if(!garUte||!KVTJANST.oppen(id))return false
  garUte=false;menu(false)
  P.loan={id,spec:P.spec,park:borta(),stolen:true};P.spec=civilSpec(id);P.warp=true;P.lost='hemma';ingenKopia();notify(P.spec[0]+' är framkörd');message=3;return true}
-{const a={P,home:()=>home,hojd:(x,z)=>heightAt(D,x,z),yta:(x,z)=>D.yta(x,z),ljud:()=>playing&&!home?sound:null};POTTSKAR.init(a);LOPGANG.init(a);HIMLEN.init(a)}   // William 0.270
+{const a={P,home:()=>home,hojd:(x,z)=>heightAt(D,x,z),yta:(x,z)=>D.yta(x,z),ljud:()=>playing&&!home?sound:null};POTTSKAR.init(a);LOPGANG.init(a);HAST.init(a);TPLAN.init(a);HIMLEN.init(a)}   // William 0.270
 festgolv(D,groundAt);FEST.init({P,home:()=>home,hojd:(x,z)=>heightAt(D,x,z),ljud:()=>playing&&!home?sound:null})
 FOLK.init({P,home:()=>home,starts:()=>starts,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
  handla:(vem,sager,l)=>talk(vem,sager,l,q=>buyItem(q,vem)),har:id=>hotbar.reduce((n,s)=>n+(s?.id===id?s.n:0),0),ta(id,n){for(let i=0;i<hotbar.length&&n>0;i++){const s=hotbar[i];if(s?.id!==id)continue;const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)hotbar[i]=null}drawHotbar();saveWallet()},
@@ -3179,7 +3181,7 @@ function carUse(label){
 // det F gör just nu. Står man vid både en dörr och ett fordon tar F fordonet
 function bilLabel(){
  const l=action(true);if(CARL.includes(l)||!P.park)return l
- const v=PL.ride(P);if(v)return (v.kind===5?'Sno ':'Ta ')+v.name
+ const v=PL.ride(P);if(v)return (v.typ===9?'Rid på ':v.kind===5?'Sno ':'Ta ')+v.name
  const R=nearbyRemote();if(R)return R.side>0?'Ta bilen':'Sätt dig bredvid'
  if(!P.park.gone&&!P.loan&&nearDoor()||nearbyLeft())return 'Kliv in'
  return nearbyCar()?'Ta bilen':l
@@ -3509,7 +3511,7 @@ function stot(u,o,x,z,a,vx,vz){
  if(!hitBest)return null
  const {nx,nz,arm,b}=hitBest,K=u.o?u.o.knuff:null
  score.crash();if(u.o)o.pass=null
- const left=u.left,kan=!!u.o||!!left,M=u.o?VIKT[u.o.kind]*(u.tr?1.6:1)||1400:u.bus!=null?13000:left?left.m===8||left.traffic===BERG||KVTJANST.lastbil(left.traffic)?9500:left.m===5?7500:1500:u.ride?RIDEVIKT[u.ride.kind]:u.h>2.5?9500:1400,m=minVikt()
+ const left=u.left,kan=!!u.o||!!left,M=u.o?VIKT[u.o.kind]*(u.tr?1.6:1)||1400:u.bus!=null?13000:left?left.m===8||left.traffic===BERG||KVTJANST.lastbil(left.traffic)?9500:left.m===5?7500:1500:u.ride?u.ride.typ===9?520:RIDEVIKT[u.ride.kind]:u.h>2.5?9500:1400,m=minVikt()
  x+=nx*hitBest.in;z+=nz*hitBest.in
  const ovx=K?K.vx:u.o?u.o.speed*c:left?left.vx||0:u.vx||0,ovz=K?K.vz:u.o?u.o.speed*s:left?left.vz||0:u.vz||0,ow=K?K.w:0
  // kontaktpunkten: på den andra bilens sida. r1 och r2 = från varje bils mitt till punkten
@@ -3707,7 +3709,7 @@ function update(dt){
  {const TL=trainLeaf();if(TL&&Math.abs(x-TL.x)<45&&Math.abs(z-TL.z)<45)slapBox.push(TL)}   // William 0.96: tågbrons klaff när den är uppe
  {const B=icaPot();if(B&&Math.abs(x-B.x)<14&&Math.abs(z-B.z)<14)slapBox.push(B)}   // William 1.00: blomkrukan vid ICA
  for(let b of (list?.b||[]).concat(slapBox)){
- if(over>b.h&&!(P.tumble&&b.h<2)||MACK.borta&&MACK.ar(b))continue
+ if(over>b.h&&!(P.tumble&&b.h<2)||b.hopp&&HAST.pa(P)||MACK.borta&&MACK.ar(b))continue
  for(let i of [-1.23*P.spec[8],1.23*P.spec[8]]){
  let dx=x+i*cos(a)-b.x,dz=z+i*sin(a)-b.z,u=dx*b.c+dz*b.s,v=dz*b.c-dx*b.s
  if(b.r){const d=Math.hypot(dx,dz),R=b.r+.9*P.spec[10];if(d<R&&d>.001)repel(dx/d,dz/d,R-d,i,1);continue}
@@ -3825,7 +3827,7 @@ for(let [p,w,n,m,d] of D.roads)path(p,m?MC.main:d?MC.dirt:MC.road,m?16:d?5:9)
 // William 0.90: platser på kartan med små symboler
 // William 0.99: egna ritade symboler som i GTA 5 (vita med svart kant): korg, öl, skola, båt, kyrka, flagga, hantel, tröja, sax, tennis
 const POIS=[['basket',60,-146,'ICA'],['beer',65.6,-210,'Piren'],['school',929,193,'Tegelvikens skola'],['boat',-197,-1355,'Båt-Sam'],
- ['shirt',100.9,-56.9,'Navet'],['scissors',101.3,-67.2,'Azitas Salong'],['tennis',145,-200.6,'Kvicksund Padel'],
+ ['shirt',100.9,-56.9,'Navet'],['scissors',101.3,-67.2,'Azitas Salong'],['tennis',145,-200.6,'Kvicksund Padel'],['tennis',-346.5,-1581,'Tommens tennisplan'],
  ['church',1073,2675,'Tumbo kyrka'],['church',86,-55.5,'Kyrkan'],['golf',1601,638,'Golfbanan']]
 POIS.push(['fishrod',KVLIND.x,KVLIND.z,'Lindströms fiske'],['boat',-78,-196,'Småbåtshamnen'],['boat',...GOTE.BRYGGA,'Götes fiskebåt'],['boat',...OLLEB.BRYGGA,'Olles båt'])   // William 0.160
 POIS.push(['taxi',TAXI.x,TAXI.z,'Taxistationen'],['lastbil',AKERI.x,AKERI.z,'Olles åkeri'])   // William 0.181
@@ -4025,7 +4027,7 @@ function pick(i){selected=i;opts.forEach((b,j)=>b.classList.toggle('active',i===
  let [n,x,z]=starts[i];c.font='bold 27px UI';let w=c.measureText(n).width+25,u=clamp(X(x)-w/2,4,955-w),v=Z(z)>75?Z(z)-65:Z(z)+20;c.fillStyle='#122536';c.fillRect(u,v,w,41);c.fillStyle='white';c.fillText(n,u+12,v+30)}
 KM.redraw=()=>pick(selected)
 // William 0.182: legenden uppe till vänster på kartan: vad symbolerna betyder
-const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel'],['basketboll','Basketplan'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Kvickan Customs'],['vapen','Vapenhandlare'],['taxi','Taxistation'],['lastbil','Åkeri'],['flagga','Street racing'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
+const LEGEND=[['pin','Du'],['bil','Din bil'],['basket','Mataffär'],['beer','Restaurang'],['fishrod','Fiskbutik'],['boat','Båtar'],['golf','Golfbana'],['tennis','Padel och tennis'],['basketboll','Basketplan'],['gym','Gym'],['school','Skola'],['church','Kyrka'],['shirt','Kläder'],['scissors','Frisör'],['hus','Ägt hus'],['garage','Kvickan Customs'],['vapen','Vapenhandlare'],['taxi','Taxistation'],['lastbil','Åkeri'],['flagga','Street racing'],['bilhall','Bilhandlare'],['skrot','Bilskrot'],['kamera','Fartkamera']]
 function legenden(){
  if($('legend'))return
  const l=document.createElement('div');l.id='legend';l.innerHTML='<b>Legend</b>'
@@ -5029,7 +5031,7 @@ function loop(t){
  // höjden sparas: tågbrons golv över cykeltunneln gäller bara den som kommer uppifrån (platser.js)
  P.alt=H(P.x,P.z)+P.level
  $('drive').classList.toggle('on',!!P.gas)
- KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);verkNos();minnsPlats(dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);MACK.tick(dt);gamlaBilar(dt);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FOLK.tick(dt);FEST.tick(dt);POTTSKAR.tick();LOPGANG.tick();HIMLEN.tick();PAPAJUN.tick();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
+ KVBERG.tick();TAK.tick();if(!home){MEK.tick(dt);GARAGE.tick(P,dt);verkNos();minnsPlats(dt);SKROT.tick(P,dt);globalThis.KVBILAR?.tick(dt,P);MACK.tick(dt);gamlaBilar(dt);SR.tick(dt);flakTick(dt);leftTick(dt);deadTick();achTick(dt);isakDans();FOLK.tick(dt);FEST.tick(dt);POTTSKAR.tick();HAST.tick(P);TPLAN.tick(dt,P);LOPGANG.tick();HIMLEN.tick();PAPAJUN.tick();FISKE.tick(dt);KR.tick(dt);globalThis.KVtomter?.(P,dt,!P.park&&!P.craft&&!P.splash)}
  if(!home&&!P.junDown){cashT+=dt;if(cashT>=120){cashT-=120;junCash+=10;cashFlash=2.5}}
  cashFlash=Math.max(0,cashFlash-dt)
  saveWallet()

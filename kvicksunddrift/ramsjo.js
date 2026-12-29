@@ -2,6 +2,7 @@
 // skrittmaskinen, rundkorallen, ridbanan med hinder, rasthagarna med svarta staket, boningshuset, hästar och infarten.
 // mark(D) körs i game.js (gårdsplanen planas ut), ramsjo(D,K) körs i platser.js.
 import {heightAt} from './terrain.js'
+import {HASTAR,HOPP,LUCKOR,VAND} from './hast.js'
 const {PI,sin,cos,min,max,hypot,ceil,floor,abs,atan2}=Math
 const Y=8.6,PLAN=[[50,-2014,150,-1934],[69,-1935,95,-1911],[149,-1963,172,-1946]],SVANG=16
 const C0=[99,-1983.1],A0=-.0416
@@ -42,14 +43,9 @@ export function ramsjo(D,K){
     if(hal?.(mx,mz))continue
     const y=h(x,z),y2=h(X,Z),S=vid(mx,mz,v,(y+y2)/2),l=L/n,lut=atan2(y2-y,l)
     S.b(-l/2,0,(y-y2)/2+hojd/2,.13,hojd+.1,.13,farg);for(const k of [.35,.68,.97])S.b(0,0,hojd*k-.03,l/cos(lut)+.03,.12,.045,farg,0,lut)
-    if(krock)D.fixtures.push([mx,mz,l+.05,.22,v,1.5])}}}
- // häst av klossar: lång mage, hals, huvud, man och svans. bete: huvudet nere i gräset
- const hast=(x,z,a,c,man,bete=false,y=h(x,z)+.08)=>{const S=vid(x,z,a,y),{b,s}=S
-  s(0,0,1.22,1.75,.72,.62,c);s(-.5,0,1.27,.8,.74,.64,c);s(.55,0,1.25,.7,.76,.58,c)
-  for(const [f,r] of [[.62,.18],[.62,-.18],[-.66,.18],[-.66,-.18]]){b(f,r,.72,.17,.75,.16,c);b(f,r,.27,.12,.42,.12,c);b(f+.02,r,.06,.17,.12,.15,0x2a2320)}
-  if(bete){b(1.05,0,.98,.34,.85,.24,c,0,.75);b(1.42,0,.42,.6,.24,.22,c,0,-1.05);b(1.0,0,1.14,.14,.8,.09,man,0,.75);for(const r of [-.08,.08])b(1.2,r,.72,.06,.14,.05,c)}
-  else{b(.98,0,1.66,.34,.92,.24,c,0,-.62);b(1.42,0,1.95,.62,.25,.22,c,0,-.5);b(.85,0,1.78,.12,.92,.09,man,0,-.62);for(const r of [-.08,.08])b(1.16,r,2.16,.06,.17,.05,c)}
-  b(-.95,0,1.0,.12,.85,.14,man,0,-.18);D.fixtures.push([x,z,1.9,.6,a,2])}
+    if(krock){const q=[mx,mz,l+.05,.22,v,1.5];q.hopp=true;D.fixtures.push(q);HOPP.push([mx,mz,l,v])}}}}
+ // William 0.272: hästarna går runt och går att rida (hast.js). hage: [mitt x, mitt z, bredd, djup, vilken halva], ring: [mitt x, mitt z, radie, radie, vridning, fart]
+ const hast=(x,z,a,c,man,o)=>{const nr=HASTAR.length;HASTAR.push({nr,x,z,a,c,man,blas:nr%3===0,fas:nr*2.1,...o})}
  const BRUN=0x6e4327,FUX=0x9a5a2c,SVA=0x2b2624,SKI=0xb9b6ae,ISA=0xc9a262
  const fr=(x,z)=>{const dx=x-C0[0],dz=z-C0[1];return [dx*cos(A0)+dz*sin(A0),dz*cos(A0)-dx*sin(A0)]}
 
@@ -79,9 +75,9 @@ export function ramsjo(D,K){
   for(let f=-14;f<34;f+=11.6)for(const r of [-9,4]){glow(f,r,EAVE-.18,2.2,.06,.4,0xfff6dc);light(f,r,4.8,0xfff0cf,1.6)}
   for(let i=0;i<4;i++)b(34.8,-13.5+i*1.9+(i>1?0:0),2.1,.05,1.9,1.75,0xa9c4cf)
   for(const [t,f,r,q] of [['A',34.7,3,3],['C',-22.7,-6,1],['B',10,10.6,2],['E',16,-15.6,0],['K',24,-15.6,0],['F',24,10.6,2],['H',-14,-15.6,0],['M',-14,10.6,2]])sign(t,f,r,1.9,.6,.6,q,'#f4f2ea','#1c1e21')
-  const hinder=(T,f,r,v,c)=>{for(const k of [-1.7,1.7]){T.b(f+cos(v)*k,r+sin(v)*k,.75,.1,1.5,.7,VIT,0,0,v)}for(const [q,i] of [[.45,0],[.95,1]])for(let k=-3;k<=3;k++)T.b(f+cos(v)*k*.46,r+sin(v)*k*.46,q,.47,.1,.1,(k+i)%2?VIT:c,0,0,v);T.solid(f,r,3.4,.4,v)}
+  const hinder=(T,f,r,v,c)=>{for(const k of [-1.7,1.7]){T.b(f+cos(v)*k,r+sin(v)*k,.75,.1,1.5,.7,VIT,0,0,v)}for(const [q,i] of [[.45,0],[.95,1]])for(let k=-3;k<=3;k++)T.b(f+cos(v)*k*.46,r+sin(v)*k*.46,q,.47,.1,.1,(k+i)%2?VIT:c,0,0,v);T.solid(f,r,3.4,.4,v);const q=D.fixtures.at(-1);q.hopp=true;HOPP.push([q[0],q[1],3.6,q[4]])}
   hinder(S,-12,-4,1.2,0xc03a30);hinder(S,20,-8,1.9,0x2f62a8);hinder(S,24,3,1.4,0xe0b32e)
-  hast(...P(-4,3),2.6,FUX,0xe0c89a,false,Y+.13);hast(...P(-1,-9),.3,SVA,SVA,false,Y+.13)
+  for(const [k,c,m] of [[0,FUX,0xe0c89a],[3.1,SVA,SVA]])hast(...P(4,-2),0,c,m,{ring:[...P(4,-2),13,6.5,A0,1.3],fas:k})
   // den lägre delen i väster: foajé och läktare
   b(-29,-1.5,2.4,12,4.8,25,SVART);solid(-29,-1.5,12,25);roof(-29,-1.5,4.8,12.6,26.6,2.9,0,0,TEGEL,SVART);b(-29,-1.5,7.72,12.8,.14,.5,TEGEL2);for(let f=-34;f<-23;f+=2.4)for(const q of [-1,1])b(f,-1.5+q*6.6,6.3,.09,.07,13.6,TEGEL2,q*.215)
   for(const r of [-11,-7,3,7])win(true,-35,r,1,2.7,2.2,-1,1);b(-35.05,-2,1.15,.1,2.3,2.4,TRA);for(const r of [-2.55,-1.45])b(-35.12,r,1.4,.04,1.5,.8,0x8fb0c0);b(-36,-2,2.7,2,.12,3.4,LIST);light(-36.4,-2,2.4,0xffe0ae,1.2);sign('RIDHUS',-35.1,-2,3.4,3,.6,3,'#24262a','#f2f0e8')
@@ -101,7 +97,7 @@ export function ramsjo(D,K){
    for(const k of [-1,1])for(let i=0;i<7;i++){const r=r0-9.6+i*3.2,f=f0+k*7.53
     b(f,r,1.15,.08,2.3,1.6,TRA);b(f+k*.05,r,1.72,.04,.95,1.3,0x17181a);b(f+k*.08,r,1.2,.05,.08,1.6,LIST);b(f+k*.1,r+1.45,1.72,.05,.95,1.2,TRA)
     for(const q of [-.55,.55])b(f+k*.07,r+q,.6,.04,1.0,.09,LIST)
-    if(k===sida?i%2===0:i%3===1){const c=[BRUN,FUX,SVA,SKI,ISA][(i+(sida>0?0:2))%5];b(f+k*.3,r,1.75,.75,.34,.24,c,0,k*.5);b(f+k*.72,r,1.82,.5,.24,.2,c,0,-k*.55);for(const q of [-.07,.07])b(f+k*.52,r+q,2.06,.05,.15,.05,c);b(f+k*.76,r,1.84,.3,.03,.07,VIT,0,-k*.55)}}
+    if(k===sida?i%2===0:i%3===1){const c=[BRUN,FUX,SVA,SKI,ISA][(i+(sida>0?0:2))%5];const [x,z]=P(f-k*.62,r);LUCKOR.push({x,z,y:Y+.1,a:A0+(k>0?0:PI),c,man:c===ISA?VIT:SVA,nr:LUCKOR.length,blas:i%2===0})}}
    for(const k of [-1,1]){b(f0,r0+k*12.55,1.45,3.2,2.9,.1,TRA);for(const q of [-.8,.8])b(f0+q,r0+k*12.62,1.45,1.5,2.7,.05,0x745636);light(f0,r0+k*13.4,2.9,0xffe0ae,1);glow(f0,r0+k*12.75,3.05,.5,.12,.2,0xfff0c8);sign(sida>0?'STALL 1':'STALL 2',f0+3.6,r0+k*12.58,2.5,2,.5,k>0?0:2,'#24262a','#f2f0e8')}}
   // ------------------------------------------------ innergården: korsade gångar, gräs, häckar och den runda paviljongen
   {const [f0,r0]=fr(100.9,-1950.4),q=(f,r)=>P(f0+f,r0+r)
@@ -118,22 +114,22 @@ export function ramsjo(D,K){
   // skrittmaskinen: ringformat tak, två varv staket, drivningen i mitten och två hästar som går
   {const x=82.2,z=-1921.9,T=vid(x,z,0,Y);yta(rund([x,z,20,20]).map(([u,v],i)=>[x+9.6*cos(i/20*PI*2),z+9.6*sin(i/20*PI*2)]),SAND,.09);kon(x,z,10,4,2.9,4.3,Y)
    for(let i=0;i<20;i++){const t=i/20*PI*2;for(const R of [4.6,9.2]){const dor=R>5&&i===15;T.b(R*cos(t),R*sin(t),1.45,.13,2.9,.13,SVART);if(!dor){const u=t+PI/20,l=2*R*sin(PI/20)+.05;for(const q of [.5,.95,1.4])T.b(R*cos(u)*.99,R*sin(u)*.99,q,.05,.13,l,SVART,0,0,u);T.solid(R*cos(u),R*sin(u),.2,l,u)}}}
-   T.cyl(0,0,1.6,.35,3.2,LIST);for(let i=0;i<4;i++){const t=i/4*PI*2+.2;T.b(3.6*cos(t),3.6*sin(t),2.5,7,.1,.1,LIST,0,0,t);T.b(6.9*cos(t),6.9*sin(t),1.3,3.8,1.5,.05,0x55606a,0,0,t)}
-   for(const t of [.95,4.1])hast(x+6.9*cos(t),z+6.9*sin(t),t+PI/2,t<2?SKI:BRUN,t<2?0x8d8a84:SVA,false,Y+.1);T.sign('SKRITTMASKIN',0,-9.4,2.4,2.8,.42,2,'#24262a','#f2f0e8')}
+   T.cyl(0,0,1.6,.35,3.2,LIST);
+   VAND.push([x,z,Y+.1,[{c:SKI,man:0x8d8a84},{c:BRUN,man:SVA}]]);T.sign('SKRITTMASKIN',0,-9.4,2.4,2.8,.42,2,'#24262a','#f2f0e8')}
   // rundkorallen med helt tak och låg svart brädvägg
   {const x=69,z=-2023.8,yb=max(...[0,1,2,3,4,5,6,7].map(i=>h(x+9.5*cos(i*PI/4),z+9.5*sin(i*PI/4))))+.05,T=vid(x,z,0,yb);{const p=[];for(let i=0;i<20;i++)p.push([x+9.4*cos(i/20*PI*2),z+9.4*sin(i/20*PI*2)]);yta(p,SAND,.09)}kon(x,z,10.2,0,3.1,6.2,yb);T.b(0,0,6.25,.7,.4,.7,LIST)
    for(let i=0;i<20;i++){const t=i/20*PI*2,u=t+PI/20,l=2*9.3*sin(PI/20)+.05;T.b(9.3*cos(t),9.3*sin(t),1.2,.18,3.9,.18,SVART);if(i!==2&&i!==3){T.b(9.3*cos(u),9.3*sin(u),.4,.12,2.4,l,SVART,0,0,u);T.b(9.3*cos(u),9.3*sin(u),1.63,.2,.08,l,TRA,0,0,u);T.solid(9.3*cos(u),9.3*sin(u),.25,l,u)}}
-   T.light(0,0,2.9,0xffeccb,1.4);hast(x-2,z-2,.6,ISA,VIT)}
+   T.light(0,0,2.9,0xffeccb,1.4);hast(x-2,z-2,.6,ISA,VIT,{ring:[x,z,6.4,6.4,0,2.5]})}
 
   // ------------------------------------------------ hagarna med hästar
   HAGE.forEach((q,i)=>{const p=rund(q),[cx,cz,w,d,gr]=q;if(!gr)yta(p,i%3?SAND:0xb9a681,.07);staket(p,{hojd:gr?1.3:1.4});{const T=vid(cx+w*.32,cz-d*.28);T.b(0,0,.32,1.1,.62,.6,0x6b7479);T.b(0,0,.6,.95,.04,.46,0x7fb0c8)}
-   if(![1,4,9,13,16].includes(i)){const c=[BRUN,FUX,SVA,SKI,ISA,BRUN,FUX][i%7],m=[SVA,FUX,SVA,0x8d8a84,VIT,SVA,0xd9c08c][i%7];hast(cx-w*.12,cz+d*.1,i*1.7,c,m,i%2===0);if(gr)hast(cx+w*.2,cz+d*.18,i*2.3+1,[FUX,SKI,SVA][i%3],SVA,true)}
+   if(![1,4,9,13,16].includes(i)){const c=[BRUN,FUX,SVA,SKI,ISA,BRUN,FUX][i%7],m=[SVA,0xd9b27a,0x4a3d35,0x6d6a66,VIT,SVA,0xd9c08c][i%7];hast(cx,cz,i*1.7,c,m,{hage:[cx,cz,w,d,gr?-1:0]});if(gr)hast(cx,cz,i*2.3+1,[FUX,SKI,SVA][i%3],SVA,{hage:[cx,cz,w,d,1]})}
    if(!gr&&i%2)vid(cx-w*.3,cz-d*.2).cyl(0,0,.45,.75,.9,0xc9b25e)})
-  yta(FALLA,0xa58f6e,.07);staket(FALLA);hast(74,-2100,2.2,BRUN,SVA,true);hast(69,-2090,.4,SKI,0x8d8a84)
+  yta(FALLA,0xa58f6e,.07);staket(FALLA);hast(74,-2100,2.2,BRUN,SVA,{hage:[69,-2106,12,22,0]});hast(69,-2090,.4,SKI,0x8d8a84,{hage:[72,-2091,12,16,0]})
   // ------------------------------------------------ ridbanan med hinder, domarhytten och häcken
   yta(BANA,0xd0bd97,.09);staket(BANA,{farg:VIT,hojd:1.2,hal:(x,z)=>hypot(x-50,z+2106)<4.5})
   {const g=(x,z,v,c)=>{hinder(vid(x,z),0,0,v,c)};g(4,-2132,.4,0xc03a30);g(18,-2128,1.5,0x2f62a8);g(30,-2130,.2,0xe0b32e);g(38,-2118,1.1,0x3f8f55);g(14,-2119,.9,0xe07b2e);g(-2,-2123,1.8,0x7a3f8f);g(27,-2114,2.3,0xc03a30)}
-  hast(22,-2122,.5,FUX,0xe0c89a)
+  hast(22,-2122,.5,FUX,0xe0c89a,{ring:[21,-2124,27,7,.25,3.6]})
   for(let i=0;i<22;i++){const t=i/21,T=vid(61-t*7.5,-2129+t*26,1.3);T.b(0,0,.8,1.35,1.7,1.2,i%2?HACK:0x477a3b)}
   {const x=-3,z=-2106.5,T=vid(x,z,.24,h(x,z)+.15);T.b(0,0,1.4,5.4,2.8,3.4,SVART);T.roof(0,0,2.8,6.2,4.4,1.1,0,0,LIST,SVART);T.win(false,-1.7,0,1,2.2,3.6,-1,0);T.b(1.8,1.75,1.05,.95,2.1,.08,TRA);T.solid(0,0,5.4,3.4);T.sign('DOMARE',0,-1.8,2.5,1.8,.36,2,'#f2f0e8','#24262a')}
 

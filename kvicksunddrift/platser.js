@@ -25,6 +25,8 @@ import {tegelvikenhus} from './tegelvikenhus.js'   // Oskar 0.243
 import {tegelvikenskola} from './tegelvikenskola.js'   // Oskar 0.244
 import {tegelgarden} from './tegelgarden.js'   // Oskar 0.245
 import {gaddlek} from './gaddlek.js'   // William 0.254
+import {hastRides} from './hast.js'
+import {plan as tennisplan} from './tennisplan.js'   // William 0.272
 import {ramsjo} from './ramsjo.js'   // William 0.175
 import {geo as LOVGEO,pa as LOVPA,hog as LOVHOG} from './lov.js'   // Oskar 0.249
 import {buskar as MARKBUSK} from './mark.js'   // Oskar 0.249: mjuk skugga under buskarna
@@ -2551,7 +2553,7 @@ export function prepare(D,{wet}){
  D.realBumps=[];D.realSigns=[];D.paint=[];skrotHall(D,{site,zon,heightAt});sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
- {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);garagelangan(D,K);sodravillor(D,K);tegelvikenhus(D,K);tegelvikenskola(D,K);tegelgarden(D,K);gaddlek(D,K)}   // William 0.160
+ {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);RIDES.push(...hastRides());tennisplan(D,K);garagelangan(D,K);sodravillor(D,K);tegelvikenhus(D,K);tegelvikenskola(D,K);tegelgarden(D,K);gaddlek(D,K)}   // William 0.160
  nodPlats(D,GLANTOR);klubbhus(D,{site,span,area,labels,GLANTOR});bilhall(D,{site,span,area,labels,GLANTOR});racePlats(D)   // William 0.227: ingen dörr, så numren flyttas inte
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  butiker(D,{site,heightAt,labels})   // William 0.239
@@ -2692,7 +2694,7 @@ export function prepare(D,{wet}){
    return abs(f-L/2)<1.7&&abs(r)<CAS.door.gw/2+.4?CAS.door:null
   },
   label(P){
-   const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return (v.kind===5?'Sno ':'Ta ')+v.name
+   const v=PL.ride(P);if(v&&!(P.loan?.ride===v))return (v.typ===9?'Rid på ':v.kind===5?'Sno ':'Ta ')+v.name
    if(globalThis.KVcyklistNara?.(P))return 'Sno cykeln'
    {const o=PL.casinoDoor(P);if(o)return o.target?'Stäng porten':'Öppna porten'}
    const o=PL.near(P);if(o&&PL.last(o,P))return 'Låst dörr'
@@ -2701,7 +2703,7 @@ export function prepare(D,{wet}){
   },
   use(label,P,takeRide){
    if(label==='Sno cykeln'){const v=PL.ride(P)||globalThis.KVsnoCykel?.(P,RIDES);if(v){takeRide(v);return true}}
-   if(label.startsWith('Ta ')){const v=PL.ride(P);if(v&&label==='Ta '+v.name){takeRide(v);return true}}
+   if(label.startsWith('Ta ')||label.startsWith('Rid på ')){const v=PL.ride(P);if(v&&(label==='Ta '+v.name||label==='Rid på '+v.name)){takeRide(v);return true}}
    if(label==='Låst dörr'){const o=PL.near(P);if(o)globalThis.KVBOSTAD?.knacka(o.las);return true}   // Oskar 0.187
    if(label.endsWith('dörren')){const o=PL.near(P);if(o){const on=!o.target;PL.setDoor(doors.indexOf(o),on,true);if(o.pair)PL.setDoor(doors.indexOf(o.pair),on,true);return true}}   // Kevin 0.79: pair = dubbeldörr
    if(label.endsWith('porten')){const o=PL.casinoDoor(P);if(o){PL.setDoor(-1,!o.target,true);return true}}

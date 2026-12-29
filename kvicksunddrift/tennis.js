@@ -7,6 +7,7 @@
 // Banans mått: f längs banan (nätet = 0, baslinjerna ±10), r tvärs (väggarna ±5), h höjd över golvet. Sida 0 spelar på f<0, sida 1 på f>0.
 import * as T from './three.js'
 import {MOT} from './mot.js'
+import {PLAN} from './tennisplan.js'
 const {min,max,abs,hypot,sin,cos,atan2,sign,random,PI,exp,sqrt,round}=Math
 // ---------- allt som går att ställa in
 const GEM=2                    // så många gem krävs för att vinna matchen
@@ -22,8 +23,14 @@ const SLAG=[12.4,17.2]         // bollens fart (m/s) vid en dålig och en perfek
 const BOT=[{fart:2.9,nar:1.4,spr:1.1,fel:.15,elak:.15,slag:.1},{fart:3.9,nar:1.6,spr:.8,fel:.07,elak:.5,slag:.45},{fart:5.2,nar:1.85,spr:.5,fel:.025,elak:.85,slag:.85}]
 const TROTT=.012,STRACKT=.09   // så mycket oftare slår boten bort bollen för varje slag i bollen, och när den måste sträcka sig
 const NAMN=['Barbro','Lennart','Jossan'],KLADER=[['#e9e4d6','#7d8a99','#f2f2f2','#d9cfae','','0.2','168.90.1.1.3'],['#2f6fb0','#f2f2f2','#f2f2f2',null,'','0.4','182.92.1.0.2'],['#d6ff36','#17212b','#ff5a3c','#ffffff','','0.1','174.74.1.0.4']]
-const C={x:155.8,z:-216.9,a:.03,y:0},ca=cos(C.a),sa=sin(C.a),at=(f,r)=>[C.x+ca*f-sa*r,C.z+sa*f+ca*r]
-const INGANG=at(0,-6.4),kl=(v,a,b)=>max(a,min(b,v)),nu=()=>MOT.klocka(),X=()=>globalThis.KVM?.x
+// William 0.272: två banor. 0 = padelbanan, 1 = Tommens tennisplan. valj(i) bestämmer vilken som gäller just nu. vagg: var väggen eller stängslet stoppar bollen
+const BANOR=[{x:155.8,z:-216.9,a:.03,y:0,vagg:[10,5],in_:[0,-6.4],ut:PI/2},{x:PLAN.x,z:PLAN.z,a:PLAN.a,y:PLAN.y+.012,vagg:PLAN.vagg,in_:[-7,6.9],ut:-PI/2}]
+let C=BANOR[0],ca=cos(C.a),sa=sin(C.a)
+const valj=i=>{const b=BANOR[i===1?1:0];if(b!==C){C=b;ca=cos(C.a);sa=sin(C.a)}}
+const pa=(b,x,z,m=0)=>{const u=x-b.x,v=z-b.z,c=cos(b.a),s=sin(b.a);return abs(u*c+v*s)<b.vagg[0]+m&&abs(v*c-u*s)<b.vagg[1]+m}
+const banan=(x,z)=>BANOR.findIndex(b=>hypot(x-b.x,z-b.z)<60)   // vilken bana någon är vid, -1 = ingen
+const at=(f,r)=>[C.x+ca*f-sa*r,C.z+sa*f+ca*r]
+const kl=(v,a,b)=>max(a,min(b,v)),nu=()=>MOT.klocka(),X=()=>globalThis.KVM?.x
 let P=null,A=null,scen=null,M=null
 
 // ---------- bollens bana: punkter 120 gånger i sekunden tills den är död. ut: null, 'nät' eller 'ut'
@@ -35,8 +42,8 @@ function bana(b){
   if(h<BOLL&&w<0){h=BOLL;w=-w*STUDS;u*=BROMS;v*=BROMS;studs++
    if(studs===1){s1=t;s1p=[f,r];if(!ut){const ratt=b.av===0?f>0:f<0,ruta=!b.serv||abs(f)<=6.98&&sign(r)===b.ruta;if(!ratt||abs(f)>9.97||abs(r)>4.96||!ruta){ut='ut';dod=t+.35}}}
    else if(!dod)dod=t}
-  if(abs(r)>5-BOLL){r=sign(r)*(5-BOLL);v*=-.45;u*=.7;if(!studs&&!ut){ut='ut';dod=t+.35}else if(!dod)dod=t}
-  if(abs(f)>10-BOLL){f=sign(f)*(10-BOLL);u*=-.4;v*=.7;if(!studs&&!ut){ut='ut';dod=t+.35}else if(!dod)dod=t}
+  if(abs(r)>C.vagg[1]-BOLL){r=sign(r)*(C.vagg[1]-BOLL);v*=-.45;u*=.7;if(!studs&&!ut){ut='ut';dod=t+.35}else if(!dod)dod=t}
+  if(abs(f)>C.vagg[0]-BOLL){f=sign(f)*(C.vagg[0]-BOLL);u*=-.4;v*=.7;if(!studs&&!ut){ut='ut';dod=t+.35}else if(!dod)dod=t}
   L.push(f,r,h);if(dod&&t>dod+1.1)break}
  return {L,ut,s1,s1p,dod:dod||t,n:L.length/3}}
 const plats=(b,t)=>{const B=b.bana||(b.bana=bana(b)),k=kl(t/DT,0,B.n-1.001),i=Math.floor(k)*3,q=k%1,L=B.L;return [0,1,2].map(j=>L[i+j]+(L[i+3+j]-L[i+j])*q)}
@@ -93,21 +100,21 @@ function koppla(){const x=X();if(kopplad||!x?.on)return;kopplad=true
   const [k,id,...v]=a,tal=n=>v.slice(0,n).every(Number.isFinite)
   const min_=M&&M.o.mot===d.from&&M.id===id
   if(k==='s'&&tal(10)){const b={n:v[0],av:v[1]?1:0,t0:v[2],p:v.slice(3,6),v:v.slice(6,9),serv:!!v[9],ruta:v[10]||0};if(b.p.concat(b.v).some(q=>abs(q)>60))return
-   if(min_){if(b.av===M.jag||b.n<=(M.b?.n??-1))return;nySlag(b)}else titta.set(id,{b,t:nu()})}
-  else if(k==='t'&&tal(4)){const s={av:v[0]?1:0,t0:v[1],f:v[2],r:v[3]};if(min_){M.kast=s;M.b=null}else titta.set(id,{kast:s,t:nu()})}
+   if(min_){if(b.av===M.jag||b.n<=(M.b?.n??-1))return;nySlag(b)}else titta.set(id,{b,t:nu(),fran:d.from})}
+  else if(k==='t'&&tal(4)){const s={av:v[0]?1:0,t0:v[1],f:v[2],r:v[3]};if(min_){M.kast=s;M.b=null}else titta.set(id,{kast:s,t:nu(),fran:d.from})}
   else if(k==='p'&&min_&&tal(8)){const S={p:[v[1],v[2]],g:[v[3],v[4]],sv:v[5]?1:0,fel:v[6]};if(v[0]>M.nr){M.nr=v[0];M.S=S;visaPoang(v[7],String(v[8]||''))}}
   else if(k==='l'&&min_&&!M.klar)MOT.slut(true,'',M.o.namn+' lämnade matchen.')})}
 
 // ---------- matchen
 function borja(o){
- golv();koppla();const jag=o.mot?o.vard?0:1:0
+ valj(o.d===1?1:0);golv();koppla();const jag=o.mot?o.vard?0:1:0
  M={o,id:o.mot?o.vard?X()?.me:o.mot:(X()?.me||'jag')+'b',jag,S:{p:[0,0],g:[0,0],sv:0,fel:0},nr:0,b:null,kast:null,vanta:0,sl:null,slT:-1e9,slS:1,slH:1,
   jf:0,jr:0,vf:0,vr:0,yaw:0,bot:null,niva:BOT[o.niva]||BOT[1],kam:null,tryck:0,resa:0,bild,tang,lamna(){skicka('l')},stad,net}
  if(!o.mot){const b=M.bot={f:9,r:-2,vf:0,vr:0,st:0,sl:-1e9,slS:1,slH:1,plan:null,nr:o.niva};b.g=botKropp(o.niva)}
  stallUpp();MOT.igang(M);A.res(...at(M.jf,M.jr),C.y);tavla();MOT.sag(M.S.sv===jag?'Du servar':o.namn+' servar',2)}
 const botK=[]
 function botKropp(i){let g=botK[i];if(!g){if(!globalThis.KVrider)return null;g=botK[i]=globalThis.KVrider();g.dress(KLADER[i]);(globalThis.KVscene).add(g.g)}g.g.visible=true;return g}
-function stad(){if(M?.bot?.g)M.bot.g.g.visible=false;ritaBoll(null);if(marke)marke.visible=false;const q=M;M=null;if(q){const [x,z]=INGANG;A.res(x,z,null,C.a+PI/2)}}
+function stad(){if(M?.bot?.g)M.bot.g.g.visible=false;ritaBoll(null);if(marke)marke.visible=false;const q=M;M=null;if(q){const [x,z]=at(...C.in_);A.res(x,z,null,C.a+C.ut)}}
 const sg=i=>i?1:-1
 // alla ställer sig för nästa boll. Servar gör man från höger när poängen är jämn (0–0, 15–15, 30–0 …)
 const jamn=S=>(S.p[0]+S.p[1])%2===0
@@ -176,7 +183,7 @@ function minGubbe(dt){
  M.vf+=(tf-M.vf)*(1-exp(-dt*ACC));M.vr+=(tr-M.vr)*(1-exp(-dt*ACC));M.jf+=M.vf*dt;M.jr+=M.vr*dt
  // står bollen precis utom räckhåll när man har tryckt lutar man sig efter den
  if(M.sl){const q=plats(M.b,(M.sl.t-M.b.t0)/1e3),d=hypot(q[0]-M.jf,q[1]-M.jr);if(d>1.05){const g=min(1,dt*7)*(d-1.05)/d;M.jf+=(q[0]-M.jf)*g;M.jr+=(q[1]-M.jr)*g}}
- M.jf=s*kl(s*M.jf,.7,9.6);M.jr=kl(M.jr,-4.6,4.6)
+ M.jf=s*kl(s*M.jf,.7,C.vagg[0]-.4);M.jr=kl(M.jr,.4-C.vagg[1],C.vagg[1]-.4)
  if(fast){const [,r]=servPlats(M.S,M.jag);M.jr=r>0?kl(M.jr,.5,4.3):kl(M.jr,-4.3,-.5)}
  const fart=hypot(M.vf,M.vr),[x,z]=at(M.jf,M.jr);P.x=x;P.z=z;P.level=C.y-A.hojd(x,z);P.jumpY=0
  P.a=C.a+(s>0?PI:0);P.vx=ca*M.vf-sa*M.vr;P.vz=sa*M.vf+ca*M.vr;P.step=(P.step||0)+fart*dt*2.35;P.camA=0}
@@ -197,7 +204,7 @@ function botTick(dt){
     b.slog=true;sla(1,p,tf,tr,10.6+4*n.slag)}}}
  else if(b&&b.av===1||M.fas==='boll')mal=[8.1,kl(-(M.jr)*.15,-1.5,1.5)]
  let tf=0,tr=0;if(mal){const df=mal[0]-q.f,dr=mal[1]-q.r,d=hypot(df,dr);if(d>.08){const v=min(n.fart,d*6);tf=df/d*v;tr=dr/d*v}}
- const k=1-exp(-dt*9);q.vf+=(tf-q.vf)*k;q.vr+=(tr-q.vr)*k;q.f=kl(q.f+q.vf*dt,.8,9.7);q.r=kl(q.r+q.vr*dt,-4.6,4.6);q.st+=hypot(q.vf,q.vr)*dt*2.35
+ const k=1-exp(-dt*9);q.vf+=(tf-q.vf)*k;q.vr+=(tr-q.vr)*k;q.f=kl(q.f+q.vf*dt,.8,C.vagg[0]-.3);q.r=kl(q.r+q.vr*dt,.4-C.vagg[1],C.vagg[1]-.4);q.st+=hypot(q.vf,q.vr)*dt*2.35
  botRita(q.g,q.f,q.r,q.st,hypot(q.vf,q.vr),q.sl,q.slS,q.slH,M.kast?.av===1)}
 function botRita(g,f,r,st,v,sl,slS,h,kast){if(!g)return;const [x,z]=at(f,r);globalThis.KVpose(g,x,z,C.y,PI/2-(C.a+PI),st,min(1,v*.66),min(1,max(0,(v-2.1)/3)));hall(g,true,(nu()-sl)/1e3,kast?3:slS,h)}
 
@@ -229,10 +236,10 @@ function kameran(cam,dt){
 // det de andra behöver: [1, när jag svingade, sida, höjd, kastar upp, bot (nivå+1), botens f, r, sving, sida, höjd]
 const r2=v=>round(v*100)/100
 function net(){const q=M.bot;return [1,round(M.slT),M.slS,r2(M.slH),M.kast?.av===M.jag?1:0,...(q?[q.nr+1,r2(q.f),r2(q.r),round(q.sl),q.slS,r2(q.slH)]:[0])]}
-const sedda=new Map()
+const sedda=new Map(),VAR=new Map()   // VAR: vilken bana de andra spelar på
 function annanKropp(b,m,id){
  if(!m||m[0]!==1){if(b.racket)hall(b,false);const s=sedda.get(id);if(s){if(s.g)s.g.g.visible=false;sedda.delete(id)}return}
- golv();hall(b,true,(nu()-m[1])/1e3,m[4]?3:m[2],m[3])
+ if(!M){const i=banan(b.g.position.x,b.g.position.z);if(i>=0){VAR.set(id,i);valj(i)}}golv();hall(b,true,(nu()-m[1])/1e3,m[4]?3:m[2],m[3])
  if(!m[5]||m.length<11||M)return   // boten i någon annans match
  let s=sedda.get(id);if(!s)sedda.set(id,s={g:null,f:m[6],r:m[7],st:0,t:performance.now()});const i=kl(m[5]-1,0,2)|0;if(!s.g){if(sedda.size>1&&[...sedda.values()].some(o=>o!==s&&o.g))return;s.g=botKropp(i)}
  const t=performance.now(),dt=min(.1,(t-s.t)/1e3);s.t=t;const f=s.f,r=s.r,k=1-exp(-dt*10);s.f+=(m[6]-s.f)*k;s.r+=(m[7]-s.r)*k;const v=dt?hypot(s.f-f,s.r-r)/dt:0;s.v=(s.v||0)+(v-(s.v||0))*.2;s.st+=v*dt*2.35;if(s.g)botRita(s.g,s.f,s.r,s.st,s.v,m[8],m[9],m[10],false)}
@@ -240,10 +247,10 @@ function alltid(){
  koppla();if(M)return
  let ny=null;for(const [id,q] of titta){if(nu()-q.t>7e3){titta.delete(id);continue}ny=q}
  if(!ny){if(bollG?.visible)ritaBoll(null);return}
- golv();if(ny.b){const s=(nu()-ny.b.t0)/1e3;ny.b.bana||=bana(ny.b);ritaBoll(s<ny.b.bana.dod+1?plats(ny.b,max(0,s)):null)}
+ valj(VAR.get(ny.fran)??0);golv();if(ny.b){const s=(nu()-ny.b.t0)/1e3;ny.b.bana||=bana(ny.b);ritaBoll(s<ny.b.bana.dod+1?plats(ny.b,max(0,s)):null)}
  else{const k=ny.kast,u=(nu()-k.t0)/1e3;ritaBoll([k.f-sg(k.av)*.35,k.r,max(BOLL,.95+5.6*u-4.9*u*u)])}}
 export const TENNIS=globalThis.KVTENNIS={init(a){A=a;P=a.P;addEventListener('pointerdown',e=>{if(M)M.pek=e.pointerType!=='mouse'},true)
- MOT.sport('tennis',{rubrik:'Tennis på padelbanan',namn:'tennis',plats:'padelbanan',info:'Vanliga tennisregler. Bollen får studsa en gång och väggarna är ute. Först till '+GEM+' gem vinner.',botar:NAMN,borja,alltid,annanKropp,
+ MOT.sport('tennis',{rubrik:'Tennis',namn:'tennis',plats:'tennisbanan',val:()=>max(0,banan(P.x,P.z)),info:'Vanliga tennisregler. Bollen får studsa en gång och allt utanför linjerna är ute. Först till '+GEM+' gem vinner.',botar:NAMN,borja,alltid,annanKropp,
   egenKropp(b){if(M)hall(b,true,(nu()-M.slT)/1e3,M.kast?.av===M.jag?3:M.slS,M.slH);else if(b.racket)hall(b,false)},
-  label(){return hypot(P.x-INGANG[0],P.z-INGANG[1])<4.2||abs((P.x-C.x)*ca+(P.z-C.z)*sa)<10&&abs((P.z-C.z)*ca-(P.x-C.x)*sa)<5?'Spela tennis':''}})},
- _test:{get M(){return M},bana,kasta,plats,tryck,at,C}}
+  label(){if(M)return '';const i=banan(P.x,P.z);if(i<0||i===1&&globalThis.KVTPLAN?.last)return '';const b=BANOR[i],[f,r]=b.in_,c=cos(b.a),s=sin(b.a);return hypot(P.x-b.x-c*f+s*r,P.z-b.z-s*f-c*r)<(i?3:4.2)||pa(b,P.x,P.z)?'Spela tennis':''}})},
+ _test:{get M(){return M},bana,kasta,plats,tryck,at,valj,get C(){return C}}}
