@@ -302,7 +302,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  // Returnerar hur mycket kroppen ska lyftas/sänkas. Fungerar på alla gubbar från person() (egen gubbe och andra spelare).
  const EMOTES=['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']
  globalThis.KVEMOTES=EMOTES
- function emote(body,id,t){
+ function emote(body,id,t,langd=id===18?3:0){
   const {g,legs,arms,head}=body,S=Math.sin,PI=Math.PI
   let dy=0,tiltX=0,tiltZ=0,turn=0
   const A={},L={}
@@ -311,9 +311,25 @@ export function life(T,scene,D,cube,ball,heightAt){
   const R=A[-1],Lf=A[1]   // höger och vänster arm
   let hx=0,hy=0,hz=0
   switch(id){
+   // Oskar 0.248: slagen bakifrån. Man slungas framåt, tar emot sig på knäna och landar på mage. langd = hur många sekunder man
+   // ligger. De sista reser man sig samma väg: händerna i marken, upp på knä och sedan upp på benen.
+   case 18:{
+    const f=(a,b)=>{const q=Math.min(1,Math.max(0,(t-a)/(b-a)));return q*q*(3-2*q)},upp=langd?f(langd-1.15,langd-.05):0,ner=1-upp
+    const kna=upp?Math.min(1,2.4*ner)*(1-.9*Math.max(0,(ner-.55)/.45)):f(.05,.34)*(1-.9*f(.42,.8)),fall=upp?Math.max(0,(ner-.3)/.7)**1.3:.22*f(0,.28)+.78*f(.3,.8)**1.5
+    const small=t<.3?S(t/.3*PI):0,studs=t>.78&&t<1.05?S((t-.78)/.27*PI):0,ta=upp?Math.min(1,ner*1.6):f(.2,.55),ligg=upp?Math.max(0,(ner-.6)/.4):f(.5,.74)
+    tiltX=PI/2*fall-.05*studs
+    const bak=1.5*kna+.12*ligg,c=Math.cos(tiltX),s=S(tiltX)
+    dy=.165*s*s+.035*studs+.12*Math.min(1,kna*2.2)*(1-fall*.5)-Math.max(0,Math.min(.45*c,c*.45*(1-Math.cos(bak))+.45*S(bak)*s))   // knäna eller fötterna mot marken
+    hx=-.6*small-.5*ta*(1-ligg)-.12*ligg;hy=.95*ligg
+    for(const k of [-1,1]){
+     L[k].x=-.1*kna*(1-ligg);L[k].kx=bak+(k>0?.14:0)*ligg;L[k].hz=k*.1*ligg
+     A[k].x=.09+.75*small-ta*(1.35+1.5*ligg);A[k].z=k*(.09+.45*small+.2*ta+.2*ligg);A[k].ex=-.22-.45*ta*(1-ligg)+.05*ligg;A[k].ez=-k*.5*ligg
+    }
+    break
+   }
    // Gilliniels 0.52: Knäna viker sig först, sedan faller kroppen bakåt.
    case 10:{
-    const u=Math.min(1,t/1.05),fall=u*u*(3-2*u),bend=S(PI*Math.sqrt(u))
+    const u=Math.min(1,t/1.05,langd?Math.max(0,(langd-t)/1.1):1),fall=u*u*(3-2*u),bend=S(PI*Math.sqrt(u))
     tiltX=-PI/2*fall;dy=.18*fall
     hx=.28*bend;hy=.3*fall
     for(const k of [-1,1]){
@@ -375,7 +391,22 @@ export function life(T,scene,D,cube,ball,heightAt){
  // Som ett boxningsslag: båda händerna i garde vid hakan, slagarmen sträcks ut helt i axelhöjd mot mitten,
  // axeln skjuts fram, överkroppen vrids och lutar in i slaget, och näven stannar ute ett ögonblick. Ställer om armarna efter pose().
  const PUNCH=.42
+ // Oskar 0.248: sparken, side 2 = vänster ben och -2 = höger. Benet dras bak, slungas rakt fram och stannar ute ett ögonblick.
+ // Kroppen lutar bakåt, det andra benet fjädrar och armarna håller balansen. Träffen är efter SPARKT s (game.js).
+ const SPARK=.62
+ function spark(body,side,t){
+  if(!(t>=0&&t<SPARK))return
+  const {g,arms,legs,head}=body,f=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)},ben=side>0?1:-1
+  const bak=f(0,.12)*(1-f(.12,.2)),ut=f(.12,.22)*(1-f(.32,.58)),med=f(0,.1)*(1-f(.42,SPARK))
+  g.rotation.x+=.14*bak-.24*ut;g.rotation.y-=ben*(.22*ut-.12*bak)
+  head.rotation.x=.16*ut
+  for(const [hip,knee,k] of legs){const s=k===ben
+   hip.rotation.x+=((s?.5*bak-1.42*ut:.16*ut-.12*bak)-hip.rotation.x)*med;hip.rotation.y*=1-med;knee.rotation.x+=((s?1.25*bak+.1*ut:.22)-knee.rotation.x)*med}
+  for(const [arm,k,elbow] of arms){const s=k===ben   // armen på samma sida åker bak, den andra fram
+   arm.rotation.x+=((s?.55:-.7)*ut-arm.rotation.x)*med;arm.rotation.z+=(k*(.2+.4*ut)-arm.rotation.z)*med;elbow.rotation.x+=(-.75-elbow.rotation.x)*med}
+ }
  function punch(body,side,t){
+  if(Math.abs(side)===2)return spark(body,side,t)
   if(!(t>=0&&t<PUNCH))return
   const {g,arms,head}=body
   const up=Math.min(1,t/.05,(PUNCH-t)/.12)
@@ -401,6 +432,17 @@ export function life(T,scene,D,cube,ball,heightAt){
  }
  function hurt(body,t,side=-1){
   if(!(t>=0&&t<HURT))return
+  // Oskar 0.248: side 2 eller -2 = slaget kom bakifrån. Överkroppen slungas framåt, huvudet blir kvar bakåt ett ögonblick och nickar
+  // sedan fram, armarna flaxar ut och ena foten kliver fram och tar emot.
+  if(Math.abs(side)===2){
+   const {g,legs,arms,head}=body,h=side>0?-1:1,f=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
+   const fram=t<.1?Math.sin(t/.1*Math.PI/2):1-f(.16,HURT),steg=f(.02,.16)*(1-f(.36,HURT)),efter=Math.sin(Math.PI*f(.12,.5))
+   g.rotation.x+=.36*fram;g.rotation.y-=h*.16*fram
+   head.rotation.x=-.6*fram*(1-f(.1,.26))+.3*efter;head.rotation.y=-h*.12*fram;head.rotation.z=0
+   for(const [hip,knee,k] of legs){const fot=k===h;hip.rotation.x+=((fot?-.75:.12)-hip.rotation.x)*steg;hip.rotation.y*=1-steg;knee.rotation.x+=((fot?.6:.3)-knee.rotation.x)*steg}
+   for(const [arm,k,elbow] of arms){arm.rotation.x+=((.65-1.5*f(.12,.32))-arm.rotation.x)*steg;arm.rotation.z+=(k*.55-arm.rotation.z)*steg;elbow.rotation.x+=(-.5-elbow.rotation.x)*steg}
+   return
+  }
   const {g,legs,arms,head}=body,h=side>0?-1:1,ease=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
   const snap=t<.07?Math.sin(t/.07*Math.PI/2):(1-(t-.07)/(HURT-.07))**2   // snabbt bakåt, sedan långsamt tillbaka
   const step=ease(0,.16)*(1-ease(.38,HURT)),lift=t<.16?Math.sin(t/.16*Math.PI):0,guard=ease(.03,.13)*(1-ease(.36,HURT))
@@ -454,15 +496,16 @@ export function life(T,scene,D,cube,ball,heightAt){
  globalThis.KVskottFolk=(o,d,max,start=0)=>{let b=null;const l=d.x*d.x+d.z*d.z||1e-9
   folkAlla((sort,nr,q,g)=>{const t=((q.x-o.x)*d.x+(q.z-o.z)*d.z)/l;if(t<start||t>max||b&&t>b.t||Math.hypot(o.x+d.x*t-q.x,o.z+d.z*t-q.z)>.36)return;const y=o.y+d.y*t;if(y>g.y-.05&&y<g.y+1.95)b={t,sort,nr}});return b}
  globalThis.KVfolkNara=(x,z,m,f)=>folkAlla((sort,nr,q,g)=>{if(Math.hypot(q.x-x,q.z-z)<m)f(sort,nr,q.x,g.y,q.z)})
+ const bakifran=(w,x,z)=>w.angle!=null&&x*Math.sin(w.angle)+z*Math.cos(w.angle)>0   // Oskar 0.248: kommer slaget (riktningen x,z) bakifrån?
  globalThis.KVfolkSkada=(sort,nr,skada,vx,vz,fjarr)=>{const now=performance.now(),F=k=>({vx:vx*k,vz:vz*k,a:Math.atan2(vz,vx),x:0,z:0,at:now})
   if(sort!=='w'){const o=sort==='c'?cyclists[+nr]:PIN.get(nr);if(o)o.fran=F(3.4);return false}
   const w=walkers[+nr];if(!w||w.dod)return false
   if(!(now-w.liv?.[1]<25000))w.liv=[100,now];w.liv[0]-=skada;w.liv[1]=now
-  if(w.liv[0]>0){if(!fjarr){w.kvx=vx*2;w.kvz=vz*2;w.hitAt=now;w.hside=-1;w.pu=null;w.mode='flee';w.modeAt=now;speak(w,pick(['AJ!','HJÄLP!','Är du inte klok?!','Ring polisen!']),2400)}return false}
+  if(w.liv[0]>0){if(!fjarr){w.kvx=vx*2;w.kvz=vz*2;w.hitAt=now;w.hside=bakifran(w,vx,vz)?-2:-1;w.pu=null;w.mode='flee';w.modeAt=now;speak(w,pick(['AJ!','HJÄLP!','Är du inte klok?!','Ring polisen!']),2400)}return false}
   w.dod=now;w.liv=null;w.mode=null;w.pu=null;w.kvx=w.kvz=0;if(w.g.visible&&!w.rag){const g=w.g.position;throwBody(w,{...F(3),x:g.x-vx,z:g.z-vz},g.x,g.z)}else if(!w.rag){w.dod=0;w.goneUntil=now+(DODLIGGER+DODBORTA)*1000}
   return true}
  globalThis.KVskram=(x,z,m)=>{const now=performance.now();let n=0;for(const w of walkers)if(w.g.visible&&!w.dod&&!w.rag&&!w.fange&&w.mode!=='flee'&&Math.hypot(w.g.position.x-x,w.g.position.z-z)<m){w.mode='flee';w.modeAt=now;w.pu=null;if(n++<1)speak(w,pick(['Han har vapen!','SPRING!','Hjälp!','Ta skydd!']),2400)}}
- globalThis.KVpunchWalker=(x,z,a,y,side=-1)=>{
+ globalThis.KVpunchWalker=(x,z,a,y,side=-1,prov=false)=>{   // prov: bara om någon kan träffas
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
    if(!w.g.visible||w.rwas||w.fange||w.rag||w===driver&&!driver.out||w.downAt&&now-w.downAt<4000)continue
@@ -471,8 +514,11 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(!best||d<best.d)best={w,d,dx,dz}
   }
   if(!best)return 0
+  if(prov)return 1
   const {w,d,dx,dz}=best,nx=d>.05?dx/d:Math.cos(a),nz=d>.05?dz/d:Math.sin(a)
   w.kvx=nx*3.2;w.kvz=nz*3.2;w.hitAt=now;w.hside=side;w.pu=null;w.puAt=now;w.fightUntil=now+10000   // ett slag avbryter deras eget
+  // Oskar 0.248: ett slag bakifrån fäller direkt. Man faller framåt utan att vända sig om, och springer iväg när man har rest sig
+  if(bakifran(w,nx,nz)){w.hside=side>0?2:-2;w.hits=[];w.downAt=now;w.mode=null;w.kvx*=.6;w.kvz*=.6;speak(w,pick(['AJ!','Aj, min rygg!','Vem var det där?!']),2400);return 2}
   if(w.mode!=='flee'&&w.mode!=='fight'){w.mode=isGirl(w)?'flee':'fight';w.modeAt=now;speak(w,pick(isGirl(w)?CHAT.girl:CHAT.guy))}
   else if(w.mode==='flee')w.modeAt=now   // man hann ifatt: flyr igen från början
   w.hits=(w.hits||[]).filter(t=>now-t<6000);w.hits.push(now)
@@ -537,7 +583,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  // efter pose(): ligger ner, garde när hen slåss, träffreaktionen eller hens eget slag
  function struckPose(w,s,now,dt){
   w.gu=s.gu??(w.gu||0)+((w.mode==='fight'&&!s.down?1:0)-(w.gu||0))*(1-Math.exp(-dt*8))
-  if(s.down){w.gu=0;w.g.position.y+=emote(w,10,(now-w.downAt)/1000);return}
+  if(s.down){w.gu=0;w.g.position.y+=emote(w,Math.abs(w.hside)===2?18:10,(now-w.downAt)/1000,4);return}
   if(w.gu>.01)guardUp(w.arms,w.gu)
   if(s.hit)hurt(w,(now-w.hitAt)/1000,w.hside)
   else if(w.pu)punch(w,w.pu.side,(now-w.pu.t0)/1000)
@@ -999,6 +1045,15 @@ export function life(T,scene,D,cube,ball,heightAt){
    paCykel(c.body,c.bike);AR.cykelSak(c,G)
   }
  }
+ // Oskar 0.248: spark mot en cyklist. Hen flyger av cykeln åt det håll man sparkar, hos alla. Med prov svarar den bara var hen är.
+ globalThis.KVsparkCyklist=(P,prov=false)=>{
+  let b=null;const y=heightAt(D,P.x,P.z)+(P.jumpY||0)
+  for(const c of cyclists){if(!c.at||!c.bike.visible||c.park||c.stulen||c.body.rag||c.downAt||c.goneUntil>performance.now())continue
+   const dx=c.at[0]-P.x,dz=c.at[1]-P.z,d=Math.hypot(dx,dz);if(d>2.1||Math.abs(heightAt(D,c.at[0],c.at[1])-y)>1.2||!prov&&d>.3&&(dx*Math.cos(P.a)+dz*Math.sin(P.a))/d<.4)continue
+   if(!b||d<b.d)b={c,d,x:c.at[0],z:c.at[1]}}
+  if(!b||prov)return b
+  const F={vx:Math.cos(P.a)*4.4,vz:Math.sin(P.a)*4.4,a:P.a,x:P.x,z:P.z};b.c.fran={...F,at:performance.now()};folk('c',b.c.nr,'kast',F,b.x,b.z)
+  speak(b.c.body,pick(['AJ! Min cykel!','Är du inte klok?!','Vad håller du på med?!']),2600);return b}
  globalThis.KVcyklistNara=P=>P.park&&!P.jumpY?cyclists.find(c=>c.at&&c.bike.visible&&!c.park&&!c.stulen&&!c.body.rag&&!c.downAt&&Math.hypot(P.x-c.at[0],P.z-c.at[1])<2.3):null
  globalThis.KVsnoCykel=(P,R)=>{const c=globalThis.KVcyklistNara(P),v=c&&R.find(v=>v.reserv&&v.x>9e4);if(!v)return null
   Object.assign(v,{x:c.at[0],z:c.at[1],a:Math.PI/2-c.at[2],f:c.bike.userData.f,typ:c.bike.userData.typ})
@@ -1429,7 +1484,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    const now=performance.now(),s=driver.out?struck(driver,P,x,z,now,dt):null
    if(s&&s.busy){
     e.lag=(e.lag||0)+dt*1.46;x=s.x;z=s.z
-    const target=s.down?driver.angle:s.act?s.act.face:Math.atan2(P.x-x,P.z-z)
+    const target=s.down||s.hit&&Math.abs(driver.hside)===2?driver.angle:s.act?s.act.face:Math.atan2(P.x-x,P.z-z)
     driver.angle+=Math.atan2(Math.sin(target-driver.angle),Math.cos(target-driver.angle))*(1-Math.exp(-dt*9))
     pose(driver,x,z,heightAt(D,x,z)+h,driver.angle,s.act?driver.ph||0:0,s.act?s.act.stride:0,s.act?s.act.run:0)
     struckPose(driver,s,now,dt)
@@ -1504,7 +1559,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    else if(P.bail&&P.bail.mild){const g=player.g;g.rotation.z+=.32;g.rotation.x-=.12}   // lutar sig i glidningen
    // Kevin 0.49: emote – avbryts när man går eller hoppar
    if(P.emote&&!(P.knock>0)&&(v>.4||P.jumpY>(P.roofY||0)+.02))P.emote=null
-   if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000)
+   if(P.emote)player.g.position.y+=emote(player,P.emote.id,(performance.now()-P.emote.t0)/1000,P.emote.langd)
    else phone(player,!!globalThis.KVP?.isOpen&&!globalThis.KVFISKE?.hand())   // Kevin 0.195: spöet först
    // Andersson 0.63: slag och träff
    if(P.punch)punch(player,P.punch.side,(performance.now()-P.punch.t0)/1000)
@@ -1561,7 +1616,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    const vantar=!!G.dir&&!w.mode&&(P.park&&Math.abs(P.level)<1.5&&framfor(P.x,P.z)||!!an?.fot&&framfor(an.x,an.z))
    let pause=blocked||vantar||s.busy||!!w.fly||!!an&&!an.fot&&an.d<3.05
    if(!pause)ikapp(w,w.C,dt,true)
-   let target=npcDown?w.angle??yaw:act?act.face:npcHit?Math.atan2(P.x-x,P.z-z):yaw
+   let target=npcDown||npcHit&&Math.abs(w.hside)===2?w.angle??yaw:act?act.face:npcHit?Math.atan2(P.x-x,P.z-z):yaw
    w.angle=w.angle??target
    w.angle+=Math.atan2(Math.sin(target-w.angle),Math.cos(target-w.angle))*(1-Math.exp(-dt*9))
    let stride=act?act.stride:pause||!G.dir?0:Math.min(1,Math.abs(d-G.q.a)*2+.15,Math.abs(G.q.b-d)*2+.15)*(w.typ==='tvatta'?.4:1)

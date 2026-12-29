@@ -1586,7 +1586,7 @@ function walkTick(dt){
  // Andersson 0.63: nedslagen: man ligger kvar en stund och kan inte gå, vända eller hoppa
  if(CORAL.klattrar(dt)){vitalsTick(dt,false);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // Oskar 0.192
  const down=P.knock>0
- if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if(P.emote?.id===10)P.emote=null}}
+ if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if(P.emote?.id===10||P.emote?.id===18)P.emote=null}}
  punchTick()
  coastTick(dt)
  if(P.jet){KVJET.folj();P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,KVJET.trafikP(),trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // Kevin 0.178
@@ -4583,14 +4583,44 @@ function punchClick(){
  if(POLIS.klick())return   // Andersson 1.41: taser, batong
  const now=performance.now();if(now-(P.punchAt||0)<300)return
  if(P.camA){P.a+=P.camA;P.camA=0}
- VAPEN.las()   // William 0.240: är någon inom en meter går man fram och slår just den
+ const mal=VAPEN.las()   // William 0.240: är någon inom en meter går man fram och slår just den
  P.hand=P.hand===-1?1:-1
- P.punch={side:P.hand,t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
+ P.punch={side:P.hand*(sparkLage(mal)?2:1),t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
  punchSound(false)
 }
+// Oskar 0.248: står man bredvid något (en bil, en vägg, ett träd) och ingen går att slå blir slaget en spark. Den som sitter på
+// en cykel eller moppe sparkas av. Gubben vänder sig mot det närmaste fordonet, kameran står kvar. Svarar om det blir en spark.
+const SPARKT=.2
+function sparkMot(x,z){const v=Math.atan2(z-P.z,x-P.x);if(P.eye)return;const cam=P.a+(P.camA||0);P.a=v;P.camA=Math.atan2(sin(cam-v),cos(cam-v))}
+function sparkSak(){   // {x,z,bil}: närmaste punkten på det man når med foten
+ let b=null;const y=P.jumpY||0;wb=walkBoxes()
+ for(const q of wb){if(q.h<y+.35||q.level!=null&&Math.abs(q.level-(P.level||0))>1.2)continue
+  const c=cos(q.a),s=sin(q.a),dx=P.x-q.x,dz=P.z-q.z,f=clamp(dx*c+dz*s,-q.L,q.L),r=clamp(dz*c-dx*s,-q.W,q.W),x=q.x+f*c-r*s,z=q.z+f*s+r*c,d=Math.hypot(x-P.x,z-P.z)
+  if(d<.02||d>1||((x-P.x)*cos(P.a)+(z-P.z)*sin(P.a))/d<-.2)continue
+  if(!b||d<b.d)b={x,z,d,bil:!q.sten}}
+ if(b)return b
+ for(const d of [.35,.6,.85]){const x=P.x+cos(P.a)*d,z=P.z+sin(P.a)*d;if(solidAt(x,z,0))return {x,z,d,bil:false}}
+ return null}
+function sparkLage(mal){
+ if(P.ship||P.swim||(P.roofY||0)<(P.jumpY||0)-.6)return false
+ const c=mal?.sort==='folk'&&mal.slag==='c'||!mal?globalThis.KVsparkCyklist?.(P,true):null,m=globalThis.KVM?.spark?.(true)
+ if(c||m){const q=c||m;sparkMot(q.x,q.z);return true}
+ if(mal&&mal.d<1.9||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),1,true))return false
+ const s=sparkSak();if(!s)return false
+ if(s.bil)sparkMot(s.x,s.z);return true}
+function sparkTraff(){
+ if(globalThis.KVsparkCyklist?.(P)||globalThis.KVM?.spark?.()){punchSound(true);return}
+ const s=sparkSak();if(s)sparkSound(s.bil)}
+// den som sitter på en cykel eller moppe och blir sparkad av en annan spelare
+globalThis.KVsparkad=(namn,x,z)=>{
+ if(home||P.park||P.small!==2&&P.small!==5)return
+ const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);if(d>4)return
+ const nx=d>.05?dx/d:1,nz=d>.05?dz/d:0
+ P.kastad={vx:(P.vx||0)*.6+nx*5,vz:(P.vz||0)*.6+nz*5,force:8};throwOff();punchSound(true);notify(namn+' sparkade av dig');message=2;damage(8)}
 function punchTick(){
  const p=P.punch;if(!p)return
  const t=(performance.now()-p.t0)/1000
+ if(Math.abs(p.side)===2){if(!p.done&&t>=SPARKT){p.done=true;sparkTraff()}if(t>.62)P.punch=null;return}   // Oskar 0.248
  if(!p.done&&t>=.1){p.done=true   // Andersson 0.63: först andra spelare, annars fotgängarna (life.js)
   if(globalThis.KVM?.punch?.(p.side)||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),p.side)||CORAL.slag(p.side))punchSound(true)}
  if(t>.42)P.punch=null
@@ -4599,9 +4629,9 @@ function gotHit(name,x,z,side=-1){
  if(home||!P.park||P.craft||P.golf||P.shop||P.foot||P.junDown||P.knock>0)return
  const dx=P.x-x,dz=P.z-z,d=Math.hypot(dx,dz);if(d>3)return   // för långt bort: ett gammalt slag
  const nx=d>.05?dx/d:-cos(P.a),nz=d>.05?dz/d:-sin(P.a),now=performance.now()
- P.kbx=nx*3.2;P.kbz=nz*3.2;P.hurt=now;P.hurtSide=side>0?1:-1;P.emote=null;punchSound(true)
+ P.kbx=nx*3.2;P.kbz=nz*3.2;P.hurt=now;P.hurtSide=(side>0?1:-1)*(nx*cos(P.a)+nz*sin(P.a)>0?2:1);P.emote=null;punchSound(true)   // Oskar 0.248: 2 = bakifrån
  P.hits=(P.hits||[]).filter(t=>now-t<6000);P.hits.push(now)
- if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:10,t0:now};notify(name+' slog ner dig');damage(22);return}
+ if(P.hits.length>=3){P.hits=[];P.knock=3;P.kbx*=.5;P.kbz*=.5;P.punch=null;P.emote={id:Math.abs(P.hurtSide)===2?18:10,t0:now,langd:3};notify(name+' slog ner dig');damage(22);return}
  notify(name+' slog dig');damage(5)
 }
 globalThis.KVgotHit=gotHit
@@ -4610,7 +4640,7 @@ globalThis.KVgotHit=gotHit
 globalThis.KVgangRob=(x,z)=>{
  if(home||!P.park||P.foot||P.knock>0)return -1
  const now=performance.now(),d=Math.hypot(P.x-x,P.z-z)||1
- P.kbx=(P.x-x)/d*2.4;P.kbz=(P.z-z)/d*2.4;P.hurt=now;P.hurtSide=-1;P.hits=[];P.knock=3;P.punch=null;P.emote={id:10,t0:now};punchSound(true);damage(20)
+ P.kbx=(P.x-x)/d*2.4;P.kbz=(P.z-z)/d*2.4;P.hurt=now;P.hurtSide=-1;P.hits=[];P.knock=3;P.punch=null;P.emote={id:P.kbx*cos(P.a)+P.kbz*sin(P.a)>0?18:10,t0:now,langd:3};punchSound(true);damage(20)
  const take=Math.min(junCash,Math.max(20,Math.floor(junCash/2)))
  junCash-=take;saveWallet()
  notify(take?'Kidsen slog ner dig och tog '+take+' kr':'Kidsen slog ner dig, men du hade inga pengar');message=3.2
@@ -4629,6 +4659,11 @@ function punchSound(hit,k=1){   // Kevin 0.156: k = styrkan, svagare för slag e
  g.gain.setValueAtTime((hit?.55:.07)*k,t);g.gain.exponentialRampToValueAtTime(.001,t+(hit?.2:.1))
  o.connect(g).connect(S.out);o.start(t);o.stop(t+.22)
 }
+function sparkSound(bil){   // Oskar 0.248: foten mot plåt, eller en dov duns mot en vägg
+ punchSound(true,bil?.8:.6);const S=sound;if(!bil||!S?.ac||!S.out)return
+ const ac=S.ac,t=ac.currentTime
+ for(const [f,v,l] of [[196,.2,.22],[463,.11,.16],[821,.06,.1]]){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(f*1.05,t);o.frequency.exponentialRampToValueAtTime(f*.94,t+l)
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+l);o.connect(g).connect(S.out);o.start(t);o.stop(t+l+.02)}}
 globalThis.KVslagljud=(hit,k)=>{if(playing&&!home)punchSound(hit,k)}
 function emoteMenu(on){const m=$('emotes');if(!m)return;m.hidden=!on;if(on)unlockMouse();cursorState()}   // Kevin 1.17: spelet släpper musen självt, annars trodde det att man tryckte Esc och gick till startsidan
 function startEmote(i){emoteMenu(false);if(!canEmote())return;P.emote={id:i,t0:performance.now()};keys={};P.duck=false;notify(globalThis.KVEMOTES?.[i]||'Emote')}

@@ -293,7 +293,7 @@ function hall(b,n){   // verktyget i höger hand
 }
 function egen(b){if(P.boj&&!P.passenger&&!(P.knock>0))bakat(b);if(pa||b.polis)hall(b,pa&&!P.punch&&P.park&&!P.passenger&&!P.emote?verktyg:0)
  trad('jag',skott&&nu()-skott.t0<650?skott:null,b)}
-function annan(id,b,s){const p=s.po;if(p?.[6]&&s.f&&s.em?.[0]!==10)bakat(b);if(p?.[0]||b.polis)hall(b,p?.[0]&&s.f&&!s.pu&&!s.em?p[2]:0)
+function annan(id,b,s){const p=s.po;if(p?.[6]&&s.f&&s.em?.[0]!==10&&s.em?.[0]!==18)bakat(b);if(p?.[0]||b.polis)hall(b,p?.[0]&&s.f&&!s.pu&&!s.em?p[2]:0)
  const d=p?.[3]?klocka()-p[3]:1e9;trad(id,d>=-200&&d<700?{x:p[4],z:p[5]}:null,b)}
 function trad(id,till,b){   // taserns trådar
  let l=pinnar.get(id);if(!till){if(l)l.visible=false;return}
