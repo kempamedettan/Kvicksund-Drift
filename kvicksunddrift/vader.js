@@ -94,8 +94,9 @@ function patcha(scene){
  const fordon=new Set(),mark=new Set()
  ;(function ga(o,f){f||=!!o.userData.ingenSno;const m=o.material;if(m&&m.vertexColors&&!m.transparent&&(m.isMeshLambertMaterial||m.isMeshPhongMaterial)&&o.geometry?.attributes.color)(f?fordon:mark).add(m);for(const b of o.children)ga(b,f)})(scene,false)
  for(const m of mark)if(!fordon.has(m)&&!patchade.has(m)){patchade.add(m)
-  m.onBeforeCompile=s=>{s.uniforms.snoK=snoK;s.vertexShader='uniform float snoK;\n'+s.vertexShader.replace('#include <color_vertex>',GLSL.replace('SNOFARG',`vec3(${SNOW.r.toFixed(5)},${SNOW.g.toFixed(5)},${SNOW.b.toFixed(5)})`))}
-  m.customProgramCacheKey=()=>'sno';m.needsUpdate=true}
+  const egen=m.userData.nyckel&&m.onBeforeCompile   // Oskar 0.249: marken har egen struktur (mark.js)
+  m.onBeforeCompile=s=>{egen&&egen(s);s.uniforms.snoK=snoK;s.vertexShader='uniform float snoK;\n'+s.vertexShader.replace('#include <color_vertex>',GLSL.replace('SNOFARG',`vec3(${SNOW.r.toFixed(5)},${SNOW.g.toFixed(5)},${SNOW.b.toFixed(5)})`))}
+  m.customProgramCacheKey=()=>'sno'+(m.userData.nyckel||'');m.needsUpdate=true}
 }
 function cover(scene,k,force){
  patcha(scene)

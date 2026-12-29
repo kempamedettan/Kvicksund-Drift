@@ -3,6 +3,9 @@
 // speglingsfärg (Fresnel och himmelsgradient). Vågorna: sjogang.js. Eget: de kantiga ytorna, gräset som följer med kameran och
 // kartorna uppifrån. #gammalnatur i adressen visar det gamla vattnet och den gamla himlen utan gräs.
 import * as T from './three.js'
+import {PA as TUVPA,FORM as TUVA} from './grastuva.js'   // Oskar 0.249
+import {visas} from './lov.js'
+import {grasu,gplats,MYS} from './mark.js'   // Oskar 0.249: vindbyar, motljus och skugga i testområdet. Vindbyarna och motljuset efter github.com/Steve245270533/three-stylized (MIT, three-stylized-LICENSE.txt)
 import {BANK,N as NV,VARV,SLUT,SIDA,RUTA as LARUTA,vat,SVN,SVR} from './sjogang.js'   // vågorna, som styrs av vädret
 
 const NARA=160,STRAND=1200          // meter som kartorna uppifrån täcker: gräset (färg och höjd) och stranden (land eller vatten)
@@ -223,7 +226,7 @@ function vattnet(K){
 }
 
 // ---------------------------------------------------------------- gräset
-const GRAS_V=`uniform float tid,sno,vind;uniform vec4 tryck;uniform vec3 plats;uniform sampler2D karta;attribute vec4 tuva;varying vec3 vG;
+const GRAS_V=`uniform float tid,sno,vind;uniform vec4 tryck;uniform vec3 plats;uniform sampler2D karta,gKarta;uniform float gPa;uniform vec2 vr;uniform vec4 gSol;attribute vec4 tuva;varying vec3 vG;
 float windHash(uvec2 p){uint y=p.y;uint h=y+(y<<10u);h^=h>>6u;h+=h<<3u;h^=h>>11u;uint x=p.x;h=((x*1664525u)+(h+(h<<15u))+1013904223u)*1664525u;
  h^=h>>11u;h^=(h<<7u)&2636928640u;h^=(h<<15u)&4022730752u;h^=h>>18u;return uintBitsToFloat((h&8388607u)|1065353216u)-1.;}
 float windNoise(vec2 p,float t){vec2 uv=p*.1+vec2(t*1.2,0.);ivec2 i=ivec2(floor(uv));vec2 f=fract(uv),s=f*f*(3.-2.*f);
@@ -235,18 +238,21 @@ const GRAS_P=`vec3 transformed=vec3(0.,-999.,0.);vG=vec3(0.);
  if(s>.01&&max(abs(q.x),abs(q.y))<.5){vec4 k=texture2D(karta,vec2(q.x+.5,.5-q.y));
   bool golf=r.x>1560.&&r.x<2380.&&r.y>340.&&r.y<1090.;   // golfbanan är klippt, bollen ska synas
   if(k.a>1.&&!golf&&k.g>k.r*1.08&&k.g>k.b*1.5){
+   float byar=0.,bak=0.;if(gPa>0.){float v1=dot(r,vr),v2=dot(r,vec2(-vr.y,vr.x));byar=gPa*smoothstep(.25,1.,.5+.36*sin(v1*.42-tid*(1.5+2.2*vind)+windNoise(r*.7,tid*.25)*4.)+.14*sin(v2*.7+tid*.9));
+    bak=gPa*gSol.w*pow(max(dot(normalize(vec3(r.x,k.a-10.,r.y)-cameraPosition),gSol.xyz),0.),3.);
+    vec2 gq=(r-vec2(${f(gplats[0])},${f(gplats[1])}))/${f(gplats[2])};if(min(gq.x,gq.y)>0.&&max(gq.x,gq.y)<1.)k.rgb*=1.-.5*gPa*textureLod(gKarta,gq,0.).b;}
    float flack=windNoise(r*1.3+900.,0.),h=(.11+.16*tuva.w)*(.55+1.1*flack)*s*(1.-.8*sno);
    vec2 bort=r-tryck.xy;float l=length(bort),falt=tryck.z>0.?1.-smoothstep(tryck.z*.45,tryck.z,l):0.;
    float a=tuva.z,t=uv.y,c=cos(a),e=sin(a);vec2 b=vec2(c*position.x-e*position.z,e*position.x+c*position.z)*(.7+.3*s);
    float sway=(.55+1.5*vind)*(sin(windNoise(r,tid*1.1)*3.14159-1.27)*.4+sin(windNoise(r+vec2(13.7,-9.1),tid*1.01)*3.14159-1.27)*.22)+.35*vind;
-   vec2 lut=vec2(e,c)*.12+vec2(.9,.4)*sway*.55+(l>.001?bort/l:vec2(0.))*falt*1.1;
+   vec2 lut=vec2(e,c)*.12+vec2(.9,.4)*sway*.55+vr*byar*(.2+.95*vind)+(l>.001?bort/l:vec2(0.))*falt*1.1;
    h*=1.-falt*tryck.w;
    transformed=vec3(r.x+b.x+lut.x*t*h,k.a-10.+t*h*(1.-.25*falt)-.01,r.y+b.y+lut.y*t*h);
    vec3 topp=k.rgb*(1.12+.3*tuva.w)+vec3(.035,.03,.0)*(.4+flack);
-   vG=mix(mix(k.rgb*.9,topp,t),vec3(.9,.93,.96),sno*.9);}}}`
+   vG=mix(mix(k.rgb*.9,topp,t),vec3(.9,.93,.96),sno*.9);vG*=1.+t*(byar*.3+bak*1.5)*(1.-sno);}}}`
 
 function graset(K){
- const u={tid:{value:0},vind:{value:0},sno:{value:0},tryck:{value:new T.Vector4()},plats:{value:new T.Vector3(1e9,1e9,NARA)},karta:{value:K.nara.rt.texture}}
+ const u={...grasu,...(MYS?{}:{gPa:{value:0}}),vr:{value:new T.Vector2(.9,.4)},gSol:{value:new T.Vector4(0,1,0,0)},tid:{value:0},vind:{value:0},sno:{value:0},tryck:{value:new T.Vector4()},plats:{value:new T.Vector3(1e9,1e9,NARA)},karta:{value:K.nara.rt.texture}}
  const pos=[],uv=[];for(let i=0;i<3;i++){const a=i/3*Math.PI*2,x=Math.cos(a),z=Math.sin(a),ox=-z*.05,oz=x*.05   // tre strån, ett enda trekant var: kantigt
   pos.push(ox-x*.035,0,oz-z*.035,ox+x*.035,0,oz+z*.035,ox*2.2,1,oz*2.2);uv.push(0,0,1,0,.5,1)}
  const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
@@ -277,6 +283,7 @@ function blommorna(K,u){
  // höjden blir högre, bara fläckarna blir kvar, och färgen väljs efter var i världen fläcken ligger
  const P=GRAS_P.replace('if(k.a>1.&&!golf','float sang=windNoise(r*.55+vec2(311.,97.),0.);if(k.a>1.&&!golf&&sang>.56-.14*tuva.w&&sno<.2')
   .replace('h=(.11+.16*tuva.w)*(.55+1.1*flack)*s*(1.-.8*sno)','h=(.24+.2*tuva.w)*s')
+  .replace('*(.7+.3*s);','*(.7+.3*s)*(1.-.5*gPa);')
   .replace(/vec3 topp=[^;]*;[\s\S]*$/,`float ton=fract(windNoise(r*.3+vec2(40.,700.),0.)*3.+floor(tuva.w*2.)*.31);
    vec3 blad=ton<.3?vec3(.93,.93,.88):ton<.55?vec3(.95,.78,.16):ton<.72?vec3(.52,.32,.72):ton<.87?vec3(.86,.42,.58):vec3(.28,.42,.82);
    vG=uv.x<.5?k.rgb*.95:uv.x>1.5?vec3(.86,.62,.1)*(ton>=.3&&ton<.55?.75:1.):blad;}}}`)
@@ -287,16 +294,37 @@ function blommorna(K,u){
  const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.userData.ingenSno=true
  return mesh}
 
+// Oskar 0.249: större tuvor (grastuva.js), en och en halv per kvadratmeter som mest, i fläckar. Syns bara i testområdet
+const STOR=.8
+function tuvorna(u){
+ const uv=[];for(let i=0;i<TUVA.length;i+=3)uv.push(Math.floor(i/36),TUVA[i+1])
+ const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(TUVA,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ g.setAttribute('normal',new T.Float32BufferAttribute(new Array(TUVA.length/3).fill([0,1,0]).flat(),3))
+ const n=Math.floor(RUTA/STOR),tuva=new Float32Array(n*n*4);let s=191;const slump=()=>(s=s*16807%2147483647)/2147483647
+ for(let i=0;i<n*n;i++)tuva.set([((i%n)+slump())*RUTA/n,(Math.floor(i/n)+slump())*RUTA/n,slump()*6.283,slump()],i*4)
+ g.setAttribute('tuva',new T.InstancedBufferAttribute(tuva,4));g.instanceCount=n*n
+ const byt=(q,a,b)=>{if(!q.includes(a))throw Error('tuvorna: hittar inte '+a);return q.replace(a,b)}
+ let P=byt(GRAS_P,'h=(.11+.16*tuva.w)*(.55+1.1*flack)*s*(1.-.8*sno)','h=(.34+.3*fract(tuva.w*7.))*(.5+.9*flack)*s*(1.-.75*sno)')
+ P=byt(P,'*(.7+.3*s);','*h*(1.45+.6*fract(tuva.w*23.));');P=byt(P,'if(k.a>1.&&!golf','if(k.a>1.&&tuva.w<.2+windNoise(r*1.3+900.,0.)*.9&&!golf')
+ P=byt(P,'vG=mix(mix(k.rgb*.9,topp,t)','vG=mix(mix(k.rgb*vec3(.5,.62,.5),topp*vec3(1.08,1.06,.8),t)*(.86+.09*uv.x)')
+ const m=new T.MeshLambertMaterial({side:T.DoubleSide})
+ m.onBeforeCompile=q=>{Object.assign(q.uniforms,u)
+  q.vertexShader=GRAS_V+q.vertexShader.replace('#include <begin_vertex>',P)
+  q.fragmentShader='varying vec3 vG;\n'+q.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=vG;').replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')}
+ m.defines={USE_UV:''};m.customProgramCacheKey=()=>'grastuva'
+ const mesh=new T.Mesh(g,m);mesh.frustumCulled=false;mesh.receiveShadow=true;mesh.userData.ingenSno=true;mesh.name='grastuvor';mesh.visible=false
+ return mesh}
+
 export function natur(scene,ren){
  const K=kartor(scene,ren),V=vattnet(K),G=graset(K)
- const BL=blommorna(K,G.u);scene.add(V.mesh,G.mesh,BL,...V.sand);globalThis.KVwater=V.mesh;const S=globalThis.KVSJO;S.pa=true;let version=-1,svv=-1
+ const BL=blommorna(K,G.u),TU=TUVPA?tuvorna(G.u):null;if(TU)scene.add(TU);scene.add(V.mesh,G.mesh,BL,...V.sand);globalThis.KVwater=V.mesh;const S=globalThis.KVSJO;S.pa=true;let version=-1,svv=-1
  const N={vatten:V,gras:G,kartor:K,damm:V.damm,
   // himlen: uniforms från himmelpoly.js. natt: 0 dag, 1 natt
   tick(cam,P,sol,natt,himlen,menu,dt=.016){
    const W=globalThis.KVVADER?.now,moln=W?.cloud||0,c=cam.position
    S.tick(dt,W?.vind||0,W?.rikt||0,c.x,c.z);const t=S.tid
    const gras=!P.aerial&&!P.golf&&!P.shop&&!P.casino&&c.y<90&&!N.utanGras
-   G.mesh.visible=gras;K.folj(cam,gras)
+   G.mesh.visible=gras;if(TU)TU.visible=gras&&visas();K.folj(cam,gras)
    V.mesh.position.set(Math.round(c.x/CELL/2)*CELL*2,0,Math.round(c.z/CELL/2)*CELL*2)
    if(S.version!==version){version=S.version;V.la.needsUpdate=true;V.u.laPlats.value.set(S.karta.x,S.karta.z,SIDA*LARUTA)}
    if(S.svall.version!==svv){svv=S.svall.version;V.sv.needsUpdate=true;V.u.svPlats.value.set(S.svall.x,S.svall.z,SVR)}
@@ -310,7 +338,7 @@ export function natur(scene,ren){
    V.u.ljus.value=1-.93*natt;V.u.glans.value=(1-natt)*(1-moln)*.28
    if(himlen){V.u.lag.value.copy(himlen.uniforms.horizonColor.value);V.u.hog.value.copy(himlen.uniforms.zenithColor.value);V.u.solfarg.value.copy(himlen.uniforms.sunColor.value)}
    if(moln){const g=.42*(1-natt*.9);for(const q of [V.u.lag.value,V.u.hog.value]){q.r+=(g-q.r)*moln*.7;q.g+=(g-q.g)*moln*.7;q.b+=(g*1.08-q.b)*moln*.7}}
-   G.u.tid.value=t;G.u.vind.value=W?.vind||0;G.u.plats.value.set(K.nara.x,K.nara.z,NARA);G.u.sno.value=W?.cover||0
+   G.u.tid.value=t;G.u.vind.value=W?.vind||0;if(MYS){const r=W?.rikt||0;G.u.vr.value.set(Math.cos(r),Math.sin(r));G.u.gSol.value.set(sol.x,sol.y,sol.z,(1-natt)*(1-moln*.85))}G.u.plats.value.set(K.nara.x,K.nara.z,NARA);G.u.sno.value=W?.cover||0
    const fot=!!P.park||!!P.foot;G.u.tryck.value.set(P.x,P.z,menu?0:fot?.8:2.9,fot?.45:.97)   // fötterna trycker undan gräset, bilen plattar till det
   }}
  return globalThis.KVNATUR=N

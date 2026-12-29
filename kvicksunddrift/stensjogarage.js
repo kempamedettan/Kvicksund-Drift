@@ -81,7 +81,7 @@ export function garagen(D,K){
 
  K.zon(-62,-440,480,()=>{
   const S=K.site(0,0,0,0,D),{b,s,cyl,quad,solid}=S
-  const balk=(p,q,t,c)=>{const dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],h=hypot(dx,dz),l=hypot(h,dy);b((p[0]+q[0])/2,(p[2]+q[2])/2,(p[1]+q[1])/2,l,t,t,c,0,atan2(dy,h),atan2(dz,dx))}
+  const balk=(p,q,t,c,s)=>{const dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2],h=hypot(dx,dz),l=hypot(h,dy);b((p[0]+q[0])/2,(p[2]+q[2])/2,(p[1]+q[1])/2,l,t,t,c,0,atan2(dy,h),atan2(dz,dx),s)}
   let fro=11;const slump=()=>(fro=fro*16807%2147483647)/2147483647
 
   // ---------------------------------------------------------------- garagen
@@ -137,23 +137,25 @@ export function garagen(D,K){
 
   // ---------------------------------------------------------------- träden
   // gamla tallar: grova krokiga stammar, gles och bred krona i flera våningar
-  const tall=(x,z,h,v0,lag=.3)=>{const y=Y(x,z)-.15,r=.013*h+.05,lx=cos(v0)*h*.035,lz=sin(v0)*h*.035;balk([x,y,z],[x+lx*.5,y+h*.5,z+lz*.5],r*2,0x5d4a3e);balk([x+lx*.5,y+h*.48,z+lz*.5],[x+lx,y+h*.94,z+lz],r*1.4,0x99613d);solid(x,z,r*2.8,r*2.8)
+  const tall=(x,z,h,v0,lag=.3)=>{const y=Y(x,z)-.15,r=.013*h+.05,lx=cos(v0)*h*.035,lz=sin(v0)*h*.035;balk([x,y,z],[x+lx*.5,y+h*.5,z+lz*.5],r*2,0x5d4a3e,'gammal');balk([x+lx*.5,y+h*.48,z+lz*.5],[x+lx,y+h*.94,z+lz],r*1.4,0x99613d,'gammal');cyl(x+lx*.2,z+lz*.2,y+h*.47,r*1.25,h*.95,0x6a5546,0,0,'tall');solid(x,z,r*2.8,r*2.8)
    const n=24;for(let i=0;i<n;i++){const t=i/(n-1),v=v0+i*2.4+slump()*.6,q=h*(lag+(.98-lag)*t+slump()*.03),R=h*(.29-.23*t*t)*[1,.55,.85,.35][i%4]*(.8+slump()*.35),e=lx*q/h,g=lz*q/h,u=x+e+cos(v)*R,w=z+g+sin(v)*R,d=h*(.115-.03*t)
     if(i%2===0&&i<n-3)balk([x+e,y+q-h*.06,z+g],[u,y+q,w],.09,0x6d4c38)
-    for(let j=0;j<4;j++){const a=v+j*1.7+slump(),o=j?d*(.55+slump()*.45):0,m=d*(j?.75+slump()*.45:1.25);s(u+cos(a)*o,w+sin(a)*o,y+q+(slump()-.35)*d*.55,m*1.1,m*.72,m,BARR[(i+j)%4])}}}
+    s(u,w,y+q,d*1.8,d*.95,d*1.8,BARR[i%4]+0x0c100a,'barr')   // Oskar 0.249
+    for(let j=0;j<4;j++){const a=v+j*1.7+slump(),o=j?d*(.55+slump()*.45):0,m=d*(j?.75+slump()*.45:1.25);s(u+cos(a)*o,w+sin(a)*o,y+q+(slump()-.35)*d*.55,m*1.1,m*.72,m,BARR[(i+j)%4],'gammal')}}}
   for(const p of [[-83.4,-483.6,12.5,.4,.26],[-88.1,-481.8,12,2,.32],[-80.4,-480.4,13.5,1,.24],[-85,-477.8,14,3.4,.36],[-80.6,-474.6,13,5,.3],[-83.6,-471.8,13.5,2.6,.34],[-79.2,-469.2,12,.2,.28],[-81.2,-465.6,11,4.2,.3]])tall(...p)
   // breda, täta lövträd (oxlar och lönnar)
-  const lov=(x,z,h,W,C=LOV,n=58)=>{const y=Y(x,z)-.1,st=h*.27;cyl(x,z,y+st*.6,.02*h+.05,st*1.3,0x54463a);solid(x,z,.5,.5)
-   for(let i=0;i<5;i++){const v=i*1.257+x;balk([x,y+st*.95,z],[x+cos(v)*W*.26,y+h*.55,z+sin(v)*W*.26],.12,0x54463a)}
-   s(x,z,y+h*.58,W*.52,h*.42,W*.52,C[2])
+  const lov=(x,z,h,W,C=LOV,n=58)=>{const y=Y(x,z)-.1,st=h*.27;cyl(x,z,y+st*.6,.02*h+.05,st*1.3,0x54463a,0,0,'gammal');cyl(x,z,y,h*.52,h*1.04,0x6b5746,0,0,'stam');solid(x,z,.5,.5)
+   for(let i=0;i<5;i++){const v=i*1.257+x;balk([x,y+st*.95,z],[x+cos(v)*W*.26,y+h*.55,z+sin(v)*W*.26],.12,0x54463a,'gammal')}
+   s(x,z,y+h*.62,W*.82,h*.6,W*.82,C[1],'lov');s(x,z,y+h*.58,W*.52,h*.42,W*.52,C[2],'gammal')
    const m=9;for(let i=0;i<m;i++){const topp=i>6,v=i*(topp?PI:2*PI/7)+z,R=W*(topp?.12:.3+slump()*.06),cx=x+cos(v)*R,cz=z+sin(v)*R,cy=y+h*(topp?.83:.46+(i%3)*.12+slump()*.04),D1=W*(topp?.36:.4)
-    s(cx,cz,cy,D1*.8,D1*.7,D1*.8,C[2]);for(let j=0;j<n/m*2.7;j++){const t=(j+.5)/(n/m*2.7),k=1-2*t,u=j*2.4+i,q=sqrt(1-k*k)*D1*.46*(.85+slump()*.35),d=D1*(.24+slump()*.2);s(cx+cos(u)*q,cz+sin(u)*q,cy+k*D1*.42,d,d*.78,d*.95,C[(i+j*3+(k>.1?1:0))%C.length])}}}
+    s(cx,cz,cy,D1*1.28,D1*1.12,D1*1.28,C[i%C.length],'lov')
+    s(cx,cz,cy,D1*.8,D1*.7,D1*.8,C[2],'gammal');for(let j=0;j<n/m*2.7;j++){const t=(j+.5)/(n/m*2.7),k=1-2*t,u=j*2.4+i,q=sqrt(1-k*k)*D1*.46*(.85+slump()*.35),d=D1*(.24+slump()*.2);s(cx+cos(u)*q,cz+sin(u)*q,cy+k*D1*.42,d,d*.78,d*.95,C[(i+j*3+(k>.1?1:0))%C.length],'gammal')}}}
   const OXEL=[0x4b6a35,0x5d7440,0x3c5a2c,0x7a7a45]
   lov(-54.6,-484.8,7.4,5.6,OXEL);lov(-51,-483.4,7.2,5.8);lov(-44.4,-471.4,7.6,6.8,[0x5a8a35,0x6b9a3f,0x4a752e,0x7aa648])
   lov(-72.3,-437.2,6.2,4.4,[0x5f9438,0x6fa544,0x4d7d30,0x7fb24f],44);lov(-37.4,-408.8,5.8,3.6);lov(-37.7,-412.8,5.4,3.4);lov(-27.2,-464.4,5,3.8)
   lov(-38.8,-495.8,8,6.6,[0x5a8a35,0x6b9a3f,0x4a752e,0x7aa648]);lov(-34.4,-492.2,6.4,4.8);lov(-24.8,-482.6,5.6,4.4)
   const buske=(...q)=>K.kross('buske',q[0],q[1],()=>buske0(...q),{r:q[2]*.55})
-  const buske0=(x,z,d,c,h=.8)=>{const y=Y(x,z);s(x,z,y+d*h*.4,d,d*h,d,c);s(x+d*.24,z-d*.16,y+d*h*.58,d*.66,d*h*.62,d*.66,c+0x0a0c04);s(x-d*.22,z+d*.2,y+d*h*.5,d*.6,d*h*.6,d*.6,c-0x060804)}
+  const buske0=(x,z,d,c,h=.8)=>{const y=Y(x,z);s(x,z,y+d*h*.4,d,d*h,d,c,'par');s(x+d*.24,z-d*.16,y+d*h*.58,d*.66,d*h*.62,d*.66,c+0x0a0c04,'par');s(x-d*.22,z+d*.2,y+d*h*.5,d*.6,d*h*.6,d*.6,c-0x060804,'par')}
   for(const [x,z,d] of [[-36,-396.4,1.9],[-33.6,-394.6,1.8]])if(!HOPP.fri(x,z))buske(x,z,d,0x3f5f2c,.95)
   // sly och buskar under tallarna, tätast mot gatan
   for(let i=0;i<46;i++){const t=(i+.5)/46,z=-486.4+t*24,k=VAST.findIndex(p=>p[1]>z),[a,c]=[VAST[k-1],VAST[k]],xo=a[0]+(c[0]-a[0])*(z-a[1])/(c[1]-a[1]),x=xo-1.5-(i*37%10)*.62;buske(x,z,1.2+(i*13%7)*.2,LOV[i%4],.72+(i%3)*.16)}
@@ -163,7 +165,7 @@ export function garagen(D,K){
   const ut=OST.map(([x,z],i)=>{const [a,c]=OST[max(0,i-1)],[e,f]=OST[min(OST.length-1,i+1)],l=hypot(e-a,f-c);return [x+(f-c)/l*HACK,z-(e-a)/l*HACK]}),HL=langd(ut)
   for(let d=5.4;d<HL-1;d+=.62){const [x,z,a]=langs(ut,d);if(abs(z+457.7)<1.5||z>-417.4)continue
    const brun=z>-466&&z<-461||z>-437&&z<-433,h=brun?.85:1.05+.12*sin(d*1.7)+.06*sin(d*4.1),y=Y(x,z),c=brun?[0x6b6335,0x7a5f38,0x5c6a35][round(d*2)%3]:LOV[round(d*1.6)%4]
-   s(x,z,y+h*.45,1.15,h*1.12,1.2,c);s(x+cos(a)*.3+slump()*.3-.15,z+sin(a)*.3+slump()*.3-.15,y+h*.74,.72,h*.6,.78,brun?c:LOV[round(d*3)%4]);if(round(d/.62)%4===0)D.fixtures.push([x,z,2.55,1,a,1.2])}
+   s(x,z,y+h*.45,1.15,h*1.12,1.2,c,'par');s(x+cos(a)*.3+slump()*.3-.15,z+sin(a)*.3+slump()*.3-.15,y+h*.74,.72,h*.6,.78,brun?c:LOV[round(d*3)%4],'par');if(round(d/.62)%4===0)D.fixtures.push([x,z,2.55,1,a,1.2])}
   for(let d=0,p=[[-39.2,-404.6],[-36.4,-401.6]];d<=langd(p);d+=.7){const [x,z]=langs(p,d);if(!HOPP.fri(x+1,z))buske(x+1,z,1.1,LOV[round(d)%4],.8)}
   // motorvärmare: låga stolpar med vita lådor framför häcken och gräset
   const varmare=(x,z,a)=>{const Q=plats(x,z,a);Q.cyl(0,0,.5,.035,1,STAL);Q.b(0,0,1.02,.34,.26,.2,VIT);Q.b(0,0,1.17,.4,.04,.26,0xc9ccca)}

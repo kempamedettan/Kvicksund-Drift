@@ -111,19 +111,20 @@ export function strand(D,K){
    for(let t=0;t<l;t+=3){const t1=min(l,t+3),g0=Y(...P0(t,0,0)),g1=Y(...P0(t1,0,0));if(min(g0,g1)>1.6){const h=(t,g,f)=>P0(t,bred(g)*f,g*(1-f)+.07);quad([h(t,g0,-.02),h(t1,g1,-.02),h(t1,g1,.6),h(t,g0,.6)],0x7f9f4e)}}}
 
   // ---- träden
-  const tall=(x,z,h,lag,vrid=0)=>{const y=Y(x,z)-.15,r=.012*h+.04;cyl(x,z,y+h*.27,r,h*.54,0x7b6050);cyl(x+.05,z,y+h*.68,r*.72,h*.5,0xa8663f);solid(x,z,r*2.6,r*2.6)
+  const tall=(x,z,h,lag,vrid=0)=>{const y=Y(x,z)-.15,r=.012*h+.04;cyl(x,z,y+h*.27,r,h*.54,0x7b6050,0,0,'gammal');cyl(x+.05,z,y+h*.68,r*.72,h*.5,0xa8663f,0,0,'gammal');cyl(x,z,y+h*.47,r*1.25,h*.94,0x6a5546,0,0,'tall');solid(x,z,r*2.6,r*2.6)
    const n=lag?30:22,h0=lag?.36:.54;for(let i=0;i<n;i++){const t=i/(n-1),v=i*2.4+vrid,q=h*(h0+(.97-h0)*t),R=h*(.24-.17*t)*[1,.55,.8,.3][i%4],u=x+cos(v)*R,w=z+sin(v)*R,D1=h*(.135-.04*t);if(i%2&&i<n-3)balk([x,y+q-h*.06,z],[u,y+q,w],.07,0x8a5a40)
-    s(u,w,y+q,D1*1.5,D1*.62,D1*1.3,[0x4c6b3c,0x587a45,0x426036,0x64864c][i%4]);s(u+cos(v+1)*D1*.5,w+sin(v+1)*D1*.5,y+q+D1*.3,D1*.95,D1*.5,D1*.9,[0x587a45,0x6a8c50][i%2])}}
+    s(u,w,y+q,D1*1.75,D1*.95,D1*1.7,[0x4c6b3c,0x587a45,0x426036,0x64864c][i%4],'barr')   // Oskar 0.249
+    s(u,w,y+q,D1*1.5,D1*.62,D1*1.3,[0x4c6b3c,0x587a45,0x426036,0x64864c][i%4],'gammal');s(u+cos(v+1)*D1*.5,w+sin(v+1)*D1*.5,y+q+D1*.3,D1*.95,D1*.5,D1*.9,[0x587a45,0x6a8c50][i%2],'gammal')}}
   for(const p of [[21.6,-474.6,17,1,.4],[26.2,-471.6,16.5,0,1],[26.6,-459.8,17.5,0,2],[24.9,-458.6,17,0,3.3],[16.2,-477.4,15,1,5],[21.5,-463,15,0,4]])tall(...p)
   // björken vid boden: vit stam och gula, hängande grenar
-  const bjork=(x,z,h)=>{const y=Y(x,z)-.1;cyl(x,z,y+h*.33,.17,h*.66,0xe6e2d8);cyl(x+.05,z+.05,y+h*.76,.09,h*.36,0xd8d3c6);for(let i=0;i<7;i++)b(x+.16,z,y+.5+i*h*.08,.04,.09,.2,0x3a3733,0,0,i*1.7);solid(x,z,.45,.45)
-   for(let i=0;i<120;i++){const t=(i+.5)/120,v=i*2.4,q=h*(.24+.75*t),R=h*.33*Math.sqrt(max(0,1-((t-.36)/.68)**2))*Math.sqrt(((i*7)%10+.6)/10),u=x+cos(v)*R,w=z+sin(v)*R,D1=h*(.088-.028*t);if(i%6===0)balk([x,y+q+h*.05,z],[u,y+q,w],.045,0x8d8377);s(u,w,y+q-h*.02,D1,D1*(1.5+R/h*2),D1,[0xdcae3f,0xcd9c34,0xe4bc55,0xc4902f,0xb3a645][i%5])}}
-  bjork(43.6,-437,12.5)
+  const bjork=(x,z,h)=>{const y=Y(x,z)-.1;cyl(x,z,y+h*.33,.17,h*.66,0xe6e2d8,0,0,'gammal');cyl(x+.05,z+.05,y+h*.76,.09,h*.36,0xd8d3c6,0,0,'gammal');cyl(x,z,y+h*.46,.2,h*.92,0xe6e2d8,0,0,'bjork');for(let i=0;i<7;i++)b(x+.16,z,y+.5+i*h*.08,.04,.09,.2,0x3a3733,0,0,i*1.7,'gammal');solid(x,z,.45,.45)
+   for(let i=0;i<120;i++){const t=(i+.5)/120,v=i*2.4,q=h*(.24+.75*t),R=h*.33*Math.sqrt(max(0,1-((t-.36)/.68)**2))*Math.sqrt(((i*7)%10+.6)/10),u=x+cos(v)*R,w=z+sin(v)*R,D1=h*(.088-.028*t);if(i%6===0)balk([x,y+q+h*.05,z],[u,y+q,w],.045,0x8d8377);s(u,w,y+q-h*.02,D1,D1*(1.5+R/h*2),D1,[0xdcae3f,0xcd9c34,0xe4bc55,0xc4902f,0xb3a645][i%5],'gammal');if(i%3===1)s(x+(u-x)*.85,z+(w-z)*.85,y+q-h*.03,D1*1.9,D1*2.7,D1*1.9,[0xdcae3f,0xcd9c34,0xe4bc55,0xc4902f,0xb3a645][i%5],'lov')}}
+  bjork(43.6,-437,12.5);for(const [t,w,q] of [[.44,.4,.42],[.68,.3,.4]])s(43.6,-437,Y(43.6,-437)+12.5*t,12.5*w,12.5*q,12.5*w,0xc2952f,'lov')
   const buske=(...q)=>HOPP.fri(q[0],q[1])||K.kross('buske',q[0],q[1],()=>buske0(...q),{r:q[2]*.55})
-  const buske0=(x,z,d,c,h=.85)=>{const y=Y(x,z);s(x,z,y+d*h*.42,d,d*h,d,c);s(x+d*.2,z-d*.12,y+d*h*.6,d*.65,d*h*.62,d*.65,c+0x0a0a04)}
+  const buske0=(x,z,d,c,h=.85)=>{const y=Y(x,z);s(x,z,y+d*h*.42,d,d*h,d,c,'par');s(x+d*.2,z-d*.12,y+d*h*.6,d*.65,d*h*.62,d*.65,c+0x0a0a04,'par')}
   const GUL=0xb98a2c,BRUN=0x8a5228,GRON=0x5f7434,VIN=0x7a3f30
   for(const [x,z,d,c] of [[33.6,-463.6,1.9,GUL],[36.6,-459.8,1.7,GUL],[41.4,-460.2,.9,BRUN],[29.4,-455.6,2.1,BRUN],[28.2,-452,2,VIN],[27,-449,2.1,BRUN],[25.6,-446.4,2,GRON],[27.8,-446,1.8,GUL],[45.2,-425.4,1.9,0x3f5130],[38,-390.6,1.9,VIN],[36.2,-390.4,1.6,VIN],[41,-384,1.2,GRON]])buske(x,z,d,c)
-  for(const [x,z] of [[44.5,-383.6],[46,-377],[44.8,-372.2],[46,-367]]){const y=Y(x,z);cyl(x,z,y+.9,.07,1.8,0x5b4636);s(x,z,y+2.3,1.7,1.5,1.7,GRON);s(x+.3,z,y+2.7,1.1,1,1.1,GUL);solid(x,z,.3,.3)}
+  for(const [x,z] of [[44.5,-383.6],[46,-377],[44.8,-372.2],[46,-367]]){const y=Y(x,z);cyl(x,z,y+.9,.07,1.8,0x5b4636);s(x,z,y+2.3,1.7,1.5,1.7,GRON,'par');s(x+.3,z,y+2.7,1.1,1,1.1,GUL,'par');solid(x,z,.3,.3)}
   for(let i=0;i<34;i++){const t=i/33,x=-10+t*49,z=-347.6-t*3.4-sin(t*3)*1.4-(i%2)*1.2;buske(x,z,1.7+(i%3)*.25,[VIN,BRUN,0x6a3a2c,GRON][i%4],.7)}
   // buskarna längs husen mot gräsmattan (flygbilden)
   for(const [x,z,d,c] of [[33,-425.5,1.7,GRON],[35.6,-419.5,1.5,VIN],[40.6,-409.5,1.6,GRON],[42,-405.5,1.5,GUL],[43.4,-399.6,1.6,GRON],[42.6,-394.6,1.7,VIN],[34.6,-437,1.4,GRON],[29.8,-441.6,1.6,GRON],[26.6,-443.4,1.5,VIN],[37.8,-368.6,1.6,GRON],[35.6,-361.4,1.7,VIN],[40.4,-379,1.4,GUL],[50.8,-450.6,.8,BRUN],[52.2,-398.2,1.1,GRON],[53.4,-392.6,1,GUL]])if(Y(x,z)>.4)buske(x,z,d,c)

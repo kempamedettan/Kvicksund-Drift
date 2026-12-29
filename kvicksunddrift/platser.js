@@ -24,6 +24,9 @@ import {tegelvikenhus} from './tegelvikenhus.js'   // Oskar 0.243
 import {tegelvikenskola} from './tegelvikenskola.js'   // Oskar 0.244
 import {tegelgarden} from './tegelgarden.js'   // Oskar 0.245
 import {ramsjo} from './ramsjo.js'   // William 0.175
+import {geo as LOVGEO,pa as LOVPA,hog as LOVHOG} from './lov.js'   // Oskar 0.249
+import {buskar as MARKBUSK} from './mark.js'   // Oskar 0.249: mjuk skugga under buskarna
+import {skiss as husSkiss,lagg as husLagg} from './fasad.js'   // Oskar 0.249
 import {stensjo,OLLES_PORT} from './stensjo.js'   // Oskar 0.188
 import {hemhus} from './hemhus.js'   // Oskar 0.181: sålda hus man kan gå in i
 import {VAN,skarmar} from './resorthus.js'   // Kevin 1.43: husen vid racingbanan
@@ -85,9 +88,9 @@ function padHit(x,z){
 // En byggarbetsplats i ett eget koordinatsystem: f längs vinkeln a, r åt sidan, h uppåt från y0.
 function site(x,z,a,y0,D){
  const P=(f,r)=>pt(x,z,a,f,r)
- const b=(f,r,h,w,l,d,c,rx=0,rz=0,yaw=0)=>{const [u,v]=P(f,r);BOX.push([u,y0+h,v,w,l,d,c,-(a+yaw),rx,rz])}
- const s=(f,r,h,w,l,d,c)=>{const [u,v]=P(f,r);BALL.push([u,y0+h,v,w,l,d,c,-a])}
- const cyl=(f,r,h,rad,l,c,rx=0,rz=0)=>{const [u,v]=P(f,r);CYL.push([u,y0+h,v,rad*2,l,rad*2,c,-a,rx,rz])}
+ const b=(f,r,h,w,l,d,c,rx=0,rz=0,yaw=0,t)=>{const [u,v]=P(f,r),q=[u,y0+h,v,w,l,d,c,-(a+yaw),rx,rz];if(t)q.lov=t;BOX.push(q)}
+ const s=(f,r,h,w,l,d,c,t)=>{const [u,v]=P(f,r),q=[u,y0+h,v,w,l,d,c,-a];if(t&&LOVPA()){if(t==='par'){const g=[...q];g.lov='gammal';BALL.push(g);t='lov'}q.lov=t;if(t!=='gammal'&&y0+h-l/2-heightAt(D,u,v)<.7)MARKBUSK.push([u,v,Math.max(w,d)*.72,.75])}else if(t==='lov'||t==='barr')return;BALL.push(q)}   // Oskar 0.249 (lov.js): t = 'lov' och 'barr' är de nya, 'gammal' de gamla, 'par' samma klump i båda
+ const cyl=(f,r,h,rad,l,c,rx=0,rz=0,t)=>{if(t&&t!=='gammal'&&!LOVPA())return;const [u,v]=P(f,r),q=[u,y0+h,v,rad*2,l,rad*2,c,-a,rx,rz];if(t)q.lov=t;CYL.push(q)}
  const glass=(f,r,h,w,l,d)=>{const [u,v]=P(f,r);GLASS.push([u,y0+h,v,w,l,d,-a])}
  const solid=(f,r,w,d,yaw=0)=>{const [u,v]=P(f,r);D.fixtures.push([u,v,w,d,a+yaw])}
  const pad=(f,r,w,d,h,h1=h,yaw=0,walk=true)=>{const [u,v]=P(f,r);return addPad(u,v,a+yaw,w,d,y0+h,y0+h1,walk)}
@@ -2742,17 +2745,17 @@ export function prepare(D,{wet}){
 }
 
 // Oskar 0.181: körs efter sodrahus och byggHus, så att husens form och färger finns (D.ny)
-export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt,area,zon,kross,addPolyPad})}
+export function hemHus(D){hemhus(D,{site,span,pt});stensjo(D,{site,span,pt,area,zon,kross,addPolyPad,skiss:mitt=>{const n=BOX.length,m=POLY.length;return ()=>husSkiss(BOX,n,POLY,m,mitt)}})}
 
 // ---------------------------------------------------------------- körs från world.js
 // Mark: innan spelet gör om marken till ytor.
 export function ground({area:fill}){for(const [p,y,c] of GROUND)fill(p,y,c)}
 export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
- for(const b of BOX)med(b,()=>box(...b))
- for(const b of BALL)med(b,()=>obj(ball,...b))
+ for(const b of BOX)med(b,()=>b.lov?obj(LOVGEO(b.lov,cube),...b):box(...b))
+ for(const b of BALL)med(b,()=>obj(LOVGEO(b.lov,ball),...b))
  const cyl=new T.CylinderGeometry(.5,.5,1,14)
  if(junSite)globalThis.PL.jun=junBand(T,scene,cube,ball,cyl)
- for(const c of CYL)med(c,()=>obj(cyl,...c))
+ for(const c of CYL)med(c,()=>obj(LOVGEO(c.lov,cyl),...c))
  const cone=new T.ConeGeometry(.5,1,16)
  for(const c of CONE)med(c,()=>obj(cone,...c))
  // Stora Kullen: ett eget gräsnät som ligger ovanpå marken
@@ -2778,6 +2781,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals()
    const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m)
   }}
+ husLagg(scene,LOVHOG)   // Oskar 0.249
  for(const s of SIGNS)med(s,()=>label(...s))
  flush()
  // Isak 0.59: lysande ytor (glow i site), en mesh för alla med färg per bit
@@ -2818,7 +2822,7 @@ export function build({T,scene,obj,box,ball,cube,flush,tree,label,D}){
  // Isak 1.35: zonerna i Tumbo och Gröndal (se zon ovan). m = det som hör till zonen och släcks på långt håll
  for(const Z of ZONER){
   const n0=scene.children.length,[bx,bl,cy,cn,gs,sg,po,gw]=Z.L
-  for(const b of bx)med(b,()=>box(...b));for(const b of bl)med(b,()=>obj(ball,...b));for(const c of cy)med(c,()=>obj(cyl,...c));for(const c of cn)med(c,()=>obj(cone,...c))
+  for(const b of bx)med(b,()=>b.lov?obj(LOVGEO(b.lov,cube),...b):box(...b));for(const b of bl)med(b,()=>obj(LOVGEO(b.lov,ball),...b));for(const c of cy)med(c,()=>obj(LOVGEO(c.lov,cyl),...c));for(const c of cn)med(c,()=>obj(cone,...c))
   const by=new Map();for(const [c,p] of po){if(!by.has(c))by.set(c,[]);by.get(c).push(...p)}
   for(const [c,p] of by){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({color:c,flatShading:true,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;scene.add(m)}
   for(const s of sg)med(s,()=>label(...s))

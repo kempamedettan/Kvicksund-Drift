@@ -32,7 +32,12 @@ import {himmel as polyhimmel} from './himmelpoly.js';import {natur} from './natu
 import {bunt} from './bunt.js'
 import {speltid,klocka,veckodag,stall as stallTid,kalender,KALCSS} from './kalender.js'   // Kevin 0.213: spelets tid och kalendern
 import {flygshow} from './flygshow.js'   // Kevin 0.215
+import {material as markMaterial,iRutan,smasaker,tick as markTick} from './mark.js'   // Oskar 0.249: markens struktur på Stensjöpärlan
 import {bygg as vagarna} from './vagar.js'   // Oskar 0.246: vägar med mjuka kurvor och rundade korsningar
+import * as LOV from './lov.js'   // Oskar 0.249: lövklasar på Stensjöpärlan
+import {band as testband} from './testband.js'
+import {tick as husTick} from './fasad.js'
+import {bygg as mysBygg,tick as mysTick} from './mys.js'   // Oskar 0.249: löv, stenar, rök och ljud
 import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
 import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
 import {himmel} from './himmel.js'   // Andersson 1.27: himlen (GLSL)
@@ -223,9 +228,9 @@ function flush(shadows=true){
 for(let [geo,B] of batches){const rutor=new Map()
 if(B.length<150)rutor.set(0,B)
 else for(const q of B){const k=Math.floor(q[0]/300)*1000+Math.floor(q[2]/300);let r=rutor.get(k);if(!r)rutor.set(k,r=[]);r.push(q)}
-for(const A of rutor.values()){const m=new T.InstancedMesh(geo,mat,A.length);let i=0
+for(const A of rutor.values()){const m=new T.InstancedMesh(geo,geo.userData.mat||mat,A.length);let i=0
 for(let [x,y,z,w,h,d,c,rot,rx,rz] of A){base.position.set(x,y,z);base.scale.set(w,h,d);base.rotation.set(rx,rot,rz,'YXZ');base.updateMatrix();m.setMatrixAt(i,base.matrix);m.setColorAt(i++,col.set(c))}
-m.receiveShadow=m.castShadow=shadows;m.matrixAutoUpdate=false;m.still=true;scene.add(m)}}batches.clear()}
+m.receiveShadow=m.castShadow=shadows;if(geo.userData.lov&&!geo.userData.hus)m.receiveShadow=false;m.matrixAutoUpdate=false;m.still=true;LOV.hog(m);scene.add(m)}}batches.clear()}
 // Andersson 1.27: molnen ritas av himlen (himmel.js) när den finns. Slumptalen dras ändå, så att resten av världen hamnar där den låg.
 for(let i=0;i<(ren.cpu?0:76);i++){let a=rnd()*6.28,b=rnd()*125+50;for(let j=0;j<5;j++){const c=[ball,Math.cos(a)*680+rnd()*75,b+rnd()*12,Math.sin(a)*680,26+rnd()*100,6+rnd()*17,45,0xfffcf0];if(!himlen)obj(...c)}}
 flush(false)
@@ -234,7 +239,7 @@ KR.auto=true
 // ruta om 300 m. Zonerna som släcks på långt håll (userData.zon) och guppen lämnas i fred.
 function packa(){
  const G=new Map(),bort=new Set(),M=new T.Matrix4(),C=new T.Color(),V=new T.Vector3()
- for(const o of scene.children){if(!o.isInstancedMesh||!o.still||!o.visible||o.material!==mat||o.userData.bump||o.userData.zon||o.userData.chunk||!o.instanceColor)continue
+ for(const o of scene.children){if(!o.isInstancedMesh||!o.still||!o.visible||o.material!==mat||o.userData.bump||o.userData.zon||o.userData.chunk||!o.instanceColor||o.kvAntal!==undefined)continue
   let g=G.get(o.geometry);if(!g)G.set(o.geometry,g=[new Map(),new Map()]);g=g[+o.castShadow];bort.add(o)
   for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);V.setFromMatrixPosition(M);const k=Math.floor(V.x/300)*1000+Math.floor(V.z/300);let r=g.get(k);if(!r)g.set(k,r=[]);r.push(o,i)}}
  const nya=[]
@@ -297,13 +302,13 @@ function area(p,y,k){for(let [a,b,c] of T.ShapeUtils.triangulateShape(p.map(([x,
 function surface(){
  const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  // Kevin 0.193: nio markrutor blir en (samma ytor och färger), så att marken ritas med en niondel så många anrop
- let rutor=[...ground.values()]
+ let rutor=[...ground.values()],mark=null;if(!ren.cpu&&iRutan(-1e6,-1e6,1e6,1e6))mark=markMaterial(T,D,rutor)   // Oskar 0.249
  if(!ren.cpu){const by=new Map();for(const r of rutor){const k=Math.floor(r.i/3)*1000+Math.floor(r.j/3);let l=by.get(k);if(!l)by.set(k,l=[]);let q=l.at(-1);if(!q||q.n+r.p.length>9e5)l.push(q={n:0,d:[],i:r.i,j:r.j});q.d.push(r);q.n+=r.p.length}
   const ihop=(d,k,n)=>{const a=new Float32Array(n);let o=0;for(const r of d){a.set(r[k],o);o+=r[k].length}return a}
   rutor=[...by.values()].flat().map(q=>({i:q.i,j:q.j,p:ihop(q.d,'p',q.n),c:ihop(q.d,'c',q.n)}))}
  for(let {p,c,i,j} of rutor){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals()
-  let m=new T.Mesh(g,material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.still=true;m.userData.chunk=[i*144+72,j*144+72];scene.add(m)
+  g.computeBoundingBox();const {min:a,max:b}=g.boundingBox;let m=new T.Mesh(g,mark&&iRutan(a.x,a.z,b.x,b.z)?mark:material);m.receiveShadow=true;m.matrixAutoUpdate=false;m.still=true;m.userData.chunk=[i*144+72,j*144+72];scene.add(m)
  }ground.clear()
 }
 const cells=atob(D.solidCells),canopy=atob(D.cover)
@@ -1278,7 +1283,7 @@ placesGround({area})
 // Isak 0.66: vita fält på vägen från platser.js (övergångsställe, parkeringsrutor), före surface() så att de kommer med
 for(const q of D.lamps||[])lamp(...q)   // Isak 1.29: lyktstolpar som inte följer en väg [x,z,a,sida]
 for(const [x,z,a,l,w] of D.paint||[])strip(...point(x,z,a,-l/2,0),a,l,w,0,.088,0xf2efe4)
-surface();vagarna({T,D,scene,H:(x,z)=>groundAt(D,x,z)});flush()
+surface();vagarna({T,D,scene,H:(x,z)=>groundAt(D,x,z)});mysBygg(scene,(x,z)=>groundAt(D,x,z));smasaker(T,scene);testband(D,scene,(x,z)=>groundAt(D,x,z));flush()
 const tiles=new Map()
 // William 0.218: väldigt små träd går att köra omkull i hög fart
 const smatt=o=>{if(!(o[2]<5.5))return false;KR.grupp('trad',o[0],o[1]);return true}
@@ -1753,12 +1758,13 @@ function scenery(x,z){
  continue}
  if(o.length<=4){
  let [x,z,h,dense]=o,k=rnd(),b=H(x,z);if(SKOG.inom(x,z))continue   // utbytt mot icaskog.js
+ const ny=h>=5.5&&LOV.inom(x,z),G=ny?LOV.gammal:g=>g;if(ny)LOV.skog(x,z,h,dense,k,b,obj,cube,ball)   // Oskar 0.249: båda sorterna läggs ut, testband.js avgör vilken som visas
  let size=Math.min(9.4,h*(dense?.51:.53));if(h<5.5)KR.nu=KR.grupp('trad',x,z)
- box(x,b+h*.19-.3,z,.43,h*.44+.72,.43,0x624532)
+ obj(G(cube),x,b+h*.19-.3,z,.43,h*.44+.72,.43,0x624532)
  if(k<(dense?.83:.63)){
-  obj(cone,x,b+h*.54,z,size,h*.72,size,k<.32?0x16483d:k<.57?0x20533d:0x375d36)
-  if(!ren.cpu||!dense||k<.35)obj(cone,x,b+h*.76,z,size*.74,h*.57,size*.74,k<.32?0x26604b:0x436d41)
- }else obj(ball,x,b+h*.6,z,Math.min(10,h*.71),h*.76,Math.min(10,h*.72),k<.76?0x94a639:k<.93?0x548139:0xad9837)
+  obj(G(cone),x,b+h*.54,z,size,h*.72,size,k<.32?0x16483d:k<.57?0x20533d:0x375d36)
+  if(!ren.cpu||!dense||k<.35)obj(G(cone),x,b+h*.76,z,size*.74,h*.57,size*.74,k<.32?0x26604b:0x436d41)
+ }else obj(G(ball),x,b+h*.6,z,Math.min(10,h*.71),h*.76,Math.min(10,h*.72),k<.76?0x94a639:k<.93?0x548139:0xad9837)
  continue}
  let [x,z,w,d,a,type]=o,store=type===1,h=store?5:w>23?6:d<6?2.7:rnd()>.68?5.7:3.35
  if(type===1||type>=10)continue
@@ -6859,6 +6865,7 @@ else if(menu){
  if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
  cam.updateProjectionMatrix();globalThis.KVRPG?.frame(cam,menu);globalThis.KVVAPEN?.frame(cam,menu);if(sky)sky.position.copy(cam.position)
  if(nat)nat.tick(cam,P,sunVector,KVT.night,himlen,menu,dt)   // Oskar: natur.js
+ LOV.tick(performance.now()/1000,globalThis.KVVADER?.now.vind??.1,menu?null:P,ren,scene,cam);markTick(LOV.visas(),dt);husTick(menu?null:P,dt);mysTick(performance.now()/1000,dt,menu?null:P,KVT.night)   // Oskar 0.249
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27
  sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  // Kevin 1.11: ljuspelare där lastbilsjobbet ska (globalThis.KVJOBMARK = {x,z} från game.js). Syns långt bort och pulserar.

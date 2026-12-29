@@ -7,6 +7,7 @@
 // de står på marken, så nya hus får det gratis. Allt annat ramas in med KR.i('sort',x,z,()=>{ ...rita... }).
 // Gruppens namn är dess plats, så alla spelare har samma. Den som kör på något skickar namnet till de andra ('kross').
 import * as T from './three.js'
+import {hog as lovHog} from './lov.js'   // Oskar 0.249
 const {hypot,cos,sin,abs,min,max,PI,floor,round,random}=Math
 // fart = m/s som krävs, broms = hur mycket fart man har kvar, tid = sekunder tills den är tillbaka, r = krockradie
 export const SORT={
@@ -37,9 +38,10 @@ KR.skylt=(x,z,fn,o)=>{let g=null;vid(x,z,q=>{if(q.k==='skylt'&&hypot(q.x-x,q.z-z
 // från obj() i world.js. Svarar true om delen togs om hand
 KR.del=(geo,a)=>{
  if(KR.nu){KR.nu.delar.push([geo,...a]);return true}
- if(!KR.auto||geo!==KR.boll&&geo!==KR.kub)return false
+ const boll=geo===KR.boll||geo.userData.lov&&!geo.userData.hus||geo.userData.gammal&&geo.type===KR.boll?.type,kub=geo===KR.kub||geo.userData.gammal&&geo.type===KR.kub?.type   // Oskar 0.249
+ if(!KR.auto||!boll&&!kub)return false
  const [x,y,z,w,h,d,c,rot]=a
- if(geo===KR.boll){
+ if(boll){
   if(w<.5||w>4.6||d<.4||d>4.6||h<.3)return false
   const lov=lovverk(c),st=!lov&&gra(c);if(!lov&&!st)return false
   const m=KR.H(x,z),topp=y+h/2-m;if(y-h/2>m+.4||topp<.35||topp>3.4)return false
@@ -52,7 +54,7 @@ KR.del=(geo,a)=>{
  return busk(geo,a,0)}
 function busk(geo,a,r){
  const [x,,z,w,,d,,rot]=a;let g=null
- vid(x,z,q=>{if(q.k!=='buske'||q.last||q.delar.length>7)return;const e=hypot(q.x-x,q.z-z);if(e<(q.L?q.L/2:.95)&&(!g||e<g.e))g={q,e}});g=g?.q
+ vid(x,z,q=>{if(q.k!=='buske'||q.last||(geo.userData.lov?0:q.delar.filter(d=>!d[0].userData.lov).length)>7)return;const e=hypot(q.x-x,q.z-z);if(e<(q.L?q.L/2:.95)&&(!g||e<g.e))g={q,e}});g=g?.q
  if(!g)g=KR.grupp('buske',x,z)
  if(!r){g.L=max(g.L||0,w,d);g.B=max(g.B||0,min(w,d));g.a=-(rot||0)+(d>w?PI/2:0)}   // häck: längd, bredd och riktning
  else g.r=max(g.r,min(1.6,hypot(g.x-x,g.z-z)+r*.8))
@@ -67,11 +69,12 @@ KR.bygg=(scene,m,grupper=[...KR.alla.values()],skugga=true)=>{
  for(const g of grupper){if(!g.delar.length||g.inst.length)continue
   for(const q of g.delar){let r=hog.get(q[0]);if(!r)hog.set(q[0],r=new Map());const k=(KR.strom?0:floor(g.x/RUTA)*1000+floor(g.z/RUTA))+(g.gupp?.5:0);if(!r.has(k))r.set(k,[]);r.get(k).push([g,q])}}
  for(const [geo,rutor] of hog)for(const [k,L] of rutor){
-  const o=new T.InstancedMesh(geo,mat,L.length)
+  const o=new T.InstancedMesh(geo,geo.userData.mat||mat,L.length)
   L.forEach(([g,q],i)=>{o.setMatrixAt(i,g.t>0?platt(g,q):lage(q));o.setColorAt(i,C.set(q[7]));g.inst.push([o,i,q])})
-  o.castShadow=o.receiveShadow=skugga;o.matrixAutoUpdate=false;o.still=true;o.userData.zon=true   // packa() rör dem inte
+  o.castShadow=o.receiveShadow=skugga;if(geo.userData.lov)o.receiveShadow=false;   // Oskar 0.249: lov.js
+  o.matrixAutoUpdate=false;o.still=true;o.userData.zon=true   // packa() rör dem inte
   if(k%1)o.userData.gupp=true
-  o.computeBoundingSphere();scene.add(o);ut.push(o)}
+  o.computeBoundingSphere();lovHog(o);scene.add(o);ut.push(o)}
  return ut}
 // hur delen ligger när den är trasig: buskar trycks ihop mot marken, resten är borta
 function platt(g,q){lage(q);if(!SORT[g.k].mjuk)return M.makeScale(1e-4,1e-4,1e-4).setPosition(q[1],q[2],q[3])
