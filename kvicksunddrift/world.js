@@ -1297,6 +1297,7 @@ for(let [[x,z],[X,Z],wood] of D.fences)put([x,z,X,Z,wood,0,'fence'])
 for(let [x,z,a] of D.patios)put([x,z,a,0,0,0,'deck'])
 for(let [x,z,a] of D.pools)put([x,z,a,0,0,0,'pool'])
 for(let o of D.trees)if(!inRange(o[0],o[1],3))put(o);for(const o of SKOG.skog())if(!D.noTree?.(o[0],o[1])){put(o);if(o[3]!==4&&!smatt(o))globalThis.KVtree?.(o[0],o[1])}
+globalThis.KVTRAD=[...D.trees,...SKOG.skog(),...OSM.lista()].filter(o=>o[2]>=5.5&&!D.noTree?.(o[0],o[1]))   // William 0.256: under dem ser polishelikoptern en inte (snut.js)
 for(const o of OSM.lista())if(!D.noTree?.(o[0],o[1])){put(o);OSM.fast(o)}
 // Nyckelövägen. The same oriented parts drive rendering, the map and collisions.
 // Roof triangles are authored once in unit space and batched per streaming cell.

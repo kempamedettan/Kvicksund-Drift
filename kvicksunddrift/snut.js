@@ -12,11 +12,15 @@ import {krocka} from './drive.js'
 
 const BROTT={skap:1,ran:5,skott:.2,bil:.5,skada:1,dod:2.5,snut:1,snutdod:3}   // värme för varje sorts brott
 const STEG=[0,1,5,12]            // värmen som krävs för en, två och tre stjärnor
-const BILAR=[0,2,4,5],HELI=[0,0,0,2]
-const SYN=[0,85,115,150],KON=1.15,HELISYN=230
-const RADAR=[0,140,200,340],TAPPA=[0,12,20,32]   // meter från närmaste polis, sekunder utom synhåll
+// William 0.256: det ska gå att komma undan även med tre stjärnor: färre poliser, kortare syn, och kör man fort hänger de inte med
+const BILAR=[0,2,3,4],HELI=[0,0,0,1]
+const SYN=[0,75,90,105],KON=1.15,HELISYN=120
+const RADAR=[0,120,150,180],TAPPA=[0,10,16,28]   // meter från närmaste polis, sekunder utom synhåll
 const SKOTT={takt:[0,2.2,.85,.6],skada:11,bil:5,traff:.5}   // skada i procent av livet
-const EXTRA=6                    // så många m/s snabbare än den de jagar
+const EXTRA=6,FORT=22,MED=.6     // så många m/s snabbare än den de jagar. Över FORT m/s ökar de bara MED så mycket som man själv gör
+const jaktfart=pf=>pf+EXTRA-max(0,pf-FORT)*(1-MED)
+const HELIFART=40,HELITID=40,HELIPAUS=35   // helikoptern: m/s, sekunder i luften innan den måste tanka, sekunder borta
+const TRAD=3.2                   // till fots så här nära ett träd ser helikoptern en inte
 const EFTERLYST=300              // sekunder med tre stjärnor för hemligheten
 
 const {hypot,cos,sin,atan2,PI,min,max,abs,random,round,floor,exp}=Math
@@ -48,10 +52,14 @@ function fri(x,y,z,X2,Y,Z){   // är sikten fri mellan två punkter?
  return true
 }
 const min_=()=>A.jag()+(P.park?1.35:1)
+let tradT=0,trad=false
+const iSkog=()=>{const G=globalThis.KVkarta?.grid;return !!G?.wood[floor((P.z-G.z0)/20)*G.nx+floor((P.x-G.x0)/20)]}   // skogen på kartan
+function underTrad(){if(nu()>tradT){tradT=nu()+300;trad=iSkog()||(globalThis.KVTRAD||[]).some(t=>abs(t[0]-P.x)<TRAD&&abs(t[1]-P.z)<TRAD)}return trad}
 function ser(e){
  if(gomd()||e.dod||e.hem)return false
  const dx=P.x-e.x,dz=P.z-e.z,d=hypot(dx,dz),r=e.typ===2?HELISYN:SYN[stj]
  if(d>r)return false
+ if(e.typ===2&&P.park&&underTrad())return false
  if(e.typ!==2&&d>14&&abs(vin(atan2(dz,dx)-e.a))>KON)return false
  return fri(e.x,e.typ===2?e.y-1.2:e.y+1.5,e.z,P.x,min_(),P.z)
 }
@@ -65,7 +73,7 @@ function plats(nar,fjarran){
  if(!vag)vagar();const l=[],f=hypot(P.vx||0,P.vz||0)
  for(const q of vag){const dx=q[0]-P.x,dz=q[1]-P.z,d=hypot(dx,dz);if(d<nar||d>fjarran)continue
   if(enheter.some(e=>e.typ===1&&hypot(e.x-q[0],e.z-q[1])<9))continue
-  l.push([q,random()+(f>9&&(dx*P.vx+dz*P.vz)/d/f>.2?.55:0)])}   // helst framför den som flyr
+  l.push([q,random()+(f>9&&(dx*P.vx+dz*P.vz)/d/f>.2?.2:0)])}   // lite oftare framför den som flyr
  if(!l.length)return null
  l.sort((a,b)=>b[1]-a[1])
  // hoppa över platser som har en lång omväg hit (andra sidan sundet eller järnvägen)
@@ -73,7 +81,7 @@ function plats(nar,fjarran){
 }
 const golv=(x,z,y)=>globalThis.KVfoot?.(x,z,y)??A.hojd(x,z)
 function nyBil(){
- const q=plats(stj===1?85:75,230)||plats(45,420);if(!q)return
+ const sen=nu()>forstaT,q=plats(sen?120:stj===1?85:75,sen?330:230)||plats(sen?110:45,420);if(!q)return
  enheter.push({typ:1,nr:nasta++,x:q.x,z:q.z,a:q.a,y:golv(q.x,q.z,1e3),v:9,vx:cos(q.a)*9,vz:sin(q.a)*9,w:0,folk:2,ute:0,st:'kor',fast:0,back:0,navT:0,skT:nu()+1500})
 }
 function nyHeli(){const a=random()*PI2;enheter.push({typ:2,nr:nasta++,x:P.x+cos(a)*320,z:P.z+sin(a)*320,y:A.hojd(P.x,P.z)+70,a:a+PI,v:40,vx:0,vz:0,hp:320,o:random()*PI2,skT:nu()+3000})}
@@ -102,7 +110,7 @@ function bilTick(e,dt){
     if(e.vag){let b=0,bd=1e9;for(let i=0;i<min(e.vag.length,6);i++){const q=hypot(e.vag[i][0]-e.x,e.vag[i][1]-e.z);if(q<bd){bd=q;b=i}}e.vi=b+1}}
    if(e.vag){const fram=5+e.v*.38;while(e.vi<e.vag.length-1&&hypot(e.vag[e.vi][0]-e.x,e.vag[e.vi][1]-e.z)<fram)e.vi++;const q=e.vag[min(e.vi,e.vag.length-1)];if(q&&(e.vi<e.vag.length-1||hypot(q[0]-e.x,q[1]-e.z)>6)){gx=q[0];gz=q[1]}}
   }
-  const c=cos(e.a),s=sin(e.a);let da=vin(atan2(gz-e.z,gx-e.x)-e.a),topp=e.hem?17:klamp(pf+EXTRA,d>60?27:m.ser?15:13,rakt?74:58)
+  const c=cos(e.a),s=sin(e.a);let da=vin(atan2(gz-e.z,gx-e.x)-e.a),topp=e.hem?17:klamp(jaktfart(pf),d>60?27:m.ser?15:13,rakt?74:58)
   if(!rakt||d>30)topp*=1-.74*min(1,abs(da)/1.1)
   // framme: är man till fots eller har stannat bromsar de och hoppar ur
   const stannat=sedd&&!e.hem&&rakt&&(P.park||pf<3.2)
@@ -164,7 +172,8 @@ function skjut(e,y,k){
 // ---------------------------------------------------------------- helikoptern
 function heliTick(e,dt){
  const m=mal(e),t=nu();if(e.hp<=0&&!e.hem){e.hem=true;e.till=null;A.notify('Helikoptern måste vända',2.4);spawnHeli=t+45000}
- e.o+=dt*(sedd?.33:.5);const r=e.hem?0:sedd?24:30,gx=m.x+cos(e.o)*r,gz=m.z+sin(e.o)*r,dx=gx-e.x,dz=gz-e.z,d=hypot(dx,dz)||1,v=min(e.hem?45:72,d*.9),k=1-exp(-dt*1.5)
+ if(!e.hem&&(e.luft=(e.luft||0)+dt)>HELITID){e.hem=true;e.till=null;A.notify('Helikoptern måste tanka · passa på att försvinna',3);spawnHeli=t+HELIPAUS*1000}
+ e.o+=dt*(sedd?.33:.5);const r=e.hem?0:sedd?24:30,gx=m.x+cos(e.o)*r,gz=m.z+sin(e.o)*r,dx=gx-e.x,dz=gz-e.z,d=hypot(dx,dz)||1,v=min(e.hem?45:HELIFART,d*.9),k=1-exp(-dt*1.5)
  e.vx+=(dx/d*v-e.vx)*k;e.vz+=(dz/d*v-e.vz)*k;e.x+=e.vx*dt;e.z+=e.vz*dt;e.v=hypot(e.vx,e.vz)
  const h=max(A.hojd(e.x,e.z),0)+(e.hem?75:33);e.y+=(h-e.y)*(1-exp(-dt*.8))
  const vill=e.v>16?atan2(e.vz,e.vx):atan2(m.z-e.z,m.x-e.x);e.a+=klamp(vin(vill-e.a),-dt*1.7,dt*1.7)
@@ -186,16 +195,16 @@ function jakt(dt){
    if(nagon){if(!sedd&&borta>2)A.notify('Polisen såg dig',2);sedd=true;borta=0}else if(sedd&&t>forstaT){if((borta+=.17)>.9){sedd=false}}   // ett kort tag i skymundan räknas inte
    if(sedd)sist={x:P.x,z:P.z}}
   const levande=enheter.filter(e=>!e.dod&&!e.hem),bilar=levande.filter(e=>e.typ===1&&e.st!=='tom')
-  if(!sedd){const d=min(1e9,...levande.map(e=>hypot(P.x-e.x,P.z-e.z)-(e.typ===2?0:0)));borta+=dt*(d>RADAR[stj]?1.5:gomd()?1:.6);if(borta>TAPPA[stj])return slut('Du kom undan')}
-  if(t>spawnT){spawnT=t+(stj===1?2600:1300)
-   if(bilar.length<BILAR[stj]&&(sedd||borta<5))nyBil()
+  if(!sedd){const d=min(1e9,...levande.map(e=>hypot(P.x-e.x,P.z-e.z)-(e.typ===2?0:0)));borta+=dt*(d>RADAR[stj]?1.5:gomd()?1.2:.9);if(borta>TAPPA[stj])return slut('Du kom undan')}
+  if(t>spawnT){spawnT=t+(stj===1?2600:t>forstaT?5000:1300)   // efter den första vågen kommer nya bilar glesare
+   if(bilar.length<BILAR[stj]&&sedd)nyBil()
    if(t>spawnHeli&&levande.filter(e=>e.typ===2).length<HELI[stj]&&(sedd||borta<8)){nyHeli();spawnHeli=t+6000}}
   // en bil som har hamnat hopplöst efter byts mot en som är närmare
   if(sedd)for(const e of bilar)if(e.st==='kor'&&hypot(P.x-e.x,P.z-e.z)>300)e.bort=true
   if(stj===3&&(tre+=dt)>EFTERLYST)globalThis.KVach?.('wanted')
  }
  for(const e of enheter){if(e.typ===1)bilTick(e,dt);else if(e.typ===2)heliTick(e,dt);else polisTick(e,dt)
-  if(e.typ===1&&e.st==='tom'&&(e.tomT=(e.tomT||0)+dt)>40)e.bort=true}
+  if(e.typ===1&&e.st==='tom'&&(e.tomT=(e.tomT||0)+dt)>40||e.typ===2&&e.hem&&hypot(P.x-e.x,P.z-e.z)>500)e.bort=true}
  enheter=enheter.filter(e=>!e.bort)
 }
 
