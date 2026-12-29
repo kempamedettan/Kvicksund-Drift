@@ -19,8 +19,8 @@ export const TAXISC=[
   springer:['Tjejen',ou('#d9679b','#2b3242','#f2f2f2',null,'2.3',TJEJ),['Tim?! Vart ska du?','Du glömde din ena strumpa!','Ring mig då!']],titel:'Tim efter en one night stand',namn:'Tim',folk:[['Tim',G.Tim]],fran:['Stensjöpärlan'],till:['Tims hus'],
   hej:'Tja. Kör innan någon vaknar. Och ställ inga frågor.',pa:['Jag har bara en strumpa.','Vad var det för namn nu igen? Det började på E …','Säg inget till grabbarna. Speciellt inte Isak.','Jag skrev en lapp. Det stod ”tja”.','Är tröjan ut och in?','Jag smakar gammal pizza.'],tack:'Du har aldrig kört mig. Okej?'},
  // Oskar 0.173: Ol har fått för mycket på Papa Jun. vinglar: Ol står inte stilla medan hen väntar.
- {id:'ol',ring:[["jag","Ja hallå?"],["kunden","Taxiii! Det är Ol! Är du en taxi?"],["jag","Ja, jag kör taxi."],["kunden","Vad bra! Jag är på Papa Jun. Eller utanför. Golvet är ute i alla fall."]],
-  titel:'Ol ska hem från Papa Jun',namn:'Ol',vinglar:true,spyr:true,folk:[['Ol',ou('#3f5d8a','#2b2f3a','#22262a')]],fran:{name:'Papa Jun',x:99,z:-201},till:{name:'OL:s hus',x:1151,z:2889},
+ {id:'ol',ring:[["jag","Ja hallå?"],["kunden","Taxiii! Det är Oskar! Är du en taxi?"],["jag","Ja, jag kör taxi."],["kunden","Vad bra! Jag är på Papa Jun. Eller utanför. Golvet är ute i alla fall."]],
+  titel:'Oskar ska hem från Papa Jun',namn:'Oskar',vinglar:true,spyr:true,folk:[['Oskar',G.Oskar]],fran:{name:'Papa Jun',x:99,z:-201},till:{name:'Oskars hus',x:1151,z:2889},
   hej:'Taxiii! Min bästa vän! Vad heter du?',pa:['Jag är inte full. Gatan lutar.','Vi tar en till! Vänd!','Var är min andra sko? Jaha, där.','Jag älskar den här bilen. Och dig.','Säg till när huset slutar snurra.','Hick.'],tack:'Här bor jag! Tror jag.'},
  // Oskar 0.173: Kevin och Olle har kört omkull med mopeden vid Gröndal. moped: mopeden ligger kvar bredvid dem.
  {id:'moped',ringer:'Olle',ring:[["jag","Ja hallå?"],["kunden","Tja, det är Olle. Kan du hämta mig och Kevin vid Gröndal?"],["jag","Vad har hänt?"],["kunden","Det har hänt en grej. Kom."]],

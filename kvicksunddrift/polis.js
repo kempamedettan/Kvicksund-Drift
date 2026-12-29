@@ -9,7 +9,10 @@ import {blink} from './polisbil.js'
 
 export const POLISBIL=globalThis.KVPOLISBILID=4998
 export const polisSpec=()=>['Volvo V70','Polisbil',11.4,225,1,.6,.95,1,1.1,1,1]
-const PETER=[-552.4,362,0],BILPLATS=[-548,352]   // Peter står bredvid vägen, bilen ställs i vägkanten
+// Peter står bredvid vägen, bilen ställs i vägkanten. William 0.260: hen står även vid Pottskärs badplats: figuren är alltid på den plats man är närmast
+const PETERPL=[{x:-552.4,z:362,bil:[-548,352]},{x:-571.5,z:-176.5,v:1.2,bil:[-563,-168]}],PETER=[-552.4,362,0]
+let plats=PETERPL[0]
+function flyttaPeter(){const b=PETERPL.reduce((m,q)=>avst(q.x,q.z)<avst(m.x,m.z)?q:m);if(b===plats||!peter)return;plats=b;PETER[0]=b.x;PETER[1]=b.z;PETER[2]=b.v;peter.g.position.set(b.x,b.y,b.z);peter.g.rotation.y=b.v}
 const ANSTALT={name:'HLB-anstalten',x:1745,z:3856},GARD=[1855,3883],STRAFF=30
 const NER=0,STILL=2,LEDS=3,BIL=4,UTE=5   // hur den gripna har det: ligger, står i bojor, leds, sitter i bilen, står utan bojor
 const VERKTYG=[{i:'⚡',n:'Taser'},{i:'🏏',n:'Batong'},{i:'🔗',n:'Handbojor'},{i:'📟',n:'Fartmätare'},{i:'🫱',n:'Arrestera'},{i:'🚨',n:'Blåljus'}]
@@ -112,7 +115,7 @@ function klick(){   // vänsterklick till fots
 
 // ---------------------------------------------------------------- jobbet
 function kladUt(){civil=P.style||null;const s=(civil||globalThis.KVOUTFIT||[]);uni=['#16233f','#141c30','#15161a','#16233f','polis...polismossa',s[5]||'0.0',s[6]||'180.78.1.0.0'];P.style=uni}
-function ny(){const v=A.vagkant(...BILPLATS);A.stallUt(v.x,v.z,v.a)}
+function ny(){const v=A.vagkant(...plats.bil);A.stallUt(v.x,v.z,v.a)}
 function borja(){
  pa=true;egna=false;verktyg=0;blaljus=false;lonT=0;tjanat=0;stopp=-1;kladUt();A.jobb.starta();ny();A.rita()
  A.notify('Du är Carlsburgs högra hand! Polisbilen står bredvid dig',4)
@@ -222,7 +225,7 @@ function tick(){
  const t=nu(),gatt=Math.min(5,(t-(senast||t))/1000),dt=Math.min(.25,gatt);senast=t   // gatt: riktig tid, även när fliken ligger i bakgrunden
  for(const l of pinnar.values())if(l.visible&&t-l.t>900)l.visible=false
  lyssna();fjarrTick(dt);if(!peter&&globalThis.KVrider){byggPeter();stil()}
- if(peter){peter.g.visible=avst(PETER[0],PETER[1])<220;if(peter.g.visible){const v=avst(PETER[0],PETER[1])<14?Math.atan2(P.x-PETER[0],P.z-PETER[1]):PETER[2];peter.g.rotation.y+=Math.atan2(Math.sin(v-peter.g.rotation.y),Math.cos(v-peter.g.rotation.y))*Math.min(1,dt*5)}}
+ if(peter){flyttaPeter();peter.g.visible=avst(PETER[0],PETER[1])<220;if(peter.g.visible){const v=avst(PETER[0],PETER[1])<14?Math.atan2(P.x-PETER[0],P.z-PETER[1]):PETER[2];peter.g.rotation.y+=Math.atan2(Math.sin(v-peter.g.rotation.y),Math.cos(v-peter.g.rotation.y))*Math.min(1,dt*5)}}
  // jag är gripen
  if(P.boj&&P.boj.who!=='mil'){const q=andra().find(q=>q.id===P.boj.who);if(q?.po?.[0]&&(P.passenger||Math.hypot(q.x-P.x,q.z-P.z)<150))P.boj.sedd=t;if(t-P.boj.sedd>4000)frige('Polisen är borta · du är fri')}
  if(P.cell&&t>P.cell){P.cell=0;A.flytta(ANSTALT.x,ANSTALT.z);A.notify('Du är fri igen',4)}
@@ -311,6 +314,7 @@ function vandrare(w,hjalp,H,dt){
 }
 function byggPeter(){
  peter=globalThis.KVrider();const v=A.vagkant(PETER[0],PETER[1]),q=A.fri(v.x,v.z,v.a);PETER[0]=q[0];PETER[1]=q[1];PETER[2]=Math.atan2(v.x-q[0],v.z-q[1])
+ Object.assign(PETERPL[0],{x:q[0],z:q[1],v:PETER[2]});for(const o of PETERPL)o.y=A.hojd(o.x,o.z)
  peter.dress(['#16233f','#141c30','#15161a','#16233f','polis...polismossa','1.4','188.92.2.0.2']);peter.g.position.set(q[0],A.hojd(...q),q[1]);peter.g.rotation.y=PETER[2]
  const c=document.createElement('canvas');c.width=512;c.height=80;const x=c.getContext('2d');x.fillStyle='#0a1a30d9';x.beginPath();x.roundRect(4,8,504,64,18);x.fill();x.fillStyle='#fff';x.font='bold 38px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('Peter von Carlsburg',256,42,480)
  const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));s.scale.set(2.2,.34,1);s.position.y=2.15;s.raycast=()=>{};peter.g.add(s)

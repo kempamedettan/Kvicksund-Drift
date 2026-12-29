@@ -1217,7 +1217,7 @@ function olsHus(D){
  const a=best?atan2(z-best[1],x-best[0]):0,[mx,mz]=best?[best[0]+cos(a)*1.5,best[1]+sin(a)*1.5]:[x+9,z]
  const y=heightAt(D,mx,mz)
  mailbox(mx,mz,y,a,'OL',0x2f5ea8,'#2f5ea8')
- labels.push(['OL:s hus',x,z])
+ labels.push(['Oskars hus',x,z])
  SPOTS.ol=[mx,mz]
 }
 

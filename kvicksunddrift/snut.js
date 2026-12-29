@@ -10,10 +10,11 @@ import * as T from './three.js'
 import {v70,blink} from './polisbil.js'
 import {krocka} from './drive.js'
 
-const BROTT={skap:1,ran:5,skott:.2,bil:.5,skada:1,dod:2.5,snut:1,snutdod:3}   // värme för varje sorts brott
-const STEG=[0,1,5,12]            // värmen som krävs för en, två och tre stjärnor
+// William 0.260: det ska mycket mer till. Fem döda ger en stjärna, och sedan är det långt till två och tre
+const BROTT={skap:5,ran:6,skott:.04,bil:.2,skada:.25,dod:1,snut:.35,snutdod:2.5}   // värme för varje sorts brott
+const STEG=[0,5,16,32],GLOM=.03,TAKV=40            // värmen som krävs för en, två och tre stjärnor
 // William 0.256: det ska gå att komma undan även med tre stjärnor: färre poliser, kortare syn, och kör man fort hänger de inte med
-const BILAR=[0,2,3,4],HELI=[0,0,0,1]
+const BILAR=[0,1,2,3],HELI=[0,0,0,1]
 const SYN=[0,75,90,105],KON=1.15,HELISYN=120
 const RADAR=[0,120,150,180],TAPPA=[0,10,16,28]   // meter från närmaste polis, sekunder utom synhåll
 const SKOTT={takt:[0,2.2,.85,.6],skada:11,bil:5,traff:.5}   // skada i procent av livet
@@ -33,7 +34,7 @@ const PI2=PI*2
 function brott(typ,x,z){
  if(!A||A.home()||A.tjanst()||A.dod())return
  if(typ==='skott'&&!stj&&!(globalThis.KVwalkers||[]).some(w=>w.g.visible&&!w.dod&&hypot(w.g.position.x-P.x,w.g.position.z-P.z)<55))return   // ingen hörde
- const v=BROTT[typ]||0,f=stj;varme=min(20,varme+v)
+ const v=BROTT[typ]||0,f=stj;varme=min(TAKV,varme+v)
  stj=max(stj,varme>=STEG[3]?3:varme>=STEG[2]?2:varme>=STEG[1]?1:0)
  if(!stj)return
  if(stj>f){sist={x:P.x,z:P.z};borta=0;sedd=true;if(!f){tre=0;spawnT=nu()+2200;forstaT=nu()+11000}A.notify(['','Polisen är efter dig','Alla bilar är efter dig','Polishelikoptern är på väg'][stj],3)}
@@ -188,7 +189,7 @@ function jakt(dt){
  if(A.home()){if(enheter.length||stj){enheter=[];slut()}return}
  if(!forra||hypot(P.x-forra.x,P.z-forra.z)>140){if(forra&&stj){slut('Du skakade av dig polisen')}}   // snabbresa
  forra={x:P.x,z:P.z}
- if(!stj){varme=max(0,varme-dt*.02)
+ if(!stj){varme=max(0,varme-dt*GLOM)
   for(const e of enheter){const d=hypot(P.x-e.x,P.z-e.z);if(t-hemT>(d>70?9000:30000)||d>260)e.bort=true}}
  else if(!A.dod()){
   if(t>synT){synT=t+170;let nagon=false;for(const e of enheter){e.ser=ser(e);nagon||=e.ser}
@@ -196,7 +197,7 @@ function jakt(dt){
    if(sedd)sist={x:P.x,z:P.z}}
   const levande=enheter.filter(e=>!e.dod&&!e.hem),bilar=levande.filter(e=>e.typ===1&&e.st!=='tom')
   if(!sedd){const d=min(1e9,...levande.map(e=>hypot(P.x-e.x,P.z-e.z)-(e.typ===2?0:0)));borta+=dt*(d>RADAR[stj]?1.5:gomd()?1.2:.9);if(borta>TAPPA[stj])return slut('Du kom undan')}
-  if(t>spawnT){spawnT=t+(stj===1?2600:t>forstaT?5000:1300)   // efter den första vågen kommer nya bilar glesare
+  if(t>spawnT){spawnT=t+(t>forstaT?14000:3500)   // efter den första vågen kommer nya bilar glesare
    if(bilar.length<BILAR[stj]&&sedd)nyBil()
    if(t>spawnHeli&&levande.filter(e=>e.typ===2).length<HELI[stj]&&(sedd||borta<8)){nyHeli();spawnHeli=t+6000}}
   // en bil som har hamnat hopplöst efter byts mot en som är närmare
