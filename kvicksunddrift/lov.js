@@ -5,7 +5,7 @@
 import * as T from './three.js'
 import {inne} from './testband.js'
 import {kval} from './mark.js'
-import {LOV as ICALOV,TOMT,BARR as ICABARR} from './icaskog.js'
+import {LOV as ICALOV,TOMT,BARR as ICABARR,rita as icarita} from './icaskog.js'
 import {har as husyta,geo as husgeo} from './fasad.js'
 import {har as arstam,geo as stamgeo,ladda as stamladda} from './stam.js'
 const {sin,cos,sqrt,PI,max,min,abs,round}=Math
@@ -84,7 +84,7 @@ const F={}
 // 'gammal' = den vanliga formen, men i en egen hög som går att släcka
 const gamla=new Map()
 export const gammal=g=>{if(!pa())return g;let k=gamla.get(g);if(!k){k=g.clone();k.type=g.type;k.userData={gammal:true};gamla.set(g,k)}return k}
-export function geo(t,boll){if(!t||!pa())return boll;if(t==='gammal')return gammal(boll);if(husyta(t))return husgeo(t,boll);if(arstam(t))return stamgeo(t);return F[t]||=t==='gran'?gran():t==='barr'?klump('barr',40,.19,31):klump('lov',66,.19,9)}
+export function geo(t,boll){if(!t||!pa())return boll;if(t==='gammal')return gammal(boll);if(husyta(t))return husgeo(t,boll);if(arstam(t))return stamgeo(t);return F[t]||=t==='gran'?gran():t==='barr'?klump('barr',40,.19,31):t==='busk'?klump('lov',36,.25,23):klump('lov',66,.19,9)}
 
 // ---- träden i skogen som ritas i rutor om 144 m (world.js): [x, z, höjd], k = slumptal för sorten
 const GRAN=[0x2f5a40,0x3a6446,0x456b3d],LOV=[[0x7d9440,0x92a24a,0x6b8338],[0x5a8a40,0x6b9a48,0x4c7836],[0xa8923c,0xb8a046,0x8f8238]]
@@ -111,15 +111,15 @@ function icatrad(x,z,h,sort,y,obj){
 // ---- hela kartan från 0.258, när Grafik står på Hög: de nya träden ritas nära kameran och de gamla längre bort. Skogen är delad i rutor om
 // 48 m som byggs ett par millisekunder per bild. lR = hur långt ut de nya syns: aldrig längre än till närmaste ruta som inte är byggd.
 // Träden krymper och växer i grafikkortet när gränsen passerar dem. Skuggan på marken kommer alltid från de gamla (billigare).
-const RUTA=48,LANGT=95,lR={value:-20},plats=new Map(),byggda=new Map(),tonade=new Map()
+const RUTA=48,LANGT=130,lR={value:-20},plats=new Map(),byggda=new Map(),tonade=new Map(),lB={value:-20}
 let HOJD=null,forra=0
-const tona=(m,ny)=>{let n=tonade.get(m);if(n)return n
+const tona=(m,ny,gr=lR)=>{let l=tonade.get(gr);if(!l)tonade.set(gr,l=new Map());let n=l.get(m);if(n)return n
  n=m.clone();const egen=m.userData.egen;n.userData={}
- n.onBeforeCompile=s=>{egen&&egen(s);s.uniforms.lR=lR;s.vertexShader='uniform float lR;\n'+s.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
+ n.onBeforeCompile=s=>{egen&&egen(s);s.uniforms.lR=gr;s.vertexShader='uniform float lR;\n'+s.vertexShader.replace('#include <project_vertex>',`#ifdef USE_INSTANCING
 {float d=distance(instanceMatrix[3].xz,cameraPosition.xz);transformed*=${ny?'1.-smoothstep(lR+4.,lR+14.,d)':'smoothstep(lR-4.,lR+4.,d)'};}
 #endif
 #include <project_vertex>`)}
- const nyckel=(ny?'nara'+m.customProgramCacheKey():'fjarr');n.customProgramCacheKey=()=>nyckel;tonade.set(m,n);return n}
+ const nyckel=(ny?'nara'+m.customProgramCacheKey():'fjarr');n.customProgramCacheKey=()=>nyckel;l.set(m,n);return n}
 // de gamla formerna, som krymper bort nära kameran. mat = världens vanliga yta
 const fjarran=new Map();export function fjarr(g,mat){if(!pa())return g;let k=fjarran.get(g);if(!k){k=g.clone();k.type=g.type;k.userData={mat:tona(mat,false)};fjarran.set(g,k)}return k}
 // o = [x, z, höjd, tät] eller [x, z, höjd, sort, 0, 0, 'skog'/'osm']. o.k sätts i world.js när trädets stora ruta ritas, så att sorten blir densamma
@@ -132,9 +132,17 @@ function byggruta(l,scene,i,j){
   L.forEach(([x,y,z,w,h,d,c,v=0],n)=>{M.position.set(x,y,z);M.scale.set(w,h,d);M.rotation.set(0,v,0);M.updateMatrix();m.setMatrixAt(n,M.matrix);m.setColorAt(n,F2.set(c))})
   m.matrixAutoUpdate=false;m.still=true;m.userData.chunk=[i*RUTA+RUTA/2,j*RUTA+RUTA/2];m.userData.ingenSno=true;m.computeBoundingSphere();scene.add(m);ut.push(m)}
  return ut}
+// lövträden i en ruta, åt löven på marken (mys.js): [x, z, höjd, färger]. null = sorterna är inte bestämda än
+export const mark=(x,z)=>HOJD(x,z)
+export const SIDA=RUTA
+export function lovtraden(i,j){const l=plats.get(i*10000+j);if(!l)return []
+ const ut=[];for(const o of l){const [x,z,h,s]=o;if(o.length>4){if(s!==2)ut.push([x,z,h,s===1?[0x9aa242,0xb5a540]:ICALOV[abs(round(x*7.3+z*13.7))%ICALOV.length]]);continue}
+  if(o.k===undefined)return null;if(o.k>=(s?.83:.63))ut.push([x,z,h,LOV[o.k<.76?0:o.k<.93?1:2]])}
+ return ut}
 const slang=(id,scene)=>{for(const m of byggda.get(id)){scene.remove(m);m.dispose()}byggda.delete(id)}
 function nara(ren,scene,cam){
  const nu=performance.now(),dt=min(.1,(nu-forra)/1000);forra=nu
+ narabuskar(scene,cam,dt)
  if(!kval.hog){lR.value=-20;for(const id of [...byggda.keys()])slang(id,scene);return}
  stamladda(ren)
  const {x,z}=cam.position,av=(i,j)=>Math.hypot(max(i*RUTA-x,0,x-(i+1)*RUTA),max(j*RUTA-z,0,z-(j+1)*RUTA)),ci=Math.floor(x/RUTA),cj=Math.floor(z/RUTA),n=Math.ceil((LANGT+14)/RUTA)
@@ -144,4 +152,47 @@ function nara(ren,scene,cam){
  for(const [d,id,i,j] of saknas){const l=plats.get(id);if(performance.now()-nu<2&&l.every(o=>o.length>4||o.k!==undefined))byggda.set(id,byggruta(l,scene,i,j));else{kvar=d-14;break}}
  if(P_hog(cam))kvar=-20
  lR.value=kvar<lR.value?kvar:min(kvar,lR.value+70*dt)}
+
+// ---- Oskar 0.262: buskar och klippta häckar, på samma sätt men bara 80 m ut (husens detaljer finns inte längre bort än så). Buskarna ligger i krossbart.js (g = gruppen) och går sönder som förut:
+// de nya bitarna läggs i gruppens lista, så att de plattas till tillsammans med de gamla. De vilda i skogsrutorna ritas av icaskog.js
+const BUSKT=80,buskplats=new Map(),buskbyggda=new Map(),fjarrbuskar=new Map(),mat4=new T.Matrix4()
+const lovfarg=c=>{const r=c>>16&255,g=c>>8&255,b=c&255;return g>=r*.86&&r>g*.45&&b<g*.72&&g>0x40&&g<0xb0}
+// bara gröna bitar byts. q = [form, x, y, z, bredd, höjd, djup, färg, vridning ...]
+export const blomma=c=>{const r=c>>16&255,g=c>>8&255;return r>0xa0&&g<r*.75}   // rosa och röda blommor på en buske
+export const bytbar=q=>pa()&&!q[0].userData.lov&&!q[0].userData.gammal&&(lovfarg(q[7])&&min(q[4],q[6])>=.3&&q[5]>=.2||q[4]<.5&&q[0].type!=='BoxGeometry'&&blomma(q[7]))
+// de gula buskarna dras mot grönt, och varje klump får en egen ton
+const gron=new T.Color(0x4f7038),ton=new T.Color(),buskfarg=(c,n)=>ton.set(c).lerp(gron,.38).multiplyScalar(.9+.24*(abs(sin(n*12.9898)*43758.5453)%1)).getHex()
+export function fjarrbuske(g,mat){if(!pa())return g;let k=fjarrbuskar.get(g);if(!k){k=g.clone();k.type=g.type;k.userData={mat:tona(mat,false,lB)};fjarrbuskar.set(g,k)}return k}
+export function buske(g){if(!pa())return;const id=Math.floor(g.x/RUTA)*10000+Math.floor(g.z/RUTA);let l=buskplats.get(id);if(!l)buskplats.set(id,l=new Set());l.add(g)}
+export const vildbuske=o=>buske({x:o[0],z:o[1],vild:o})
+// en gammal bit blir en eller flera lövklumpar
+function klumpar(q,ut){
+ const [f,x,y,z,w,h,d,c,v=0]=q,G=geo('busk'),lagg=(X,Y,Z,W,H,D)=>ut.push([G,X,Y,Z,W,H,D,buskfarg(c,X*3.1+Z*1.7+Y),(X*1.7+Z*2.3)%6.28])
+ if(blomma(c)&&!lovfarg(c)){ut.push([G,x,y-.13,z,w*.75,h*.6,d*.75,c,x*7%6.28]);return}
+ if(f.type==='BoxGeometry'){   // häck: en rad klumpar, i flera lager om den är hög
+  const L=max(w,d),B=min(w,d),a=d>w?-v+PI/2:-v,n=max(1,round(L/.75)),m=max(1,round(h/.85)),D=max(.7,B*1.3),Hh=h/m*1.75
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const t=((i+(j%2?.95:.45))/n-.5)*(L-B*.3);lagg(x+cos(a)*t,y-h/2+h*(m>1?.36+.36*j/(m-1)*1.1:.5),z+sin(a)*t,D,Hh,D)}return}
+ if(!f.boundingBox)f.computeBoundingBox();const b=f.boundingBox,W=(b.max.x-b.min.x)*w,H=(b.max.y-b.min.y)*h,D=(b.max.z-b.min.z)*d,Y=y+(b.min.y+b.max.y)/2*h
+ // en stor klump som sitter en bit ner i gräset, och några mindre runt om i olika storlek
+ const R=n=>abs(sin((x*3.7+z*5.3+n*17.1))*43758.5453)%1,B=(W+D)/2,s=x*2.1+z
+ lagg(x,Y-H*.1,z,W*.86,H*.98,D*.86)
+ const N=B<1.4?3:4;for(let i=0;i<N;i++){const a=s+i*6.283/N+(R(i)-.5)*.9,k=.5+.26*R(i+9),r=B*(.24+.12*R(i+20));lagg(x+cos(a)*r,Y-H*(.26-.3*R(i+30)),z+sin(a)*r,B*k,H*(.45+.3*R(i+40)),B*k)}}
+const slangbuskar=(id,scene)=>{const e=buskbyggda.get(id);if(e.m){for(const g of e.l)if(g.inst)g.inst=g.inst.filter(q=>q[0]!==e.m);scene.remove(e.m);e.m.dispose()}buskbyggda.delete(id)}
+function byggbuskar(id,i,j,scene){
+ const KR=globalThis.KVKROSS,ut=[],agare=[],l=[]
+ for(const g of buskplats.get(id)){let delar=g.delar;if(g.vild){delar=[];icarita(g.vild,(...q)=>delar.push(q),null,HOJD)}else if(!g.inst.length)continue
+  const n=ut.length;for(const q of delar)if(bytbar(q))klumpar(q,ut);for(let k=n;k<ut.length;k++)agare.push(g);if(ut.length>n)l.push(g)}
+ let m=null
+ if(ut.length){m=new T.InstancedMesh(geo('busk'),tona(geo('busk').userData.mat,true,lB),ut.length)
+  ut.forEach((q,n)=>{const g=agare[n];m.setMatrixAt(n,g.vild?mat4.copy(KR.lage(null,q)):KR.lage(g,q));m.setColorAt(n,F2.set(q[7]));if(!g.vild)g.inst.push([m,n,q])})
+  m.matrixAutoUpdate=false;m.still=true;m.name='buskar';m.userData.chunk=[i*RUTA+RUTA/2,j*RUTA+RUTA/2];m.userData.ingenSno=true;m.computeBoundingSphere();scene.add(m)}
+ buskbyggda.set(id,{m,l})}
+function narabuskar(scene,cam,dt){
+ if(!kval.hog||!HOJD){lB.value=-20;for(const id of [...buskbyggda.keys()])slangbuskar(id,scene);return}
+ const {x,z}=cam.position,av=(i,j)=>Math.hypot(max(i*RUTA-x,0,x-(i+1)*RUTA),max(j*RUTA-z,0,z-(j+1)*RUTA)),ci=Math.floor(x/RUTA),cj=Math.floor(z/RUTA)
+ for(const id of [...buskbyggda.keys()]){const i=round(id/10000),j=id-i*10000;if(av(i,j)>BUSKT+30)slangbuskar(id,scene)}
+ const saknas=[];for(let i=ci-2;i<=ci+2;i++)for(let j=cj-2;j<=cj+2;j++){const id=i*10000+j,d=av(i,j);if(d<BUSKT+14&&buskplats.has(id)&&!buskbyggda.has(id))saknas.push([d,id,i,j])}
+ saknas.sort((a,b)=>a[0]-b[0]);if(saknas.length)byggbuskar(saknas[0][1],saknas[0][2],saknas[0][3],scene)   // en ruta per bild
+ const kvar=P_hog(cam)?-20:saknas.length>1?min(BUSKT,saknas[1][0]-14):BUSKT
+ lB.value=kvar<lB.value?kvar:min(kvar,lB.value+70*dt)}
 const P_hog=cam=>HOJD&&cam.position.y-HOJD(cam.position.x,cam.position.z)>110   // fågelvyn: bara de gamla

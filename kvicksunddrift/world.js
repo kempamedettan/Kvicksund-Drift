@@ -1289,8 +1289,10 @@ const tiles=new Map()
 const smatt=o=>{if(!(o[2]<5.5))return false;KR.grupp('trad',o[0],o[1]);return true}
 // Oskar 0.259: de stora träden, som får en ny form nära kameran (lov.js)
 const nyttTrad=o=>o[2]>=5.5&&(o.length<=4?!SKOG.inom(o[0],o[1]):(o[6]==='skog'||o[6]==='osm')&&o[3]<4),fjarrobj=(g,...a)=>obj(LOV.fjarr(g,mat),...a)
+const vildBuske=o=>(o[6]==='skog'||o[6]==='osm')&&o[3]===4,buskobj=(g,...a)=>obj(LOV.bytbar([g,...a])?LOV.fjarrbuske(g,mat):g,...a),ritare=o=>nyttTrad(o)?fjarrobj:vildBuske(o)?buskobj:obj   // Oskar 0.262
 function put(o){
  if(o.length<=4&&D.noTree?.(o[0],o[1]))return
+ if(!ren.cpu&&vildBuske(o))LOV.vildbuske(o)
  if(!ren.cpu&&nyttTrad(o))LOV.plantera(o,(x,z)=>groundAt(D,x,z))
  if(o.length<=4&&!SKOG.inom(o[0],o[1])&&!smatt(o))globalThis.KVtree?.(o[0],o[1])   // trädstammen går inte att köra igenom
  let id=Math.floor(o[0]/144)*1000+Math.floor(o[1]/144)
@@ -1695,7 +1697,7 @@ function scenery(x,z){
  KR.strom=new Set()
  for(let o of A){
  KR.nu=null
- if(typeof o[6]==='string'){if(o[6]==='skog'){if(o[3]!==4&&o[2]<5.5)KR.nu=KR.grupp('trad',o[0],o[1]);SKOG.rita(o,nyttTrad(o)?fjarrobj:obj,cube,H);continue}if(o[6]==='osm'){OSM.rita(o,nyttTrad(o)?fjarrobj:obj,cube,H);continue}
+ if(typeof o[6]==='string'){if(o[6]==='skog'){if(o[3]!==4&&o[2]<5.5)KR.nu=KR.grupp('trad',o[0],o[1]);SKOG.rita(o,ritare(o),cube,H);continue}if(o[6]==='osm'){OSM.rita(o,ritare(o),cube,H);continue}
  let [x,z,X,Z,j,k,type]=o
  // Render the visible 144 m tiles only. Keep the centre line free of decoration.
  if(type==='stones'){
@@ -1997,9 +1999,9 @@ function premises(x,z,w,d,a,type){
   return {b,s,sign,pane,gable,pos}
  }
  function tree(x,z,h,k=0){
-  let y=H(x,z)
-  box(x,y+h*.26,z,.045*h,h*.55,.045*h,k===2?0xdfd5bd:0x735139)
-  for(let i=0;i<4;i++)obj(ball,x+Math.cos(i*2.15)*h*.136,y+h*(.6+.079*i),z+Math.sin(i*2.15)*h*.13,h*.47,h*.51,h*.47,[0x54803b,0x689535,0x789840,0x436d3b][(i+k)%4])
+  let y=H(x,z);const ny=!ren.cpu&&h>=5.5,o=ny?fjarrobj:obj;if(ny)LOV.plantera([x,z,h,k===2?1:3,0,0,'skog'],(x,z)=>groundAt(D,x,z))   // Oskar 0.262
+  o(cube,x,y+h*.26,z,.045*h,h*.55,.045*h,k===2?0xdfd5bd:0x735139)
+  for(let i=0;i<4;i++)o(ball,x+Math.cos(i*2.15)*h*.136,y+h*(.6+.079*i),z+Math.sin(i*2.15)*h*.13,h*.47,h*.51,h*.47,[0x54803b,0x689535,0x789840,0x436d3b][(i+k)%4])
  }
  placesBuild({T,scene,obj,box,ball,cube,flush,tree,label,D})
  function hedge(x,z,X,Z,h,w=1){
@@ -6890,7 +6892,7 @@ else if(menu&&P.skapar){   // Oskar: gör din gubbe (nygubbe.js). Rutan är till
  if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
  cam.updateProjectionMatrix();globalThis.KVRPG?.frame(cam,menu);globalThis.KVVAPEN?.frame(cam,menu);if(!menu)globalThis.KVVARD?.frame(cam);globalThis.KVSNUT?.frame(menu);globalThis.KVSEDLAR?.frame();if(sky)sky.position.copy(cam.position)
  if(nat)nat.tick(cam,P,sunVector,KVT.night,himlen,menu,dt)   // Oskar: natur.js
- LOV.tick(performance.now()/1000,globalThis.KVVADER?.now.vind??.1,menu?null:P,ren,scene,cam);markTick(LOV.visas(),dt);husTick(menu?null:P,dt);mysTick(performance.now()/1000,dt,menu?null:P,KVT.night)   // Oskar 0.249
+ LOV.tick(performance.now()/1000,globalThis.KVVADER?.now.vind??.1,menu?null:P,ren,scene,cam);markTick(LOV.visas(),dt);husTick(menu?null:P,dt);mysTick(performance.now()/1000,dt,menu?null:P,KVT.night,scene,cam)   // Oskar 0.249
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27
  sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  // Kevin 1.11: ljuspelare där lastbilsjobbet ska (globalThis.KVJOBMARK = {x,z} från game.js). Syns långt bort och pulserar.

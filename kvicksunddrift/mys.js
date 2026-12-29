@@ -2,9 +2,9 @@
 // rök ur skorstenarna, och ljud: vinden i löven, regn på plåttaken, en radio i ett fönster och steg i grus. Allt rör sig på grafikkortet.
 // De mjuka skuggorna intill hus och buskar ligger i mark.js, gräset i natur.js. #gammalmys i adressen stänger av alltihop.
 import * as T from './three.js'
-import {pa as lovpa,visas,hog} from './lov.js'
+import {pa as lovpa,visas,hog,lovtraden,mark,SIDA} from './lov.js'
 import {inne} from './testband.js'
-import {vid,MYS} from './mark.js'
+import {vid,MYS,kval} from './mark.js'
 const {sin,cos,sqrt,PI,min,max,hypot,floor,random}=Math
 export const pa=()=>MYS&&lovpa()
 export const trad=[],rokar=[]   // fylls av stensjo.js: [x,z,höjd,färger] och [x,y,z]
@@ -14,15 +14,48 @@ const VAR='uniform float cT,cVind,cSno;uniform vec2 cDir;uniform vec4 cP;\n'
 const slump=f=>()=>(f=f*16807%2147483647)/2147483647
 
 function yta(k,extra,o={}){const m=new T.MeshLambertMaterial({side:T.DoubleSide,...o});m.userData.nyckel='mys'+k
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=VAR+(k==='fall'?'attribute float fall;\n':'')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n{vec3 q=instanceMatrix[3].xyz;mat3 M=mat3(instanceMatrix);float n=fract(q.x*7.31+q.z*3.17);'+extra+'}\n#endif')}
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.vertexShader=VAR+(k.startsWith('fall')?'attribute float fall;\n':'')+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\n{vec3 q=instanceMatrix[3].xyz;mat3 M=mat3(instanceMatrix);float n=fract(q.x*7.31+q.z*3.17);'+extra+'}\n#endif')}
  m.customProgramCacheKey=()=>'mys'+k;return m}
 const form=(p,n)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));if(n)g.setAttribute('normal',new T.Float32BufferAttribute(n,3));else g.computeVertexNormals();g.userData={lov:true,mys:true};return g}
 // ett löv: fyra trekanter, lätt vikt längs mitten
 const lovform=()=>{const A=[0,0,-.5],B=[0,.02,.5],M=[0,-.03,.02],L=[-.33,.1,-.04],R=[.33,.1,-.04],p=[A,L,M,L,B,M,A,M,R,M,B,R].flat();return form(p,Array(12).fill([0,1,0]).flat())}
-function lagg(scene,g,m,L,namn,extra=0){
+function lagg(scene,g,m,L,namn,extra=0,fri=false){
  const o=new T.InstancedMesh(g,m,L.length),d=new T.Object3D(),c=new T.Color();d.rotation.order='YXZ'
  L.forEach(([x,y,z,s,a,b,e,f,sy],i)=>{d.position.set(x,y,z);d.rotation.set(b,a,e);d.scale.set(s,s*(sy||1),s);d.updateMatrix();o.setMatrixAt(i,d.matrix);o.setColorAt(i,c.set(f))})
- o.receiveShadow=namn!=='rok';o.matrixAutoUpdate=false;o.userData.ingenSno=true;o.name='mys-'+namn;hog(o);o.boundingSphere.radius+=extra;scene.add(o);return o}
+ o.receiveShadow=namn!=='rok';o.matrixAutoUpdate=false;o.userData.ingenSno=true;o.name='mys-'+namn;if(fri)o.computeBoundingSphere();else hog(o);o.boundingSphere.radius+=extra;scene.add(o);return o}
+
+const MARKLOV=`transformed*=1.-smoothstep(.15,.6,cSno);
+float d=distance(q.xz,cP.xy),k=cP.w*(1.-smoothstep(cP.z*.35,cP.z,d)),b=smoothstep(.93,1.,sin(dot(q.xz,cDir)*.35-cT*1.3+n*2.))*cVind;
+vec3 o=vec3((q.xz-cP.xy)/max(d,.2)*k*.5,0.).xzy;o.y=k*(.25+.75*n)*(.7+.3*sin(cT*11.+n*40.))+b*.1*n;o.xz+=cDir*b*.2;
+float w=(k*3.+b*1.2)*sin(cT*9.+n*30.);transformed.xy=mat2(cos(w),-sin(w),sin(w),cos(w))*transformed.xy;transformed+=(o*M)/dot(M[0],M[0]);`
+const FALLOV=`float t=fract(cT/(8.+6.*n)+n*13.),w=cT*(1.6+n*2.)+n*50.;
+transformed*=(1.-smoothstep(.15,.6,cSno))*smoothstep(0.,.04,t)*(1.-smoothstep(.97,1.,t));
+transformed.yz=mat2(cos(w),-sin(w),sin(w),cos(w))*transformed.yz;transformed.xy=mat2(cos(w*.7),-sin(w*.7),sin(w*.7),cos(w*.7))*transformed.xy;
+vec3 o=vec3(sin(w)*.45,-fall*t,cos(w*.8)*.45);o.xz+=cDir*t*(.5+5.*cVind);transformed+=(o*M)/dot(M[0],M[0]);`
+
+// ---- Oskar 0.262: löv på hela kartan när Grafik står på Hög. Under varje lövträd (lov.js) ligger löv, och några singlar ner.
+// Skogens rutor om 48 m byggs en i taget, högst en och en halv millisekund per bild, och bara nära kameran
+const LANGT=65,rutor=new Map(),HOST=[0xcb9330,0xd4a63a,0xbd7f2c,0x9a6a2c,0xb0702a];let jobb=null,ytor=null
+const slapp=(id,scene)=>{for(const m of rutor.get(id)){scene.remove(m);m.dispose();m.geometry.dispose()}rutor.delete(id)}
+function* bygglov(i,j,id,T0,scene){
+ const R=slump(1+Math.abs(id*7919)%2147483000),L=[],F=[],fall=[],c=new T.Color(),far=k=>c.set(k).offsetHSL((R()-.5)*.035,(R()-.5)*.12,(R()-.5)*.13).getHex()
+ for(const [x,z,h,C] of T0){
+  const P=[...C,...HOST],ta=()=>far(P[floor(R()*P.length)]),rad=min(6.5,h*.55),n=min(330,rad*rad*8)|0
+  for(let k=0;k<n;k++){const a=R()*2*PI,r=rad*R()**.62,X=x+cos(a)*r,Z=z+sin(a)*r,y=mark(X,Z),q=vid(X,Z),s=.1+R()*.08,v=R()*6.28,e=(R()-.5)*.9,f=(R()-.5)*.9,k2=ta(),up=.05+R()*.08;if(y>.15&&!q?.tak)L.push([X,y+up,Z,s,v,e,f,k2]);if(k%8===7)yield}
+  const y0=mark(x,z);if(y0>.15)for(let k=0;k<5;k++){const a=R()*6.28,r=min(4,h*.3)*sqrt(R()),y=h*(.42+R()*.2);F.push([x+cos(a)*r,y0+y,z+sin(a)*r,.14+R()*.06,R()*6.28,0,0,ta()]);fall.push(y)}}
+ const ut=[],m=(g,y,l,n,e)=>{const o=lagg(scene,g,y,l,n,e,true);o.still=true;o.userData.chunk=[(i+.5)*SIDA,(j+.5)*SIDA];ut.push(o)}
+ if(L.length)m(lovform(),ytor[0],L,'skogslov',1)
+ if(F.length){const g=lovform();g.setAttribute('fall',new T.InstancedBufferAttribute(new Float32Array(fall),1));m(g,ytor[1],F,'skogsfall',18)}
+ rutor.set(id,ut)}
+function skogslov(scene,cam){
+ const {x,y,z}=cam.position
+ if(!kval.hog){jobb=null;for(const id of [...rutor.keys()])slapp(id,scene);return}
+ if(!ytor){const nara='transformed*=1.-smoothstep(52.,65.,distance(q.xz,cameraPosition.xz));\n';ytor=[yta('lovn',nara+MARKLOV),yta('falln',nara+FALLOV)]}
+ const av=(i,j)=>hypot(max(i*SIDA-x,0,x-(i+1)*SIDA),max(j*SIDA-z,0,z-(j+1)*SIDA)),ci=floor(x/SIDA),cj=floor(z/SIDA)
+ for(const id of [...rutor.keys()]){const i=Math.round(id/10000),j=id-i*10000;if(av(i,j)>LANGT+40)slapp(id,scene)}
+ if(!jobb&&y<150){let b=null;for(let i=ci-2;i<=ci+2;i++)for(let j=cj-2;j<=cj+2;j++){const d=av(i,j),id=i*10000+j;if(d<LANGT+8&&!rutor.has(id)&&(!b||d<b.d))b={d,i,j,id}}
+  if(b){const l=lovtraden(b.i,b.j);if(l&&!l.length)rutor.set(b.id,[]);else if(l)jobb=bygglov(b.i,b.j,b.id,l,scene)}}
+ if(jobb){const t=performance.now();do if(jobb.next().done){jobb=null;break}while(performance.now()-t<1.5)}}
 
 export function bygg(scene,H){
  if(!pa())return
@@ -36,18 +69,12 @@ export function bygg(scene,H){
  const ALLA=[0xcb9330,0xd4a63a,0xbd7f2c,0xb62f2d,0x9a6a2c]
  for(let i=0,n=0;i<60000&&n<1500;i++){const x=-72+R()*126,z=-480+R()*125,q=vid(x,z);if(!q||q.tak)continue
   let nar=9;for(const t of trad)nar=min(nar,hypot(t[0]-x,t[1]-z)/9);const p=(q.kant*.5+q.skugga*.55)*(1.25-nar*.115);if(R()<p*.5&&lov(x,z,ALLA))n++}
- lagg(scene,lovform(),yta('lov',`transformed*=1.-smoothstep(.15,.6,cSno);
-float d=distance(q.xz,cP.xy),k=cP.w*(1.-smoothstep(cP.z*.35,cP.z,d)),b=smoothstep(.93,1.,sin(dot(q.xz,cDir)*.35-cT*1.3+n*2.))*cVind;
-vec3 o=vec3((q.xz-cP.xy)/max(d,.2)*k*.5,0.).xzy;o.y=k*(.25+.75*n)*(.7+.3*sin(cT*11.+n*40.))+b*.1*n;o.xz+=cDir*b*.2;
-float w=(k*3.+b*1.2)*sin(cT*9.+n*30.);transformed.xy=mat2(cos(w),-sin(w),sin(w),cos(w))*transformed.xy;transformed+=(o*M)/dot(M[0],M[0]);`),L,'lov')
+ lagg(scene,lovform(),yta('lov',MARKLOV),L,'lov')
 
  // ---- löv som singlar ner från träden
  const F=[],fall=[];for(const [x,z,h,C] of trad)for(let i=0;i<9;i++){const a=R()*6.28,r=h*.34*sqrt(R()),y=h*(.5+R()*.2);F.push([x+cos(a)*r,H(x,z)+y,z+sin(a)*r,.14+R()*.06,R()*6.28,0,0,far(C[i%C.length])]);fall.push(y)}
  const fg=lovform();fg.setAttribute('fall',new T.InstancedBufferAttribute(new Float32Array(fall),1))
- lagg(scene,fg,yta('fall',`float t=fract(cT/(8.+6.*n)+n*13.),w=cT*(1.6+n*2.)+n*50.;
-transformed*=(1.-smoothstep(.15,.6,cSno))*smoothstep(0.,.04,t)*(1.-smoothstep(.97,1.,t));
-transformed.yz=mat2(cos(w),-sin(w),sin(w),cos(w))*transformed.yz;transformed.xy=mat2(cos(w*.7),-sin(w*.7),sin(w*.7),cos(w*.7))*transformed.xy;
-vec3 o=vec3(sin(w)*.45,-fall*t,cos(w*.8)*.45);o.xz+=cDir*t*(.5+5.*cVind);transformed+=(o*M)/dot(M[0],M[0]);`),F,'fall',6)
+ lagg(scene,fg,yta('fall',FALLOV),F,'fall',6)
 
  // ---- riktiga stenar i gruset, flest där gruset är tjockast. Ritas bara nära
  const S=[],STEN=[0xb3a994,0xc2b8a6,0xa39a8c,0xcbbd9f,0x98928a,0xbaa388]
@@ -103,11 +130,12 @@ function ljud(P,dt,W,gatt){
  if(fot&&gatt>0&&gatt<4){steg+=gatt;if(steg>.74){steg=0;const q=vid(P.x,P.z);if(q&&(q.kant>.35||q.sort===2)&&!(W?.cover>.4))for(let i=0;i<4;i++)knapp(l,1500+random()*2800,1.6,.05+.05*random(),t+i*.022+random()*.015,.05)}}}
 
 let fx=0,fz=0,fart=0
-export function tick(t,dt,P,natt){
+export function tick(t,dt,P,natt,scene,cam){
  if(!pa())return
  const W=globalThis.KVVADER?.now,g=P?hypot(P.x-fx,P.z-fz):0;if(P){fx=P.x;fz=P.z}
  try{ljud(P,dt,W,g)}catch(e){if(!globalThis.KVmysfel)globalThis.KVmysfel=String(e)}   // ljudet får aldrig stoppa spelet
- if(!visas())return
+ if(cam)skogslov(scene,cam)
+ if(!visas()&&!kval.hog)return
  const v=dt>0&&g<8?g/dt:0;fart+=(v-fart)*min(1,dt*(v>fart?8:1.6))
  u.cT.value=t%3400;u.cVind.value+=((W?.vind??.1)-u.cVind.value)*.02;const r=W?.rikt||0;u.cDir.value.set(cos(r),sin(r));u.cSno.value=W?.cover||0;u.cRegn.value=W?.rain||0;u.cLjus.value=1-.86*(natt||0)
  const fot=!!P?.park;u.cP.value.set(fx,fz,fot?.9:3.4,P?fot?min(.16,fart*.05):min(.95,fart*.055):0)}

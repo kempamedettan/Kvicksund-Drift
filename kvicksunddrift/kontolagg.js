@@ -1,6 +1,6 @@
 // Oskar: vad som följer med Google-kontot. Måste importeras FÖRST i game.js: när en sparning har hämtats laddas sidan om, och då läggs den in här
 // innan någon annan fil har hunnit läsa sina värden. Allt som heter kvd. följer med av sig självt, utom det som står i BARA_HAR.
-const BARA_HAR=/^kvd\.(ljud|vol|light|damage|events|banbilar|minizoom|lagvy|fyrval|vader|tema|telljud|notiser|serverrek|grupp|gruppsett|gruppjag|foton.*|bakgrund.*|konto.*|.*\.\d+)$/   // inställningar, bilder och sådant som hör till enheten
+const BARA_HAR=/^kvd\.(ljud|vol|grafik|light|damage|events|banbilar|minizoom|lagvy|fyrval|vader|tema|telljud|notiser|serverrek|grupp|gruppsett|gruppjag|foton.*|bakgrund.*|konto.*|.*\.\d+)$/   // inställningar, bilder och sådant som hör till enheten
 const med=k=>k.startsWith('kvicksund.golf.')||k.startsWith('kvd.')&&!BARA_HAR.test(k)
 export function packa(){const o={};for(const k of Object.keys(localStorage).filter(med).sort())o[k]=localStorage.getItem(k);return o}
 // byt ut allt som följer med kontot mot o. meta = vilken sparning det är (konto.js)
