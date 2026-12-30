@@ -43,6 +43,8 @@ import {bilhall} from './bilhall.js'   // William 0.229
 import {klubbhus} from './kskhus.js'   // William 0.227
 import {golv as hoppGolv} from './stensjohopp.js'   // William 0.226
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
+import {vagnarna} from './nyckelhus.js'   // William 0.277
+import {husvagn,husbil} from './tumbo.js'
 import {uppdragsPlats} from './uppdragshus.js'   // William 0.274
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: Tommens lägenhet
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
@@ -2554,7 +2556,7 @@ export function prepare(D,{wet}){
  D.realBumps=[];D.realSigns=[];D.paint=[];skrotHall(D,{site,zon,heightAt});sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
- {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);uppdragsPlats(D,K);RIDES.push(...hastRides());tennisplan(D,K);garagelangan(D,K);sodravillor(D,K);tegelvikenhus(D,K);tegelvikenskola(D,K);tegelgarden(D,K);gaddlek(D,K)}   // William 0.160
+ {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);uppdragsPlats(D,K);RIDES.push(...hastRides());tennisplan(D,K);garagelangan(D,K);sodravillor(D,K);tegelvikenhus(D,K);tegelvikenskola(D,K);tegelgarden(D,K);gaddlek(D,K);vagnarna(D,K,husvagn,husbil)}   // William 0.160
  nodPlats(D,GLANTOR);klubbhus(D,{site,span,area,labels,GLANTOR});bilhall(D,{site,span,area,labels,GLANTOR});racePlats(D)   // William 0.227: ingen dörr, så numren flyttas inte
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  butiker(D,{site,heightAt,labels})   // William 0.239

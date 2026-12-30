@@ -37,6 +37,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `nyckelhus.js` – resten av husen på Nyckelön och i södra Kvicksund, och träd, häckar, pooler, bilar och husvagnar på tomterna. Ritas med `byggHus` i `sodrahus.js`. Fel färg på ett hus? Ändra första bokstaven i koden (William 0.277)
+- `vardagsbilar.js` – de tio vanliga bilarna (kaross, färger, siffror). `valj(id,modell,färg)` i `trafikbilar.js` bestämmer vilken en viss bil är (William 0.277)
 - `taxislap.js` – William: hjälpkod till några av taxiuppdragen (hemliga, skriv inte ut dem i patch notes)
 - `taxiscener.js` – små scener med figurer i taxiuppdragen. Innehåller spoilers. Synkas via läget i `taxihandelse.js`
 - `uppdragshus.js` – hus och platser som taxiuppdragen använder (utseende, staket, stallet)

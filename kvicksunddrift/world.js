@@ -1302,7 +1302,7 @@ function put(o){
 for(let [[x,z],[X,Z],id,kind] of D.rails)if(kind!==1)put([x,z,X,Z,id,kind,'rail'])
 for(let [[x,z],[X,Z],wood] of D.fences)put([x,z,X,Z,wood,0,'fence'])
 for(let [x,z,a] of D.patios)put([x,z,a,0,0,0,'deck'])
-for(let [x,z,a] of D.pools)put([x,z,a,0,0,0,'pool'])
+for(let [x,z,a,L,B] of D.pools)put([x,z,a,L||0,B||0,0,'pool'])
 for(let o of D.trees)if(!inRange(o[0],o[1],3))put(o);for(const o of SKOG.skog())if(!D.noTree?.(o[0],o[1])){put(o);if(o[3]!==4&&!smatt(o))globalThis.KVtree?.(o[0],o[1])}
 globalThis.KVTRAD=[...D.trees,...SKOG.skog(),...OSM.lista()].filter(o=>o[2]>=5.5&&!D.noTree?.(o[0],o[1]))   // William 0.256: under dem ser polishelikoptern en inte (snut.js)
 for(const o of OSM.lista())if(!D.noTree?.(o[0],o[1])){put(o);OSM.fast(o)}
@@ -1744,6 +1744,7 @@ function scenery(x,z){
  }
  if(type==='deck'||type==='pool'){
  let y=H(x,z),pool=type==='pool'
+ if(pool&&Z){box(x,y+.045,z,Z+.44,.31,j+.44,0xf9eedc,-X);box(x,y+.21,z,Z+.04,.04,j+.04,0x32c5d8,-X);continue}   // William 0.277: pooler med egna mått (nyckelhus.js)
  box(x,y+.045,z,3.45,.31,5.75,pool?0xf9eedc:0xa27852,-X)
  if(pool)box(x,y+.21,z,3.06,.04,5.31,0x32c5d8,-X)
  else for(let side of [-1,1]){let [u,v]=point(x,z,X,0,side*2.7);box(u,y+.58,v,3.45,.83,.09,0xb58a61,-X)}

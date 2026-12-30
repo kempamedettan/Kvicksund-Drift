@@ -28,7 +28,7 @@ import {PLAN as SLAPPLAN,FAST as SLAPFAST,UPPLAG} from './batsam.js'
 import {BTR} from './battrailer.js'   // William 0.220: båtar på släp
 import {BAT} from './batar.js'   // William 0.180: båtarna man kan ta
 import {hamnPlatser} from './hamnen.js'
-import {NAMN,sort} from './trafikbilar.js'
+import {civil,sort} from './trafikbilar.js'
 import {parkerade,rutor,harIbland} from './parkerade.js'   // William 0.149
 import {garage,points,vehicles} from './garage.js'
 import {v12} from './v12.js'
@@ -48,6 +48,7 @@ import {uppdragsHus,uppdragsFarg} from './uppdragshus.js'   // William 0.274
 import {sodrahus,byggHus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TUMBOHUS,TUMBOBORT} from './tumbohus.js'   // Isak 1.35: husen mellan Kvicksund och Gröndal
 import {rattaHojder} from './hojder.js'   // William 0.266
+import {NYHUS,NYBORT,nyaTomter} from './nyckelhus.js'   // William 0.277: resten av husen på Nyckelön och i södra Kvicksund
 import {RASHUS,RASBORT} from './rasholmshus.js'   // William 0.265: husen längs Rasholmsvägen
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
@@ -796,6 +797,7 @@ sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå k
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
 byggHus(D,RASHUS,RASBORT,5000);uppdragsFarg(D)   // William 0.265
 hemHus(D)   // Oskar 0.184
+byggHus(D,NYHUS,NYBORT,9000);nyaTomter(D)   // William 0.277: sist, så att alla hus som redan är byggda får stå som de är
 KM.labels=[...KM.labels,...PL.labels]
 
 nyaVagar(D)   // Oskar 0.246: mjuka vägar (vagar.js), slat = den mjuka linjen
@@ -1822,8 +1824,7 @@ function changeCar(o){
  leaveCar()   // Kevin 1.24: är min egen bil snodd är den det även när jag kör en trafikbil (P.lost ligger kvar)
  const berg=o.kind==='truck',rel=berg?units(o)[1].a-a:0
  P.loan={id:berg?BERG:id,spec,park:{x:1e6,z:1e6,a:0,roadId:-1,level:0,under:false,far:0},stolen:true}
- const wagon=id%3===0,tall=id%4===2
- P.spec=[wagon?'Civil kombi':tall?'Civil SUV':'Civil sedan','Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]
+ P.spec=civil(id)
  if(berg)P.spec=bergSpec()
  P.park={x,z,a,roadId,level,under:false,far:0}
  if(berg)KVBERG.satt(rel)
@@ -1881,8 +1882,7 @@ const KVBERG=globalThis.KVBERG=(()=>{let b=0,x=0,z=0
  return {kor,satt,lada,tick,rel:()=>v(b-(P.park||P).a),get tow(){return {x,z}}}})()
 function civilSpec(id){if(id===BERG)return bergSpec();if(KVTJANST.ar(id))return [...KVTJANST.spec[id]]   // William 0.169
  if(id===HUSBIL)return husbilSpec();if(id===POLISBIL)return polisSpec()
- const wagon=id%3===0,tall=!wagon&&id%4===2
- return [NAMN[sort(id)],'Trafik',wagon?8.3:tall?7.8:10.1,wagon?159:tall?148:176,1.03,tall?.34:.86,.97,1,.95,1,.98]}
+ return civil(id)}   // William 0.277: siffrorna ligger i trafikbilar.js
 // William 0.83: de andra spelarnas lämnade bilar (från KVM.leftRemote) som bilar man kan kliva in i
 // William 1.00: knuffade parkerade bilar glider en bit och stannar. Mina egna flyttas direkt (KVCARS). Kompisarnas
 // flyttas här hos mig (leftPush) och ägaren får det nya läget ('nudge'), så att alla ser bilen där den hamnade.
@@ -4113,7 +4113,7 @@ const ENGINES=[
 const CIVILMOTOR={cyl:4,idle:780,red:5600,half:.2,sub:.32,lope:.1,drive:1.7,tone:220,toneRpm:.11,ex:.07,clat:.03,vol:.1,pops:false}
 const SMAMOTOR={1:{...ENGINES[4],vol:.04},2:{cyl:1,idle:1500,red:8200,half:.3,sub:.15,lope:.25,drive:2.6,tone:480,toneRpm:.15,ex:.1,clat:.04,vol:.07,pops:false},3:{...ENGINES[5],red:2400},4:KARTMOTOR,5:{...KARTMOTOR,vol:0}}
 const KVmotor=globalThis.KVmotor={
- nyckel:(modell,lan=-1,litet=0)=>litet?'liten'+litet:lan>=0?KVTJANST.ar(lan)?'t'+lan:lan===BERG?8:lan===HUSBIL||sort(lan)==='suv'?'diesel':'civil':modell|0,
+ nyckel:(modell,lan=-1,litet=0)=>litet?'liten'+litet:lan>=0?KVTJANST.ar(lan)?'t'+lan:lan===BERG?8:lan===HUSBIL||sort(lan)==='suv'||sort(lan)==='bjork'?'diesel':'civil':modell|0,
  siffror:k=>typeof k==='number'?ENGINES[k]||ENGINES[0]:k[0]==='t'?KVTJANST.ljud[k.slice(1)]:k==='diesel'?ENGINES[2]:SMAMOTOR[+k.slice(5)]||CIVILMOTOR}
 // Kevin: volymreglage (sparas) och ljud av/på som gäller allt ljud i spelet, även telefonens notiser
 const KVVOL=globalThis.KVVOL={v:.8,on:()=>playing&&!home&&!paused&&$('overlay').hidden}

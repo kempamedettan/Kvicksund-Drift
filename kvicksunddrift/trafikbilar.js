@@ -1,6 +1,7 @@
 // William 0.148: alla fordon som NPC:er kör (sedan, halvkombi, kombi, SUV, pickup, skåpbil, golfbil, moppe, fyrhjuling) och cykeln.
 // Nosen pekar mot −z, höger är +x, marken är y = 0. Varje bil är några få hopslagna nät med färg per yta, så de är billigare att rita än förut.
 import * as T from './three.js'
+import {VARDAG,vardagsKaross} from './vardagsbilar.js'   // William 0.277: tio vanliga bilar
 import {NPCBILAR} from './npcbilar.js'   // Kevin 0.166: sedan, halvkombi, kombi, SUV, pickup och skåpbil kommer från Blender
 const RUB=0x15161a,CHR=0xc4cacf
 const LACK=new T.MeshPhongMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:48,specular:0x2b2f33})
@@ -50,8 +51,17 @@ const F={
  halv:{by:.95,h:1.45,vf:-1.05,tf:-.42,tb:1.12,vb:1.86,rw:.61,huv:.86,bak:.9,b:.1,c:.98},
  kombi:{by:.94,h:1.46,vf:-1.0,tf:-.36,tb:1.66,vb:2.0,rw:.63,huv:.85,bak:.9,b:.12,c:.98,racke:true},
  suv:{by:1.04,h:1.68,vf:-1.08,tf:-.5,tb:1.6,vb:1.97,rw:.66,huv:.99,bak:1.0,b:.06,c:.94,racke:true,hog:.09,skarm:true}}
-export const sort=id=>id%3===0?'kombi':id%4===2?'suv':id%5<3?'sedan':'halv'
-export const NAMN={kombi:'Civil kombi',suv:'Civil SUV',sedan:'Civil sedan',halv:'Civil halvkombi'}
+// William 0.277: ungefär varannan bil är någon av de tio vanliga modellerna i vardagsbilar.js. VAL = bilar med en bestämd modell och färg
+// (de som står på uppfarterna), nummer → [modell, färg]. Den sportiga är ovanlig.
+const VAL=new Map(),VANLIGA=['norrvik','renard','bjork','golv','chevrel','skoga','passage','toyama','volta']
+export const valj=(id,modell,farg)=>VAL.set(id,[modell,farg])
+for(const k in VARDAG){const m=VARDAG[k];F[k]={by:m.prof.reduce((a,p)=>Math.abs(p[0]-m.L/2)<Math.abs(a[0]-m.L/2)?p:a)[1],vf:m.vf,h:m.h,sitt:m.sport?.55:m.h>1.6?.4:.46,lut:m.sedan}}
+export const sort=id=>{const v=VAL.get(id);if(v)return v[0]||gammal(id);if(id%59===17)return 'bajer';const h=(id*7+3)%20;return VANLIGA[h]||gammal(id)}
+const gammal=id=>id%3===0?'kombi':id%4===2?'suv':id%5<3?'sedan':'halv'
+export const NAMN={kombi:'Civil kombi',suv:'Civil SUV',sedan:'Civil sedan',halv:'Civil halvkombi',...Object.fromEntries(Object.entries(VARDAG).map(([k,m])=>[k,m.namn]))}
+// siffrorna när man kör en bil från trafiken: namn, sort, acceleration, toppfart, fäste ... längd, höjd, bredd
+export const civil=id=>{const s=sort(id),v=VARDAG[s]?.spec,w=id%3===0,t=!w&&id%4===2
+ return v?[NAMN[s],'Trafik',v[0],v[1],v[2],v[3],v[4],1,.95,1,.98]:[NAMN[s],'Trafik',w?8.3:t?7.8:10.1,w?159:t?148:176,1.03,t?.34:.86,.97,1,.95,1,.98]}
 const LACKER=[0x235285,0xe9e7e0,0x373f4a,0x8a9aa3,0x7c2a26,0xb9a988,0x35493c,0xaeb3b6,0x16181c,0x9c2f24,0x3f6f8f]
 const morkare=(c,k)=>C.set(c).multiplyScalar(k).getHex()
 // Kevin 0.166: bilarna från Blender. Allt som inte är glas eller lyse blir ett enda nät med färg per yta, så en bil kostar lika få ritanrop som förut.
@@ -66,16 +76,24 @@ const kaross=(del,body,extra)=>({b:blenderNat(del,k=>k!=='glass'&&k!=='tail'&&!L
 const FALG=[[0xb9bfc4,0x6c7278],[0x6c7278,0x3a3f45]]
 function bhjul(m,x,y,z,r,nr,mork=0){const s=x<0?-1:1,h=nat(spara('Bh'+[nr,r,s,mork],()=>{const g=blenderNat('hjul'+nr,()=>true,{falg:FALG[mork][0],falg2:FALG[mork][1]},null,r/.335);if(s<0)g.rotateY(Math.PI);return g}),MATT,m);h.position.set(x,y,z);h.userData.r=r;return h}
 const SKYLT=(b,z,y,s)=>{b.box(0,y,z,.5,.115,.014,0xf4f3ec);b.box(-.225,y,z+s*.004,.05,.115,.014,0x1f4fa8);for(let i=0;i<6;i++)b.box(-.13+i*.062+(i>2?.03:0),y,z+s*.008,.034,.066,.008,0x1a1a1a)}
-function figurGeo(vr,i,plats){return spara('f'+vr+i%28+plats,()=>{const o=F[vr]||{by:.98,vf:-1.05},b=new Bygg(),sy=o.by-(vr!=='sedan'?.4:plats>1?.54:.44),[x,z]=[[-.36,.1],[.36,.1],[-.38,.98],[.38,.98],[0,1.0]][plats].map((v,k)=>k&&plats>1&&vr==='sedan'?v-.32:v)   // Kevin 0.166: i sedanen sitter baksätet längre fram, annars går huvudet genom bakrutan
+function figurGeo(vr,i,plats){return spara('f'+vr+i%28+plats,()=>{const o=F[vr]||{by:.98,vf:-1.05},b=new Bygg(),sy=o.by-(o.sitt?o.sitt+(plats>1&&o.lut?.08:0):vr!=='sedan'?.4:plats>1?.54:.44),[x,z]=[[-.36,.1],[.36,.1],[-.38,.98],[.38,.98],[0,1.0]][plats].map((v,k)=>k&&plats>1&&(vr==='sedan'||o.lut)?v-.32:v)   // Kevin 0.166: i sedanen sitter baksätet längre fram, annars går huvudet genom bakrutan
  gubbe(b,i,plats?{hip:[x,sy,z],lean:-.12,hand:[.12,sy+.12,z-.3],kna:[.12,sy+.1,z-.44],fot:[.12,sy-.24,z-.58]}:{hip:[x,sy,z],lean:-.12,hand:[.13,o.by+.05,o.vf+.62],kna:[.12,sy+.12,z-.46],fot:[.1,sy-.24,z-.7]});return b.geo()})}
 export const sattPassagerare=(r,n,fro=0)=>{r.pass??=[];if(n&&r.fro!==fro){for(const p of r.pass)if(p)r.m.remove(p);r.pass=[];r.fro=fro}for(let i=0;i<4;i++){if(i<n&&!r.pass[i])r.pass[i]=nat(figurGeo(r.sort,fro+i*3+2,i+1),MATT,r.m,false);if(r.pass[i])r.pass[i].visible=i<n}}
 const lampa=()=>new T.MeshBasicMaterial({color:0xbc2018})
 export function bil(id,borrow=false){
- const m=new T.Group(),vr=sort(id),c=(id*7+(id>>3))%LACKER.length,G=spara('b'+vr+c,()=>kaross(vr,LACKER[c])),H=F[vr].hog||0
+ const vr0=sort(id);if(VARDAG[vr0])return vardagsbil(id,vr0)
+ const m=new T.Group(),vr=vr0,c=(id*7+(id>>3))%LACKER.length,G=spara('b'+vr+c,()=>kaross(vr,LACKER[c])),H=F[vr].hog||0
  nat(G.b,LACK,m);const ruta=nat(G.g,RUTA,m,false);ruta.renderOrder=2;nat(G.l,LYS,m,false)
  const lamps=[nat(G.q,lampa(),m,false)],r=.335+H*.45,W=[-1.34,1.34].flatMap(z=>[-1,1].map(s=>bhjul(m,s*.835,r,z,r,[0,1,2,0][id%4],id%3?0:1)))
  const forare=nat(figurGeo(vr,id,0),MATT,m,false),out={m,lamps,hjul:W,forare,sort:vr,hinge:null,lining:null}
  return out}
+// William 0.277: en av de tio vanliga bilarna. Samma delar som bil(), så att den körs, styr, blinkar och bärgas likadant
+function vardagsbil(id,vr){
+ const V=VARDAG[vr],fi=VAL.get(id)?.[1]??(id*5+(id>>2))%V.farger.length,m=new T.Group()
+ const G=spara('vb'+vr+fi,()=>{const k=vardagsKaross(Bygg,SKYLT,vr,fi>99?+fi:V.farger[fi]);return {b:k.b.geo(),g:k.g.geo(),l:k.l.geo(),q:k.q.geo()}})
+ nat(G.b,LACK,m);const ruta=nat(G.g,RUTA,m,false);ruta.renderOrder=2;nat(G.l,LYS,m,false)
+ const lamps=[nat(G.q,lampa(),m,false)],W=[-V.rz,V.rz].flatMap(z=>[-1,1].map(s=>bhjul(m,s*(V.W-.075),V.r,z,V.r,V.nr,V.mork||0)))
+ return {m,lamps,hjul:W,forare:nat(figurGeo(vr,id,0),MATT,m,false),sort:vr,hinge:null,lining:null,saten:V.sedan?[[-.36,.1],[.36,.1],[-.38,.7],[.38,.7],[0,.7]]:null,satH:V.sport?-.09:V.h>1.6?.08:0}}
 // ---- pickup, skåpbil, golfbil, moppe och fyrhjuling
 const VLACK=[0x1f4e8c,0xe9e7e0,0x7c2a26,0x2a2f36,0x9a7b45,0x3d5a45]
 export function fordon(kind,id){
