@@ -208,10 +208,11 @@ function badare(kropp,har,farg,bikini){
   const p=f.torso.attributes.position.array,n=20*6*3,g=new T.BufferGeometry(),q=new Float32Array(p.slice(n*4,n*6));for(let i=0;i<q.length;i+=3){q[i]*=1.035;q[i+2]*=1.05}
   g.setAttribute('position',new T.BufferAttribute(q,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshLambertMaterial({color:farg}));m.scale.y=f.langd;f.g.add(m)
   for(const k of [-1,1])for(const z of [-.125,.135])lada(f.g,farg,k*.09,1.355*f.langd,z,.03,.1*f.langd,.02)}
- if(!bikini)rott(f);slaIhop(f);return f}
+ if(!bikini)rott(f);slaIhop(f)
+ globalThis.KVmanna(f,{st:[hud,farg,hud,null,null,har,kropp],har:bikini?null:0xe8661c,full:true,farg:{bar:1,axel:hud,arm:hud,underarm:hud,mage:hud,vad:hud,fall:farg,brost:bikini?farg:hud,lar:bikini?hud:farg}});return f}   // Oskar 0.279
 function gubben(){
  if(V.gub||!globalThis.KVrider)return
- const f=V.gub=globalThis.KVrider();f.dress(GRABBAR.Olle);rott(f);slaIhop(f);G.add(f.g)
+ const f=V.gub=globalThis.KVrider();f.dress(GRABBAR.Olle);rott(f);slaIhop(f);globalThis.KVmanna(f,{st:GRABBAR.Olle,har:0xe8661c,full:true});G.add(f.g)
  V.cGub=new T.Group();V.cGub.position.set(.04,-.09,.22);f.head.add(V.cGub);lada(V.cGub,0xf4f1e8,0,0,0,.02,.02,.09);lada(V.cGub,0xc98a4a,0,0,-.055,.021,.021,.035);lada(V.cGub,0xff6a1e,0,0,.05,.022,.022,.015,true)
  V.nyckel=lada(f.arms.find(a=>a[1]<0)[2],0xaab3b9,0,-.39,.12,.035,.03,.3)
  const b=V.bad=badare('200.88.1.1.0','0.8','#1f7fb8',false),hand=b.arms.find(a=>a[1]<0)[2],van=b.arms.find(a=>a[1]>0)[2];G.add(b.g)

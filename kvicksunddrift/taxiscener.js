@@ -14,7 +14,7 @@ const nolla=f=>armar(f,(o,u)=>{o.rotation.set(0,0,0);u.rotation.set(0,0,0)})
 const mot=(p,q)=>atan2(q[0]-p[0],q[1]-p[1])
 // saker man håller i: skapas en gång per figur och göms av gubbe() i taxihandelse.js
 export const SAK={
- cigg(f){if(!f.saker.cigg){const g=new T.Group();lada(g,.035,-.075,.19,.016,.016,.09,0xf4f1e8);lada(g,.035,-.075,.24,.018,.018,.014,0xff6a1f);f.head.add(g);f.saker.cigg=g}f.saker.cigg.visible=true},
+ cigg(f){if(!f.saker.cigg){const g=new T.Group();lada(g,.035,-.075,.19,.016,.016,.09,0xf4f1e8);lada(g,.035,-.075,.24,.018,.018,.014,0xff6a1f);f.head.add(g);f.saker.cigg=g}f.saker.cigg.visible=true;f.saker.cigg.position.y=globalThis.KVMANNEHOG?.()?-.045:0},
  burk(f){if(!f.saker.burk){armar(f,(o,u,s)=>{if(s>0||f.saker.burk)return;const g=new T.Group();lada(g,0,-.36,.08,.075,.16,.075,0x15171a);lada(g,0,-.35,.119,.05,.1,.004,0xff8a1c);lada(g,0,-.276,.08,.06,.012,.06,0xc7ccd0);u.add(g);f.saker.burk=g})}f.saker.burk&&(f.saker.burk.visible=true)},
  kikare(f){if(!f.saker.kikare){const g=new T.Group();for(const k of [-1,1]){lada(g,k*.06,.02,.2,.075,.075,.16,0x1b1d20);lada(g,k*.06,.02,.285,.062,.062,.012,0x5b7f9c)}lada(g,0,.02,.17,.06,.04,.06,0x1b1d20);f.head.add(g);f.saker.kikare=g}f.saker.kikare.visible=true}}
 const PYJ=ou('#8fa9d6','#8fa9d6','#f0ece2',null,'2.0','167.62.1.1.0.1.0.0.0'),STALL=ou('#3f5f4a','#2b2f3a','#3a2a1e',null,'5.0','158.58.1.1.0.1.0.0.0')

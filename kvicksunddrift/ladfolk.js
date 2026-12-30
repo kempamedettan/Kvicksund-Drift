@@ -19,10 +19,21 @@ export function hop(figurer,jag){
   const k=q.k,hud=k.hud,b=k.bad,t=b===2?hud:k.topp,arm=b?hud:k.topp,ben=b||k.shorts?hud:k.byx,sko=b?hud:k.sko??0xf2f2f2,mun=b===1||k.lang?0xc2474f:0x9a5a48
   const l=[hud,k.har,k.har,0xffffff,0xffffff,0x1c1a22,0x1c1a22,k.har,k.har,mun,b===1?hud:t,b===1?k.topp:t,k.byx,ben,sko,ben,sko,arm,hud,arm,hud,ben,ben,k.sak??0xd8261c]
   l.forEach((c,i)=>mesh.setColorAt(q.nr*DELAR+i,C.set(c)));mesh.instanceColor.needsUpdate=true}
+ // Oskar 0.279: de närmaste är mannekänger i Grafik Hög (KVmassa i life.js), resten lådor
+ const NOLL=new T.Matrix4().makeScale(0,0,0)
+ function manne(q,x,y,z,v,luta,ar,be,huv,mugg,rulla){
+  const k=q.k,r=globalThis.KVmassa?.(q,mesh.parent,q.still?{...k,sits:1}:k,x,z);if(!r){q.tom=0;return null}
+  if(!q.tom){q.tom=1;for(let i=0;i<DELAR;i++)mesh.setMatrixAt(q.nr*DELAR+i,NOLL)}
+  r.g.position.set(x,y,z);r.g.rotation.set(luta,v,rulla);r.g.scale.setScalar(k.s);r.head.rotation.set(huv,0,0)
+  for(let i=0;i<2;i++){const e=i?1:-1,b=be[i],a=ar[i];r.legs[i][0].rotation.set(b[0],0,e*(b[1]||0));r.legs[i][1].rotation.set(b[2],0,0);r.arms[i][0].rotation.set(a[0],0,e*a[1]);r.arms[i][2].rotation.set(a[2],0,0)}
+  if(mugg&&!r.mugg){r.mugg=new T.Mesh(mesh.geometry,new T.MeshLambertMaterial({color:k.sak??0xd8261c}));r.mugg.position.set(0,-.33,.07);r.mugg.scale.set(.08,.12,.08);r.arms[1][2].add(r.mugg)}
+  if(r.mugg)r.mugg.visible=!!mugg
+  return r}
  // arm och ben: [vänster, höger], varje [framåt, ut, böj]. mugg = något i handen
  function kropp(q,x,y,z,v,luta,ar,be,huv=0,mugg=0,rulla=0){
   const k=q.k,s=k.s,P=jag();n=q.nr*DELAR
   if(P&&P.park&&!q.still){const dx=x-P.x,dz=z-P.z,d=hypot(dx,dz);if(d<.75){const u=d>.05?dx/d:cos(v),w=d>.05?dz/d:-sin(v);x=P.x+u*.75;z=P.z+w*.75}}   // de väjer för mig
+  const mq=manne(q,x,y,z,v,luta,ar,be,huv,mugg,rulla);if(mq)return mq
   E.set(luta,v,rulla,'YXZ');BAS.compose(V.set(x,y,z),Q.setFromEuler(E),ETT.set(s,s,s));E.order='XYZ';ETT.set(1,1,1)
   led(L1,BAS,0,1.42,0,huv);lada(L1,0,.15,.01,.25,.27,.25);lada(L1,0,.3,-.01,.28,.09,.29);k.lang?lada(L1,0,.06,-.13,.28,.46,.08):lada(L1,0,.2,-.12,.28,.2,.06)
   // ansiktet: ögonvitor, pupiller, ögonbryn och mun
@@ -43,7 +54,8 @@ export function hop(figurer,jag){
   else kropp(q,x+.12*w,y,z,v+b*PI/8,0,[[-.4,.9+.3*w,-.6],[-.4,.9-.3*w,-.6]],g)}
  // springer m meter i sekunden, t = sekunder
  function spring(q,x,y,z,v,m,t){
-  const f=t*m*2.35+q.nr*1.7,s=sin(f),A=min(1,m/3.6);kropp(q,x,y+.05*abs(cos(f))*A,z,v,.1*A,[[-.9*s*A-.1,.12,-1.1],[.9*s*A-.1,.12,-1.1]],[[.85*s*A,.02,.35+.75*max(0,-cos(f))*A],[-.85*s*A,.02,.35+.75*max(0,cos(f))*A]])}
+  const f=t*m*2.35+q.nr*1.7,s=sin(f),A=min(1,m/3.6),r=kropp(q,x,y+.05*abs(cos(f))*A,z,v,.1*A,[[-.9*s*A-.1,.12,-1.1],[.9*s*A-.1,.12,-1.1]],[[.85*s*A,.02,.35+.75*max(0,-cos(f))*A],[-.85*s*A,.02,.35+.75*max(0,cos(f))*A]])
+  if(r?.g)globalThis.KVMANNE.gang(r.g,f,1,min(1,max(0,(m-1.6)/2.6)),false,.05*abs(cos(f))*A)}
  return {mesh,kropp,farga,dans,spring,STA}}
 
 // musik ur en högtalare: dunk i takt med den gemensamma klockan. A.ljud() ger spelets ljud. Långt bort hörs bara basen

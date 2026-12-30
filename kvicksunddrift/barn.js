@@ -21,7 +21,19 @@ export function barn({T,scene,D,heightAt}){
  const boll=(x,y,z,r,c)=>{if(nb>=16)return;D1.makeScale(r,r,r).setPosition(x,y,z);bollar.setMatrixAt(nb,D1);bollar.setColorAt(nb++,F(c))}
  const ny=(i,o={})=>({hud:HUD[floor(slump(i,1)*5)],har:HAR[floor(slump(i,2)*5)],troja:TROJA[floor(slump(i,3)*8)],byx:BYX[floor(slump(i,4)*5)],sko:0xe8e6de,s:BARN*(.92+slump(i,5)*.18),lang:slump(i,6)<.45,ph:i,ox:0,oz:0,a:null,...o})
  // m: {ben:[höft,knä], arm:[vänster,höger,armbåge], lut, spark, uppe}
+ // Oskar 0.279: de närmaste är mannekänger i Grafik Hög (KVmassa i life.js). Först stegen, sedan armarna eller benen som gör något annat
+ const manne=(b,x,y,z,yaw,st,run,m)=>{
+  const barn=b.s<.85,r=globalThis.KVmassa?.(b,scene,b.mk??={hud:b.hud,har:b.har,topp:b.troja,byx:b.byx,sko:b.sko,lang:b.lang,strumpa:b.kort?b.strumpa:undefined,barn},x,z);if(!r)return false
+  const sw=sin(b.ph),pu=cos(b.ph),upp=m?.ben?0:st*.03*abs(pu);r.g.position.set(x,y+upp,z);r.g.rotation.set((m?.lut||0)+.02+run*.13,yaw,0);r.g.scale.setScalar(b.s);r.head.rotation.set(0,0,0)
+  for(const [h,n,k] of r.legs){h.rotation.set(st*((.43+.38*run)*k*sw-.09-.2*run),0,0);n.rotation.set(st*(.12+.2*run+(.56+.9*run)*max(0,k*pu)**1.4),0,0)}
+  for(const [a,k,e] of r.arms){a.rotation.set(-k*st*(.46+.31*run)*sw+.09+run*.5,0,k*.1);e.rotation.set(-.25-run,0,0)}
+  globalThis.KVMANNE.gang(r.g,b.ph,st,run,false,upp)
+  if(m?.ben)for(const [h,n,k] of r.legs){h.rotation.set(m.ben[0],0,k*.1);n.rotation.x=m.ben[1]}
+  if(m?.spark){const [h,n]=r.legs[1];h.rotation.x=bl(h.rotation.x,-1.05,m.spark);n.rotation.x=bl(n.rotation.x,.1,m.spark)}
+  if(m?.arm)for(const [a,k,e] of r.arms){const v=m.arm[k<0?0:1];a.rotation.set(v,0,v<-2?k*-.18:k*.1);e.rotation.x=m.arm[2]}
+  return true}
  function gubbe(b,x,y,z,yaw,st,run,m){
+  if(manne(b,x,y,z,yaw,st,run,m))return
   const s=b.s,barn=s<.85,sw=sin(b.ph),pu=cos(b.ph);M.compose(V.set(x,y+(m?.ben?0:st*.03*abs(pu)),z),Q.setFromEuler(E.set((m?.lut||0)+.02+run*.13,yaw,0)),S.set(s,s,s))
   for(const k of [-1,1]){const dr=k*sw,fo=max(0,k*pu);let h=st*((.43+.38*run)*dr-.09-.2*run),kn=st*(.12+.2*run+(.56+.9*run)*fo**1.4);if(m?.ben){h=m.ben[0];kn=m.ben[1]}else if(m?.spark&&k===1){h=bl(h,-1.05,m.spark);kn=bl(kn,.1,m.spark)}
    led(L1,M,k*.102,.874,0,h,0,m?.ben?k*.1:0);lada(L1,0,-.212,0,.172,.434,.19,b.byx);led(L2,L1,0,-.42,0,kn,0,0);lada(L2,0,-.187,0,.145,.38,.16,b.kort?b.strumpa:b.byx);lada(L2,0,-.395,.04,.165,.1,.3,b.sko)

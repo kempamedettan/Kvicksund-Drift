@@ -229,11 +229,11 @@ function gubben(){
  const f=V.gub=globalThis.KVrider();G.add(f.g);f.dress(['#2f4a68','#e08a1e','#23262a','#22303f','','0.4','181.95.1.1.4']);f.g.visible=true
  const l=(x,y,z,w,h,d,c,p=f.g)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);p.add(m);return m}
  l(0,1.06,.04,.40,.36,.36,0xe08a1e);for(const k of [-1,1]){l(k*.13,1.29,.11,.05,.24,.16,0xe08a1e);l(k*.13,1.2,.225,.045,.045,.02,0xd8b04a)}   // hängslebyxor i galon
- const pipa=l(.09,-.09,.21,.02,.02,.14,0x3a2416,f.head);pipa.rotation.x=-.25;l(.09,-.075,.285,.05,.07,.05,0x3a2416,f.head)
+ const extra=[-1,1].map(k=>l(k*.13,1.2,.225,.045,.045,.02,0xd8b04a)),pipa=l(.09,-.09,.21,.02,.02,.14,0x3a2416,f.head);pipa.rotation.x=-.25;const huvud=l(.09,-.075,.285,.05,.07,.05,0x3a2416,f.head)
  V.mugg=l(0,-.36,.09,.075,.09,.075,0xc23a2a,f.arms.find(a=>a[1]<0)[2]);V.mugg.visible=false
  mun.g=f.head
  // varje kroppsdel blir en enda sak att rita, med färgerna i hörnen
- slaIhop(f)
+ slaIhop(f);globalThis.KVmanna(f,{st:['#2f4a68','#e08a1e','#23262a','#22303f','','0.4','181.95.1.1.4'],farg:{fall:'#e08a1e',mage:'#e08a1e',brost:'#e08a1e'},extra,hatt:[pipa,huvud].map(m=>{const c=m.clone();c.position.y-=.1;c.position.x=.06;return c}),behall:[V.mugg],full:true})   // Oskar 0.279
 }
 export function slaIhop(f){   // Oskar 0.194: egen funktion, Olle använder den också
  const mat=new T.MeshLambertMaterial({vertexColors:true}),grupper=[];f.g.traverse(o=>{if(!o.isMesh)grupper.push(o)})

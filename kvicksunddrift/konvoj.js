@@ -240,7 +240,10 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
  // Kevin 0.210: sittande soldater. Gubben byggs som de andra i spelet och slås ihop till ett enda nät, så att en full bil inte kostar något
  const sitter=new Map();let sittM=null
  function sittande(n,kor,st){
-  const id=n+(kor?'k':'')+(st?JSON.stringify(st):'');let g=sitter.get(id);if(g)return g;if(!globalThis.KVrider)return null
+  const hog=!st&&globalThis.KVmanneStill&&globalThis.KVMANNEHOG?.(),id=n+(kor?'k':'')+(hog?'m':'')+(st?JSON.stringify(st):'');let g=sitter.get(id);if(g)return g;if(!globalThis.KVrider)return null
+  if(hog){const d=globalThis.KVmanneStill({...manneav(n),full:true,trangt:true},r=>{r.g.position.set(0,0,0);r.g.rotation.set(0,PI,0);for(const [hip,knee,s] of r.legs){hip.rotation.set(-1.5,0,s*.06);knee.rotation.x=1.45}
+    for(const [arm,s,b] of r.arms){arm.rotation.set(kor?-.95:-.5,0,-s*(kor?.05:.1));b.rotation.x=kor?-.5:-.9}r.head.rotation.y=kor?0:(n%3-1)*.35})
+   if(d){for(let i=1;i<d.P.length;i+=3)d.P[i]-=.79*d.skala;g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(d.P,3));g.setAttribute('normal',new T.Float32BufferAttribute(d.N,3));g.setAttribute('color',new T.Float32BufferAttribute(d.C,3));g.computeBoundingSphere();sitter.set(id,g);return g}}
   const r=globalThis.KVrider(),p=[],q=[],c=[],nm=new T.Matrix3(),v=new T.Vector3();if(st)r.dress(st===1?undefined:st);else kla(r,n)
   r.g.parent?.remove(r.g);r.g.visible=true;r.g.position.set(0,0,0);r.g.rotation.set(0,PI,0)
   for(const [hip,knee,s] of r.legs){hip.rotation.set(-1.5,0,s*.06);knee.rotation.x=1.45}
@@ -256,12 +259,16 @@ export function konvoj({P,D,nav,cars,trafik,notify,flytta,ut,tom,ljud,home,tyst,
    const g=sittande(((i==='L'?4:i)*3+n*2)%6,!n);if(!g)return
    if(!o){o=r.folk[n]=new T.Mesh(g,sittM);o.position.set(x,y,z);o.rotation.y=ry;r.m.add(o)}o.geometry=g;o.visible=true})
   for(const n in r.dorr)r.dorr[n].rotation.y=r.dorr[n].userData.s*(L.d[n]||0)}
+ // Oskar 0.279: samma soldat som mannekäng (KVmanna i life.js): västen är en egen färg på tröjan, hjälmen sitter på huvudet
+ const uniform=n=>['#4c5a34','#3f5230','#17181a','#47512f','',n%3?'0.0':'1.1',['180.78.1.0.0','184.84.1.0.0','174.70.2.0.0'][n%3]]
+ const HJALM=()=>{const h=new T.Mesh(new T.SphereGeometry(.185,12,7,0,2*PI,0,PI*.56),new T.MeshLambertMaterial({color:0x3f4a2c}));h.position.set(0,.09,-.01);h.scale.set(1.1,1.13,1.24);return h}
+ const manneav=n=>({st:uniform(n).map((v,i)=>i===3?null:v),farg:{mage:'#333c26',brost:'#333c26'},hatt:[HJALM()]})
  function kla(r,n){
   r.dress(['#4c5a34','#3f5230','#17181a','#47512f','',n%3?'0.0':'1.1',['180.78.1.0.0','184.84.1.0.0','174.70.2.0.0'][n%3]]);r.g.userData.ingenSno=true
   const h=new T.Mesh(new T.SphereGeometry(.185,12,7,0,2*PI,0,PI*.56),new T.MeshLambertMaterial({color:0x3f4a2c}));h.position.set(0,.09,-.01);h.scale.set(1,1.02,1.14);r.head.add(h)
   const v=new T.Mesh(new T.BoxGeometry(.44,.42,.32),new T.MeshLambertMaterial({color:0x333c26}));v.position.set(0,1.2,0);r.g.add(v)}
  function soldat(id,scene){let r=folk.get(id);if(r)return r;if(!globalThis.KVrider||!globalThis.KVpose)return null
-  r=globalThis.KVrider();kla(r,folk.size);scene.add(r.g);folk.set(id,r);return r}
+  r=globalThis.KVrider();kla(r,folk.size);globalThis.KVmanna(r,manneav(folk.size));scene.add(r.g);folk.set(id,r);return r}
  function stall(id,scene,x,z,y,a,v,dt){const r=soldat(id,scene);if(!r)return;r.anv=true;r.a??=a??0;if(a!=null)r.a+=atan2(sin(a-r.a),cos(a-r.a))*(1-Math.exp(-dt*10));r.f=(r.f||0)+v*dt*2.6;r.g.visible=true;KVpose(r,x,z,y,r.a,r.f,min(1,v/1.6),v>3?1:0,0);return r}
  function byggBommar(scene){
   const kub=new T.BoxGeometry(1,1,1),mm={};bommar=[]

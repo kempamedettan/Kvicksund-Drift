@@ -366,9 +366,9 @@ function dealern(dt){
   const f=globalThis.KVrider();G.add(f.g);f.dress(['#f1efe8','#17181d','#101114',null,'','0.1','180.78.1.0.0']);f.g.visible=true
   const l=(x,y,z,w,h,d,c)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:c}));m.position.set(x,y,z);f.g.add(m);return m}
   l(0,1.09,0,.428,.47,.296,0x1b1c22);for(const k of [-1,1])l(k*.135,1.29,.02,.10,.14,.27,0x1b1c22)   // väst
-  l(0,1.355,.152,.05,.045,.03,0x9c1424);for(const k of [-1,1])l(k*.043,1.355,.150,.045,.062,.026,0xb5182a)   // fluga
-  l(-.12,1.22,.15,.075,.028,.008,0xc9a24a)   // namnskylt
-  smaltFigur(f.g)
+  const extra=[l(0,1.355,.152,.05,.045,.03,0x9c1424)];for(const k of [-1,1])extra.push(l(k*.043,1.355,.150,.045,.062,.026,0xb5182a))   // fluga
+  extra.push(l(-.12,1.22,.15,.075,.028,.008,0xc9a24a))   // namnskylt
+  smaltFigur(f.g);globalThis.KVmanna(f,{st:['#f1efe8','#17181d','#101114',null,'','0.1','180.78.1.0.0'],farg:{fall:'#1b1c22',mage:'#1b1c22',brost:'#1b1c22'},extra,full:true})   // Oskar 0.279
   D=V.dealer={f,huvud:0,lut:.12,h:[null,null].map(()=>new T.Vector3()),mal:[new T.Vector3(),new T.Vector3()],start:false}}
  const f=D.f,t=performance.now()/1000,S=B.syn(),q=V.akt,u=q?(performance.now()-q.t)/1000:9
  f.g.position.set(-.40,-.012+.004*sin(t*1.7),0)

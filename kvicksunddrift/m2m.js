@@ -21,7 +21,8 @@ const VARV=[1.3,4.2,4.8],SMYG=1.28   // SMYG = samma sak när figuren duckar
 export const RULL={tid:1,slut:.8,mark:.6,fart:5.2,ut:2}
 // Så mycket dämpas huvudets och nackens vridning och överkroppens gungning (åt sidan, upp och ner) när figuren går och springer
 // axel = hur mycket bröstkorgens och axlarnas vridning och lutning dämpas, arm = hur mycket närmare kroppen armarna hänger när figuren går
-const LUGN={head:.5,neck_01:.3,sida:.55,hojd:.4,axel:.6,arm:.45}
+// Oskar 0.279: huvudet hålls helt stilla, annars ser det ut som att håret studsar när man springer
+const LUGN={head:1,neck_01:.6,sida:1,hojd:1,axel:.6,arm:.45}
 const LEMMAR=['upperarm','lowerarm','hand','thigh','calf','foot']
 let D=null,hamtar=null
 const alla=new WeakMap(),kl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
@@ -31,7 +32,7 @@ function utseende(r){
  const forst=(kind,om=()=>true)=>r.bodyParts.find(q=>q.kind===kind&&!q.plan&&om(q))?.m,hud=r.skinMat.color
  const f=m=>{const c=m&&m.visible?m.material.color:hud;return [c.r,c.g,c.b]},led=([a,b,c])=>[a*.68,b*.68,c*.68]
  const troja=f(forst('a')),underarm=f(forst('u')),byxa=f(forst('l')),sko=f(forst('v',q=>q.s.z>.25&&q.s.y>.05))
- return {troja,trojled:led(troja),underarm,armled:led(underarm),byxa,byxled:led(byxa),sko,hud:[hud.r,hud.g,hud.b]}
+ return {...r.farg,troja,trojled:led(troja),underarm,armled:led(underarm),byxa,byxled:led(byxa),sko,hud:[hud.r,hud.g,hud.b],...r.farg}   // Oskar 0.279: r.farg = egna färger på delar av kroppen (väst, shorts, badkläder)
 }
 // Oskar 0.276: kroppen är sammanhängande kantiga former i stället för lådor: lös tröja med ärmar, raka byxor, smala armar och händer med tumme.
 // Varje form är ringar av hörn. En ring vid en led följer två ben till lika delar, så att tyget böjs i stället för att glipa.
@@ -52,17 +53,19 @@ function kropp(id,F,M){
   const v=(h-R[j][0])/(R[j+1][0]-R[j][0]);return [1,2,3].map(q=>(R[j][q]+(R[j+1][q]-R[j][q])*v)/SKALA)}
  const skiva=(y,f,w,kb=1,kd=1,h=y)=>{const [b,a,r]=form(h);return [[0,y,BALZ+(a-r)/2*kd],[0,0,(a+r)/2*kd],[b*kb,0,0],f,w]}
  const {troja,underarm,byxa,sko,hud}=F,lang=underarm.some((v,i)=>Math.abs(v-hud[i])>.004),p=(b,w=1)=>[b,w]
+ // Oskar 0.279: fall = nederkanten på tröjan, mage, brost och axel uppåt, arm = ärmen, lar och vad = benen. bar = bar överkropp, utan sömmar
+ const {mage=troja,brost=troja,axel=troja,arm:arme=troja,lar=byxa,vad:smal=byxa,bar}=F,fall=F.fall||mage,som=f=>bar?f:mork(f,.86),bart=F.vad&&F.vad.every((v,i)=>Math.abs(v-hud[i])<.004),bv=bart?.76:1
  // byxans liv, tröjan och halsen
  ror([skiva(.85,byxa,[p('pelvis')],.8,.74,.92),skiva(.89,byxa,[p('pelvis')],.95,.93,.92),skiva(.99,byxa,[p('pelvis')],.95,.93)],{n:12,e:3})
- ror([skiva(.9,mork(troja,.86),[p('pelvis')],1.05,1.08,.93),skiva(.918,troja,[p('pelvis')],1.05,1.08,.94),skiva(1.02,troja,[p('pelvis',.5),p('spine_01',.5)],1,1.03),skiva(1.13,troja,[p('spine_01',.5),p('spine_02',.5)]),
-  skiva(1.25,troja,[p('spine_02',.5),p('spine_03',.5)]),skiva(1.36,troja,[p('spine_03')]),skiva(1.44,troja,[p('spine_03')],.9,.9),skiva(1.497,mork(troja,.86),[p('spine_03')],.52,.64),skiva(1.512,mork(troja,.86),[p('spine_03')],.45,.57)],{n:12,e:3})
+ ror([skiva(.9,som(fall),[p('pelvis')],1.05,1.08,.93),skiva(.918,fall,[p('pelvis')],1.05,1.08,.94),skiva(1.02,mage,[p('pelvis',.5),p('spine_01',.5)],1,1.03),skiva(1.13,mage,[p('spine_01',.5),p('spine_02',.5)]),
+  skiva(1.25,brost,[p('spine_02',.5),p('spine_03',.5)]),skiva(1.36,axel,[p('spine_03')]),skiva(1.44,axel,[p('spine_03')],.9,.9),skiva(1.497,som(axel),[p('spine_03')],.52,.64),skiva(1.512,som(axel),[p('spine_03')],.45,.57)],{n:12,e:3})
  const hb=.068*M.hals[0],hd=.068*M.hals[1];ror([[[0,1.46,-.03],[0,0,hd*1.12],[hb*1.12,0,0],hud,[p('spine_03')]],[[0,1.53,-.024],[0,0,hd],[hb,0,0],hud,[p('neck_01')]],[[0,1.63,-.01],[0,0,hd],[hb,0,0],hud,[p('head')]]],{n:8,e:2.2})
  for(const s of [1,-1]){
   // armarna ligger längs x, handflatan nedåt
   const A=M.arm,U=M.und,arm=(x,h,d,f,w,y=1.445,z=-.068)=>[[x,y,z],[0,0,d],[0,-h,0],f,w],O=[p('upperarm_')],L=[p('lowerarm_')],a=lang?1:0
-  const slut=lang?.43:.36
-  ror([arm(.1,.078,.085,troja,[p('spine_03')],1.415),arm(.172,.088*(A+1)/2,.095*(A+1)/2,troja,[p('spine_03',.5),p('upperarm_',.5)],1.438),arm(.25,.079*A,.09*A,troja,O),arm(slut-.016,.074*A,.086*A,mork(troja,.86),O),arm(slut,.074*A,.086*A,troja,O)],{s})
-  boll('upperarm_',.19,1.444,-.066,.16*A,.158*A,.172*A,troja,s)
+  const slut=lang?.43:.36,Ab=bar?A*.82:A
+  ror([arm(.1,.078,.085,arme,[p('spine_03')],1.415),arm(.172,.088*(Ab+1)/2,.095*(Ab+1)/2,arme,[p('spine_03',.5),p('upperarm_',.5)],1.438),arm(.25,.079*Ab,.09*Ab,arme,O),arm(slut-.016,.074*Ab,.086*Ab,som(arme),O),arm(slut,.074*Ab,.086*Ab,arme,O)],{s})
+  boll('upperarm_',.19,1.444,-.066,.16*Ab,.158*Ab,.172*Ab,arme,s)
   const f=lang?underarm:hud,t=lang?1.13:1
   ror([arm(.3,.056*A,.064*A,f,O),arm(.43,.054*A*t,.06*A*t,f,O),arm(.472,.052*U*t,.058*U*t,f,[p('upperarm_',.5),p('lowerarm_',.5)]),arm(.53,.055*U*t,.061*U*t,f,L),arm(.7,.042*U*(t+a*.12),.046*U*(t+a*.12),lang?mork(f,.86):f,L),arm(.728,.041*U*(t+a*.12),.045*U*(t+a*.12),f,L)],{s})
   boll('lowerarm_',.47,1.444,-.07,.092*U*t,.092*U*t,.1*U*t,f,s)
@@ -74,12 +77,12 @@ function kropp(id,F,M){
   const tum=(x,y,z,r)=>[[x,y,z],[r*.55,0,r*.83],[0,-r,0],hud,H];ror([tum(.762,1.432,-.026,.02),tum(.8,1.412,.004,.021),tum(.838,1.39,.008,.018),tum(.856,1.376,.004,.012)],{s,n:6})
   // benen: raka byxben som är lite vidare nertill
   const B=M.leg,V=M.vad,ben=(y,b,d,f,w,z=.004,x=.094)=>[[x,y,z],[0,0,d],[b,0,0],f,w],TH=[p('thigh_')],CA=[p('calf_')]
-  ror([ben(.115,.079*V,.089*V,mork(byxa,.86),CA,-.022),ben(.137,.079*V,.089*V,byxa,CA,-.02),ben(.3,.076*V,.086*V,byxa,CA,-.006),ben(.47,.076*V,.085*V,byxa,CA,.01),ben(.527,.078*(B+V)/2,.087*(B+V)/2,byxa,[p('thigh_',.5),p('calf_',.5)],.014),ben(.6,.081*B,.09*B,byxa,TH,.01),ben(.78,.089*B,.1*B,byxa,TH,.002),ben(.885,.09*B,.106*B,byxa,TH,-.004),ben(.96,.075*B,.09*B,byxa,[p('thigh_',.5),p('pelvis',.5)],-.01)],{s})
-  boll('calf_',.094,.527,.008,.136*V,.12,.15*V,byxa,s)
+  ror([ben(.115,.079*V*bv,.089*V*bv,bart?smal:mork(smal,.86),CA,-.022),ben(.137,.079*V*bv,.089*V*bv,smal,CA,-.02),ben(.3,.076*V*bv,.086*V*bv,smal,CA,-.006),ben(.47,.076*V*bv,.085*V*bv,smal,CA,.01),ben(.527,.078*(B+V)/2,.087*(B+V)/2,lar,[p('thigh_',.5),p('calf_',.5)],.014),ben(.6,.081*B,.09*B,lar,TH,.01),ben(.78,.089*B,.1*B,lar,TH,.002),ben(.885,.09*B,.106*B,lar,TH,-.004),ben(.96,.075*B,.09*B,lar,[p('thigh_',.5),p('pelvis',.5)],-.01)],{s})
+  boll('calf_',.094,.527,.008,.136*V,.12,.15*V,lar,s)
   // skorna: sulan och ovandelen, tån följer tåleden
   const fot=(z,y,b,h,f,w)=>[[.094,y,z],[b,0,0],[0,h,0],f,w],FO=[p('foot_')],BA=[p('foot_',.5),p('ball_',.5)],TA=[p('ball_')]
   ror([fot(-.122,.062,.044,.046,sko,FO),fot(-.095,.072,.064,.062,sko,FO),fot(-.02,.08,.069,.07,sko,FO),fot(.06,.063,.074,.053,sko,FO),fot(.112,.052,.078,.042,sko,BA),fot(.17,.046,.071,.036,sko,TA),fot(.205,.04,.045,.026,sko,TA)],{s,e:3})
-  const sula=mork(sko,.6);ror([fot(-.13,.013,.05,.013,sula,FO),fot(-.1,.013,.068,.013,sula,FO),fot(.05,.013,.077,.013,sula,FO),fot(.112,.013,.081,.013,sula,BA),fot(.18,.013,.072,.013,sula,TA),fot(.213,.013,.042,.013,sula,TA)],{s,e:5})}
+  const sula=sko.every((v,i)=>Math.abs(v-hud[i])<.004)?sko:mork(sko,.6);ror([fot(-.13,.013,.05,.013,sula,FO),fot(-.1,.013,.068,.013,sula,FO),fot(.05,.013,.077,.013,sula,FO),fot(.112,.013,.081,.013,sula,BA),fot(.18,.013,.072,.013,sula,TA),fot(.213,.013,.042,.013,sula,TA)],{s,e:5})}
  const geo=new T.BufferGeometry();for(const [n,a,k] of [['position',P,3],['color',C,3],['skinWeight',W,4]])geo.setAttribute(n,new T.BufferAttribute(new Float32Array(a),k))
  geo.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(I),4));geo.computeVertexNormals();return geo
 }
@@ -100,7 +103,7 @@ async function hamta(){
 }
 
 // ---------- en bild ur rörelserna ----------
-const LQ=[],MQ=[],MO=[],HOFT=new T.Vector3(),vq=new T.Quaternion(),vq2=new T.Quaternion(),vv=new T.Vector3(),EN=new T.Quaternion(),SIDA=new T.Vector3(1,0,0),FRAM=new T.Vector3(0,0,1),vrE=new T.Euler()
+const LQ=[],MQ=[],MO=[],HOFT=new T.Vector3(),vq=new T.Quaternion(),vq2=new T.Quaternion(),vv=new T.Vector3(),EN=new T.Quaternion(),SIDA=new T.Vector3(1,0,0),FRAM=new T.Vector3(0,0,1),vrE=new T.Euler(),LY=new T.Vector3()
 const FOTTER=['_l','_r'].flatMap(s=>[['foot'+s,[-.1,.11]],['ball'+s,[.11,.205]]])   // sulornas ändar, z i meter
 const TJOCK=[['head',.13],['spine_03',.15],['spine_02',.14],['pelvis',.13],['hand_l',.07],['hand_r',.07],['calf_l',.08],['calf_r',.08]]   // i rullningen: hur nära marken varje ben får komma
 let tot=0
@@ -132,6 +135,7 @@ function ihanden(m){
 }
 function stall(m){
  const nu=performance.now(),dt=(nu-m.nu)/1000;m.nu=nu
+ if(m.folk&&m.nat.visible&&m.r.head.children.length){const h=m.faste.find(q=>q.hem===m.r.head);if(h)while(m.r.head.children.length)h.g.add(m.r.head.children[0])}   // Oskar 0.279: saker som sätts på huvudet efteråt
  const dans=nu-m.dansAt<150,mjuk=dt>.4?1:1-Math.exp(-dt/TONA),K=D.klipp,r=m.r
  // hur mycket varje del följer gubbens leder (1) eller figurens rörelser (0)
  for(let i=0;i<5;i++)m.w[i]+=((dans?0:!m.gatt||andrad(m,i)?1:0)-m.w[i])*mjuk
@@ -175,16 +179,21 @@ function stall(m){
  {let lag=9;for(const n of FOTTER){const i=id[n[0]];for(const z of n[1]){vv.set(n[0].endsWith('_l')?.1:-.1,0,z).sub(O[i]).applyQuaternion(vq.copy(MQ[i]).multiply(Qi[i]));lag=Math.min(lag,vv.y+MO[i].y)}}
   const upp=(lag<0?-lag:-lag*Math.max(0,1-3*run))*(kvar+hu)*(1-kropp)+rullLyft(ru);if(upp)for(let i=0;i<D.n;i++)MO[i].y+=upp}
  // överkroppen gungar mindre än höften. Skillnaden tas upp i midjan, så att fötterna står kvar där de är
- {const h=MO[id.head];m.hojd=m.hojd==null||dt>.4?h.y:m.hojd+(h.y-m.hojd)*(1-Math.exp(-dt/.6))
-  const dx=-h.x*LUGN.sida*del,dy=-kl(h.y-m.hojd,-.08,.08)*LUGN.hojd*del;if(dx||dy)for(let i=0;i<D.n;i++)if(m.over[i]){MO[i].x+=dx*m.over[i];MO[i].y+=dy*m.over[i]}}
+ // slapp: hur hårt huvudet hålls. Tar i direkt när man börjar gå och släpper sakta när man stannar, så att det inte rycker till
+ {const mal=Math.max(st,Math.min(1,3*m.mal[0])),h=m.slapp||0;m.slapp=h+(mal-h)*(1-Math.exp(-dt/(mal>h?.05:.45)))}const haller=(kvar*m.slapp+hu*sm)*(1-kropp)
+ // medel: var huvudet är i snitt i höjdled och framåt, utjämnat två gånger så att stegen inte syns i det
+ {const h=MO[id.head],M=m.medel,k=!M||dt>.4?1:1-Math.exp(-dt/.35),a=M||(m.medel=[h.y,h.y,h.z,h.z]);a[0]+=(h.y-a[0])*k;a[1]+=(a[0]-a[1])*k;a[2]+=(h.z-a[2])*k;a[3]+=(a[2]-a[3])*k
+  const dx=-h.x*LUGN.sida*haller,dy=-kl(h.y-a[1],-.1,.1)*LUGN.hojd*haller,dz=-kl(h.z-a[3],-.1,.1)*LUGN.hojd*haller;if(dx||dy||dz)for(let i=0;i<D.n;i++)if(m.over[i]){MO[i].x+=dx*m.over[i];MO[i].y+=dy*m.over[i];MO[i].z+=dz*m.over[i]}}
+ // guppet tas bort rakt nedåt, också när gubben lutar (LY)
+ LY.set(0,-lyft,0).applyQuaternion(m.rak)
  for(let i=0;i<D.n;i++){
-  MO[i].multiplyScalar(S).applyQuaternion(vq2);vq.copy(vq2).multiply(MQ[i]).multiply(Qi[i])
+  MO[i].multiplyScalar(S).applyQuaternion(vq2).add(LY);vq.copy(vq2).multiply(MQ[i]).multiply(Qi[i])
   const s=gomt&&(i===id.head||i===id.neck_01)?1e-5:S;vv.copy(O[i]).applyQuaternion(vq)
   const {x,y,z,w}=vq,k=i*16
   B[k]=(1-2*(y*y+z*z))*s;B[k+1]=2*(x*y+z*w)*s;B[k+2]=2*(x*z-y*w)*s;B[k+3]=0
   B[k+4]=2*(x*y-z*w)*s;B[k+5]=(1-2*(x*x+z*z))*s;B[k+6]=2*(y*z+x*w)*s;B[k+7]=0
   B[k+8]=2*(x*z+y*w)*s;B[k+9]=2*(y*z-x*w)*s;B[k+10]=(1-2*(x*x+y*y))*s;B[k+11]=0
-  B[k+12]=MO[i].x-vv.x*s;B[k+13]=MO[i].y-vv.y*s-lyft;B[k+14]=MO[i].z-vv.z*s;B[k+15]=1}
+  B[k+12]=MO[i].x-vv.x*s;B[k+13]=MO[i].y-vv.y*s;B[k+14]=MO[i].z-vv.z*s;B[k+15]=1}
  for(const q of m.faste){q.g.matrix.fromArray(B,q.ben*16).multiply(q.lage);q.g.matrixWorld.multiplyMatrices(r.g.matrixWorld,q.g.matrix);for(const c of q.g.children)c.updateMatrixWorld(true)}
  ihanden(m)
  if(!m.folk)blinka(r,nu);else if(m.ogon){const e=r.g.matrixWorld.elements,P=globalThis.KVPLAYER;if(P&&Math.hypot(e[12]-P.x,e[14]-P.z)<12)blinka(m.ogon,nu)}
@@ -245,7 +254,10 @@ function ihop(a){
   c.updateMatrix();M.copy(f.lage).multiply(c.matrix)
   if(c.userData.ansikte&&q.ansikte?.f)ut.ogon={o:P.length/3,f:q.ansikte.f,M:M.clone()}
   lagg(c.geometry,f.ben,M,c.material.vertexColors?null:c.material.color)}
- const s=1/SKALA,L=q.langd||1
+ const s=1/SKALA,L=q.langd||1,hv=a.faste.find(f=>f.hem===q.head)
+ // Oskar 0.279: hatt = saker på huvudet (hjälm, pipa), extra = saker på bröstet (fluga, spännen), i gubbens mått
+ for(const c of q.hatt||[]){c.updateMatrix();lagg(c.geometry,hv.ben,M.copy(hv.lage).multiply(c.matrix),c.material.color)}
+ for(const c of q.extra||[]){c.updateMatrix();M.makeScale(s,s/L,s).setPosition(0,0,BALZ+(c.position.z<0?-.012:.016)).multiply(c.matrix);lagg(c.geometry,D.id.spine_03,M,c.material.color)}
  for(const {m:c,kind,p,plan} of q.bodyParts)if(kind==='t'&&!plan&&p.z<-.1){c.updateMatrix();M.makeScale(s,s/L,s).setPosition(0,0,BALZ-.012).multiply(c.matrix);lagg(c.geometry,D.id.spine_03,M,c.material.color)}   // ryggsäcken
  const g=new T.BufferGeometry(),W=new Uint8Array(V.map(Math.round))
  g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(N),3,true));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(C),3,true))
@@ -258,7 +270,7 @@ function ihop(a){
 }
 export function folkM(r,q,gamla){
  const a=alla.get(q.g);if(!a||!redo()||alla.get(r.g))return false
- const A=leder(r).flat(),B=leder(q).flat(),skugga=gamla.some(m=>m.castShadow),m=bygg(r),{g,ogon}=ihop(a);m.folk=true;m.byte={pa:false,led:A,gammal:A.map(j=>j.position.clone()),ny:B.map(j=>j.position.clone()),bitar:gamla.map(m=>[m,m.parent]),langd:[r.langd,q.langd]};m.ogon=ogon;m.nat.geometry.dispose();m.nat.geometry=g;m.nat.material=FOLKMAT;m.nat.castShadow=skugga;m.ut=a.ut
+ const A=leder(r).flat(),B=leder(q).flat(),skugga=!gamla.length||gamla.some(m=>m.castShadow),m=bygg(r),{g,ogon}=ihop(a);m.folk=true;m.byte={pa:false,led:A,gammal:A.map(j=>j.position.clone()),ny:B.map(j=>j.position.clone()),bitar:gamla.map(m=>[m,m.parent]),langd:[r.langd,q.langd]};m.ogon=ogon;m.nat.geometry.dispose();m.nat.geometry=g;m.nat.material=FOLKMAT;m.nat.castShadow=skugga;m.ut=a.ut
  m.hander.forEach((h,i)=>h.lage.copy(a.hander[i].lage))
  const h=a.faste.find(f=>f.hem===q.head),f={hem:r.head,ben:h.ben,g:new T.Group(),lage:h.lage.clone()};f.g.matrixAutoUpdate=false;r.g.add(f.g);m.faste.push(f);folkVal(r,true)   // f: det gubben har på huvudet
  a.nat.geometry.dispose();q.ansikte?.m.geometry.dispose();q.torso?.dispose();return true

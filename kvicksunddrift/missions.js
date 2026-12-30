@@ -568,7 +568,8 @@ function sjomanna(b){
  const cyl=(y,r0,r1,h,c)=>{const m=new T.Mesh(new T.CylinderGeometry(r0,r1,h,18),lam(c));m.position.set(0,y,-.01);b.head.add(m)};cyl(.2,.2,.19,.09,V);cyl(.165,.196,.194,.035,0x15181f);cyl(.262,.12,.185,.05,V);for(const k of [-1,1])lada(b.head,k*.03,.08,-.2,.03,.17,.012,0x15181f,.2)}
 const LADA=new T.BoxGeometry(1,1,1),LAM=new Map(),lam=c=>{if(!LAM.has(c))LAM.set(c,new T.MeshLambertMaterial({color:c}));return LAM.get(c)}
 function rita(q,p,dt,nara){
- if(!q.b){q.b=gubbe(q.kapten?['#16233f','#141c30','#15161a','#f4f4f4',null,'0.0','192.108.3.1.3']:['#f3f5f7',q.nr%2?'#eef0f2':'#1b2c52','#15161a',null,null,'1.'+q.nr%4,(176+q.nr*2)+'.'+(76+q.nr*3)+'.2.'+q.nr%3+'.'+q.nr%2],!q.kapten);if(q.kapten)q.b.g.add(namnskylt('Kaptenen',2.25));else sjomanna(q.b)}
+ if(!q.b){const st=q.kapten?['#16233f','#141c30','#15161a','#f4f4f4',null,'0.0','192.108.3.1.3']:['#f3f5f7',q.nr%2?'#eef0f2':'#1b2c52','#15161a',null,null,'1.'+q.nr%4,(176+q.nr*2)+'.'+(76+q.nr*3)+'.2.'+q.nr%3+'.'+q.nr%2];q.b=gubbe(st,true);const g0=[...q.b.g.children],h0=[...q.b.head.children],nya=(p,l)=>p.children.filter(m=>m.isMesh&&!l.includes(m))
+  if(q.kapten)KVmanna(q.b,{st,full:true});if(q.kapten)q.b.g.add(namnskylt('Kaptenen',2.25));else{sjomanna(q.b);KVmanna(q.b,{st,full:true,extra:nya(q.b.g,g0),hatt:nya(q.b.head,h0)})}}   // Oskar 0.279: mannekänger i Grafik Hög
  const g=q.b.g;g.visible=nara;if(!nara)return
  const t=nu(),[x,z]=ut(q.f,q.r,p);g.position.set(x,q.kapten?UPP:DACK,z);g.rotation.set(0,PI/2-p.a-q.a,0);q.b.head.rotation.set(0,0,0)
  const v=q.fjarr?q.fl:null,nere=v?v[4]===5:q.lage==='nere',kor=q.ga===2,bar=q.ga>2

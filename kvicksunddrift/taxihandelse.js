@@ -49,7 +49,7 @@ function skylt(){
 const alla=new Map()
 const ny=()=>({figs:[],tags:[],moped:null,pol:null,spar:null,t:0,spring:null,rep:0,id:''})
 function gubbe(E,i,q,namn){
- const f=E.figs[i]??=globalThis.KVrider?.();if(!f)return null
+ const f=E.figs[i]??=globalThis.KVnpc?.(true);if(!f)return null
  for(const k in f.saker??={})f.saker[k].visible=false
  const tag=E.tags[i]??=skylt(),k=JSON.stringify(q);if(f.klader!==k){f.klader=k;f.dress(q[1])}
  f.g.scale.setScalar(q[2]||1);f.g.visible=true;if(namn)tag.satt(namn);tag.visible=!!namn;return f}

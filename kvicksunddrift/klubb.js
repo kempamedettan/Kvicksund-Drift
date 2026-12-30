@@ -139,7 +139,16 @@ function bygg({T,scene,cube,dansare}){
   const huvud=led(brost,0,.8);bx(huvud,0,0,0,.25,.29,.26,hud);bx(huvud,0,.14,-.01,.28,.09,.29,har);bx(huvud,0,.02,-.13,.27,.24,.05,har)
   for(const k of [-1,1])bx(huvud,k*.06,.02,.131,.035,.035,.01,0x15171c)
   if(lurar){bx(huvud,0,.2,0,.32,.05,.08,0x111111);for(const k of [-1,1])bx(huvud,k*.15,.02,0,.06,.15,.15,0xff2bd6)}
-  return {G0,kropp,brost,ben,armar,huvud,ry}}
+  return {G0,kropp,brost,ben,armar,huvud,ry,kl:{troja,byxor,har,hud,lurar}}}
+ // Oskar 0.279: mannekänger i Grafik Hög (KVmanna i life.js). De följer de gamla lederna, som ligger kvar osynliga
+ const nv=new T.Vector3(),hx=c=>'#'+new T.Color(c).getHexString()
+ function manne(p,i){
+  if(!p.r){if(!globalThis.KVmanna)return;const {troja,byxor,har,hud,lurar}=p.kl,hatt=lurar?p.huvud.children.slice(-3):[],tjej=!lurar&&i%2
+   p.r=globalThis.KVrigg(g);globalThis.KVmanna(p.r,{fran:p.G0,hatt,har,full:true,st:[hx(troja),hx(byxor),'#e8e8ee',null,'',(tjej?[5,2,18]:[0,11,7])[i%3]+'.0','180.'+(tjej?68:78)+'.1.'+(hud===0x8d5a3b?4:hud===0xf0c6a4?1:0)+'.0.'+(tjej?1:0)]})}
+  const {r,G0,kropp,brost,ben,armar,huvud}=p,c=cos(p.ry),s=sin(p.ry),bx=brost.rotation.x+kropp.rotation.x,bz=kropp.rotation.z+brost.rotation.z;r.g.visible=true
+  r.g.rotation.set(bx,G0.rotation.y+kropp.rotation.y+brost.rotation.y,bz);nv.set(0,-.874,0).applyEuler(r.g.rotation);const q=kropp.position;r.g.position.set(G0.position.x+q.x*c+q.z*s+nv.x,G0.position.y+q.y+.88+nv.y,G0.position.z-q.x*s+q.z*c+nv.z)
+  r.legs.forEach((l,j)=>l[0].rotation.set(ben[j].rotation.x-bx,0,ben[j].rotation.z-bz));r.head.rotation.copy(huvud.rotation)
+  r.arms.forEach((l,j)=>{l[0].rotation.copy(armar[j][0].rotation);l[2].rotation.copy(armar[j][1].rotation)})}
  const TROJA=[0xf23c5a,0x3c8cf2,0xf2d23c,0x3cf29a,0xb45cff,0xffffff,0xff8a3c,0x2be0d0,0xff5ccf],HAR=[0x2a1a10,0xd8b060,0x111111,0x7a3a1c],HUD=[0xe0ac84,0xf0c6a4,0x8d5a3b,0xc98f66]
  const PUBLIK=GAST.map(([u,v],i)=>gubbe(u,v,.03,Math.atan2(-u,-6.8-v)+(i%3-1)*.4,{troja:TROJA[i],byxor:i%2?0x20263a:0x2b2b30,har:HAR[i%4],hud:HUD[(i*3+1)%4]}))
  const dj=gubbe(0,-7.45,.4,0,{troja:0x111116,byxor:0x1c1c26,har:0x15110d,hud:0xe0ac84,lurar:true})
@@ -181,6 +190,7 @@ function bygg({T,scene,cube,dansare}){
   dj.huvud.rotation.x=.24*abs(sin(B*PI));dj.kropp.rotation.z=.05*sin(B*PI/2);dj.brost.rotation.x=.14
   for(const [a,f,k] of dj.armar){const upp=k>0&&floor(B/16)%2;a.rotation.x=upp?-2.7+.3*sin(B*PI):-.95+.08*sin(B*PI*k);f.rotation.x=upp?-.15:-.5;a.rotation.z=upp?.15:0}
   bar.kropp.rotation.z=.03*sin(B*PI/2);bar.huvud.rotation.y=.4*sin(t*.5);for(const [a,f] of bar.armar){a.rotation.x=-1.05+.12*sin(t*11);f.rotation.x=-.7}
+  PUBLIK.forEach(manne);manne(dj,0);manne(bar,1)
   skivor.forEach((q,i)=>q.rotation.y=-t*3.4*(i?1:1.04));for(const q of kon){const s=.28*(1+.13*puls);q.scale.set(s,.05,s)}
   for(const {j,m,i} of KAGLOR){j.rotation.set(.75*sin(B*PI/8+i*.7),0,.7*cos(B*PI/(fas%2?6:10)+i*1.1));m.color.setHSL((hue+i*.1)%1,1,.55);m.opacity=(floor(B/2)+i)%3?.2+.35*puls:.05}
   for(const {j,m,i} of LASER){const k=i%6-2.5;j.rotation.set(.12+.16*sin(B*PI/8+(i>5?1.5:0)),k*.17+.4*sin(B*PI/16)*(i<6?1:-1),0);m.color.setHSL(fas%2?.36:(.83+hue*.2)%1,1,.5);m.opacity=floor(B/4)%4===3?0:.45+.5*puls}

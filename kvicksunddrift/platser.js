@@ -3239,15 +3239,27 @@ function junBand(T,scene,cube,ball,cyl){
  const pivot=(p,u,v,w,angle=0)=>{
   const o=new T.Group();o.position.set(u,v,w);o.rotation.y=angle;p.add(o);return o
  }
+ // Oskar 0.279: i Grafik Hög får var och en en mannekäng som följer lederna, och bitarna med agare ritas inte
+ const manner=[],rigRot=new T.Group();rigRot.position.copy(root.position);rigRot.rotation.copy(root.rotation);scene.add(rigRot);let agare=null
+ function manne(p,h,sitting,shirt,skin,hair){
+  Object.assign(p,{r:null,h,sitting,klader:null,val:{shirt,skin,hair}});manner.push(p);return p}
+ const upp=new T.Vector3()
+ function manneFolj(near){for(const p of manner){const {h,base,body,head,arms,val}=p,r=p.r??=globalThis.KVrigg?.(rigRot);if(!r)return
+  if(!p.klader){if(!globalThis.KVmanna)return;p.klader=1;const n=manner.indexOf(p),hex=c=>'#'+new T.Color(c).getHexString();globalThis.KVmanna(r,{st:[hex(val.shirt),'#243b52','#171822',null,'',[0,1,11,7][n%4]+'.0'+(p.glas?'.1':''),'180.78.1.'+(val.skin===0xc38960?2:0)+'.'+(n%3?0:1)],har:val.hair,full:true})}
+  r.g.visible=near&&base.scale.x>.5;p.pa=r.g.visible&&!!globalThis.KVMANNE?.har(r.g);if(!r.g.visible)continue
+  r.g.rotation.set(body.rotation.x,base.rotation.y,body.rotation.z);upp.set(0,-.874,0).applyEuler(r.g.rotation);r.g.position.set(base.position.x+upp.x,h+upp.y,base.position.z+upp.z)
+  for(const [hip,knee] of r.legs){hip.rotation.set((sitting(p)?-1.5:0)-body.rotation.x,0,-body.rotation.z);knee.rotation.x=sitting(p)?1.5:0}
+  r.head.rotation.copy(head.rotation);arms.forEach((a,i)=>{r.arms[i][0].rotation.copy(a.rotation);r.arms[i][2].rotation.copy(a.userData.elbow.rotation)})}}
+ const sitting=p=>p.sitting
  function piece(p,u,v,w,W,L,B,color,geo=cube,tilt=0){
-  const o=pivot(p,u,v,w);o.rotation.z=tilt;o.scale.set(W,L,B)
+  const o=pivot(p,u,v,w);o.rotation.z=tilt;o.scale.set(W,L,B);o.userData.mk=agare
   if(!pieces.has(geo))pieces.set(geo,[])
   pieces.get(geo).push([o,color]);return o
  }
  const black=0x171822,denim=0x243b52,ivory=0xfff4da,brass=0xe6ae46
  function person(f,r,dir,shirt,skin,hair,sitting=false){
   const base=pivot(root,f,0,r,dir),body=pivot(base,0,sitting?.52:.89,0)
-  const head=pivot(body,0,.63,0),arms=[]
+  const head=pivot(body,0,.63,0),arms=[],jag={base,body,head,arms};agare=jag
   piece(body,0,.24,0,.44,.57,.29,shirt)
   piece(head,0,.078,0,.32,.36,.33,skin)
   piece(head,0,.235,-.024,.36,.135,.36,hair)
@@ -3265,15 +3277,15 @@ function junBand(T,scene,cube,ball,cyl){
    piece(base,k*.11,sitting?.29:.46,knee,.18,sitting?.45:.87,.2,denim)
    piece(base,k*.11,.071,knee+.061,.19,.14,.31,black)
   }
-  return {base,body,head,arms}
+  agare=null;return manne(jag,sitting?.52:.89,sitting,shirt,skin,hair)
  }
  const host=person(6.99,-12.1,-PI/2,0x098e8a,0xc38960,0x31221c)
- for(let i=0;i<5;i++)piece(host.body,(i%2?1:-1)*.12,.08+i*.087,.15,.065,.054,.014,ivory)
- const shaker=piece(host.arms[1],0,-.55,.03,.107,.32,.107,0xb6ccd4,cyl)
+ agare=host;for(let i=0;i<5;i++)piece(host.body,(i%2?1:-1)*.12,.08+i*.087,.15,.065,.054,.014,ivory)
+ agare=null;const shaker=piece(host.arms[1],0,-.55,.03,.107,.32,.107,0xb6ccd4,cyl)
  shaker.rotation.x=1.12
  const guest=person(.3,-12.37,-PI/2,0xd8603c,0xe6a375,0x907663,true)
  // Gilliniels 0.50: Genomskinliga glas med svart brygga, bågar och skalmar.
- piece(guest.head,0,.112,.204,.049,.015,.015,black)
+ agare=guest;guest.glas=1;piece(guest.head,0,.112,.204,.049,.015,.015,black)
  for(const k of [-1,1]){
   const u=k*.087
   piece(guest.head,u,.095,.196,.134,.09,.009,0xc3eeff,lenses)
@@ -3283,7 +3295,7 @@ function junBand(T,scene,cube,ball,cyl){
   }
   piece(guest.head,k*.165,.124,.076,.014,.018,.261,black)
  }
- guest.arms[0].rotation.x=-1.24;guest.arms[1].rotation.x=-.83
+ agare=null;guest.arms[0].rotation.x=-1.24;guest.arms[1].rotation.x=-.83
  // William 1.06: fyllot har en Kvicksundsraket i handen och en framför sig, smuttar ibland och har gröna bubblor runt sig
  const sipEl=guest.arms[1].userData.elbow
  piece(sipEl,0,-.36,.06,.1,.2,.1,0xff7a2a,cyl);piece(sipEl,0,-.25,.06,.105,.02,.105,0xfff4da,cyl)
@@ -3381,7 +3393,7 @@ function junBand(T,scene,cube,ball,cyl){
     g.fillStyle='#33406f';g.fillRect(44,340,680,14);g.fillStyle='#ffcf5a';g.fillRect(44,340,680*min(1,c.at/q.len),14);g.fillStyle='#dfe6ff';g.font='28px sans-serif';g.fillText(mm(c.at)+' / '+mm(q.len),44,388)}
    g.textAlign='right';g.fillStyle='#8fa3d8';g.font='26px sans-serif';if(!paus)g.fillText('Sen: '+c.next.name,724,388,470);tx.needsUpdate=true}
  })()
- const batches=[]
+ const batches=[],INGEN=new T.Matrix4().makeScale(0,0,0)
  for(const [geo,list] of pieces){
   const alpha=geo===haze?.24:geo===lenses?.13:1
   const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial({flatShading:true,opacity:alpha,transparent:alpha<1,depthWrite:alpha===1}),list.length)
@@ -3396,12 +3408,13 @@ function junBand(T,scene,cube,ball,cyl){
  return (P,dt)=>{
   const near=hypot(P.x-x,P.z-z)<105
   for(const [mesh] of batches)mesh.visible=near
+  if(!near)manneFolj(false)
   if(!near){tv(null);return}
   t+=min(dt,.1);for(const move of beats)move(t)
-  tv(t)
+  tv(t);manneFolj(true)
   root.updateMatrixWorld(true)
   for(const [mesh,list] of batches){
-   list.forEach(([o],i)=>mesh.setMatrixAt(i,o.matrixWorld))
+   list.forEach(([o],i)=>mesh.setMatrixAt(i,o.userData.mk?.pa?INGEN:o.matrixWorld))
    mesh.instanceMatrix.needsUpdate=true
   }
  }

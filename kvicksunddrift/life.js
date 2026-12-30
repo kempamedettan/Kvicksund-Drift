@@ -201,7 +201,39 @@ export function life(T,scene,D,cube,ball,heightAt){
  // De som är små (skalan under .9) är barn och får inget skägg eller smink.
  function somManne(r,nr,sits,gamla){if(!gamla){gamla=[];r.g.traverse(m=>{if(m.isMesh)gamla.push(m)})}
   const i=MANKO.findIndex(q=>q.r===r);if(i>=0)MANKO.splice(i,1);MANKO.push({r,nr,sits,gamla})}
+ // Oskar 0.279: en gubbe som redan är byggd (r = {g,legs,arms,head}) blir mannekäng i Grafik Hög och ser ut som förut i Låg.
+ // o: {st: kläderna som i KVrider, farg: egna färger på delar av kroppen, hatt och extra: egna bitar (se ihop i m2m.js), full: vanlig längd,
+ // behall: saker som inte ska bytas (verktyg, muggar …), fran: gruppen med de gamla bitarna, om de inte ligger i r.g}
+ const CF=new T.Color(),rgb=c=>{CF.set(c);return [CF.r,CF.g,CF.b]}
+ function kladd(o){const q=nyGubbe();q.full=!!o.full;if(o.trangt)q.g.userData.trangt=true;if(o.farg){q.farg={};for(const k in o.farg)q.farg[k]=k==='bar'?o.farg[k]:rgb(o.farg[k])}
+  const s=[...o.st],k=String(s[6]||'180.78.1.0.0').split('.').slice(0,9);while(k.length<9)k.push('0');s[6]=k.join('.')+'.1'
+  q.hatt=o.hatt;q.extra=o.extra;if(o.har!=null){hairOn(q,s[5],!!s[3]);q.hairBase?.material.color.set(o.har)}q.dress(s);if(o.har!=null)q.hairBase?.material.color.set(o.har);return q}
+ globalThis.KVmanna=(r,o)=>{const gamla=[];(function ta(p){if(o.behall?.includes(p))return;if(p.isMesh)gamla.push(p);p.children.forEach(ta)})(o.fran||r.g);MANKO.push({r,gamla,gor:()=>kladd(o)});return r}
+ // en stillastående figur som ett vanligt nät: posera(q) ställer lederna. Svarar null i Grafik Låg
+ globalThis.KVmanneStill=(o,posera)=>{if(!manneRedo())return null;const q=kladd(o);posera(q);q.g.updateMatrixWorld(true);const d=stillbild(q);if(d)d.skala=q.g.scale.y;scene.remove(q.g);return d}
+ globalThis.KVMANNEHOG=manneRedo
+ // bara leder, som i person(), utan några bitar: en mannekäng kan sättas på dem
+ const rigg=par=>{const g=new T.Group(),led=(p,x,y)=>{const j=new T.Group();j.position.set(x,y,0);p.add(j);return j},legs=[],arms=[];g.rotation.order='YXZ'
+  for(const k of [-1,1]){const h=led(g,k*.102,.874),a=led(g,k*.249,1.35);legs.push([h,led(h,0,-.42),k]);arms.push([a,k,led(a,0,-.29)])}
+  par.add(g);return {g,legs,arms,head:led(g,0,1.55)}}
+ globalThis.KVrigg=rigg
+ // Folkmassorna (ladfolk.js, barn.js) ritas som lådor i ett svep. De närmaste lånar en mannekäng härifrån, högst MASSN på en gång, så att det
+ // inte blir segt. ta(q,par,o,x,z) → {g,legs,arms,head} att ställa, eller null när q ska ritas som lådor
+ const MASSN=26,MASSA={ram:0,n:0,R:45,byggd:-1,P:null,alla:[]}
+ globalThis.KVmassa=(q,par,o,x,z)=>{const M=MASSA,P=M.P;if(!P||!kval.hog||!redo())return null
+  let r=q.mm;const pa=r&&r.ram>=M.ram-1;if(Math.hypot(x-P.x,z-P.z)>M.R+(pa?6:0))return null
+  if(!r){if(M.byggd===M.ram)return null;M.byggd=M.ram
+   r=rigg(par);const g=r.g;const f=kladd(massKl(o,q));folkM(r,f,[]);scene.remove(f.g);q.mm=r;M.alla.push(r)}
+  if(r.ram!==M.ram)M.n++;r.ram=M.ram;r.g.visible=true;return r}
+ // utseendet i en folkmassa: k = {hud,har,topp,byx,sko,lang (hår),bad: 1 = bikini, 2 = badbyxor, shorts, strumpa, sits, barn}
+ let HUDN=null;const hudNr=h=>{HUDN??=SKIN.map(c=>new T.Color(c));CF.set(h);let b=0,d=9;HUDN.forEach((c,i)=>{const e=(c.r-CF.r)**2+(c.g-CF.g)**2+(c.b-CF.b)**2;if(e<d){d=e;b=i}});return b}
+ function massKl(k,q){const n=q.nr??Math.floor((q.ph||0)*7),h=hudNr(k.hud),hud=SKIN[h],hex=c=>'#'+CF.set(c).getHexString(),kon=k.lang||k.bad===1?1:0,F={underarm:hud},bar=k.bad&&{bar:1,mage:hud,axel:hud,arm:hud,vad:hud,fall:k.byx,brost:k.bad===1?k.topp:hud}
+  if(k.shorts)F.vad=hud;if(k.strumpa!=null)F.vad=k.strumpa;if(k.bad===1)F.lar=hud
+  return {st:[k.bad?hud:hex(k.topp),hex(k.byx),k.bad?hud:hex(k.sko??0xf2f2f2),null,'',(k.lang?[2,5,18]:[0,7,11,1])[n%(k.lang?3:4)]+'.0','180.'+(k.barn?64:kon?68:76+n%3*5)+'.1.'+h+'.'+(kon||k.barn||n%4?0:1)+'.'+kon],har:k.har,farg:{...F,...bar},full:k.barn||k.sits}}
+ function massTick(P){const M=MASSA;M.P=P;M.ram++;if(M.n>MASSN)M.R=Math.max(10,M.R*.95);else if(M.n<MASSN-4)M.R=Math.min(65,M.R*1.01+.02);M.n=0
+  for(const r of M.alla)if(r.ram<M.ram-1)r.g.visible=false}
  function manneTick(P){
+  massTick(P)
   if(manneHog!==kval.hog&&(!kval.hog||redo())){manneHog=kval.hog;for(const r of BYTTA)folkVal(r,manneHog);for(const f of NPCER)f()
    for(let i=BUSSAR.length-1;i>=0;i--){const [ref,l]=BUSSAR[i],m=ref.deref();if(!m)BUSSAR.splice(i,1);else{m.geometry.dispose();m.geometry=bussGeo(l)}}}
   if(!kval.hog)return
@@ -210,7 +242,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   let b=-1,bd=170;MANKO.forEach(({r},i)=>{if(!r.g.visible||!r.g.parent)return;for(let p=r.g.parent;p;p=p.parent)if(!p.visible)return
    const e=r.g.matrixWorld.elements,d=Math.hypot(e[12]-P.x,e[14]-P.z);if(d<bd){bd=d;b=i}})
   if(b<0)return
-  const {r,nr,sits,gamla}=MANKO.splice(b,1)[0],barn=r.g.scale.y<.9,q=manneKropp(r.index,nr,sits,barn)
+  const {r,nr,sits,gamla,gor}=MANKO.splice(b,1)[0],barn=r.g.scale.y<.9,q=gor?gor():manneKropp(r.index,nr,sits,barn)
   if(folkM(r,q,gamla))BYTTA.push(r)
   scene.remove(q.g)}
  function manneKropp(index,nr,sits,barn){
