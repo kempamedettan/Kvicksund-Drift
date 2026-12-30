@@ -54,6 +54,7 @@ import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {JOBB,EKONOMI} from './jobb.js'   // Andersson 1.39: alla jobb (lastbil, paketbud, taxi)
 import {MEK} from './mekaniker.js'   // William 0.154: mekanikern som kör fram bilen
+import {NYFORS} from './nyfors.js'   // Oskar: Nyfors och smuggeluppdraget
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: händelserna på Stensjöpärlan
 import {CORAL} from './missions.js'   // Oskar 0.192: Hampus Nemi och Coral Ivory
 import {FOLK,GRILLKROCK} from './folk.js'   // William 0.255
@@ -1126,7 +1127,7 @@ const KVBUS=globalThis.KVBUS=(()=>{
 })()
 function missionUI(dt,hide){
  const el=$('mission');if(!el)return
- KONV.tick();POLIS.tick();WATZ.tick();CORAL.tick();HANDELSER.tick()   // Andersson 1.41
+ KONV.tick();POLIS.tick();WATZ.tick();CORAL.tick();HANDELSER.tick();NYFORS.tick()   // Andersson 1.41
  GRUPP.tick();BOTER.tick()   // Oskar 0.177
  BOSTAD.tick()   // Oskar 0.184
  if(JOBB.ui(el,dt,hide))return
@@ -1140,7 +1141,7 @@ function missionUI(dt,hide){
  $('missionBar').style.width=Math.min(100,trap.best/MISSION*100)+'%'
  $('missionInfo').textContent=ok?'Köp den i Bilsalongen':(trap.best?'Ditt rekord: '+trap.best+' km/h':'Inget rekord än')+' · Belöning: Sidvind GT'
 }
-function parkedDistance(){const q=KLUBB.nere()?KLUBB.skjul():HANDELSER.nere()?HANDELSER.vid():SIXTEN.nere()?SIXTEN.vid():P;return P.park?Math.hypot(P.park.x-q.x,P.park.z-q.z):Infinity}   // Isak 1.09: nere i klubben mäts det från skjulet
+function parkedDistance(){const q=KLUBB.nere()?KLUBB.skjul():HANDELSER.nere()?HANDELSER.vid():SIXTEN.nere()?SIXTEN.vid():NYFORS.nere()?NYFORS.station():P;return P.park?Math.hypot(P.park.x-q.x,P.park.z-q.z):Infinity}   // Isak 1.09: nere i klubben mäts det från skjulet
 // William 0.79: alla fordon som lådor {x,z,a,L,W,h}: trafiken (o = trafikbilen) och de andra spelarnas bilar
 function rideBoxes(){
  const l=[]
@@ -1275,6 +1276,7 @@ function batWalk(x,z){
 function walkSurface(x,z,exit=false){
  if(P.park&&!P.ship&&CORAL.vagg(x,z)&&heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0)<4.3)return null   // Oskar 0.192: skrovet
  {const q=batWalk(x,z);if(q!==undefined)return q}
+ if(P.park&&NYFORS.inne(P.x,P.z))return NYFORS.walk(x,z)
  if(P.park&&HANDELSER.inne(P.x,P.z))return HANDELSER.walk(x,z)   // Oskar 0.192
  if(FYR.hinder(x,z))return null   // Filip 0.202
  if(P.park&&SIXTEN.inne(P.x,P.z))return SIXTEN.walk(x,z)   // Filip 0.197
@@ -1619,7 +1621,7 @@ function walkTick(dt){
  // Andersson 0.63: nedslagen: man ligger kvar en stund och kan inte gå, vända eller hoppa
  if(CORAL.klattrar(dt)){vitalsTick(dt,false);P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,P,trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // Oskar 0.192
  const down=P.knock>0
- if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if(P.emote?.id===10||P.emote?.id===18)P.emote=null}}
+ if(down){P.knock-=dt;if(P.knock<=0){P.knock=0;if([10,18,19,20,21,22,23,24].includes(P.emote?.id))P.emote=null}}
  punchTick()
  coastTick(dt)
  if(P.jet){KVJET.folj();P.day+=dt;if(traffic){trafficTick+=dt;if(trafficTick>=.025){advanceTraffic(cars,KVJET.trafikP(),trafficTick,humps?D.allBumps:D.realBumps);trafficTick=0}};return}   // Kevin 0.178
@@ -2745,14 +2747,14 @@ GRUPP.init({P,home:()=>home,gata:(x,z)=>nearest(x,z)?.s.name||''})   // William 
 BOTER.init({P,home:()=>home,ursakt:()=>POLIS.bla,nearest:(x,z)=>nearest(x,z,segments.filter(s=>!s.cycle&&!s.bridge&&s.limit)),hojd:(x,z)=>heightAt(D,x,z),
  kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},notify:(t,s=2.6)=>{notify(t);message=s}})
 // William 0.240: vapnen (vapen.js)
-const inneNu=()=>!!(P.shop||P.salon||P.golf||P.casino||P.cell||P.boj||P.garage||P.junDown||P.jet||KLUBB.nere()||HANDELSER.nere()||SIXTEN.nere())
+const inneNu=()=>!!(P.shop||P.salon||P.golf||P.casino||P.cell||P.boj||P.garage||P.junDown||P.jet||KLUBB.nere()||HANDELSER.nere()||SIXTEN.nere()||NYFORS.nere())
 SNUT.init({P,cars,units,home:()=>home,trafik:()=>traffic,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},hojd:(x,z)=>heightAt(D,x,z),vat:(x,z)=>KM.wet(x,z),
  jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),dod:()=>!!deadUntil||VARD.film,tjanst:()=>!!POLIS.pa,inne:inneNu,natt:()=>globalThis.KVT?.night||0,knuffa:(o,...d)=>globalThis.KVM?.isGuest?knuffGast(o,...d):knuffa(o,...d)})
 VARD.init({P,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},hojd:(x,z)=>heightAt(D,x,z),golv:(x,z)=>D.pads?.(x,z,1e9)??heightAt(D,x,z),jag:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0)})
 // William 0.253: matcher mot botar och kompisar. kan() säger varför man inte kan börja just nu, tillFots() kliver ur bilen där den står
 MOT.init({P,ljud:()=>playing&&!home?sound:null,notify:(t,s=2.6)=>{notify(t);message=s},hojd:(x,z)=>heightAt(D,x,z),dod:()=>!!deadUntil,las(){keys={};unlockMouse();cursorState()},fri(){keys={};P.casino=false;cursorState()},
  ledig:()=>!home&&!deadUntil&&!(P.casino&&!MOT.lage),
- kan(){return deadUntil||P.junDown||P.rag||P.knock>0||P.boj||P.cell?'Det går inte just nu':P.loan||P.small||P.craft||P.swim||P.dack||P.passenger||P.bus||P.jet||P.gote||P.ship?'Kliv av det du åker först':P.shop||P.salon||P.golf||P.garage||(P.casino&&!MOT.lage)||KLUBB.nere()||HANDELSER.nere()||SIXTEN.nere()?'Gå ut först':''},
+ kan(){return deadUntil||P.junDown||P.rag||P.knock>0||P.boj||P.cell?'Det går inte just nu':P.loan||P.small||P.craft||P.swim||P.dack||P.passenger||P.bus||P.jet||P.gote||P.ship?'Kliv av det du åker först':P.shop||P.salon||P.golf||P.garage||(P.casino&&!MOT.lage)||KLUBB.nere()||HANDELSER.nere()||SIXTEN.nere()||NYFORS.nere()?'Gå ut först':''},
  tillFots(){if(!P.park)P.park={x:P.x,z:P.z,a:P.a,roadId:P.roadId??-1,level:P.level||0,under:!!P.under,far:0};P.duck=false;P.foot=null},
  res(x,z,y=null,a=null){P.x=x;P.z=z;P.vx=P.vz=P.walkV=0;P.jumpY=P.jumpV=0;P.level=y==null?0:y-heightAt(D,x,z);P.roadId=-1;if(a!=null)P.a=a;P.warp=true}})
 TENNIS.init(MOT.A);BASKET.init(MOT.A)
@@ -2849,6 +2851,8 @@ festgolv(D,groundAt);FEST.init({P,home:()=>home,hojd:(x,z)=>heightAt(D,x,z),ljud
 FOLK.init({P,home:()=>home,starts:()=>starts,hojd:(x,z)=>heightAt(D,x,z),notify:(t,s=2.6)=>{notify(t);message=s},val:talkVal,stang:talkClose,kr:()=>junCash,pengar:n=>{junCash+=n;saveWallet()},
  handla:(vem,sager,l)=>talk(vem,sager,l,q=>buyItem(q,vem)),har:id=>hotbar.reduce((n,s)=>n+(s?.id===id?s.n:0),0),ta(id,n){for(let i=0;i<hotbar.length&&n>0;i++){const s=hotbar[i];if(s?.id!==id)continue;const k=Math.min(n,s.n);s.n-=k;n-=k;if(!s.n)hotbar[i]=null}drawHotbar();saveWallet()},
  hela:n=>{VIT.hp=Math.min(hpMax(),VIT.hp+n)},drick:k=>drink(k),zon:()=>PL.ica(P)?.zone||'',icarop:t=>icaRop(t),vapen:()=>VAPEN.nr>0,gar:()=>!!(keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown||keys.Space),...JOBB.folk})   // William 0.255
+NYFORS.init({P,home:()=>home,val:talkVal,stang:talkClose,skada:damage,hela:n=>{if(!deadUntil)VIT.hp=Math.min(hpMax(),VIT.hp+n)},har:id=>hotbar.some(s=>s?.id===id),ge:id=>{const i=giveItem(id);saveWallet();return i},dod:()=>!!deadUntil,scene:()=>globalThis.KVscene,hojd:(x,z)=>heightAt(D,x,z),fast:(x,z)=>solidAt(x,z),notify:(t,s=2.6)=>{notify(t);message=s},cursor:()=>cursorState(),
+ stanna(){keys={};P.vx=P.vz=P.walkV=P.sideV=0;cursorState();emoteMenu(false);globalThis.KVP?.close?.()}})   // Oskar
 KLUBB.init({P,home:()=>home,sound:()=>sound,playing:()=>playing,cursor:()=>cursorState(),talk,buyItem,die,
  notify:(t,s=2.6)=>{notify(t);message=s},pengar:n=>{junCash+=n;saveWallet()},hela:()=>{VIT.hp=hpMax();VIT.st=stMax();VIT.tired=false},
  vakna:t=>respawnAt(['',...randomStreet()],t),
@@ -3059,6 +3063,7 @@ function action(bil){   // bil: bara F-knappens saker, utan bärgningsbilens fla
  if(FISKE.nara())return 'Prata med Lindström'   // William 0.160
  {const l=FOLK.label();if(l)return l}   // William 0.255
  if(!bil){const l=PAPAJUN.label();if(l)return l}   // William 0.271
+ if(!bil){const l=NYFORS.label();if(l)return l}   // Oskar
  {const l=icaLabel();if(l)return l}
  {const l=JOBB.label();if(l)return l}   // Andersson 1.39
  {const l=BOSTAD.label();if(l)return l}   // Oskar 0.184
@@ -3207,6 +3212,7 @@ function interact(bil){
   notify('Kvicksundsraketen · −'+junPrice+' kr · '+tangent(i)+' för att dricka');message=2.6
   return
  }
+ if(NYFORS.use(label))return
  if(CORAL.use(label)||HANDELSER.use(label))return   // Oskar 0.192
  if(FOLK.use(label)||PAPAJUN.use(label))return   // William 0.255, 0.271
  if(SIXTEN.use(label)||FYR.use(label)||OLLEB.use(label)||GOTE.use(label))return   // Filip 0.176
@@ -4661,15 +4667,17 @@ let tap=null
 const friHand=()=>canEmote()&&!P.aerial&&!P.junDown&&!(P.knock>0)&&!P.boj,canPunch=()=>friHand()&&!globalThis.KVP?.isOpen   // Kevin 0.195: man kan fiska med telefonen uppe, men inte slåss
 function punchClick(){
  if(!canPunch())return
+ if(!NYFORS.slass()){   // Oskar: i slagsmålet i Nyfors är det nävarna som gäller
  if(RPG.klick())return   // Oskar 0.230
  if(VAPEN.klick())return   // William 0.240
  if(FISKE.klick())return   // William 0.160: spöet
  if(POLIS.klick())return   // Andersson 1.41: taser, batong
+ }
  const now=performance.now();if(now-(P.punchAt||0)<300)return
  if(P.camA){P.a+=P.camA;P.camA=0}
- const mal=VAPEN.las()   // Oskar 0.276: den närmaste framför en. Gubben vänds inte och dras inte dit
+ const br=NYFORS.slass(),mal=br?NYFORS.sikta():VAPEN.las()   // Oskar 0.276: den närmaste framför en. Gubben vänds inte och dras inte dit
  P.hand=P.hand===-1?1:-1
- P.punch={side:P.hand*(sparkLage(mal)?2:1),t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
+ P.punch={side:P.hand*(!br&&sparkLage(mal)?2:1),t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
  punchSound(false)
 }
 // Oskar 0.248: står man bredvid något (en bil, en vägg, ett träd) och ingen går att slå blir slaget en spark. Den som sitter på
@@ -4704,7 +4712,7 @@ function punchTick(){
  const t=(performance.now()-p.t0)/1000
  if(Math.abs(p.side)===2){if(!p.done&&t>=SPARKT){p.done=true;sparkTraff()}if(t>.7)P.punch=null;return}   // Oskar 0.248
  if(!p.done&&t>=.1){p.done=true   // Andersson 0.63: först andra spelare, annars fotgängarna (life.js)
-  if(globalThis.KVM?.punch?.(p.side)||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),p.side)&&(SNUT.brott('skada',P.x,P.z),true)||SNUT.slag(P.x,P.z,P.a)||CORAL.slag(p.side))punchSound(true)}
+  if(NYFORS.slag(p.side)||globalThis.KVM?.punch?.(p.side)||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),p.side)&&(SNUT.brott('skada',P.x,P.z),true)||SNUT.slag(P.x,P.z,P.a)||CORAL.slag(p.side))punchSound(true)}
  if(t>.42)P.punch=null
 }
 function gotHit(name,x,z,side=-1){
@@ -5043,7 +5051,7 @@ function loop(t){
  if($('cash').textContent!==cashTxt){$('cash').textContent=cashTxt;$('cash').classList.toggle('plus',cashFlash>0)}
 
  message-=dt;if(message<0&&$('note').textContent)$('note').textContent=''
- if(P.warp||t-miniT>32){miniT=t;KLUBB.karta(()=>HANDELSER.karta(()=>SIXTEN.karta(mini)))}}   // Kevin 1.40: minikartan ritas 30 gånger i sekunden, det räcker
+ if(P.warp||t-miniT>32){miniT=t;KLUBB.karta(()=>HANDELSER.karta(()=>SIXTEN.karta(()=>NYFORS.karta(mini))))}}   // Kevin 1.40: minikartan ritas 30 gånger i sekunden, det räcker
  if(!home||P.garage||P.skapar||t-lastMenu>67||P.warp){draw(P,home,dt,far);lastMenu=t}P.warp=false}
  audio(Math.hypot(P.vx,P.vz));KVC.next(loop)}
 KVC.next(loop)

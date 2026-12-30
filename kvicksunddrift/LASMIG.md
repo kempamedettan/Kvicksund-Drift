@@ -204,6 +204,12 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `kalender.js` – spelets tid (`speltid`, `veckodag`) och appen Kalender (Kevin 0.213). Ska något visa klockan eller veckodagen i spelet, hämta den därifrån
 - `flygshow.js` – flyguppvisningen över Kvicksundsbron (Kevin 0.215). Banan är färdig och beror bara på rummets klocka. När den är bestäms i `kalender.js` (`visning`), och admins inställda klocka ligger i `KVT.skjut`
 - `rpg.js` – överraskningen i 0.230 (Oskar). **Avstängd sedan 0.234:** sätt `PAKOPPLAD=true` överst i filen för att få tillbaka den. Skrivs bara som "Suprise" i patch notes. Vad som skickas online står överst i filen.
+- `nyfors.js` – uppdraget från tågstationen till Nyfors: perrongen i Kvicksund, Digge som ger det, resan och kartan Nyfors (en egen karta vid x 60, z 8300, som byggs först när man åker dit). Det extra tåget ligger i `tag.js` och syns för alla
+- `tagmodell-data.js` – persontågets vagnar, av Michael van Bonn, 3dcity.live (CC BY 4.0, `tagmodell-LICENSE.txt`). Görs av `bygg-tagmodell.py`, där färgerna står i `FARG`
+- `tagfilm.js` – filmscenen på tåget med Digge. Allt räknas ur tiden, så `KVTAGFILM.vid(20)` visar sekund 20. Klippen står i `KLIPP` och replikerna i `REPLIK`
+- `parka.js` – svart vinterparka med pälsluva på mannekängen (Digge i filmen på tåget)
+- `brak.js` – det som händer i Nyfors: slagsmålet med ungdomarna, frisören som räddar dig och samtalet, bilen med de tre, eldstriden, kompisen som följer med och RP. Trapphuset och lägenheten byggs i `nyfors.js` (`trapphuset`). Körs från `nyfors.js`. Låga saker att hoppa över står i `LAGA` i `nyfors.js`
+- `rp.js` – RP i Nyfors: hans jacka och glasögon, affischerna i lägenheten och slutfilmen när han får påsen (STORY COMPLETE). Efter filmen åker man hem till stationen av sig självt. `nyf-*.jpg` – väggar och gräs i Nyfors (Poly Haven, CC0).
 - `bunt.js` – ritar smådelar med samma form och yta tillsammans, så att det laggar mindre (Kevin 0.211). `KVBUNT.pa=false` i konsolen stänger av det
 - `militar-data.js` – militärfordonens modeller (byggda i Blender)
 - `karta.json`, `kx.json` – kartdata (OpenStreetMap)

@@ -21,8 +21,8 @@ const VARV=[1.3,4.2,4.8],SMYG=1.28   // SMYG = samma sak när figuren duckar
 export const RULL={tid:1,slut:.8,mark:.6,fart:5.2,ut:2}
 // Så mycket dämpas huvudets och nackens vridning och överkroppens gungning (åt sidan, upp och ner) när figuren går och springer
 // axel = hur mycket bröstkorgens och axlarnas vridning och lutning dämpas, arm = hur mycket närmare kroppen armarna hänger när figuren går
-// Oskar 0.279: huvudet hålls helt stilla, annars ser det ut som att håret studsar när man springer
-const LUGN={head:1,neck_01:.6,sida:1,hojd:1,axel:.6,arm:.45}
+// Oskar 0.280: huvudet följer med lite. Helt stilla såg det ut som att bara höften rörde sig. Håret sitter fast i huvudets ben
+const LUGN={head:.5,neck_01:.3,sida:.55,hojd:.4,axel:.6,arm:.45}
 const LEMMAR=['upperarm','lowerarm','hand','thigh','calf','foot']
 let D=null,hamtar=null
 const alla=new WeakMap(),kl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
@@ -106,6 +106,10 @@ async function hamta(){
 const LQ=[],MQ=[],MO=[],HOFT=new T.Vector3(),vq=new T.Quaternion(),vq2=new T.Quaternion(),vv=new T.Vector3(),EN=new T.Quaternion(),SIDA=new T.Vector3(1,0,0),FRAM=new T.Vector3(0,0,1),vrE=new T.Euler(),LY=new T.Vector3()
 const FOTTER=['_l','_r'].flatMap(s=>[['foot'+s,[-.1,.11]],['ball'+s,[.11,.205]]])   // sulornas ändar, z i meter
 const TJOCK=[['head',.13],['spine_03',.15],['spine_02',.14],['pelvis',.13],['hand_l',.07],['hand_r',.07],['calf_l',.08],['calf_r',.08]]   // i rullningen: hur nära marken varje ben får komma
+// Oskar: fosterställning. På sidan med ryggen böjd, hakan mot bröstet, knäna uppdragna mot magen och armarna framför ansiktet.
+// Vinklar framåt för varje del, räknat som om figuren stod upp. LIGG lägger den på höger sida med huvudet bakåt
+const FOSTER={pelvis:-.15,spine_01:.2,spine_02:.55,spine_03:.9,neck_01:1.15,head:1.4,thigh_l:-2.05,thigh_r:-2.25,calf_l:.3,calf_r:.15,foot_l:.55,foot_r:.4,upperarm_l:-.75,upperarm_r:-.95,lowerarm_l:-2.75,lowerarm_r:-2.6,hand_l:-2.75,hand_r:-2.6}
+const LIGG=new T.Quaternion().setFromEuler(new T.Euler(0,-Math.PI/2,Math.PI/2,'YXZ')),FOY=.225,foQ=new T.Quaternion()
 let tot=0
 // lägger till klippet i blandningen. u = hur långt in, 0 till 1
 function blanda(k,u,w){
@@ -139,25 +143,30 @@ function stall(m){
  const dans=nu-m.dansAt<150,mjuk=dt>.4?1:1-Math.exp(-dt/TONA),K=D.klipp,r=m.r
  // hur mycket varje del följer gubbens leder (1) eller figurens rörelser (0)
  for(let i=0;i<5;i++)m.w[i]+=((dans?0:!m.gatt||andrad(m,i)?1:0)-m.w[i])*mjuk
- const rullar=nu-m.rullAt<150;m.rull+=((rullar?1:0)-m.rull)*mjuk;if(rullar)for(let i=0;i<5;i++)m.w[i]*=1-mjuk
+ const rullar=nu-m.rullAt<150,kl_=nu-m.klAt<150;m.klw+=((kl_?1:0)-m.klw)*mjuk;m.klFw*=1-mjuk;if(kl_)for(let i=0;i<5;i++)m.w[i]*=1-mjuk
+ m.rull+=((rullar?1:0)-m.rull)*mjuk;if(rullar)for(let i=0;i<5;i++)m.w[i]*=1-mjuk
  m.st+=(m.mal[0]-m.st)*mjuk;m.run+=(m.mal[1]-m.run)*mjuk;m.luft+=(m.mal[2]-m.luft)*mjuk;m.dans+=((dans?1:0)-m.dans)*mjuk
  while(LQ.length<D.n){LQ.push(new T.Quaternion());MQ.push(new T.Quaternion());MO.push(new T.Vector3())}
  for(let i=0;i<D.n;i++)LQ[i].copy(D.q[i])
- const st=kl(m.st),run=kl(m.run),ru=m.rull,hu=m.duk*(1-m.dans)*(1-m.luft)*(1-ru),kvar=(1-m.dans)*(1-m.luft)*(1-m.duk)*(1-ru),sm=kl(st*1.7),fas=m.steg/TAU;tot=0;HOFT.set(0,0,0)
+ const st=kl(m.st),run=kl(m.run),ru=m.rull,sl=m.kl?m.klw:0,hu=m.duk*(1-m.dans)*(1-m.luft)*(1-ru)*(1-sl),kvar=(1-m.dans)*(1-m.luft)*(1-m.duk)*(1-ru)*(1-sl),sm=kl(st*1.7),fas=m.steg/TAU;tot=0;HOFT.set(0,0,0)
  blanda(K.std,nu/1000/K.std.langd+m.slump,Math.max(.002,kvar*(1-st)))
  blanda(K.ga,fas+K.ga.fram,kvar*st*Math.max(0,1-2*run))
  blanda(K.jogg,fas+K.jogg.fram,kvar*st*(1-Math.abs(2*run-1)))
  blanda(K.spring,fas+K.spring.fram,kvar*st*Math.max(0,2*run-1))
- blanda(K.hopp,nu/1000/K.hopp.langd,(1-m.dans)*m.luft*(1-ru))
- blanda(K.dans,m.dansT/K.dans.langd,m.dans*(1-ru))
+ blanda(K.hopp,nu/1000/K.hopp.langd,(1-m.dans)*m.luft*(1-ru)*(1-sl))
+ blanda(K.dans,m.dansT/K.dans.langd,m.dans*(1-ru)*(1-sl))
  blanda(K.huk,nu/1000/K.huk.langd+m.slump,hu*(1-sm))
  blanda(K.smyg,fas+K.smyg.fram,hu*sm)
- blanda(K.rull,m.rullU,ru)
+ blanda(K.rull,m.rullU,ru*(1-sl))
+ if(sl>.001){const f=m.klF?m.klFw:0;blanda(K[m.kl.n],m.kl.u,sl*(1-f));if(f>.001)blanda(K[m.klF.n],m.klF.u,sl*f)}
  // kroppen: rak när benen följer gubben
  const kropp=Math.max(m.w[2],m.w[3]),{id,p,t,noll,Q,O,Qi}=D
  const vg=Math.max(0,1-2*run),vj=1-Math.abs(2*run-1),vs=Math.max(0,2*run-1),del=kvar*st*(1-kropp)
  const still=kvar*(1-st)*(1-kropp),rak=(RAK.ga*vg+RAK.jogg*vj+RAK.spring*vs)*del+RAK.std*still+RAK.huk*hu*(1-kropp),nick=(NICK.ga*vg+NICK.jogg*vj+NICK.spring*vs)*del+NICK.std*still+NICK.huk*hu*(1-kropp)
  HOFT.lerp(O[0],kropp)
+ // fo = hur hoprullad, stt = rycket när en spark träffar
+ m.fov+=((nu-m.foAt<150?m.fo:0)-m.fov)*(nu-m.foAt<150?1:mjuk);const fo=m.fov<.002?0:m.fov,sk_=(nu-m.foStot)/1000,stt=fo&&sk_>=0&&sk_<.6?Math.exp(-sk_*8)*Math.sin(Math.min(1,sk_/.05)*Math.PI/2):0
+ if(fo){HOFT.lerp(vv.set(-.05*stt,FOY+.03*stt,0),fo);if(!m.foNamn){m.foNamn=[];for(const n in FOSTER)m.foNamn[id[n]]=n}}
  for(let i=0;i<D.n;i++){
   if(p[i]<0){MQ[i].copy(LQ[i]);MO[i].copy(HOFT)}
   else{MQ[i].copy(MQ[p[i]]).multiply(LQ[i]);MO[i].copy(t[i]).applyQuaternion(MQ[p[i]]).add(MO[p[i]])
@@ -168,6 +177,9 @@ function stall(m){
    if(del>.001&&(i===id.upperarm_l||i===id.upperarm_r)){const s=i===id.upperarm_l?1:-1;vv.copy(O[i+1]).sub(O[i]).applyQuaternion(vq.copy(MQ[i]).multiply(Qi[i]));const ut=Math.atan2(s*vv.x,-vv.y);if(ut>0&&ut<1.5)MQ[i].premultiply(vq.setFromAxisAngle(FRAM,-s*ut*LUGN.arm*del*vg))}
    const lu=del*(i===id.head?LUGN.head:i===id.neck_01?LUGN.neck_01:0);if(lu)MQ[i].slerp(Q[i],lu)}
   if(m.ut[i])MO[i].add(vv.set(m.ut[i],0,0).applyQuaternion(vq.copy(MQ[p[i]]).multiply(Qi[p[i]])))
+  const fn=fo&&m.foNamn[i];if(fn){const arm=/arm|hand/.test(fn),lem=arm||/thigh|calf|foot/.test(fn),s=fn.endsWith('_l')?1:-1,v=FOSTER[fn]*(1+(lem?.05:.14)*stt)+(i===0?0:.012*Math.sin(nu/260+i))
+   foQ.copy(LIGG);if(arm)foQ.multiply(vq.setFromAxisAngle(FRAM,(fn.startsWith('upper')?-.12:.3)*s));else if(i===id.head||i===id.neck_01)foQ.multiply(vq.setFromAxisAngle(FRAM,.2))
+   MQ[i].slerp(foQ.multiply(vq.setFromAxisAngle(SIDA,v)).multiply(lem?noll[i]:Q[i]),fo)}
   const F=m.folj[i];if(!F)continue
   const w=F.del<0?kropp:m.w[F.del];if(w<.001)continue
   vq.copy(EN);for(const j of F.leder)vq.multiply(j.quaternion)
@@ -177,7 +189,7 @@ function stall(m){
  vq2.copy(m.rak).slerp(EN,kropp);if(ru>.002)vq2.multiply(vq.setFromAxisAngle(UPP,m.rullV*ru));const lyft=m.lyft*(1-kropp),S=SKALA*(r.langd||1),B=m.sk.boneMatrices,gomt=!r.head.visible
  // fötterna: aldrig under marken, och alltid på den när figuren står eller går
  {let lag=9;for(const n of FOTTER){const i=id[n[0]];for(const z of n[1]){vv.set(n[0].endsWith('_l')?.1:-.1,0,z).sub(O[i]).applyQuaternion(vq.copy(MQ[i]).multiply(Qi[i]));lag=Math.min(lag,vv.y+MO[i].y)}}
-  const upp=(lag<0?-lag:-lag*Math.max(0,1-3*run))*(kvar+hu)*(1-kropp)+rullLyft(ru);if(upp)for(let i=0;i<D.n;i++)MO[i].y+=upp}
+  const upp=(lag<0?-lag:-lag*Math.max(0,1-3*run))*(kvar+hu)*(1-kropp)+rullLyft(Math.max(ru,sl));if(upp)for(let i=0;i<D.n;i++)MO[i].y+=upp}
  // överkroppen gungar mindre än höften. Skillnaden tas upp i midjan, så att fötterna står kvar där de är
  // slapp: hur hårt huvudet hålls. Tar i direkt när man börjar gå och släpper sakta när man stannar, så att det inte rycker till
  {const mal=Math.max(st,Math.min(1,3*m.mal[0])),h=m.slapp||0;m.slapp=h+(mal-h)*(1-Math.exp(-dt/(mal>h?.05:.45)))}const haller=(kvar*m.slapp+hu*sm)*(1-kropp)
@@ -209,7 +221,7 @@ function bygg(r){
  satt('neck_01',4,led[4],true);satt('head',4,led[4])
  const sk=new T.Skeleton(Array.from({length:D.n},()=>new T.Bone()),Array.from({length:D.n},()=>new T.Matrix4()))
  const nat=new T.SkinnedMesh(new T.BufferGeometry(),D.mat);nat.bindMode='detached';nat.bind(sk,new T.Matrix4());nat.castShadow=true;nat.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
- const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,steg:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,duk:0,rull:0,rullAt:-1e9,rullU:0,rullV:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
+ const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,steg:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,duk:0,rull:0,rullAt:-1e9,kl:null,klF:null,klAt:-1e9,klw:0,klFw:0,fo:0,fov:0,foAt:-1e9,foStot:-1e9,rullU:0,rullV:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
  // Oskar 0.276: skelettet ställs när scenen räknar ut var allt är, innan bunt.js samlar ihop bitarna. Förut ställdes det först när figuren
  // ritades, så håret låg en bild efter ansiktet och skakade när man sprang. Folket på stan (m.folk) är ett enda nät och ställs bara när det syns.
  nat.updateMatrixWorld=function(f){T.SkinnedMesh.prototype.updateMatrixWorld.call(this,f);if(!this.visible)return;if(m.folk){if(m.nu)ihanden(m)}else if(r.g.visible)stall(m)}
@@ -320,9 +332,29 @@ export function emoteM(g,id,t,turn,dy){
  m.dansAt=performance.now();m.dansT=t;raka(m,g,g.rotation.y-turn,dy)}
 // Oskar: ducka (q = 0 står, 1 duckar) och rulla (t = sekunder sedan rullningen började, vrid = åt vilket håll mot kroppens).
 // Anropas efter gang(). Svarar false när gubben inte är mannekängen, då får den vanliga duckningen (KVduck) gälla.
+// Oskar: fall och träffar (Mesh2Motion). klippM spelar klippet namn vid sekunden t, så länge den anropas varje bildruta efter gang(). Svarar false när gubben inte är mannekängen
+const FALL=['fallA','fallB','fallC','fallD'],TRAFF=['slagen1','slagen2','slagen3']
+export function klippM(g,namn,t){
+ const m=har(g),k=D?.klipp[namn];if(!m||!k)return false
+ const nu=performance.now(),u=kl(t/k.langd)*(k.antal-1)/k.antal;if(m.kl&&m.kl.n!==namn&&nu-m.klAt<300){m.klF=m.kl;m.klFw=1}
+ m.kl={n:namn,u};m.klAt=nu;return true}
+// faller på sätt nr (0 till 3). langd = sekunder på marken innan man rest sig igen, 0 = ligger kvar. De långa fallen spelas snabbare
+export function fallM(g,nr,t,langd=0){
+ const n=FALL[nr&3],k=D?.klipp[n];if(!k)return false
+ if(langd&&nr&3&&t>langd-1.35)return klippM(g,'upp',(t-langd+1.35)*1.15)   // från rygg: sätter sig upp och reser sig. Från knä: samma väg tillbaka
+ const f=Math.max(1,k.langd/1.6),ner=k.langd/f,upp=langd?kl((langd-t)/1.05):1
+ return klippM(g,n,upp<1&&t>langd-1.05?k.langd*upp*upp*(3-2*upp):Math.min(t,ner)*f)}
+// hoprullad på marken (q = 0 till 1) ovanpå ett fall. stot = när den senaste sparken träffade (performance.now)
+export function fosterM(g,q,stot){const m=har(g);if(!m)return false;m.fo=kl(q);m.foAt=performance.now();if(stot)m.foStot=stot;return true}
 const har=g=>{const m=g&&alla.get(g);return m?.nat.visible?m:null}
 export function duckM(g,q){const m=har(g);if(!m)return false;m.duk=kl(q);return true}
 export function rullaM(g,t,vrid=0){
  const m=har(g);if(!m||!(t>=0&&t<RULL.tid))return false
  m.rullAt=performance.now();m.rullU=t/RULL.tid*RULL.slut;m.rullV=Math.atan2(Math.sin(vrid),Math.cos(vrid));return true}
-globalThis.KVMANNE={gang,emote:emoteM,duck:duckM,rulla:rullaM,har:g=>!!har(g),RULL,LUGN,av:g=>alla.get(g)}
+// armens mått på en gubbe som följer lederna (filmen på tåget): axelns läge, överarmens längd och vägen från armbågen till handens mitt med armen rakt ner
+function armM(g,k){const m=har(g);if(!m||!m.nyckel)return null;const {id,O}=D,s=k>0?'_l':'_r',a=id['upperarm'+s],u=id['lowerarm'+s],h=id['hand'+s],S=SKALA*(m.r.langd||1)
+ const v=new T.Vector3(k*.815,1.477,-.062).sub(O[u]).applyQuaternion(new T.Quaternion().setFromUnitVectors(O[h].clone().sub(O[u]).normalize(),new T.Vector3(0,-1,0))).multiplyScalar(S)
+ return {axel:O[a].clone().add(new T.Vector3(m.ut[id['clavicle'+s]]||0,0,0)).multiplyScalar(S),l:O[a].distanceTo(O[u])*S,v}}
+globalThis.KVMANNE={gang,emote:emoteM,duck:duckM,rulla:rullaM,klipp:klippM,fall:fallM,foster:fosterM,TRAFF,har:g=>!!har(g),RULL,LUGN,av:g=>alla.get(g),arm:armM,ben:n=>D.id[n],
+ // överkroppen på höjden y i viloläget: [halva bredden, djup framåt, djup bakåt]
+ skiva:(m,y)=>{const R=m.r.matt.R,h=kl(y*SKALA,R[0][0],R.at(-1)[0]);let j=0;while(j<R.length-2&&h>R[j+1][0])j++;const v=(h-R[j][0])/(R[j+1][0]-R[j][0]);return [1,2,3].map(q=>(R[j][q]+(R[j+1][q]-R[j][q])*v)/SKALA)}}

@@ -1,13 +1,16 @@
 // William 0.224: tågen går efter klockan, likadant hos alla (KVM.now). Persontåget från Västerås stannar i Kvicksund fem i
 // varje hel timme och åker mot Eskilstuna, tre över kommer ett åt andra hållet, och halv åker ett långt godståg förbi.
 // Vid varje plankorsning blinkar det och bommarna går ner. life.js bygger och anropar tick, drive.js frågar KVTAG.hold.
-const {cos,sin,hypot,PI,max,min,sqrt,abs,floor,atan2}=Math
+const {cos,sin,hypot,PI,max,min,sqrt,abs,floor,round,atan2}=Math
 const mjuk=v=>{v=max(0,min(1,v));return v*v*(3-2*v)}
+import {HYTT,MITT} from './tagmodell-data.js'
+const VL=23.54   // en vagn i persontåget. Tre sådana är lika långa som fyra PITCH, som tidtabellen och krockarna räknar med
 const PITCH=17.54,STA=55     // vagnslängd, och så många sekunder tåget står på stationen
 //            minut  håll  fart  acc  stannar  antal vagnar
 const TIDER=[{m:55,dir:1,V:34,a:.95,sta:true,n:4,namn:'mot Eskilstuna'},
              {m:3,dir:-1,V:34,a:.95,sta:true,n:4,namn:'mot Västerås'},
-             {m:30,dir:1,V:23,a:.5,sta:false,n:19,namn:'Godståg'}]
+             {m:30,dir:1,V:23,a:.5,sta:false,n:19,namn:'Godståg'},
+             {m:0,dir:1,V:34,a:.95,sta:true,n:4,namn:'mot Eskilstuna',extra:true}]   // Oskar: extratåget till uppdraget i Nyfors (nyfors.js)
 // plankorsningarna: mitt, vägens riktning och bredd (gc = gång och cykel)
 const KORS=[[-1131.1,-1229.3,139,6.2],[-1384.7,-1981.8,153,6.2],[-1805.2,-2711.6,176,4.5],[-2091.4,-3457.3,177,4.5],[-2128.8,-3834.6,172,4.5],
  [2583.4,3016,-92,15.6],[-632.2,-924.6,null,3.4,'gc',24],[-339.3,-737.9,null,3.4,'gc',15]]
@@ -28,8 +31,6 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
  const skal=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),inne=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,emissive:0x3a3226}),
   glas=new T.MeshLambertMaterial({color:0x9fc4d2,transparent:true,opacity:.22,side:T.DoubleSide,depthWrite:false})
  function boggi(B,z,w=2.3){B.box(0,.62,z,w-.3,.34,2.9,0x2a2e33);for(const f of [-1,1]){B.box(0,.46,z+f*1.05,1.7,.12,.12,0x202327);for(const s of [-1,1])B.ror(s*.76,.46,z+f*1.05,.44,.14,0x3a3f45,'x',10,0x6c737a);B.box(f*1.02,.66,z,.16,.3,2.3,0x34393f)}}
- const PROF=[[1.36,.42],[1.475,1.02],[1.475,1.82],[1.475,2.78],[1.41,3.24],[.98,3.7],[0,3.78]]
- const SILVER=0xd4d8db,MORK=0x3a4149,TAK=0x8b9298,DORR=0x1f7f8c,LIST=0xf08a24
  const slump=n=>{const v=sin(n*91.7+13.1)*43758.5453;return v-floor(v)}
  function gubbe(B,x,y,z,v,n){   // sitter: v=1 tittar framåt (-z)
   const hud=[0xe9b892,0xf0c8a6,0xc98d63,0x8d5b3c][floor(slump(n)*4)],har=[0x2b1d14,0x5d3b20,0xd9b36a,0x8f8f8f,0xa0522d][floor(slump(n+.3)*5)],troja=[0xc0392b,0x2f6fb0,0x3f8f57,0xe0b030,0x6d4a8f,0x26303b,0xe7e2d6][floor(slump(n+.6)*7)],byx=[0x27313f,0x4b4238,0x1d1f24][floor(slump(n+.8)*3)]
@@ -37,39 +38,24 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
   B.box(x,y+.09,z-v*.24,.38,.17,.46,byx);B.box(x,y-.16,z-v*.42,.36,.4,.15,byx)
   for(const s of [-1,1])B.box(x+s*.26,y+.34,z-v*.08,.11,.42,.18,troja)
   if(slump(n+.9)>.55){B.box(x,y+.4,z-v*.32,.09,.16,.02,0x15181c);B.box(x,y+.32,z-v*.24,.26,.08,.2,hud)}}
+ // persontågets vagnar (tagmodell-data.js): skalet, rutorna och lamporna delas av alla tåg, inredningen är egen för varje vagn
+ const bas=new Map(),lampor=new T.MeshBasicMaterial({vertexColors:true})
+ function modell(d){let m=bas.get(d);if(m)return m
+  const las=(t,K)=>new K(Uint8Array.from(atob(t),c=>c.charCodeAt(0)).buffer),p=Float32Array.from(las(d.p,Int16Array),v=>v/2000),c=las(d.c,Uint8Array),f=new Float32Array(c.length*3),C=new T.Color()
+  c.forEach((k,i)=>C.set(d.f[k]).toArray(f,i*3));const P=new T.BufferAttribute(p,3),N=new T.BufferAttribute(las(d.n,Int8Array),3,true),F=new T.BufferAttribute(f,3)
+  m=['skal','glas','ljus'].map(n=>{const g=new T.BufferGeometry();g.setAttribute('position',P);g.setAttribute('normal',N);if(n!=='glas')g.setAttribute('color',F);g.setIndex(new T.BufferAttribute(las(d[n],Uint16Array),1));return g})
+  bas.set(d,m);return m}
  function vagn(typ,nr){   // typ: -1 = hytten fram (-z), 0 = mitten, 1 = hytten bak. Ritas alltid med hytten fram och vänds
-  const B=bygge(T),I=bygge(T),G=bygge(T),hytt=typ!==0,z0=hytt?-5.5:-8.5,z1=8.5,rad=[0x2f353c,SILVER,null,SILVER,SILVER,TAK]
-  for(let s=-1;s<2;s+=2)for(let i=0;i<6;i++){const [x,y]=PROF[i],[u,v]=PROF[i+1];if(rad[i]!=null)B.quad([s*x,y,z0],[s*x,y,z1],[s*u,v,z1],[s*u,v,z0],rad[i])}
-  // stolpar mellan fönstren, dörrar och list
-  const dorrar=hytt?[-4.1,5.6]:[-5.6,5.6],P=[]
-  for(let z=z0;z<z1+.01;z+=(z1-z0)/floor((z1-z0)/1.75))P.push(z)
-  for(const s of [-1,1]){for(const z of P)B.box(s*1.47,2.3,max(z0+.12,min(z1-.12,z)),.05,1,.24,MORK)
-   B.box(s*1.485,1.1,(z0+z1)/2,.03,.1,z1-z0,LIST);B.box(s*1.478,2.8,(z0+z1)/2,.03,.07,z1-z0,MORK);B.box(s*1.478,1.8,(z0+z1)/2,.03,.07,z1-z0,MORK)
-   for(const z of dorrar){for(const k of [-1,1]){B.box(s*1.5,1.42,z+k*.36,.05,.86,.68,DORR);B.box(s*1.5,2.74,z+k*.36,.05,.24,.68,DORR);B.box(s*1.5,2.25,z+k*.64,.05,.8,.12,DORR)}B.box(s*1.51,2.05,z,.06,2,.05,0x15323a);B.box(s*1.56,.9,z,.24,.06,1.4,0xb9bec2)}
-   G.quad([s*1.45,1.84,z0],[s*1.45,1.84,z1],[s*1.45,2.77,z1],[s*1.45,2.77,z0],0xffffff)}
-  // gavlar, bälg, tak
-  const gavel=(z,f)=>{for(let i=0;i<6;i++){const [x,y]=PROF[i],[u,v]=PROF[i+1];B.quad([-x,y,z],[x,y,z],[u,v,z],[-u,v,z],f)}}
-  gavel(z1,MORK);if(!hytt)gavel(z0,MORK);B.box(0,2,z1+.12,1.5,2.3,.3,0x1c1f23)
-  B.box(0,3.86,2.6,1.7,.24,5.6,0x747b82);B.box(0,3.86,-3.4,1.5,.2,2.6,0x747b82)
-  boggi(B,-5.7);boggi(B,5.9);B.box(0,.72,.2,2.5,.62,6.6,0x23282d)
-  if(typ===0&&nr===1){for(const s of [-1,1]){B.box(s*.5,4.3,-3.4,.05,.05,1.9,0x30353a,.5);B.box(s*.5,4.95,-3.3,.05,.05,1.6,0x30353a,-.45)}B.box(0,5.3,-3.95,1.7,.05,.22,0x30353a)}
-  if(hytt){   // nosen: ringar som smalnar av
-   const R=[[-5.5,1,1,0],[-6.6,.985,.985,0],[-7.5,.93,.9,.02],[-8.25,.83,.68,.05],[-8.75,.68,.46,.09],[-8.95,.5,.33,.13]],pt=(k,i)=>{const [z,w,h,b]=R[k],[x,y]=PROF[i];return [x*w,.42+b+(y-.42)*h,z]},rf=[0x2f353c,SILVER,0x171c22,SILVER,SILVER,TAK]
-   for(let k=0;k<5;k++)for(let i=0;i<6;i++)for(const s of [-1,1]){const m=q=>[q[0]*s,q[1],q[2]],f=k>=1&&k<3&&i>=3?0x11161b:k===3&&i>=2?0x11161b:k>2&&i<2?(i?LIST:0x2f353c):rf[i]
-    B.quad(m(pt(k,i)),m(pt(k+1,i)),m(pt(k+1,i+1)),m(pt(k,i+1)),f)}
-   for(let i=0;i<6;i++){const a=pt(5,i),b=pt(5,i+1);B.quad([-a[0],a[1],a[2]],a,b,[-b[0],b[1],b[2]],i<3?0x23282d:SILVER)}
-   B.box(0,1,-9.0,.5,.34,.24,0x15181b)
-  }
+  const hytt=typ!==0,I=bygge(T),z0=hytt?-7.3:-11.35,z1=11.35,[sk,gl,lj]=modell(hytt?HYTT:MITT)
   // inredningen: golv, tak, stolar i par och folk
-  I.box(0,1.12,(z0+z1)/2,2.8,.06,z1-z0,0x6b7780);I.box(0,3.3,(z0+z1)/2,2.5,.04,z1-z0,0xe9ebe8);for(const s of [-1,1])I.box(s*.55,3.26,(z0+z1)/2,.16,.04,z1-z0-1,0xfffbe6)
-  for(const s of [-1,1])I.box(s*1.28,2.95,(z0+z1)/2,.3,.05,z1-z0-2,0xaab2b8)
-  I.box(0,2.2,z1-.1,2.7,2.2,.05,0xb9c3c8);if(hytt)I.box(0,2.2,z0+.1,2.7,2.2,.05,0xb9c3c8)
-  const za=dorrar[0]+1.2,zb=dorrar[1]-1.2,nz=floor((zb-za)/.98)
-  for(let i=0;i<=nz;i++){const z=za+(zb-za)*i/nz,v=i<nz/2?-1:1
-   for(const x of [-1.1,-.6,.6,1.1]){I.box(x,1.56,z-v*.04,.44,.14,.46,0x2d6a86);I.box(x,1.98,z+v*.22,.44,.76,.11,0x2d6a86,v*.12);I.box(x,2.42,z+v*.29,.3,.18,.1,0xe6e2d8);I.box(x,1.32,z,.1,.36,.3,0x39424a)
-    const n=nr*100+i*4+x*7;if(slump(n+typ*17)<(abs(x)>1?.62:.24))gubbe(I,x,1.63,z,v,n+5)}
-   if(i===floor(nz/2))for(const s of [-1,1])I.box(s*.98,1.95,z+.55,.8,.04,.4,0xd8d2c4)}
-  const g=new T.Group(),a=new T.Mesh(B.klar(),skal);a.castShadow=true;g.add(a,new T.Mesh(I.klar(),inne),new T.Mesh(G.klar(),glas));return g}
+  I.box(0,1.12,(z0+z1)/2,2.74,.06,z1-z0,0x25282b);I.box(0,3.2,(z0+z1)/2,2.3,.04,z1-z0,0xe9ebe8);for(const s of [-1,1])I.box(s*.55,3.16,(z0+z1)/2,.16,.04,z1-z0-1,0xfffbe6)
+  for(const s of [-1,1])I.box(s*1.22,2.86,(z0+z1)/2,.28,.05,z1-z0-1.4,0xaab2b8)
+  for(const z of [z0,z1])I.box(0,2.16,z,2.6,2.06,.05,0xb9c3c8)
+  let i=0;for(const [za,zb] of hytt?[[-4.9,4.9],[7.5,10.3]]:[[-10.3,-7.5],[-4.9,4.9],[7.5,10.3]]){const nz=round((zb-za)/.98)
+   for(let k=0;k<=nz;k++,i++){const z=za+(zb-za)*k/nz,v=k<nz/2?-1:1
+    for(const x of [-1.08,-.6,.6,1.08]){I.box(x,1.56,z-v*.04,.44,.14,.46,0x2f3144);I.box(x,1.98,z+v*.21,.44,.76,.09,0x2f3144,v*.12);I.box(x,1.98,z+v*.27,.46,.78,.03,0xd0a267,v*.12);I.box(x,2.42,z+v*.29,.4,.22,.12,0x1b1c1e);I.box(x,1.32,z,.1,.36,.3,0x39424a)
+     const n=nr*100+i*4+x*7;if(slump(n+typ*17)<(abs(x)>1?.62:.24))gubbe(I,x,1.63,z,v,n+5)}}}
+  const g=new T.Group(),a=new T.Mesh(sk,skal);a.castShadow=true;g.add(a,new T.Mesh(I.klar(),inne),new T.Mesh(gl,glas),new T.Mesh(lj,lampor));return g}
  // godståget: samma formgrupp används till alla vagnar av samma sort
  const gods={}
  function godsvagn(typ){if(gods[typ])return gods[typ].clone()
@@ -91,14 +77,15 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
  const GODS=['lok:3108734','lok:3108734','timmer:1','timmer:2','timmer:3','timmer:1','timmer:2','timmer:3','timmer:1','sluten:9058346','sluten:6974058','sluten:9058346','container:11751473','container:2447762','container:12092202','tank:12107967','tank:14277081','sluten:6974058','timmer:2']
  const sets=TIDER.map(()=>null)
  function vagnar(j){if(sets[j])return sets[j];const q=TIDER[j],l=[]
-  for(let n=0;n<q.n;n++){const g=q.sta?vagn(n===0?-1:n===q.n-1?1:0,n+j*5):godsvagn(GODS[n]);g.userData.ingenSno=true;g.userData.bak=q.sta&&n===q.n-1;g.visible=false;scene.add(g);l.push(g)}
+  const N=q.sta?3:q.n;for(let n=0;n<N;n++){const g=q.sta?vagn(n===0?-1:n===N-1?1:0,n+j*5):godsvagn(GODS[n]);g.userData.ingenSno=true;g.userData.bak=q.sta&&n===N-1;g.visible=false;scene.add(g);l.push(g)}
   return sets[j]=l}
  // ------------------------------------------------------------------ tidtabellen
  // f(τ): hur långt tåget har kommit från sitt läge på stationen, τ sekunder efter att det kom fram
  function vagsteg(q,u){if(!q.sta)return [q.V*u,q.V];const T0=q.V/q.a,ut=w=>w<T0?[.5*q.a*w*w,q.a*w]:[q.V*w-q.V*T0/2,q.V]
   if(u<0){const [d,v]=ut(-u);return [-d,v]}return u<STA?[0,0]:ut(u-STA)}
  const S=TIDER.map(q=>({lag:0,rate:1,pa:false,s:0,v:0}))
- const lage=(j,t)=>{const q=TIDER[j],u=((t-q.m*60)%3600+5400)%3600-1800,[d,v]=vagsteg(q,u),hem=q.dir>0?stop:stop-(q.n-1)*PITCH;return [hem+q.dir*d,v,u]}
+ const extraT=()=>globalThis.KVNYFORS?.extra()||0
+ const lage=(j,t)=>{const q=TIDER[j],e=q.extra?extraT():0;if(q.extra&&!e)return [-1e6,0,-1e6];const u=q.extra?t-e:((t-q.m*60)%3600+5400)%3600-1800,[d,v]=vagsteg(q,u),hem=q.dir>0?stop:stop-(q.n-1)*PITCH;return [hem+q.dir*d,v,u]}
  let spann=null;const bron=()=>{if(spann)return spann;if(!KB?.onRail)return spann=[];spann=[];let i=false,a=0;for(let d=0;d<=L;d+=2){const on=KB.onRail(...rail.at(d));if(on&&!i){a=d;i=true}if(!on&&i){spann.push([a,d]);i=false}}return spann}
  // ------------------------------------------------------------------ plankorsningarna
  const K=KORS.map(([x,z,grad,w,gc,cyk])=>{let b=1e9,s=0;for(let d=0;d<L;d+=2){const [u,v]=rail.at(d),q=hypot(u-x,v-z);if(q<b){b=q;s=d}}
@@ -166,15 +153,16 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
    ;[p,v]=lage(j,t-o.lag);v*=o.rate;o.s=p;o.v=v
    const pa=p>-langd&&p<L+langd;if(!pa){if(sets[j]&&o.pa)for(const g of sets[j])g.visible=false;o.pa=false;continue}
    o.pa=true;let vag=sets[j]
-   for(let n=0;n<q.n;n++){const d=p-q.dir*n*PITCH,g0=vag?.[n];if(d<8||d>L-8){if(g0)g0.visible=false;continue}
-    const [x,z]=rail.at(d),a=rail.at(d+q.dir*7),b=rail.at(d-q.dir*7),l=hypot(a[0]-b[0],a[1]-b[1])||1,av=hypot(x-P.x,z-P.z)
+   if(q.sta)for(let n=0;n<q.n;n++){const d=p-q.dir*n*PITCH;if(d<8||d>L-8)continue;const [x,z]=rail.at(d);if(hypot(x-P.x,z-P.z)<90){const a=rail.at(d+q.dir*7),b=rail.at(d-q.dir*7),l=hypot(a[0]-b[0],a[1]-b[1])||1;lador.push({x,z,cx:(a[0]-b[0])/l,cz:(a[1]-b[1])/l,v})}}
+   for(let n=0;n<(q.sta?3:q.n);n++){const d=q.sta?p+q.dir*(9-VL*(n+.5)):p-q.dir*n*PITCH,g0=vag?.[n];if(d<8||d>L-8){if(g0)g0.visible=false;continue}
+    const [x,z]=rail.at(d),a=rail.at(d+q.dir*(q.sta?8:7)),b=rail.at(d-q.dir*(q.sta?8:7)),l=hypot(a[0]-b[0],a[1]-b[1])||1,av=hypot(x-P.x,z-P.z)
     if(av<nd){nd=av;nv=v;tung=!q.sta}
-    if(av<90)lador.push({x,z,cx:(a[0]-b[0])/l,cz:(a[1]-b[1])/l,v})
+    if(av<90&&!q.sta)lador.push({x,z,cx:(a[0]-b[0])/l,cz:(a[1]-b[1])/l,v})
     if(av>760){if(g0)g0.visible=false;continue}
     if(!vag)vag=vagnar(j)
     const g=vag[n],hg=u=>heightAt(D,...u)+(D.tun?D.tun(-99,...u):0),h=hg(a),k=hg(b);g.visible=true
     g.position.set(x,.07+(h+k)/2,z);const bakvand=g.userData.bak
-    g.rotation.set(atan2(h-k,14)*(bakvand?-1:1),-atan2(a[1]-b[1],a[0]-b[0])-PI/2+(bakvand?PI:0),0,'YXZ')
+    g.rotation.set(atan2(h-k,q.sta?16:14)*(bakvand?-1:1),-atan2(a[1]-b[1],a[0]-b[0])-PI/2+(bakvand?PI:0),0,'YXZ')
    }
    if(v>10&&nd<420){const LJ=globalThis.KVljud?.();for(const k of K){const f=(k.s-p)*q.dir;if(f>150&&f<150+v*.4&&!(o.tut>t-3)){o.tut=t;if(LJ?.ac&&LJ.out)tuta(LJ,.07*max(0,1-nd/420))}}}
   }
@@ -184,10 +172,16 @@ export function tagen({T,scene,D,heightAt,rail,stop}){
  const TAG=globalThis.KVTAG={tick,hopp:0,TIDER,K,S,
   // hopp till en minut i timmen (för tester)
   till(m){TAG.hopp=0;TAG.hopp=((m*60-klocka()%3600)+3600)%3600;for(const o of S){o.lag=0;o.rate=1}},
-  pack:()=>S.map(o=>Math.round(o.lag*10)/10),
+  pack:()=>S.slice(0,3).map(o=>Math.round(o.lag*10)/10),
   fran(l){for(let j=0;j<3;j++)if(Number.isFinite(l[j])&&abs(l[j]-S[j].lag)>1.5)S[j].lag=l[j]},
   // sekunder till nästa avgång på stationen
-  nasta(){const t=klocka();return TIDER.filter(q=>q.sta).map(q=>({namn:q.namn,om:((q.m*60-t)%3600+3600)%3600})).sort((a,b)=>a.om-b.om)},
+  nasta(){const t=klocka();return TIDER.filter(q=>q.sta&&!q.extra).map(q=>({namn:q.namn,om:((q.m*60-t)%3600+3600)%3600})).sort((a,b)=>a.om-b.om)},
+  // Oskar: för uppdraget i Nyfors. till_ = nästa tåg åt ett håll (även ett som står inne), inne = står ett tåg åt det hållet på stationen,
+  // ledigt = första tiden från t då stationen är fri, vagnset = ett helt löst tåg med mitten av första vagnen i origo och resten bakåt (+z)
+  till_(namn,med){const t=klocka();return TIDER.map((q,j)=>{const u=lage(j,t-S[j].lag)[2];return {namn:q.namn,ok:q.sta&&q.namn===namn&&(med||!q.extra)&&u>-1e5,om:u<STA-8?max(0,-u):q.extra?1e9:3600-u}}).filter(q=>q.ok).sort((a,b)=>a.om-b.om)[0]||null},
+  inne(dir){const t=klocka();return TIDER.some((q,j)=>{if(!q.sta||q.dir!==dir)return false;const u=lage(j,t-S[j].lag)[2];return u>1&&u<STA-2})},
+  ledigt(t){const M=q=>q.dir>0?80:100;for(let k=0;k<6;k++){const q=TIDER.find(q=>!q.extra&&abs(((t-q.m*60)%3600+5400)%3600-1800)<M(q));if(!q)break;t+=M(q)+.5-(((t-q.m*60)%3600+5400)%3600-1800)}return t},   // åt samma håll räcker 80 s mellan tågen
+  vagnset:()=>[-1,0,1].map((k,n)=>{const g=vagn(k,n);g.position.set(0,.07,n*VL);g.rotation.y=k>0?PI:0;return g}),
   // trafiken stannar vid bommen: högsta farten för bil o, annars null
   hold(o){for(const k of K){if(k.t<=0)continue;const dx=k.x-o.x,dz=k.z-o.z;if(abs(dx)>70||abs(dz)>70)continue;const c=cos(o.a),s=sin(o.a),f=dx*c+dz*s-10.5,r=dz*c-dx*s;if(abs(r)<k.w/2+3&&f>-1.5&&f<48)return max(0,(f-(o.front||2.2))*.7)}return null}}
  if(KB)KB.rail=TAG

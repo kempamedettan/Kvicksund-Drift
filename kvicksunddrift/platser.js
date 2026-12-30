@@ -46,6 +46,7 @@ import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
 import {vagnarna} from './nyckelhus.js'   // William 0.277
 import {husvagn,husbil} from './tumbo.js'
 import {uppdragsPlats} from './uppdragshus.js'   // William 0.274
+import {plats as nyforsPlats} from './nyfors.js'   // Oskar: Nyfors och perrongen
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: Tommens lägenhet
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {resort} from './racebana.js'   // Kevin 1.40
@@ -2257,6 +2258,7 @@ function skjul(D){
  skjSite={x,z,a,y0,L,W,FL}
  KLUBB.plats(D,{addPad,inside,skjul:skjSite,height:y0})
  SIXTEN.plats(D,{addPad,inside,height:y0})   // Filip 0.197
+ nyforsPlats(D,{addPad})   // Oskar: Nyfors och perrongen i Kvicksund
  HANDELSER.plats(D,{addPad,inside,height:y0})   // Oskar 0.192
  const RED=0x8e2a20,WHITE=0xece6da,WOOD=0x8a6a4a,DARK=0x1b1a1a
  // grund, golv och trappsteg
@@ -2763,7 +2765,7 @@ export function prepare(D,{wet}){
    KLUBB.frame(P,dt)   // Isak 1.09
    TORN.frame(P,dt)   // Isak 1.13
    // inomhus byter kameran till förstaperson, och tillbaka när man går ut
-   const inne=!!P.park&&(PL.inside(P.x,P.z)||TORN.inomhus())
+   const inne=!!P.park&&(PL.inside(P.x,P.z)||TORN.inomhus()||!!globalThis.KVNYFORS?.inomhus())
    if(inne&&PL.eye===null){PL.eye=!!P.eye;P.eye=true}
    else if(!inne&&PL.eye!==null){P.eye=PL.eye;PL.eye=null}
   }

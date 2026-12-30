@@ -362,6 +362,15 @@ export function life(T,scene,D,cube,ball,heightAt){
  const EMOTES=['Vinka','Dansa','Jubla','Klappa','Tumme upp','Peka','Sitta','Armhävningar','Facepalm','Flossa']
  globalThis.KVEMOTES=EMOTES
  function emote(body,id,t,langd=id===18?3:0){
+  // Oskar: 20 till 23 = fyra sätt att falla (m2m.js). Den vanliga gubben faller som i 10
+  // 24 = faller och kurar ihop sig i fosterställning. langd = när man har rest sig igen (0 = ligger kvar)
+  if(id===24){const M=globalThis.KVMANNE,f=(a,b)=>{const u=Math.min(1,Math.max(0,(t-a)/(b-a)));return u*u*(3-2*u)},w=f(.7,1.4)*(langd?1-f(langd-1.6,langd-1):1)
+   if(M?.fall(body.g,1,t,langd)){M.foster(body.g,w,body.sparkad);body.g.rotation.x=body.g.rotation.z=0;return 0}
+   // den vanliga gubben: faller åt sidan och rullar ihop sig. Höften hamnar .8 m bakom fötterna (sparkPlats i brak.js)
+   const r=body.g.rotation,s=f(0,.55)*(langd?1-f(langd-1,langd):1),c=f(.4,1.1)*(langd?1-f(langd-1.5,langd-.8):1),sk=(performance.now()-(body.sparkad||-1e9))/1000,st=sk<.6?Math.exp(-sk*8)*Math.sin(Math.min(1,sk/.05)*Math.PI/2):0,till=(e,x)=>e.rotation.x+=(x*(1+.08*st)-e.rotation.x)*c
+   r.x*=1-s;r.z+=(Math.PI/2-r.z)*s;r.y-=Math.PI/2*s
+   for(const [h,k,q] of body.legs){till(h,q>0?-2:-2.15);till(k,2.3);h.rotation.z*=1-c}for(const [a,k,e] of body.arms){till(a,k>0?-1.7:-1.9);till(e,-2.1);a.rotation.z+=(-k*.12-a.rotation.z)*c}till(body.head,.55);return .22*s*(body.g.scale.x||1)+.03*st*c}
+  if(id>=20){if(globalThis.KVMANNE?.fall(body.g,id-20,t,langd)){body.g.rotation.x=body.g.rotation.z=0;return 0}id=10}
   const {g,legs,arms,head}=body,S=Math.sin,PI=Math.PI
   let dy=0,tiltX=0,tiltZ=0,turn=0
   const A={},L={}
@@ -384,6 +393,13 @@ export function life(T,scene,D,cube,ball,heightAt){
      L[k].x=-.1*kna*(1-ligg);L[k].kx=bak+(k>0?.14:0)*ligg;L[k].hz=k*.1*ligg
      A[k].x=.09+.75*small-ta*(1.35+1.5*ligg);A[k].z=k*(.09+.45*small+.2*ta+.2*ligg);A[k].ex=-.22-.45*ta*(1-ligg)+.05*ligg;A[k].ez=-k*.5*ligg
     }
+    break
+   }
+   // Oskar: knuffad bakåt: överkroppen tippar bakåt, armarna flaxar och fötterna trampar bakåt för att hinna ikapp (brak.js)
+   case 19:{
+    const u=Math.min(1,t/.95),v=S(PI*Math.min(1,u*1.25)**.6)*(u<.8?1:(1-u)/.2),s=S(t*15)
+    tiltX=-.52*v;tiltZ=.1*S(t*9)*v;dy=-.05*v;hx=.35*v
+    for(const k of [-1,1]){L[k].x=(.3+k*.55*s)*v;L[k].kx=(.35+.45*Math.max(0,-k*s))*v;A[k].x=.09-(1.15+.75*S(t*14+k*1.6))*v;A[k].z=k*(.09+(.95+.3*S(t*12))*v);A[k].ex=-.22-.3*v}
     break
    }
    // Gilliniels 0.52: Knäna viker sig först, sedan faller kroppen bakåt.

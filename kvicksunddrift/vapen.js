@@ -81,7 +81,13 @@ for(const i of [0,1,2]){const id='v_eget'+(i+1);VAPENSAKER[id]={get n(){return t
 
 // ---------------------------------------------------------------- dra och stoppa undan
 const kan=()=>nr>0&&A.kan()&&!P.swim&&!P.passenger&&!P.bus&&!P.jet&&!P.vaska&&!P.talk&&!P.cell
-function undan(){if(!nr)return;nr=0;sikte=avtryck=false;laddT=0;slagT=null;A.rita()}
+function undan(){hamtaSkott();if(!nr)return;nr=0;sikte=avtryck=false;laddT=0;slagT=null;A.rita()}
+// Oskar: i eldstriden i Nyfors har man en pistol till låns, även när vapnen är låsta. Tomt id = lämna tillbaka den
+let lanad=0,egna=null
+function lana(id){
+ if(!id){if(lanad){amm[VAPNEN[lanad].id]=egna;lanad=0;undan();spara()}return}
+ const n=nrAv(id);if(n<1)return;const w=vap(n),a=ammo(w);if(!lanad){egna=[...a];lanad=n;a[0]=w.mag}a[1]=w.mag*3   // skotten i väskan tar inte slut
+ if(nr||!A.kan())return;nr=n;hotId=id;klickat=false;laddT=0;nastaT=nu()+250;A.rita()}
 function vaxla(id){
  if(VAPENLAS){A.notify(LASTEXT);return}
  const n=nrAv(id);if(!n)return;if(nr===n&&hotId===id){undan();return}
@@ -99,11 +105,18 @@ function ladda(){
 
 // ---------------------------------------------------------------- ljuden
 let brus=null,banLjud=null   // banLjud: smedjans eget ljud när man öppnar den från startsidan
+// Oskar: pistolerna låter som en riktig inspelning (ljud/pistol.wav, en Walther PPQ ur Free Firearm Sound Library, CC0). Tills den är laddad, och för andra vapen, används bruset i pang
+const SKOTT={}   // fil → ljudet. AK:n har sin egen inspelning ur samma samling (AK-47)
+const skottFil=w=>w.bygge?null:w.id==='v_ak'?'ak':w.typ==='pistol'?'pistol':null
+function hamtaSkott(){const ac=(A.ljud()||banLjud)?.ac;if(ac)for(const f of ['pistol','ak'])hamta1(ac,f)}
+function hamta1(ac,fil){const q=SKOTT[fil]||={buf:null,vid:0};if(q.buf||nu()<q.vid)return;q.vid=nu()+15000;fetch('ljud/'+fil+'.wav').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{q.buf=b}).catch(()=>{})}
 function pang(w,p,k=1){
  const S=A.ljud()||banLjud,ac=S?.ac;if(!ac||!S.out)return
  if(!brus){brus=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=brus.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1}
  const d=hypot(p.x-P.x,p.z-P.z),sk=w.skada*(w.kulor||1),tung=sk>60?1:sk>35?.6:sk>22?.4:.15,t=ac.currentTime+min(1.5,d/340),v=(.26+tung*.3)*k/(1+(d/60)**2),l=.16+tung*.5;if(v<.003)return
  if(w.bygge&&(w.tut||w.sort==='puls'||w.sort==='strale'))return ton(S,w,t,v,k)
+ const fil=skottFil(w);if(fil){hamtaSkott();const skottBuf=SKOTT[fil].buf;if(skottBuf){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=skottBuf;n.playbackRate.value=(fil==='pistol'&&tung>.3?.82:1)*(.96+random()*.08);f.type='lowpass';f.frequency.value=max(900,16000/(1+(d/45)**2));g.gain.value=min(1,v*1.7)
+  n.connect(f).connect(g).connect(S.out);n.start(t);return}}
  const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=brus;f.type='lowpass';f.frequency.setValueAtTime(5200-tung*2200,t);f.frequency.exponentialRampToValueAtTime(240,t+l)
  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0004,t+l);n.connect(f).connect(g).connect(S.out);n.start(t,random()*.4);n.stop(t+l+.03)
 }
@@ -150,20 +163,21 @@ export function traffa(o,d,langst,start=0,tj=0){   // det första strålen träf
  if(A.trafik())A.cars.forEach((c,nr)=>{if(abs(c.x-o.x)>langst+3||c.hideUntil>nu())return;const t=cyl(o,d,c.x,A.hojd(c.x,c.z),c.z,1.05+tj,1.5,b.t,lag);if(t>start&&t<b.t)b={t,sort:'trafik',c,nr}})
  const f=globalThis.KVskottFolk?.(o,d,b.t,start);if(f&&f.t<b.t)b={...f,slag:f.sort,sort:'folk',huvud:f.h>1.5}
  const e=globalThis.KVSNUT?.traff?.(o,d,b.t,start);if(e&&e.t<b.t)b={...e,sort:'snut'}
+ const y=globalThis.KVNYFORS?.skott?.(o,d,b.t,start);if(y&&y.t<b.t)b=y   // Oskar: eldstriden i Nyfors (brak.js)
  return b
 }
 function skjut(){
  const w=vap(nr),t=nu();if(!w?.mag||!kan()||laddT||t<nastaT||!kam)return
  const a=ammo(w);if(!a[0]){nastaT=t+350;if(a[1])ladda();else{klack(900);A.notify('Slut på skott · köp mer av vapenhandlaren')}return}
  a[0]--;nastaT=t+w.takt*1000;P.emote=null
- const d=V(0,0,-1).applyQuaternion(kam.quaternion),o=kam.position.clone(),s=w.sprid*(sikteK>.7?.45:1)*(1+min(1,hypot(P.vx||0,P.vz||0)/4))
+ const d=V(0,0,-1).applyQuaternion(kam.quaternion),o=kam.position.clone(),s=lanad?0:w.sprid*(sikteK>.7?.45:1)*(1+min(1,hypot(P.vx||0,P.vz||0)/4))   // lånepistolen skjuter rakt på siktet
  d.x+=(random()-.5)*2*s;d.y+=(random()-.5)*2*s;d.z+=(random()-.5)*2*s;d.normalize()
  const start=max(.2,(P.x-o.x)*d.x+(P.z-o.z)*d.z+.25),q=traffa(o,d,w.m,start),till=o.clone().addScaledVector(d,q.t)
  // står det något mellan pipan och det man siktar på (ett hörn) slår skottet ner där
  const m=axel(),e=till.clone().sub(m),l=e.length();e.normalize();const vag=fritt(m,e,l-.35);let slut=till,tr=q
- if(vag<l-.6){slut=m.clone().addScaledVector(e,vag);tr={sort:'mur'}}
- skottNr=skottNr%9999+1;skottTill=[slut.x,slut.y,slut.z];streck(m,slut,tr.sort==='spelare'||tr.sort==='folk'||tr.sort==='snut');pang(w,m)
- sparkY+=.012+w.skada*.0007;P.look=klamp(P.look-(.006+w.skada*.0005)*(w.auto?.6:1),-1.2,.6)
+ if(vag<l-.6&&tr.sort!=='nyfors'){slut=m.clone().addScaledVector(e,vag);tr={sort:'mur'}}
+ skottNr=skottNr%9999+1;skottTill=[slut.x,slut.y,slut.z];streck(m,slut,tr.sort==='spelare'||tr.sort==='folk'||tr.sort==='snut'||tr.sort==='nyfors');pang(w,m)
+ sparkY+=(.012+w.skada*.0007)*(lanad?.3:1);P.look=klamp(P.look-(.006+w.skada*.0005)*(w.auto?.6:1)*(lanad?.12:1),-1.2,.6)
  traff(w,nr,tr,d);skram(w);if(!a[0]&&a[1])setTimeout(ladda,260)
 }
 let kryssT=0
@@ -229,7 +243,7 @@ function markTick(cam,menu){
 function traff(w,n,q,d){
  if(q.sort==='spelare'||q.sort==='bil'){X()?.send(q.id,'vapen','s '+n+' '+((q.sort==='bil'?1:0)+(q.huvud?4:0)));kryssT=nu();return true}
  if(q.sort==='folk'){kryssT=nu();folkSkada(q,w.skada,n,d);return true}
- if(q.sort==='snut'){kryssT=nu();q.skada(w.skada);return true}
+ if(q.sort==='snut'||q.sort==='nyfors'){kryssT=nu();q.skada(w.skada);return true}
  if(q.sort==='trafik'){globalThis.KVbrott?.('bil',q.c.x,q.c.z);klack(240)}
  return false
 }
@@ -239,7 +253,7 @@ function folkSkada(q,skada,n,d){   // q från KVskottFolk: {slag:'w'|'c'|'p',nr}
  X()?.send('*','vapen','n '+q.slag+q.nr+' '+skada+' '+F.join(' '))
  globalThis.KVbrott?.(dog?'dod':'skada',P.x,P.z)
 }
-function skram(w){globalThis.KVskram?.(P.x,P.z,w.mag&&w.skada>60?45:32);globalThis.KVbrott?.('skott',P.x,P.z)}
+function skram(w){if(globalThis.KVNYFORS?.strid?.())return;globalThis.KVskram?.(P.x,P.z,w.mag&&w.skada>60?45:32);globalThis.KVbrott?.('skott',P.x,P.z)}
 
 // ---------------------------------------------------------------- slagen. Den närmaste framför en blir träffad
 function narmast(m=LAS,fram=-1){   // fram: hur rakt framför man måste ha den (cosinus)
@@ -327,7 +341,7 @@ function egen(b){
 }
 const andras=new Map()
 function annan(namn,b,s,id=namn){
- const p=VAPENLAS?0:s.vp,visa=p&&s.f&&!s.em&&!s.ra&&!s.sw&&!s.ph?p[0]:0
+ const p=VAPENLAS&&!s.nb?0:s.vp,visa=p&&s.f&&!s.em&&!s.ra&&!s.sw&&!s.ph?p[0]:0
  if(visa||b.vapen)hall(b,visa,p?p[1]:0,s.pu?(globalThis.KVM.now()-s.pu[1])/1000:null,p?.[6])
  if(!p||!s.f)return
  const f=andras.get(id)?.n;andras.set(id,{n:p[2],p:[p[3],p[4],p[5]]});if(f==null||f===p[2]||!p[2])return
@@ -348,7 +362,7 @@ function byggHud(){
 #vupp{position:fixed;left:50%;top:calc(50% + 34px);width:90px;margin-left:-45px;height:7px;z-index:4;background:#0008;border-radius:4px;overflow:hidden;pointer-events:none}#vupp i{display:block;height:100%;width:0;background:#ffb13d}
 #vaffar .smed{display:flex;width:100%;align-items:center;gap:16px;margin:14px 0 4px;padding:14px 18px;border:0;border-radius:12px;background:#ffb13d;color:#1c1405;text-align:left;cursor:pointer;font:15px Arial;text-transform:none;letter-spacing:0}#vaffar .smed b{font:italic 30px Race,Arial;white-space:nowrap}#vkors{position:fixed;left:50%;top:50%;width:0;height:0;z-index:4;pointer-events:none}#vkors[hidden],#vammo[hidden]{display:none}
 #vkors i{position:absolute;background:#fff;box-shadow:0 0 2px #000}#vkors i:nth-child(1){left:-1px;top:calc(-9px - var(--s));width:2px;height:9px}#vkors i:nth-child(2){left:-1px;top:var(--s);width:2px;height:9px}#vkors i:nth-child(3){top:-1px;left:calc(-9px - var(--s));width:9px;height:2px}#vkors i:nth-child(4){top:-1px;left:var(--s);width:9px;height:2px}
-#vkors.traff i{background:#ff4a3d}#vammo{position:fixed;right:2.2vw;top:92px;z-index:4;pointer-events:none;color:#fff;text-align:right;font:700 15px Arial;text-shadow:0 2px 6px #000}#vammo b{display:block;font:italic 40px Race,Arial;line-height:1;color:#d6ff36}#vammo b small{font-size:22px;color:#fff}
+#vkors.traff i{background:#ff4a3d}#vkors.rund i{display:none}#vkors.rund:after{content:'';position:absolute;left:-5px;top:-5px;width:6px;height:6px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 2px #000,inset 0 0 2px #000}#vkors.rund.traff:after{border-color:#ff4a3d}#vammo{position:fixed;right:2.2vw;top:92px;z-index:4;pointer-events:none;color:#fff;text-align:right;font:700 15px Arial;text-shadow:0 2px 6px #000}#vammo b{display:block;font:italic 40px Race,Arial;line-height:1;color:#d6ff36}#vammo b small{font-size:22px;color:#fff}
 #vrott{position:fixed;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 0 160px 50px #c4101a;opacity:0}
 #vaffar{position:fixed;inset:0;z-index:31;display:flex;align-items:center;justify-content:center;background:#080a06b8}#vaffar[hidden]{display:none}#vaffar .vb{width:min(95vw,1040px);max-height:92vh;overflow:auto;background:#171b14f7;border:1px solid #ffffff26;border-radius:16px;padding:18px 24px;color:#fff;font:15px Arial}
 #vaffar h2{margin:0;display:flex;align-items:center;gap:16px;font:italic 40px Race,Arial;color:#ffb13d}#vaffar h2 span{margin-left:auto;font:700 18px Arial;color:#d6ff36}#vaffar h2 button{border:0;background:none;color:#fff;font:24px Arial;cursor:pointer}#vaffar h3{margin:14px 0 8px;font:700 14px Arial;color:#b9c0ad}
@@ -363,7 +377,7 @@ let forraT=''
 function hudTick(dt){
  if(!hud)byggHud()
  const w=vap(nr),skj=!!w?.mag&&kan();const kik=skj&&!!w.kik&&sikteK>.85&&!P.eye;hud.kik.hidden=!kik;hud.kors.hidden=!skj||kik;hud.ammo.hidden=!skj;{const u=mek.upp||(w?.snurr&&mek.snurr>.02?mek.snurr:0);hud.upp.hidden=!skj||!u;if(u)hud.upp.firstChild.style.width=u*100+'%'}
- if(skj){hud.kors.style.setProperty('--s',round(5+w.sprid*420*(1-.6*sikteK)+sparkY*160)+'px');hud.kors.className=nu()-kryssT<160?'traff':'';const a=ammo(w),namn=w.bygge?VAPENSAKER[hotId]?.n||w.n:w.n,t=w.varme?namn+'<b>'+(laddT?'svalnar':round((1-a[0]/w.mag)*100)+'°')+'</b>':M.live()?namn+'<b>'+(w.salva||w.laddskott?'klicka!':'släpp!')+'</b>':laddT&&!w.styck?namn+'<b>laddar</b>':namn+'<b>'+Math.floor(a[0])+'<small> / '+a[1]+'</small></b>';if(t!==forraT)hud.ammo.innerHTML=forraT=t}
+ if(skj){hud.kors.style.setProperty('--s',round(5+w.sprid*420*(1-.6*sikteK)+sparkY*160)+'px');hud.kors.className=(nu()-kryssT<160?'traff':'')+(lanad?' rund':'');const a=ammo(w),namn=w.bygge?VAPENSAKER[hotId]?.n||w.n:w.n,t=w.varme?namn+'<b>'+(laddT?'svalnar':round((1-a[0]/w.mag)*100)+'°')+'</b>':M.live()?namn+'<b>'+(w.salva||w.laddskott?'klicka!':'släpp!')+'</b>':laddT&&!w.styck?namn+'<b>laddar</b>':namn+'<b>'+Math.floor(a[0])+'<small> / '+a[1]+'</small></b>';if(t!==forraT)hud.ammo.innerHTML=forraT=t}
  rott=max(0,rott-dt*1.6);hud.rott.style.opacity=(rott*.75).toFixed(2)
 }
 
@@ -460,7 +474,7 @@ let sist=0
 function frame(cam,menu){
  if(!A)return
  kam=cam;const t=nu(),dt=min(.1,(t-(sist||t))/1000);sist=t;lyssna();cam.updateMatrixWorld()
- if(nr&&(!A.har(hotId)||A.polis()))undan()
+ if(nr&&(!lanad&&!A.har(hotId)||A.polis()))undan()
  if(nr&&!P.park)undan()
  const w=vap(nr);if(!kan()){sikte=avtryck=false}
  if(w?.mag&&kan()&&P.camA){const k=1-exp(-dt*14),v=P.camA*k;P.a+=v;P.camA-=v;if(abs(P.camA)<.002)P.camA=0}   // gubben vänder sig dit man siktar
@@ -483,6 +497,6 @@ function klick(){   // vänsterklick till fots (punchClick i game.js). Svarar tr
 }
 
 export const VAPEN=globalThis.KVVAPEN={
- init(a){A=a;P=a.P},frame,kamera,kans,klick,las,undan,ladda,label,use,egen,annan,net,tvatta,aj,streck,pang,modell,hall,fritt,VAPNEN,stang,bildNr:n=>{const w=vap(n);if(!w)return '';if(n<BAS)return bild(w.id);const k='b'+(n-BAS);if(!bilder[k])try{rita(n-BAS)}catch{}return bilder[k]||''},
+ init(a){A=a;P=a.P},frame,kamera,kans,klick,las,undan,lana,ladda,label,use,egen,annan,net,tvatta,aj,streck,pang,modell,hall,fritt,VAPNEN,stang,bildNr:n=>{const w=vap(n);if(!w)return '';if(n<BAS)return bild(w.id);const k='b'+(n-BAS);if(!bilder[k])try{rita(n-BAS)}catch{}return bilder[k]||''},
  vald:id=>nr>0&&hotId===id,vap,smedja,get meny(){return oppen},get nr(){return nr},get sikte(){return sikteK},at,
  _test:{M,skjutBygge,get kam(){return kam},get byggen(){return byggen},set avtryck(v){avtryck=v},skjut,sla,set sikte(v){sikte=v},get port(){return portK},narmast,traffa}}
