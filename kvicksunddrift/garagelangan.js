@@ -21,7 +21,7 @@ function jamna(x,z,h){
 }
 const VAGG=0x7f8d98,PORT=0x8d9ba6,SKARV=0x64717b,TAK=0x26282b,STAL=0x9aa0a2,GRUS=0x8f887c,BETONG=0x9b9a94
 // grinden står tvärs över infarten: mitt, och riktningen från vänster till höger stolpe (sett nerför backen)
-const GRIND=[107.5,-217.7,Math.atan2(-.67,.742)],HALV=3.1
+export const GRIND=[107.5,-217.7,Math.atan2(-.67,.742)],HALV=3.1
 
 export function garagelangan(D,K){
  for(const h of D.houses)if(Math.abs(h[0]-X)<.2&&Math.abs(h[1]-Z)<.2)h.gone=true

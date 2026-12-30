@@ -39,6 +39,7 @@ import * as LOV from './lov.js'   // Oskar 0.249: lövklasar på Stensjöpärlan
 import {band as testband} from './testband.js'
 import {tick as husTick} from './fasad.js'
 import {tick as icaTick} from './icabron.js'   // Oskar 0.267
+import {tick as pirTick} from './piren.js'   // Oskar 0.281
 import {bygg as mysBygg,tick as mysTick} from './mys.js'   // Oskar 0.249: löv, stenar, rök och ljud
 import * as SKOG from './icaskog.js'   // Oskar: skogen runt Ica
 import * as OSM from './osmnatur.js'   // Oskar: buskmarker, trädrad och stenar från OpenStreetMap
@@ -6863,7 +6864,7 @@ else if(menu&&P.skapar){   // Oskar: gör din gubbe (nygubbe.js). Rutan är till
  if(!menu)globalThis.KVSIXTEN?.kamera(cam,globalThis.KVgubbe?.g)   // Filip 0.200: filmkameran i mysteriet
  cam.updateProjectionMatrix();globalThis.KVRPG?.frame(cam,menu);globalThis.KVVAPEN?.frame(cam,menu);if(!menu){globalThis.KVVARD?.frame(cam);globalThis.KVTAGFILM?.kamera(cam);globalThis.KVRP?.kamera(cam)}globalThis.KVSNUT?.frame(menu);globalThis.KVSEDLAR?.frame();if(sky)sky.position.copy(cam.position)
  if(nat)nat.tick(cam,P,sunVector,KVT.night,himlen,menu,dt)   // Oskar: natur.js
- LOV.tick(performance.now()/1000,globalThis.KVVADER?.now.vind??.1,menu?null:P,ren,scene,cam);markTick(LOV.visas(),dt);husTick(menu?null:P,dt);icaTick(P,ren,scene,cam,KVT.night||0);mysTick(performance.now()/1000,dt,menu?null:P,KVT.night,scene,cam)   // Oskar 0.249
+ LOV.tick(performance.now()/1000,globalThis.KVVADER?.now.vind??.1,menu?null:P,ren,scene,cam);markTick(LOV.visas(),dt);husTick(menu?null:P,dt);icaTick(P,ren,scene,cam,KVT.night||0);pirTick(P,ren,scene,cam,KVT.night||0);mysTick(performance.now()/1000,dt,menu?null:P,KVT.night,scene,cam)   // Oskar 0.249
  if(himlen)himlen.update(performance.now()/1000,cam)   // Andersson 1.27
  sun.position.set(x+sunVector.x*76,h+Math.max(.115,sunVector.y)*76,z+sunVector.z*76);sun.target.position.set(x,h,z)
  // Kevin 1.11: ljuspelare där lastbilsjobbet ska (globalThis.KVJOBMARK = {x,z} från game.js). Syns långt bort och pulserar.
