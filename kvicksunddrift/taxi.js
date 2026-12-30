@@ -7,6 +7,7 @@
 //  Ordningen i listan är ordningen alla kör dem i (William 0.228). Lägg nya sist.
 //  trangt:true = fler än fyra: resten hoppar in i bakluckan. stopp:[...] = platser på vägen där någon kliver ur. visar:true = hemligt mål,
 //  man ser bara 200 m framåt på kartan. fest:true = alla springer in i klubbhuset när de är framme.
+//  William 0.274: stopp:[{scen:'namn',x,z,namn,sag,gor,efter}] och slut:'namn' = scenerna i taxiscener.js. roker:true = står och röker medan hen väntar.
 //  Valfritt: tid (1 = normal tid, 0.8 = bråttom), kr (fast pris, annars räknas det ut efter vägen), exakt:true (kunden står exakt på platsen)
 import {KSK} from './kskhus.js'
 import {NOD} from './fibernod.js'
@@ -37,5 +38,29 @@ export const TAXISC=[
   hej:'Kör mig till den här platsen. Fråga inget.',pa:['Du har inte sett mig. Okej?','Har du bra däck på den här?','Jag är trädgårdsmästare.','Kör lagom. Vi ska inte synas.'],
   hem:['Hörde du? Det blev så tyst.','Internet är nog lite långsamt i dag.','Kör till Papa Jun. Jag bjuder ingen på något.'],tack:'Tack för skjutsen. Vi har aldrig setts.'},
  {id:'visavagen',ring:[["jag","Ja hallå?"],["kunden","Hej, det är Andersson. Jag skulle behöva skjuts."],["jag","Vart ska du?"],["kunden","Det … tar vi i bilen. Kom hem till mig."]],
-  titel:'Andersson visar vägen',namn:'Andersson',visar:true,tid:1.35,folk:[['Andersson',G.Andersson]],fran:['Anderssons hus'],till:{name:'dit Andersson pekar',x:-1082.4,z:344},
-  hej:'Hej, jag ska på … äh, det ser du. Kör lite längre fram.',pa:[],tack:'Ja, tack så mycket. Säg inget till grabbarna bara.'}]
+  titel:'Andersson visar vägen',namn:'Andersson',visar:true,tid:1.35,folk:[['Andersson',G.Andersson]],fran:['Anderssons hus'],till:{name:'dit Andersson pekar',x:-1082.4,z:344},slut:'dorren',
+  hej:'Hej, jag ska på … äh, det ser du. Kör lite längre fram.',pa:[],tack:'Ja, tack så mycket. Säg inget till grabbarna bara.'},
+ // William 0.274: hemliga (bara "nya taxiuppdrag" i patch notes)
+ {id:'mango',ring:[["jag","Ja hallå?"],["kunden","Tja bror, det är Olle. Kan du köra mig till ICA?"],["jag","Det är ju trehundra meter."],["kunden","Nej bror, jag pallar inte. Jag pallar bara inte köra. Låt mig bara köpa en Monster och sen åker vi hem."]],
+  titel:'Olle ska till ICA',namn:'Olle',kr:45,tid:1.6,folk:[['Olle',G.Olle]],fran:['Stensjöpärlan'],till:['Stensjöpärlan'],
+  stopp:[{scen:'handla',x:55.1,z:-152.1,namn:'ICA',sag:'Två sekunder bror, jag springer in!',gor:'Olle handlar på ICA',efter:'Monster Mango Loco, bror! De hade en kvar. Kör hem nu.'}],
+  hej:'Tja. ICA. Du behöver inte ens parkera snyggt.',pa:['Jag pallar inte ens gå till bilen i dag.'],
+  hem:['Alltså Mango Loco. Det är inte en dricka, det är en livsstil.','Elvira säger att jag dricker för många. Det är bara fyra om dagen.','Jag köpte en till Elvira med en gång. Eller, jag tänkte på det i alla fall.'],tack:'Tack bror. Säg inget till Elvira om burken.'},
+ {id:'nyckeln',ring:[["jag","Ja hallå?"],["kunden","Tjena, Tommen här. Jag sitter på Papa Jun. Några tjejer vill spela tennis och jag har nyckeln till planen."],["jag","Ska jag köra dig dit?"],["kunden","Dit, låsa upp, och sen hem. Snabbt som en serve."]],
+  titel:'Tommen har nyckeln',namn:'Tommen',tid:1.5,folk:[['Tommen',['#23457a','#2b2f3a','#f2f2f2',null,null,'1.1','182.88.1.1.1']]],fran:{name:'Papa Jun',x:99,z:-201},till:['Stensjöpärlan'],
+  stopp:[{scen:'tennis',x:-343,z:-1548.7,namn:'tennisplanen',sag:'Vänta här. Jag ska bara låsa upp.',gor:'Tommen låser upp tennisplanen',efter:'Äh, nu vill jag fan sticka hem. Frugan har lagat mat.'}],
+  hej:'Till tennisplanen på Enviksvägen. Den är min, om du undrar.',pa:['Jag asfalterade den själv. Nästan rakt blev det.','Alla vill låna nyckeln. Ingen vill kratta löven.','Jag hade en ruskig backhand när jag var ung.'],
+  hem:['Såg du hur de vinkade? Så är det att äga en tennisplan.','Det blir köttfärslimpa hemma. Med brunsås.','Jag borde ta betalt i timmen.'],tack:'Tack ska du ha. Kom förbi och spela någon gång!'},
+ {id:'skaggdopping',ring:[["jag","Ja hallå?"],["kunden","Hej … det är Jamie."],["jag","Hur är det?"],["kunden","Det är … nja. Kan du hämta mig? Jag behöver komma ut lite."]],
+  titel:'Jamie behöver komma ut',namn:'Jamie',tid:1.2,slut:'kikaren',kikplats:[-863.5,-711.5],kikmot:3.05,folk:[['Jamie',G.Jamie]],fran:{name:'Jamies hus',x:-408.5,z:-1282.5},till:{name:'Gösholmen',x:-862,z:-685},
+  hej:'Hej. Kör mot Gösholmen, är du snäll.',pa:['Jag tänker inte på mitt ex. Jag säger det bara så att du vet.','Vi var här en gång. Nej, vi tar inte det.','Jag vill helst inte gå in på känsliga saker.','Fåglar är enklare. De bara flyger.','Kan vi ha tyst på radion? Det var vår låt.'],tack:'Tack bror, du kan lämna mig nu. Jag klarar mig.'},
+ {id:'lowkey',ring:[["jag","Ja hallå?"],["kunden","Tja bror, Olle igen. Jag behöver skjuts till ett stall."],["jag","Ett stall? Du är ju rädd för hästar."],["kunden","Inte så högt. Kom bara."]],
+  titel:'Olle ska till stallet',namn:'Olle',slut:'stallet',folk:[['Olle',G.Olle]],fran:['Stensjöpärlan'],till:{name:'stallet',x:-682.5,z:866},
+  hej:'Tja bror. Till Stall Storängstorp. Och vi har aldrig haft det här samtalet.',pa:['Jag har börjat gilla hästar. Sen i går.','Luktar jag gott? Säg ärligt.','Om någon frågar var jag är så är jag på gymmet.','Vad pratar man om med folk som har hästar? Hö?'],tack:'Tack bror. Hur ser håret ut?'},
+ // ska alltid komma direkt efter lowkey
+ {id:'digge',ring:[["jag","Ja hallå?"],["kunden","Mannen … är det taxin eller är det universum?"],["jag","Det är taxin."],["kunden","Najs. Digge här. Jag står vid garaget på Tumbovägen. Tror jag."]],
+  titel:'Digge ska ut i skogen',namn:'Digge',roker:true,exakt:true,slut:'stugan',folk:[['Digge',['#1d4fa0','#222a38','#f2f2ee','#111214','dragkedja','1.0','180.76.1.3.0']]],fran:{name:'garaget på Tumbovägen',x:318.6,z:118.2},till:{name:'stugan i skogen',x:96.1,z:3063.1},
+  hej:'Tjena mannen. Vi ska till stugan. Den i skogen. Du vet.',pa:['Oh, jag vill inte gå in på djupa grejer …','… men jag har hört att tjejen har lämnat mig för Olle. Eller för någon Olle.','Hur många Ollar finns det egentligen?','Vägen andas, mannen. Känner du?','Hon luktade häst på slutet. Jag borde ha fattat.','Buffalo soldier, bror. Vi kämpar på.'],tack:'Respekt. Jag går sista biten själv.'},
+ {id:'lyckligast',ring:[["jag","Ja hallå?"],["kunden","BROR! Det är Isak! Hon svarade!"],["jag","Vem svarade?"],["kunden","Det tar vi i bilen! Kom hem till mig, fort!"]],
+  titel:'Isak har bråttom',namn:'Isak',tid:.95,exakt:true,slut:'rusa',dorr:[199.4,-2633.5],folk:[['Isak',G.Isak]],fran:{name:'Isaks hus',x:-1193,z:-1375},till:{name:'huset längst ut på Roparuddsvägen',x:213.7,z:-2612.1},
+  hej:'Roparuddsvägen! Längst ut! Kör!',pa:['Alltså tjejer. Jag fattar dem inte. Men den här fattar jag nästan.','Vad ska jag säga när hon öppnar? Hej? Är hej för mycket?','Hon skickade ett hjärta. Ett rött! Inte ett gult!','Ska jag ha tröja på mig? Man kanske ska ha tröja.','Kan den här inte gå fortare?'],tack:'Här är det! Stanna! STANNA!'}]

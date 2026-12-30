@@ -44,6 +44,7 @@ import {KR} from './krossbart.js'   // William 0.218: skyltar, stolpar, brevlåd
 import {tomter} from './tomter.js'   // William 1.08: buskar och staket längs tomtgränserna
 import {stridsplan,glanta} from './stridsplan.js'
 import {konvoj} from './konvoj.js'   // Kevin 0.208: militärkonvojen
+import {uppdragsHus,uppdragsFarg} from './uppdragshus.js'   // William 0.274
 import {sodrahus,byggHus} from './sodrahus.js'   // Isak 1.14: husen i södra Kvicksund
 import {TUMBOHUS,TUMBOBORT} from './tumbohus.js'   // Isak 1.35: husen mellan Kvicksund och Gröndal
 import {rattaHojder} from './hojder.js'   // William 0.266
@@ -790,9 +791,10 @@ glanta(D)   // Kevin 0.178
 BAT.init({P,D,hamn:hamnPlatser(),mark:(x,z)=>heightAt(D,x,z),hojd:()=>heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),keys:()=>keys,fri:()=>!home&&$('overlay').hidden&&!globalThis.KVP?.isOpen,ljud:()=>sound,small:()=>punchSound(true),notify:(t,s=2)=>{notify(t);message=s},   // William 0.180
  stopp:(x,z,r)=>CORAL.vagg(x,z,r)||rockHit(x,z,r)||bridgeHit(x,z,r)||Math.abs(x)>=2990||z>=2622||z<=-4280||landStopp(x,z,r)||KVHAMN.brygga(x,z,r)||GOTE.inne(x,z)||OLLEB.inne(x,z)||z< -1092&&z> -1270&&x> -197&&x< -20&&harbor.some(b=>{const dx=x-b.x,dz=z-b.z,h=Math.max(0,Math.abs(dx*b.c+dz*b.s)-b.w),k=Math.max(0,Math.abs(dz*b.c-dx*b.s)-b.d);return h*h+k*k<r*r})})
 BTR.init({P,fler:UPPLAG,tow:()=>tow(),lang(){far=1},notify:(t,s=2)=>{notify(t);message=s}})   // William 0.220
+uppdragsHus(D)   // William 0.274
 sodrahus(D)   // Isak 1.14: efter platser.js, så att våra egna hus får stå kvar som de är
 byggHus(D,TUMBOHUS,TUMBOBORT,3000)   // Isak 1.35
-byggHus(D,RASHUS,RASBORT,5000)   // William 0.265
+byggHus(D,RASHUS,RASBORT,5000);uppdragsFarg(D)   // William 0.265
 hemHus(D)   // Oskar 0.184
 KM.labels=[...KM.labels,...PL.labels]
 

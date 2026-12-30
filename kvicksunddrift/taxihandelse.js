@@ -10,6 +10,7 @@ import {TAXISC} from './taxi.js'
 import {WATZ,SKAP} from './perwatz.js'   // William 0.228
 import {NOD} from './fibernod.js'
 import {KSK} from './kskhus.js'
+import {SCEN,SAK,scenen,grinden} from './taxiscener.js'   // William 0.274
 const {sin,cos,min,max,hypot,atan2,random}=Math
 export const nu=()=>globalThis.KVM?.now?.()??Date.now()
 const GRON=[0x7fd13b,0x9be04a,0x5fae2c],SPYTID=10,SPRING=9
@@ -48,11 +49,12 @@ const alla=new Map()
 const ny=()=>({figs:[],tags:[],moped:null,pol:null,spar:null,t:0,spring:null,rep:0,id:''})
 function gubbe(E,i,q,namn){
  const f=E.figs[i]??=globalThis.KVrider?.();if(!f)return null
+ for(const k in f.saker??={})f.saker[k].visible=false
  const tag=E.tags[i]??=skylt(),k=JSON.stringify(q);if(f.klader!==k){f.klader=k;f.dress(q[1])}
- f.g.scale.setScalar(q[2]||1);f.g.visible=true;tag.satt(namn);tag.visible=true;return f}
+ f.g.scale.setScalar(q[2]||1);f.g.visible=true;if(namn)tag.satt(namn);tag.visible=!!namn;return f}
 const stallTag=(E,i,d=0)=>{const p=E.figs[i].g.position;E.tags[i].position.set(p.x,p.y+2.15*E.figs[i].g.scale.y-d,p.z)}
 const ben=(f,v)=>{f.legs?.forEach((l,i)=>{l[0].rotation.x=v*(i?1:-1);l[1].rotation.x=Math.abs(v)*.7})}
-function dolj(E){for(const f of E.figs)if(f)f.g.visible=false;for(const t of E.tags)if(t)t.visible=false;if(E.moped)E.moped.visible=false;if(E.lucka)E.lucka.visible=false;E.inne=0;if(E.spar)E.spar.visible=false;if(E.pol)E.pol.visible=false;E.spring=null;E.rep=0}
+function dolj(E){SCEN.rusa.stada(E);for(const f of E.figs)if(f)f.g.visible=false;for(const t of E.tags)if(t)t.visible=false;if(E.moped)E.moped.visible=false;if(E.lucka)E.lucka.visible=false;E.inne=0;if(E.spar)E.spar.visible=false;if(E.pol)E.pol.visible=false;E.spring=null;E.rep=0}
 const platt=(r,c,o)=>{const m=new T.Mesh(new T.CircleGeometry(r,18),new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.x=-Math.PI/2;m.raycast=()=>{};return m}
 function vurpan(E,x,z,dt){
  const m=globalThis.KVRIDEMODELS?.moped;if(!m)return
@@ -106,7 +108,8 @@ function festen(E,sc,q,agare,sek){   // ut ur bilen, in genom dörren och upp p�
   else{stall(E,i,r[0],golvet(r[0],r[1]),r[1],r[2]);ben(f,sin(t*12+i)*.85);for(const m of f.arms){const [o,k]=typeof m[1]==='number'?[m[0],m[1]]:[m[0],m[2]];o.rotation.set(-2.7+sin(t*9+i)*.25,0,k*.25)}}})}
 // Per Watz: från bilen till skåpet eller boden, jobba, och tillbaka. arbete: sekunder
 const STEG=3.1
-export function stoppet(sc,i,x,z){const s=sc.stopp[i];if(s.typ==='nod'){const m=[NOD.x+(NOD.fram[0]-NOD.x)*.9,NOD.z+(NOD.fram[1]-NOD.z)*.9],d=hypot(m[0]-x,m[1]-z);return {s,m,mot:[NOD.x,NOD.z],d,arbete:3,t1:d/STEG,hela:2*d/STEG+3}}
+export function stoppet(sc,i,x,z){const s=sc.stopp[i];if(s.scen)return {s,hela:SCEN[s.scen].hela}   // William 0.274
+ if(s.typ==='nod'){const m=[NOD.x+(NOD.fram[0]-NOD.x)*.9,NOD.z+(NOD.fram[1]-NOD.z)*.9],d=hypot(m[0]-x,m[1]-z);return {s,m,mot:[NOD.x,NOD.z],d,arbete:3,t1:d/STEG,hela:2*d/STEG+3}}
  const [,u,v,a]=SKAP[s.i],m=[u+sin(a)*.75,v+cos(a)*.75],d=hypot(m[0]-x,m[1]-z);return {s,m,mot:[u,v],d,arbete:5,t1:d/STEG,hela:2*d/STEG+5}}
 function arbetar(E,sc,q,sek){
  const [,,x,z,,i]=q,S=sc.stopp?.[i]&&stoppet(sc,i,x,z);if(!S||sek>S.hela){dolj(E);return}
@@ -131,6 +134,15 @@ globalThis.KVTAXITRANG=(r,pa,fro)=>{
  r.trang.visible=!!pa;if(!pa)return
  const t=nu()/1000;for(const [q,h,i] of r.trang.delar){const b=1+.05*sin(t*3.1+i*1.7);q.scale.set(b,2-b,1);h.rotation.z=(i%2?-1:1)*.22+.07*sin(t*1.9+i)}}
 
+// William 0.274: scenerna i taxiscener.js. fas 11 = ett stopp på vägen, 12 = framme, 13 = på väg till ett stopp där någon väntar
+function scen(E,sc,q,agare,sek,dt){
+ const [,fas,x,z,,i]=q,S=scenen(sc,fas,i),mal=fas===12?[x,z]:[sc.stopp[i].x,sc.stopp[i].z];if(!S||hypot(agare.camx-mal[0],agare.camz-mal[1])>240||fas!==13&&sek>S.hela){dolj(E);return}
+ E.dt=dt
+ const H={sc,fram:sek,bil:fas===13?mal:[x,z],ben,golvet,slapp,langs,bort,gubbe:(n,kl,namn)=>gubbe(E,n,[namn,kl],namn),
+  stall:(n,X,Y,Z,v,lut)=>stall(E,n,X,Y??golvet(X,Z),Z,v,lut),langd:p=>p.reduce((s,b,k)=>k?s+hypot(b[0]-p[k-1][0],b[1]-p[k-1][1]):0,0),
+  sag(n,vem,text){if(E.rep<n&&vem){E.rep=n;vem.prat=2.6;globalThis.KVspeak?.(vem,text,3000)}},rok}
+ fas===13?S.vantar?.(E,H):S.rita(E,H)}
+function rok(E,f,t){E.t-=E.dt||.016;if(E.t<=0){E.t=.22;const v=f.g.rotation.y,p=f.g.position;slapp(p.x+sin(v)*.32,p.y+1.6,p.z+cos(v)*.32,r1(.15),.35+random()*.2,r1(.15),2.6,.045,slump([0xb9bcbe,0xcfd2d3,0xa6a9ab]),-.05,3)}}
 function rita(E,q,agare,dt){   // q: läget (null = inget), agare: {x,y,z,a,vx,vz} för bilen
  const sc=q&&TAXISC[q[0]];if(!sc){if(E.id){dolj(E);E.id=''}return}
  const id=q[0]+'.'+q[1];if(E.id!==id){dolj(E);E.id=id;E.t=0}
@@ -143,6 +155,7 @@ function rita(E,q,agare,dt){   // q: läget (null = inget), agare: {x,y,z,a,vx,v
    else{const vx=x+sin(t*.9)*.7+sin(t*2.3)*.2,vz=z+cos(t*.7)*.6;f.g.position.set(vx,A.hojd(vx,vz),vz);f.g.rotation.set(sin(t*1.7)*.13,titta+sin(t*.8)*1.1,sin(t*2.1)*.24,'YXZ')   // Oskar 0.173: vinglar runt och svajar
     E.t-=dt;if(E.t<=0){E.t=.28;const r=f.g.rotation.y;bubbla(vx+sin(r)*.3,f.g.position.y+1.5,vz+cos(r)*.3)}}
    stallTag(E,i,-(i%2)*.4)})   // varannan skylt högre upp, så att de inte täcker varandra
+  if(sc.roker&&E.figs[0]){const f=E.figs[0];SAK.cigg(f);E.dt=dt;rok(E,f);f.g.rotation.z=sin(t*.8)*.05;f.head.rotation.x=-.12+sin(t*.6)*.1}else if(E.figs[0]?.saker?.cigg)E.figs[0].head.rotation.x=0   // William 0.274
   if(sc.moped)vurpan(E,kx,kz,dt)
  }else if(fas===2){
   const p=sc.folk[0],f=gubbe(E,0,p,p[0]);if(!f)return
@@ -160,6 +173,7 @@ function rita(E,q,agare,dt){   // q: läget (null = inget), agare: {x,y,z,a,vx,v
  }else if(fas===6)trangt(E,sc,q,agare,sek,dt)
  else if(fas===8)festen(E,sc,q,agare,sek)
  else if(fas===9||fas===10)arbetar(E,sc,q,sek)
+ else if(fas>=11)scen(E,sc,q,agare,sek,dt)
  else{   // 4 och 5: bubblorna kommer ut ur bilen
   E.t-=dt;if(E.t<=0&&hypot(agare.camx-agare.x,agare.camz-agare.z)<150){E.t=fas===4?.09:.17;const c=cos(agare.a),s=sin(agare.a),h=random()<.5?1:-1
    bubbla(agare.x-s*h*1.02-c*.1,agare.y+1.15,agare.z+c*h*1.02-s*.1,(agare.vx||0)*.35-s*h*.5,(agare.vz||0)*.35+c*h*.5)}
@@ -195,7 +209,7 @@ export const HANDELSE={
    const s=(nu()-h.t0)/1000
    if(h.fas==='lasta'){if(s>LASTTID){h.fas='';h.klar=1;sag(U.sc.hej)}}
    else{const S=stoppet(U.sc,U.si,h.x,h.z),i=S.s.i
-    if(S.s.typ==='skap')WATZ.utifran(s>S.t1&&s<S.t1+S.arbete?i:null)
+    if(S.s.scen);else if(S.s.typ==='skap')WATZ.utifran(s>S.t1&&s<S.t1+S.arbete?i:null)
     else if(!h.tand&&s>S.t1+S.arbete-.3){h.tand=1;globalThis.KVNOD?.tand();setTimeout(()=>globalThis.KVGRUPP?.handelse('fiber'),(NOD.STUBIN+4)*1000)}
     if(s>S.hela){h.fas='';U.klarStopp(S.s.typ)}}
    return true}
@@ -217,33 +231,38 @@ export const HANDELSE={
  antal(U){const h=U.h;if(h?.fas!=='lasta')return min(4,U.folk.length);const s=(nu()-h.t0)/1000;return s<2?0:min(4,1+((s-2)/.55|0))},   // hur många som har satt sig
  upptagen:U=>U.h?.fas==='lasta'||U.h?.fas==='jobbar',
  lasta(U,P){Object.assign(U.h,{fas:'lasta',t0:nu(),x:P.x,z:P.z,a:P.a})},
- jobba(U,P){const S=U.sc.stopp[U.si],m=S.typ==='nod'?[NOD.x,NOD.z]:SKAP[S.i].slice(1,3),v=(m[0]-P.x)*-sin(P.a)+(m[1]-P.z)*cos(P.a)>0?1:-1,[x,z]=lokal(P.a,P.x,P.z,.3,v*1.35);Object.assign(U.h,{fas:'jobbar',t0:nu(),x,z,tand:0})},
- festa(U,P){U.h={fas:'fest',t0:nu(),x:P.x,z:P.z,a:P.a}},
+ jobba(U,P){const S=U.sc.stopp[U.si],m=S.scen?[S.x,S.z]:S.typ==='nod'?[NOD.x,NOD.z]:SKAP[S.i].slice(1,3),v=(m[0]-P.x)*-sin(P.a)+(m[1]-P.z)*cos(P.a)>0?1:-1,[x,z]=lokal(P.a,P.x,P.z,.3,v*1.35);Object.assign(U.h,{fas:'jobbar',t0:nu(),x,z,tand:0})},
+ festa(U,P){const s=SCEN[U.sc.slut],h=U.h={fas:'fest',nr:U.nr,slut:U.sc.slut,hela:s?s.hela*1000:120000,t0:nu(),x:P.x,z:P.z,a:P.a}
+  if(s){const m=U.sc.dorr||U.sc.kikplats||[U.kund.till.x,U.kund.till.z],v=(m[0]-P.x)*-sin(P.a)+(m[1]-P.z)*cos(P.a)>0?1:-1;[h.x,h.z]=lokal(P.a,P.x,P.z,.3,v*1.35)}},
  rubrik(U){const h=U.h;if(h?.fas==='lasta')return ['Vänta tills alla har fått plats','…']
+  if(h?.fas==='jobbar'&&U.sc.stopp[U.si].scen)return ['Vänta på '+U.kund.namn,U.sc.stopp[U.si].gor||'…']
   if(h?.fas==='jobbar')return ['Vänta på Per Watz',U.sc.stopp[U.si].typ==='nod'?'Vad håller hen på med?':'Hen klipper ett elskåp']
   return h?.fas==='stanna'?['Stanna bilen!',U.folk[0][0]+' mår illa · '+Math.ceil(h.t)+' s']:h?.fas==='spyr'?['Vänta på att Oskar spyr klart',Math.ceil(h.t)+' s']:null},
  lage(U,nr,iMin){   // det de andra behöver veta
   if(!U||nr<0)return 0
+  if(U.h?.fas==='fest')nr=U.h.nr   // William 0.274: uppdraget är slut men scenen pågår
   const r=v=>Math.round(v*100)/100,h=U.h
   if(U.steg==='hamta')return [nr,1,r(U.kund.x),r(U.kund.z),0,0]
   if(h?.fas==='lasta')return [nr,6,r(h.x),r(h.z),Math.round(h.t0),r(h.a)]
-  if(h?.fas==='jobbar')return [nr,U.sc.stopp[U.si].typ==='nod'?10:9,r(h.x),r(h.z),Math.round(h.t0),U.si]
-  if(h?.fas==='fest')return nu()-h.t0<120000?[nr,8,r(h.x),r(h.z),Math.round(h.t0),r(h.a)]:0
+  if(h?.fas==='jobbar')return [nr,U.sc.stopp[U.si].scen?11:U.sc.stopp[U.si].typ==='nod'?10:9,r(h.x),r(h.z),Math.round(h.t0),U.si]
+  if(h?.fas==='fest')return nu()-h.t0<h.hela?[nr,h.slut?12:8,r(h.x),r(h.z),Math.round(h.t0),r(h.a)]:0
   if(U.steg==='hem'||!U.sc)return 0
   if(h?.fas==='spyr')return [nr,2,r(h.x),r(h.z),Math.round(h.t0),r(h.a)]
   if(U.sc.springer&&h?.t0&&nu()>h.t0&&nu()-h.t0<(SPRING+3)*1000)return [nr,3,r(h.x),r(h.z),Math.round(h.t0),0]
+  if(U.steg==='kor'&&U.sc.stopp?.[U.si]?.scen)return [nr,13,0,0,0,U.si]   // William 0.274
   if(U.sc.vinglar&&iMin)return [nr,h?.fas==='bil'?4:5,0,0,0,0]
   return 0},
  rita(min_,P,dt,hemma){
   if(!A||!globalThis.KVscene||!globalThis.KVrider)return;if(!pool)skapaPool()
-  const andra=globalThis.KVM?.spelare||[],kvar=new Set(['jag']),bas={camx:P.x,camz:P.z}
+  const andra=globalThis.KVM?.spelare||[];grinden([min_,...andra.map(o=>o.th)].filter(q=>q&&q[1]>=11).map(q=>[TAXISC[q[0]],q]),t0=>(nu()-t0)/1000)   // William 0.274
+  const kvar=new Set(['jag']),bas={camx:P.x,camz:P.z}
   const E=alla.get('jag')||alla.set('jag',ny()).get('jag')
   rita(E,hemma?null:min_||null,{...bas,x:P.x,y:max(A.hojd(P.x,P.z),P.alt??-99),z:P.z,a:P.a,vx:P.vx,vz:P.vz},dt)
   for(const o of andra){if(!o.th&&!alla.has(o.id))continue;kvar.add(o.id);let e=alla.get(o.id);if(!e)alla.set(o.id,e=ny());rita(e,hemma?null:o.th||null,{...bas,...o},dt)}
-  for(const [id,e] of alla)if(!kvar.has(id)){dolj(e);e.id='';alla.delete(id);for(const f of e.figs)f?.g.removeFromParent();for(const m of [...e.tags,e.moped,e.spar,e.pol,e.lucka])m?.removeFromParent()}
+  for(const [id,e] of alla)if(!kvar.has(id)){dolj(e);e.id='';alla.delete(id);for(const f of e.figs)f?.g.removeFromParent();for(const m of [...e.tags,e.moped,e.spar,e.pol,e.lucka,e.troja,e.hjul])m?.removeFromParent()}
   globalThis.KVNOD?.tick(min(dt,.1),P,slapp,A.ljud)
   pooltick(min(dt,.1))}}
 globalThis.KVTAXIH={net:()=>globalThis.KVJOBB?.lage?.()||0,
  // William 0.228: är personen från det här uppdraget ute med någon just nu? (då står hen inte kvar på sin vanliga plats)
  upptagen(id){const n=TAXISC.findIndex(q=>q.id===id),U=globalThis.KVJOBB?.U;return U?.sc?.id===id&&U.steg!=='hem'||(globalThis.KVM?.spelare||[]).some(o=>o.th&&o.th[0]===n)},
- tvatta:s=>Array.isArray(s)&&s.length===6&&s.every(v=>Number.isFinite(+v))&&TAXISC[+s[0]]&&+s[1]>=1&&+s[1]<=10?[+s[0]|0,+s[1]|0,max(-2e4,min(2e4,+s[2])),max(-2e4,min(2e4,+s[3])),+s[4],max(-1e3,min(1e3,+s[5]))]:0}
+ tvatta:s=>Array.isArray(s)&&s.length===6&&s.every(v=>Number.isFinite(+v))&&TAXISC[+s[0]]&&+s[1]>=1&&+s[1]<=13?[+s[0]|0,+s[1]|0,max(-2e4,min(2e4,+s[2])),max(-2e4,min(2e4,+s[3])),+s[4],max(-1e3,min(1e3,+s[5]))]:0}

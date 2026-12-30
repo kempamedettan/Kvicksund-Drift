@@ -154,7 +154,7 @@ function starta(s,bil){
 // William 0.238: man sätter sig i taxin (steg 'vantar'), efter 5-10 sekunder ringer kunden (samtal.js) och sedan börjar uppdraget
 // William 0.260: efter ett uppdrag (efter) ringer nästa kund inom 10-30 sekunder, var man än är. Vill man sluta lämnar man taxin vid stationen
 const VANTA=[10,30]
-function nastaTaxi(bil,efter){const h=U?.h?.fas==='fest'?U.h:null;vag=null;U={h,typ:'taxi',steg:'vantar',bil,t:efter?VANTA[0]+Math.random()*(VANTA[1]-VANTA[0]):5+Math.random()*5,ny:!efter,efter,satt:!!efter};nyttMal(null)}
+function nastaTaxi(bil,efter){const h=U?.h?.fas==='fest'?U.h:null;vag=null;U={h,typ:'taxi',steg:'vantar',bil,t:efter?VANTA[0]+Math.random()*(VANTA[1]-VANTA[0])+(h?.slut?h.hela/1000:0):5+Math.random()*5,ny:!efter,efter,satt:!!efter};nyttMal(null)}
 function vantar(dt){
  if(U?.typ!=='taxi'||U.steg!=='vantar')return
  const i=taxibil();SAMTAL.tick(dt,i&&!A.home())
@@ -166,8 +166,9 @@ function vantar(dt){
  if(!s.ring)return kor()
  SAMTAL.borja(s.ringer||s.namn||s.folk[0][0],s.ring,sag,kor)}
 // William 0.228: platserna på vägen (stopp i taxi.js): kör dit, någon kliver ur och gör något, och så vidare
-const stoppet=()=>{const s=U?.sc?.stopp?.[U.si];return s&&(s.typ==='skap'?{name:'den här platsen',x:SKAP[s.i][1],z:SKAP[s.i][2]}:{name:'den här platsen',x:s.x,z:s.z})}
-function klarStopp(typ){U.si++;const m=stoppet();if(m){sag('Kör, kör, kör!');nyttMal(m);setTimeout(()=>U?.steg==='kor'&&sag('Kör till den här platsen.'),5000);return}
+const stoppet=()=>{const s=U?.sc?.stopp?.[U.si];return s&&(s.typ==='skap'?{name:'den här platsen',x:SKAP[s.i][1],z:SKAP[s.i][2]}:{name:s.namn||'den här platsen',x:s.x,z:s.z})}
+function klarStopp(typ){const fore=U.sc.stopp[U.si];U.si++;const m=stoppet();if(m){sag('Kör, kör, kör!');nyttMal(m);setTimeout(()=>U?.steg==='kor'&&sag('Kör till den här platsen.'),5000);return}
+ if(fore.scen){sag(fore.efter);U.prat=0;U.pratT=9;U.pa=U.sc.hem;nyttMal(U.kund.till);return}   // William 0.274
  sag(typ==='nod'?'Kör! Skynda dig! Snart smäller det!':'Kör, kör, kör!');U.prat=0;U.pratT=24;U.pa=U.sc.hem;nyttMal(U.kund.till)}
 // hemligt mål: man ser bara en punkt 200 m fram längs vägen, och den man kör säger när man ska svänga
 const LANGRE=['Kör lite längre fram.','Fortsätt rakt fram.','Lite till. Snart framme.','Inte så fort, vi ska inte synas.']
@@ -247,8 +248,8 @@ function use(l){
   sag(s.hej);A.notify((U.folk.length>1?U.folk.length+' personer':U.kund.namn)+' hoppade in · '+(s.visar?U.kund.namn+' visar vägen, framme inom ':'kör till '+U.mal.name+' på ')+klocka(U.max),4)}
  else if(l==='Lämna paketet'){const {kr,mal:{name}}=U;sluta();klart('paket',kr,jobbXP('paket',kr),'Paketet är lämnat · '+name+'.')}
 
- else if(l.startsWith('Släpp ut ')){sag(U.si<2?'Släpp mig här.':'Släpp mig här. Låt motorn vara i gång.');HANDELSE.jobba(U,P)}
- else if(l.startsWith('Släpp av ')){const {kr,sc,tid,max}=U;sag(sc.tack);if(sc.fest)HANDELSE.festa(U,P);else U.h=null;if(sc.prov&&!sc.fest)sluta();else if(!sc.prov){varvet('taxi',TAXISC.map(q=>q.id));framsteg('taxi',sc.id)}
+ else if(l.startsWith('Släpp ut ')){sag(U.sc.stopp[U.si].sag||(U.si<2?'Släpp mig här.':'Släpp mig här. Låt motorn vara i gång.'));HANDELSE.jobba(U,P)}
+ else if(l.startsWith('Släpp av ')){const {kr,sc,tid,max}=U;sag(sc.tack);if(sc.fest||sc.slut)HANDELSE.festa(U,P);else U.h=null;if(sc.prov&&!sc.fest&&!sc.slut)sluta();else if(!sc.prov){varvet('taxi',TAXISC.map(q=>q.id));framsteg('taxi',sc.id)}
   klart('taxi',kr,jobbXP('taxi',kr),sc.titel+' klar med '+klocka(max-tid)+' till godo.');if(U){nastaTaxi(U.bil,true);setTimeout(()=>U?.steg==='vantar'&&A.notify('Du är ledig, jobb kommer inom kort',4),4200)}}
  return true
 }

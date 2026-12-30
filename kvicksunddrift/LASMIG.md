@@ -37,6 +37,8 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `world.js` – kartan, vägarna, husen och träden
 - `platser.js` + `platser-data.js` – egna platser: Isaks hus, Gösholmen, grabbarnas hus, bryggor, KSK, Stora Kullen, Tegelviken, Watts gård, OL:s hus, Tumbo vägskäl, ICA Nära Bron med parkeringen och avfarten (`icaUte`) och fordonen ute på kartan
 - `life.js` – folk, trafik och fordonen man åker
+- `taxiscener.js` – små scener med figurer i taxiuppdragen. Innehåller spoilers. Synkas via läget i `taxihandelse.js`
+- `uppdragshus.js` – hus och platser som taxiuppdragen använder (utseende, staket, stallet)
 - `tennisplan.js` – Tommens tennisplan vid Enviksvägen: marken, stängslet och grinden. Spelet är `tennis.js`, som nu har två banor.
 - `hast.js` – hästarna på Ramsjö gård: modellen, gångarterna, var de går i hagarna (ur den gemensamma klockan) och ridningen (ett fordon av sort 5 med typ 9).
 - `pizza.js` – William: pizzajobbet. Siffrorna (lön, tid, tålamod, ugn) och menyn ligger överst i filen

@@ -43,6 +43,7 @@ import {bilhall} from './bilhall.js'   // William 0.229
 import {klubbhus} from './kskhus.js'   // William 0.227
 import {golv as hoppGolv} from './stensjohopp.js'   // William 0.226
 import {TORN} from './brotorn.js'   // Isak 1.13: tornet på Kvicksundsbron
+import {uppdragsPlats} from './uppdragshus.js'   // William 0.274
 import {HANDELSER} from './handelser.js'   // Oskar 0.192: Tommens lägenhet
 import {KLUBB} from './klubb.js'   // Isak 1.09: klubben under skjulet
 import {resort} from './racebana.js'   // Kevin 1.40
@@ -2553,7 +2554,7 @@ export function prepare(D,{wet}){
  D.realBumps=[];D.realSigns=[];D.paint=[];skrotHall(D,{site,zon,heightAt});sodra(D);pirPark(D);batPort(D);icaUte(D);D.allBumps=D.bumps.concat(D.realBumps)
  skjul(D)   // Isak 0.68: skjulet i skogen vid Väg 940
  tumboPlatser(D)   // Isak 1.35
- {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);RIDES.push(...hastRides());tennisplan(D,K);garagelangan(D,K);sodravillor(D,K);tegelvikenhus(D,K);tegelvikenskola(D,K);tegelgarden(D,K);gaddlek(D,K)}   // William 0.160
+ {const K={site,zon,kross,area,span,pt,pip,TREES,POLY,labels,GLANTOR};lindstrom(D,K);smabat(D,K);akeri(D,K);taxistation(D,K);gata(D,K);ramsjo(D,K);uppdragsPlats(D,K);RIDES.push(...hastRides());tennisplan(D,K);garagelangan(D,K);sodravillor(D,K);tegelvikenhus(D,K);tegelvikenskola(D,K);tegelgarden(D,K);gaddlek(D,K)}   // William 0.160
  nodPlats(D,GLANTOR);klubbhus(D,{site,span,area,labels,GLANTOR});bilhall(D,{site,span,area,labels,GLANTOR});racePlats(D)   // William 0.227: ingen dörr, så numren flyttas inte
  gym(D)   // Kevin 0.79: Gym 1337 (sist, så att dörrarnas nummer online inte flyttas)
  butiker(D,{site,heightAt,labels})   // William 0.239
@@ -2955,6 +2956,7 @@ function sellerBuild(T,scene,cube){
  g.scale.setScalar(1.02)
  const S={g,t:0}
  S.step=dt=>{
+  g.visible=!globalThis.KVTAXIH?.upptagen('digge')   // William 0.274: ute och åker
   S.t+=dt;const t=S.t,beat=t*86/60*PI,sw=sin(beat),bob=abs(sin(beat))
   const talk=max(0,sin(t*.7))**6   // då och då gestikulerar han med höger hand
   body.position.y=-.035*bob;body.rotation.z=.05*sin(beat/2);body.rotation.y=.12*sin(t*.4)
