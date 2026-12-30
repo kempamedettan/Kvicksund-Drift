@@ -68,7 +68,7 @@ export function kskfest({T,scene}){
  const STR=[];for(let i=0;i<6;i++){const m=new T.Mesh(new T.ConeGeometry(.55,3.1,10,1,true),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.13,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));m.geometry.translate(0,-1.55,0)
   const [x,z]=at(-9+i%3*2.6,i<3?-2.2:3);m.position.set(x,KSK.y+H-.15,z);G.add(m);STR.push(m)}
  let gang=null,t0=0
- const folk=()=>{gang=[...FOLK,DJ,BAR].map(([f,r,st,e],i)=>{const g=globalThis.KVrider(),[x,z]=at(f,r);g.dress(st);g.g.rotation.order='YXZ';g.g.scale.setScalar(1.03);G.add(g.g);g.g.visible=true
+ const folk=()=>{gang=[...FOLK,DJ,BAR].map(([f,r,st,e],i)=>{const g=globalThis.KVnpc(true),[x,z]=at(f,r);g.dress(st);g.g.rotation.order='YXZ';g.g.scale.setScalar(1.03);G.add(g.g);g.g.visible=true
   // de flesta vänder sig mot dansgolvets mitt, dj:n och bartendern mot rummet
   const [mx,mz]=i>8||i===7?at(0,.4):i===8?at(10,.2):at(-6.4+(i%3-1)*.8,.4);return {g,x,z,e,yaw:Math.atan2(mx-x,mz-z),i}})}
  globalThis.KVKSK={KSK,

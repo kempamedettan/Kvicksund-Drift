@@ -94,7 +94,7 @@ function skylt(){
 }
 // en vanlig polis i samma uniform som i polisjobbet, med fartmätaren i höger hand
 function snut(){
- const r=globalThis.KVrider();r.dress(['#16233f','#141c30','#15161a','#16233f','polis...polismossa','0.0','180.78.1.0.0'])
+ const r=globalThis.KVnpc(true);r.dress(['#16233f','#141c30','#15161a','#16233f','polis...polismossa','0.0','180.78.1.0.0'])
  const [o,u]=r.arms.map(a=>typeof a[1]==='number'?[a[0],a[2],a[1]]:a).find(a=>a[2]<0)   // [arm,underarm,sida]
  o.rotation.set(-1.5,0,.05);u.rotation.set(-.06,0,0)
  const kub=new T.BoxGeometry(1,1,1),svart=new T.MeshLambertMaterial({color:0x17191d})

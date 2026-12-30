@@ -28,7 +28,7 @@ function figurer(dt){
  for(const f of FIG){
   const p=f.pos??=f.plats();if(!p)continue
   const d=avst(...p),borta=f.id==='isak'&&isakBorta()
-  if(!f.g){if(d>200||!globalThis.KVrider)continue;f.g=globalThis.KVrider();f.g.dress(f.st);f.g.g.position.set(p[0],mark(...p),p[1]);f.g.prat=1.95;const l=lapp(f.namn);l.position.y=2.15;f.g.g.add(l)}
+  if(!f.g){if(d>200||!globalThis.KVrider)continue;f.g=globalThis.KVnpc();f.g.dress(f.st);f.g.g.position.set(p[0],mark(...p),p[1]);f.g.prat=1.95;const l=lapp(f.namn);l.position.y=2.15;f.g.g.add(l)}
   f.g.g.visible=d<200&&!borta;if(!f.g.g.visible)continue
   const v=d<14?atan2(P.x-p[0],P.z-p[1]):f.id==='isak'?.6:2.4,k=v-f.g.g.rotation.y;f.g.g.rotation.y+=atan2(sin(k),cos(k))*min(1,dt*5)
   const t=nu()/1000;for(const a of f.g.arms){const [o,u,s]=typeof a[1]==='number'?[a[0],a[2],a[1]]:a;o.rotation.set(-.08+.03*sin(t*1.4+s),0,s*-.08);u.rotation.x=-.2}

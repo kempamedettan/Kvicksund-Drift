@@ -16,7 +16,8 @@ import {hastModell,ryttare} from './hast.js'   // William 0.272
 import {cykel,pedal} from './trafikbilar.js'   // William 0.148
 import {RAG} from './ragdoll.js'
 import {arenden} from './arenden.js'   // Oskar 0.204
-import {mannekang,gang as gangM,emoteM} from './m2m.js'   // Oskar 0.237: figuren från Mesh2Motion
+import {mannekang,gang as gangM,emoteM,folkM,folkVal,stillbild,redo,forbered} from './m2m.js'   // Oskar 0.237: figuren från Mesh2Motion
+import {kval} from './mark.js'
 export function life(T,scene,D,cube,ball,heightAt){
  function group(){let g=new T.Group();g.userData.ingenSno=true;scene.add(g);return g}   // Kevin 0.152: ingen snö på folk, båtar och fordon
  const colors=new Map()
@@ -149,6 +150,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  function ragEnd(b){const y=b.rag.yaw();b.up=b.rag.end();b.rag=null;return y}
  function rise(b,dt){if(!b.up)return;b.up.t+=dt;const k=Math.min(1,b.up.t/.9);b.up.blend(k);if(k>=1)b.up=null}
  globalThis.KVragPlayer=(P,y,o)=>{pose(player,P.x,P.z,y,Math.PI/2-P.a,0,.3,0);player.up=null;return RAG.start(player,o)}
+ const MANKO=[],BYTTA=[],NPCER=[],BUSSAR=[],npcKl=new WeakMap(),manneRedo=()=>kval.hog&&redo();let manneHog=kval.hog   // Oskar 0.276: Grafik Låg = folket i den gamla stilen
  function person(index,player=false,slump=false){   // slump: utseendet lottas sedan av azitasSlump
   const g=group(),legs=[],arms=[]
   const top=player?0x183757:[0xcc4a2a,0x346897,0xeaab32,0xd7e3ed,0x376859,0x733868,0x11858e][index%7]
@@ -191,8 +193,30 @@ export function life(T,scene,D,cube,ball,heightAt){
   }else if(!slump&&index%3===1)piece(head,0,-.025,-.15,.282,.318,.156,hair,true)
   if(!player&&index%2===0)piece(g,0,1.165,-.17,.339,.411,.159,0x584135,true)
   g.scale.setScalar(player?1.035:.91+.034*(index%5))
-  return {g,legs,arms,head,index}
+  const r={g,legs,arms,head,index};if(!player&&!slump)somManne(r,index,true)
+  return r
  }
+ // Oskar 0.276: folket på kartan är mannekänger. Alla byggs först som förut och står på tur här. Byts mot en mannekäng (m2m.js) när man
+ // kommer nära, en per bild, så att det inte hackar. sits: sitter eller står i ett fordon, då behålls standardlängden.
+ // De som är små (skalan under .9) är barn och får inget skägg eller smink.
+ function somManne(r,nr,sits,gamla){if(!gamla){gamla=[];r.g.traverse(m=>{if(m.isMesh)gamla.push(m)})}
+  const i=MANKO.findIndex(q=>q.r===r);if(i>=0)MANKO.splice(i,1);MANKO.push({r,nr,sits,gamla})}
+ function manneTick(P){
+  if(manneHog!==kval.hog&&(!kval.hog||redo())){manneHog=kval.hog;for(const r of BYTTA)folkVal(r,manneHog);for(const f of NPCER)f()
+   for(let i=BUSSAR.length-1;i>=0;i--){const [ref,l]=BUSSAR[i],m=ref.deref();if(!m)BUSSAR.splice(i,1);else{m.geometry.dispose();m.geometry=bussGeo(l)}}}
+  if(!kval.hog)return
+  if(!redo()){forbered();return}
+  if(!MANKO.length)return
+  let b=-1,bd=170;MANKO.forEach(({r},i)=>{if(!r.g.visible||!r.g.parent)return;for(let p=r.g.parent;p;p=p.parent)if(!p.visible)return
+   const e=r.g.matrixWorld.elements,d=Math.hypot(e[12]-P.x,e[14]-P.z);if(d<bd){bd=d;b=i}})
+  if(b<0)return
+  const {r,nr,sits,gamla}=MANKO.splice(b,1)[0],barn=r.g.scale.y<.9,q=manneKropp(r.index,nr,sits,barn)
+  if(folkM(r,q,gamla))BYTTA.push(r)
+  scene.remove(q.g)}
+ function manneKropp(index,nr,sits,barn){
+  const q=person(index,false,true),L=lottning(nr),k=[...L.kropp];if(sits)q.sits=true
+  if(barn){k[1]=Math.round((17+nr%4)*(k[0]/100)**2);k[1]=Math.max(45,k[1]);k[2]=1;k[4]=k[6]=k[7]=0}
+  hairOn(q,L.har,index%3===0);bodyOn(q,k.join('.')+'.1');return q}
  // Isak 0.58: tryck på merch-kläderna (köps i telefonens shop, se MERCH i game.js). Kläderna är st=[tröja,byxor,skor,keps]
  // i färg, och st[4] är trycken som text: "tröja.byxor.skor.keps", till exempel "olken...keps". Trycken sitter som
  // tunna skyltar med text framför bitarna på gubben, och ritas en gång per tryck på en canvas.
@@ -726,7 +750,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   }
   if(r.torso){r.torso.dispose();r.torso=null}
  }
- function azitasSlump(r,nr,sitter){
+ function lottning(nr){
   let a=Math.imul(nr+1,0x9e3779b1)
   const rng=()=>{a=a+0x6d2b79f5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
   const val=n=>Math.floor(rng()*n)
@@ -736,11 +760,16 @@ export function life(T,scene,D,cube,ball,heightAt){
   const bmi=rng()<.1?30+rng()*12:klock(23.5,5),kg=Math.round(Math.min(160,Math.max(45,bmi*(cm/100)**2)))
   const kropp=[cm,kg,vikta([1,3,1]),val(6),kv?0:vikta([5,2,1,2,1]),kv,val(FIGUR[kv].length),kv?val(4):0,vikta(kv?[3,3,2,2]:[8,1,1,0])]
   const frisyr=FRISYRER[kv][val(FRISYRER[kv].length)],farg=vikta([5,4,3,2,1,.4,.4]),glas=vikta([82,12,4,2])
-  r.kvinna=!!kv
+  return {kropp,har:frisyr+'.'+farg+'.'+glas}
+ }
+ function azitasSlump(r,nr,sitter){
+  const {kropp,har}=lottning(nr)
+  r.kvinna=!!kropp[5]
   r.g.scale.setScalar(1.035)   // samma skala som en själv: längden kommer från kroppen
-  hairOn(r,frisyr+'.'+farg+'.'+glas,r.index%3===0)   // var tredje har keps
+  hairOn(r,har,r.index%3===0)   // var tredje har keps
   bodyOn(r,kropp.join('.'))
   slaIhop(r,sitter)
+  if(!sitter){const l=[];r.g.traverse(m=>{if(m.isMesh)l.push(m)});somManne(r,nr,false,l)}
   return r
  }
  // Andersson 1.33: kroppen från Azitas. st[6] = "längd.vikt.axlar.hud.skägg" och från 1.36 även ".kön.figur.smink.örhängen",
@@ -777,7 +806,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  const MINDRE=.9   // Oskar 0.268: hela mannekängen är 10 % mindre än den vanliga gubben. Kameran, vapnen och sätena läser r.langd och följer med
  function kroppOn(r,code){
   code=typeof code==='string'&&/^\d{3}\.\d{2,3}(\.\d){3}((\.\d){4,5})?$/.test(code)?code:'180.78.1.0.0'
-  const sits=!!r.sits||r.g.parent!==scene,key=code+sits;if(r.bodyKey===key)return
+  const sits=r.sitsFast??(!!r.sits||r.g.parent!==scene),key=code+sits;if(r.bodyKey===key)return
   r.bodyKey=key
   if(!r.bodyParts){
    const mine=(o,kind,list)=>{for(const m of o.children)if(m.isMesh)list.push({m,kind,p:m.position.clone(),s:m.scale.clone(),plan:m.geometry===plane})}
@@ -794,7 +823,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   cm=Math.min(210,Math.max(150,cm));kg=Math.min(160,Math.max(45,kg))
   // Vikten: BMI avgör hur mycket fett (u) eller hur mager (n) gubben är. Överkroppen får en egen form (TORSO), och hakan,
   // kinderna och rumpan blir rundare. Armar och ben ändras mindre. En mager gubbe får smal midja, hals och smala lemmar.
-  const f=sits?1:cm/180*(manne===1&&!globalThis.KVCPU?MINDRE:1),bmi=kg/(cm/100)**2,u=Math.min(1.35,Math.max(0,(bmi-24.1)/20-(kon?0:.1*Math.min(2,fig)))),n=Math.min(1,Math.max(0,(23-bmi)/8))
+  const f=sits?1:cm/180*(manne===1&&!r.full&&!globalThis.KVCPU?MINDRE:1),bmi=kg/(cm/100)**2,u=Math.min(1.35,Math.max(0,(bmi-24.1)/20-(kon?0:.1*Math.min(2,fig)))),n=Math.min(1,Math.max(0,(23-bmi)/8))
   const tx=([.88,1,1.14][ax]??1)*(kv?.9:1),bx=tx*(1+.1*u-.13*n),bz=1+.3*u-.2*n,leg=(1+.34*u-.24*n)*(kv?.98:1+.06*mus),vad=(1+.16*u-.2*n)*(kv?.88:1+.05*mus),arm=(1+.32*u-.26*n)*(kv?fig===3?.86:.78:1+.15*mus),und=(1+.15*u-.2*n)*(kv?.8:1+.1*mus)
   const K={l:leg,v:vad,a:arm,u:und},S0=lista[fig]||lista[0],mjuk=Math.min(.75,u*.7)   // ju mer man väger, desto mindre syns midjan
   const S=[S0[0].map(w=>w<1?w+(1-w)*mjuk:w),S0[1],S0[2]],steg=.102*(1+.22*u-.06*n)*(kv?.96:1)
@@ -1055,7 +1084,7 @@ export function life(T,scene,D,cube,ball,heightAt){
  globalThis.KVsparkCyklist=(P,prov=false)=>{
   let b=null;const y=heightAt(D,P.x,P.z)+(P.jumpY||0)
   for(const c of cyclists){if(!c.at||!c.bike.visible||c.park||c.stulen||c.body.rag||c.downAt||c.goneUntil>performance.now())continue
-   const dx=c.at[0]-P.x,dz=c.at[1]-P.z,d=Math.hypot(dx,dz);if(d>2.1||Math.abs(heightAt(D,c.at[0],c.at[1])-y)>1.2||!prov&&d>.3&&(dx*Math.cos(P.a)+dz*Math.sin(P.a))/d<.4)continue
+   const dx=c.at[0]-P.x,dz=c.at[1]-P.z,d=Math.hypot(dx,dz);if(d>2.1||Math.abs(heightAt(D,c.at[0],c.at[1])-y)>1.2||d>.3&&(dx*Math.cos(P.a)+dz*Math.sin(P.a))/d<.4)continue
    if(!b||d<b.d)b={c,d,x:c.at[0],z:c.at[1]}}
   if(!b||prov)return b
   const F={vx:Math.cos(P.a)*4.4,vz:Math.sin(P.a)*4.4,a:P.a,x:P.x,z:P.z};b.c.fran={...F,at:performance.now()};folk('c',b.c.nr,'kast',F,b.x,b.z)
@@ -1226,7 +1255,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    add(way.length/V,{line:way,back:true,bar:true,eat:true})
   }
   const cycle=legs.at(-1).t1
-  const body=nyGubbe();body.dress(GRABBAR.Olle)   // William 0.227: samma Olle överallt
+  const body=nyNpc();body.dress(GRABBAR.Olle)   // William 0.227: samma Olle överallt
   body.g.scale.setScalar(1.035)   // ungefär 2 meter
   // dubbelnougaten i högra handen: rött omslag med gult band, chokladen tittar fram i änden man äter på
   const hand=body.arms.find(a=>a[1]<0)[2],bar=new T.Group();hand.add(bar);bar.position.set(0,-.33,.05)
@@ -1437,6 +1466,15 @@ export function life(T,scene,D,cube,ball,heightAt){
  function phone(b,on){const r=b.arms.find(a=>a[1]<0);if(r)globalThis.KVphoneHold?.(r[0],r[2],on)}
  // en förare till en annan spelare (world.js): egna kläder, sätts på fordonet med seat
  globalThis.KVrider=nyGubbe   // William 0.227: function i stället för =>, så att Olle på promenad kan använda den
+ // Oskar 0.276: en namngiven person på kartan (William, Micke, Peter …): klär sig som förut men blir mannekäng. full = vanlig längd, för
+ // den som sitter eller har egna saker på kroppen
+ globalThis.KVnpc=nyNpc
+ function nyNpc(full){const r=nyGubbe(),d=r.dress;r.full=!!full
+  let sist=null;r.dress=st=>{sist=st;d(npcSt(st));r.sitsFast??=!!r.sits||r.g.parent!==scene};NPCER.push(()=>{if(sist)d(npcSt(sist))});return r}
+ // kläderna st med mannekängens kod i Grafik Hög, orörda i Låg
+ function npcSt(st){if(!st||!kval.hog)return st
+  let s=npcKl.get(st);if(!s){s=[...st];const k=String(s[6]||'180.78.1.0.0').split('.').slice(0,9);while(k.length<9)k.push('0');s[6]=k.join('.')+'.1';npcKl.set(st,s)}return s}
+ globalThis.KVnpcSt=npcSt
  function nyGubbe(){
   const r=person(1,true),mats=[]
   r.g.traverse(m=>{if(!m.isMesh)return
@@ -1452,22 +1490,24 @@ export function life(T,scene,D,cube,ball,heightAt){
  // l = [[x, sitsens höjd, z, nummer, förare]…] i bussens mått, fram är -z. Varje gubbe byggs en gång och sparas.
  const sittna=new Map()
  function sittande(nr,kor){
-  const k=nr+(kor?'f':'');if(sittna.has(k))return sittna.get(k)
-  const r=azitasSlump(person(nr,false,true),nr,true),P=[],N=[],C=[],nm=new T.Matrix3(),v=new T.Vector3();scene.remove(r.g)
+  const M=manneRedo(),k=nr+(kor?'f':'')+(M?'m':'');if(sittna.has(k))return sittna.get(k)
+  const r=M?manneKropp(nr,nr,true,false):azitasSlump(person(nr,false,true),nr,true),P=[],N=[],C=[],nm=new T.Matrix3(),v=new T.Vector3();scene.remove(r.g)
   r.g.position.set(0,0,0);r.g.rotation.set(0,Math.PI,0)
   for(const [hip,knee,s] of r.legs){hip.rotation.set(-1.62,0,s*.06);knee.rotation.x=kor?1.35:1.6}
   for(const [arm,s,e] of r.arms){arm.rotation.set(kor?-.95:-.42,0,-s*(kor?.05:.1));e.rotation.x=kor?-.55:-.85}
+  if(M){r.g.scale.setScalar(1.035);r.g.updateMatrixWorld(true);const d=stillbild(r);for(let i=1;i<d.P.length;i+=3)d.P[i]-=.79*r.g.scale.y;sittna.set(k,d);return d}   // Oskar 0.276
   r.g.updateMatrixWorld(true)
   r.g.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.color)return
    const g=m.geometry,p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color;nm.getNormalMatrix(m.matrixWorld)
    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);P.push(v.x,v.y-.79*r.g.scale.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);C.push(c.getX(i),c.getY(i),c.getZ(i))}
    g.dispose()})
   const d={P,N,C};sittna.set(k,d);return d}
- globalThis.KVbussfolk=l=>{
+ globalThis.KVbussfolk=l=>{const m=new T.Mesh(bussGeo(l),folkMat);BUSSAR.push([new WeakRef(m),l]);if(kval.hog&&!redo())forbered().then(()=>{if(manneRedo()){m.geometry.dispose();m.geometry=bussGeo(l)}});return m}
+ const bussGeo=l=>{
   const d=l.map(([x,y,z,nr,kor])=>[x,y,z,sittande(nr,kor)]),n=d.reduce((a,b)=>a+b[3].P.length,0),P=new Float32Array(n),N=new Float32Array(n),C=new Float32Array(n);let o=0
   for(const [x,y,z,s] of d){for(let i=0;i<s.P.length;i+=3){P[o+i]=s.P[i]+x;P[o+i+1]=s.P[i+1]+y;P[o+i+2]=s.P[i+2]+z}N.set(s.N,o);C.set(s.C,o);o+=s.P.length}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.BufferAttribute(C,3))
-  return new T.Mesh(g,folkMat)}
+  return g}
  globalThis.KVRIDEMODELS={cart,moped,kart,cykel:(f,typ)=>nyCykel(f??0x2a63b8,typ||0)}
  const driver=person(4);driver.who='Föraren'
  let lastTime=0
@@ -1586,7 +1626,7 @@ export function life(T,scene,D,cube,ball,heightAt){
    player.g.visible=syns
   }
   {const n=performance.now();hoppa=n-sistGang>1500;sistGang=n;folkLyss()}
-  AR.tick(P)
+  AR.tick(P);manneTick(P)
   for(let w of walkers){
    if(w.fange&&w.rag){ragEnd(w);w.up=null}
    if(w.fange){AR.gom(w);globalThis.KVPOLIS.vandrare(w,{pose,emote},(x,z)=>heightAt(D,x,z),dt);continue}   // Andersson 1.41: gripen (polis.js)

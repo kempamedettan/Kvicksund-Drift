@@ -277,7 +277,7 @@ function slaIhop(g,utom){   // en bil är många små delar: slå ihop dem som h
 function bygg(typ){
  const g=new T.Group()
  if(typ===1){const {m}=v70();slaIhop(m,new Set(m.userData.v70.bla));m.rotation.y=-PI/2;g.add(m);g.userData={m}}
- else if(typ===3){const r=globalThis.KVrider();r.dress(['#16233f','#141c30','#15161a','#16233f','polis...polismossa','0.0',['180.78.1.0.0','176.82.1.0.2','184.80.2.0.1'][floor(random()*3)]]);r.g.visible=true;return {typ,g:r.g,r}}
+ else if(typ===3){const r=globalThis.KVnpc();r.dress(['#16233f','#141c30','#15161a','#16233f','polis...polismossa','0.0',['180.78.1.0.0','176.82.1.0.2','184.80.2.0.1'][floor(random()*3)]]);r.g.visible=true;return {typ,g:r.g,r}}
  else{   // helikoptern: nosen åt +x
   const L=c=>new T.MeshLambertMaterial({color:c}),vit=L(0xf1f3f4),bla=L(0x1c4fa8),gul=L(0xf2d21c),svart=L(0x191c20),glas=L(0x26333c),b=(x,y,z,l,h,w,m,rz=0)=>{const q=new T.Mesh(KUB,m);q.position.set(x,y,z);q.scale.set(l,h,w);q.rotation.z=rz;g.add(q);return q}
   b(.2,0,0,3.2,1.5,1.55,vit);b(1.9,-.12,0,.9,1.1,1.4,glas);b(1.55,.32,0,.9,.9,1.45,glas,-.5);b(.35,-.28,0,3.25,.34,1.6,bla);b(.35,-.05,0,3.24,.1,1.6,gul);b(.35,.3,0,1.2,.55,1.58,glas);b(-.5,.85,0,1.6,.35,.9,vit)

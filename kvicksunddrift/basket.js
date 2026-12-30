@@ -63,7 +63,7 @@ const tur=()=>M.n%2,platsNr=n=>Math.floor(n/2)
 // den som inte kastar står bredvid
 const plats=i=>{const s=stallning(platsNr(M.n));return i===tur()?[s.x,s.z]:[s.x+1.6,s.z+(s.z>KORG[1]?-3.4:3.4)]}
 const botK=[]
-function botKropp(i){let g=botK[i];if(!g){if(!globalThis.KVrider)return null;g=botK[i]=globalThis.KVrider();g.dress(KLADER[i]);globalThis.KVscene.add(g.g)}g.g.visible=true;return g}
+function botKropp(i){let g=botK[i];if(!g){if(!globalThis.KVrider)return null;g=botK[i]=globalThis.KVnpc();g.dress(KLADER[i]);globalThis.KVscene.add(g.g)}g.g.visible=true;return g}
 function stad(){if(M?.botG)M.botG.g.visible=false;ritaBoll(null);M=null;A.res(KORG[0]-10.2,KORG[1]+7.8,null,-PI/2)}
 function tavla(){const j=M.jag,rad=i=>'<tr'+(tur()===i?' class="tur"':'')+'><td>'+MOT.fri(i===j?'Du':M.o.namn)+'</td>'+Array.from({length:max(5,M.hist[0].length,M.hist[1].length)},(_,k)=>{const v=M.hist[i][k];return '<td style="color:'+(v?'#d6ff36':v===0?'#ff8d7a':'#ffffff55')+'">'+(v==null?'·':v||'miss')+'</td>'}).join('')+'<td class="po">'+M.p[i]+'</td></tr>'
  MOT.text('tavla','<table>'+rad(j)+rad(1-j)+'</table>')}

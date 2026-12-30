@@ -300,7 +300,7 @@ function bitar(b){   // det glada leendet
 function vivica(dt){
  const mt=mal(klocka()),d=hypot(P.x-V.x,P.z-V.z),lang=d>170||A.home();if(V.b)V.b.g.visible=!lang
  if(lang){V.s=mt;[V.x,V.z,V.a]=paRunda(mt);return}
- if(!V.b){if(!globalThis.KVrider)return;V.b=globalThis.KVrider();V.b.dress(['#e0567a','#23262e','#f2f2f2',null,null,'2.1','169.60.1.1.0.1.1.2.2']);V.b.g.rotation.order='YXZ';bitar(V.b);V.b.g.add(B.namnskylt('Vivica Ljung'));V.sidor={};for(const [a,x,y] of V.b.arms){const [k,u]=typeof x==='number'?[x,y]:[y,x];V.sidor[k]=[a,u]}}
+ if(!V.b){if(!globalThis.KVrider)return;V.b=globalThis.KVnpc(true);V.b.dress(['#e0567a','#23262e','#f2f2f2',null,null,'2.1','169.60.1.1.0.1.1.2.2']);V.b.g.rotation.order='YXZ';bitar(V.b);V.b.g.add(B.namnskylt('Vivica Ljung'));V.sidor={};for(const [a,x,y] of V.b.arms){const [k,u]=typeof x==='number'?[x,y]:[y,x];V.sidor[k]=[a,u]}}
  // hon stannar när någon till fots kommer fram, och vänder sig mot den
  let n=null,nd=3.4;for(const o of [...(P.park?[P]:[]),...andra().filter(o=>o.foot)]){const q=hypot(o.x-V.x,o.z-V.z);if(q<nd){nd=q;n=o}}
  const kvar=((mt-V.s)%VH+VH)%VH;let vill=0,rikt=V.a

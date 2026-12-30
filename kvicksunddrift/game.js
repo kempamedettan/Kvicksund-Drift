@@ -676,7 +676,7 @@ const KVTR=(()=>{
   return true
  }
  // ---- gubbarna som går till butiken (ritas hos alla; hos gästerna kommer läget från värden)
- const pool=[]
+ const pool=[],FORARST=[0,1,2,3].map(i=>[,,,,,,`200.88.1.${i}.${i%3}`])   // Oskar 0.276: förarna är mannekänger i Grafik Hög. 200 cm ger samma längd som förut, för de sitter också
  let lastT=performance.now()
  function draw(P,scene){
   const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now
@@ -686,8 +686,8 @@ const KVTR=(()=>{
    const W=o.walker;if(!W||W.hidden||hyp(W.x-P.x,W.z-P.z)>300)continue
    let w=pool[n];if(!w){w=PK.person(scene);w.g.scale.setScalar(.92);w.ph=0;pool.push(w)}
    n++;w.g.visible=true
-   {const h=(o.look??P.cars.indexOf(o))*7+13;if(w.kl!==h&&globalThis.KVdressable){w.kl=h;if(!w.dress)KVdressable(w)   // William 0.151: olika kläder på olika förare
-    const c=(l,k)=>l[Math.floor(h/k)%l.length];w.dress([c(['#3a5f8a','#a8423a','#d9b34a','#4c7a5a','#e5e2da','#6b4a78','#2b2f36','#d47a3c'],1),c(['#29354a','#594e42','#1f2329','#7a7362'],3),c(['#e8edeb','#2a2320','#8a2c2c'],5),h%3?null:c(['#22262c','#a8423a','#3a5f8a'],7)])}}
+   {const h=(o.look??P.cars.indexOf(o))*7+13;const st=globalThis.KVnpcSt?.(FORARST[h%4]),kl=h+(st===FORARST[h%4]?0:.5);if(w.kl!==kl&&globalThis.KVdressable){w.kl=kl;if(!w.dress)KVdressable(w)   // William 0.151: olika kläder på olika förare
+    const c=(l,k)=>l[Math.floor(h/k)%l.length];w.dress([c(['#3a5f8a','#a8423a','#d9b34a','#4c7a5a','#e5e2da','#6b4a78','#2b2f36','#d47a3c'],1),c(['#29354a','#594e42','#1f2329','#7a7362'],3),c(['#e8edeb','#2a2320','#8a2c2c'],5),h%3?null:c(['#22262c','#a8423a','#3a5f8a'],7),,,kl===h?undefined:st[6]])}}
    W.y=globalThis.KVfoot?.(W.x,W.z,W.y??(globalThis.KVTRH?.(W.x,W.z)??0)+1.2)??0;const sit=W.walk===2;w.g.position.set(W.x,W.y+(sit?.545-.874*.92:0),W.z);w.g.rotation.y=-W.a+Math.PI/2
    const st=W.walk===1?1:0;w.ph+=dt*st*7
    for(const [hip,knee,kk] of w.legs){hip.rotation.x=st*(kk*.45*Math.sin(w.ph)-.05);knee.rotation.x=st*(.15+.65*Math.max(0,kk*Math.cos(w.ph)))}
@@ -4667,20 +4667,19 @@ function punchClick(){
  if(POLIS.klick())return   // Andersson 1.41: taser, batong
  const now=performance.now();if(now-(P.punchAt||0)<300)return
  if(P.camA){P.a+=P.camA;P.camA=0}
- const mal=VAPEN.las()   // William 0.240: är någon inom en meter går man fram och slår just den
+ const mal=VAPEN.las()   // Oskar 0.276: den närmaste framför en. Gubben vänds inte och dras inte dit
  P.hand=P.hand===-1?1:-1
  P.punch={side:P.hand*(sparkLage(mal)?2:1),t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
  punchSound(false)
 }
 // Oskar 0.248: står man bredvid något (en bil, en vägg, ett träd) och ingen går att slå blir slaget en spark. Den som sitter på
-// en cykel eller moppe sparkas av. Gubben vänder sig mot det närmaste fordonet, kameran står kvar. Svarar om det blir en spark.
+// en cykel eller moppe sparkas av. Man sparkar dit man är vänd. Svarar om det blir en spark.
 const SPARKT=.24
-function sparkMot(x,z){const v=Math.atan2(z-P.z,x-P.x);if(P.eye)return;const cam=P.a+(P.camA||0);P.a=v;P.camA=Math.atan2(sin(cam-v),cos(cam-v))}
 function sparkSak(){   // {x,z,bil}: närmaste punkten på det man når med foten
  let b=null;const y=P.jumpY||0;wb=walkBoxes()
  for(const q of wb){if(q.h<y+.35||q.level!=null&&Math.abs(q.level-(P.level||0))>1.2)continue
   const c=cos(q.a),s=sin(q.a),dx=P.x-q.x,dz=P.z-q.z,f=clamp(dx*c+dz*s,-q.L,q.L),r=clamp(dz*c-dx*s,-q.W,q.W),x=q.x+f*c-r*s,z=q.z+f*s+r*c,d=Math.hypot(x-P.x,z-P.z)
-  if(d<.02||d>1||((x-P.x)*cos(P.a)+(z-P.z)*sin(P.a))/d<-.2)continue
+  if(d<.02||d>1||((x-P.x)*cos(P.a)+(z-P.z)*sin(P.a))/d<.4)continue
   if(!b||d<b.d)b={x,z,d,bil:!q.sten}}
  if(b)return b
  for(const d of [.35,.6,.85]){const x=P.x+cos(P.a)*d,z=P.z+sin(P.a)*d;if(solidAt(x,z,0))return {x,z,d,bil:false}}
@@ -4688,10 +4687,9 @@ function sparkSak(){   // {x,z,bil}: närmaste punkten på det man når med fote
 function sparkLage(mal){
  if(P.ship||P.swim||(P.roofY||0)<(P.jumpY||0)-.6)return false
  const c=mal?.sort==='folk'&&mal.slag==='c'||!mal?globalThis.KVsparkCyklist?.(P,true):null,m=globalThis.KVM?.spark?.(true)
- if(c||m){const q=c||m;sparkMot(q.x,q.z);if(c)SNUT.brott('skada',P.x,P.z);return true}
+ if(c||m){if(c)SNUT.brott('skada',P.x,P.z);return true}
  if(mal&&mal.d<1.9||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),1,true))return false
- const s=sparkSak();if(!s)return false
- if(s.bil)sparkMot(s.x,s.z);return true}
+ return !!sparkSak()}
 function sparkTraff(){
  if(globalThis.KVsparkCyklist?.(P)||globalThis.KVM?.spark?.()){punchSound(true);return}
  const s=sparkSak();if(s)sparkSound(s.bil)}

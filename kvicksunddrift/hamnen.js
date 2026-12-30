@@ -192,7 +192,7 @@ export function hamnen({T,D,person,speak}){
  const lada=new T.BoxGeometry(1,1,1),ror=new T.CylinderGeometry(.5,.5,1,8),kula=new T.SphereGeometry(.5,8,6)
  const bit=(g,geo,x,y,z,w,h,d,c)=>{const m=new T.Mesh(geo,M(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;g.add(m);return m}
  const nu=()=>(globalThis.KVM?.now?.()??Date.now())/1000
- const gubbe=kl=>{const r=globalThis.KVrider();r.dress(kl);r.g.visible=true;return r}
+ const gubbe=kl=>{const r=globalThis.KVnpc();r.dress(kl);r.g.visible=true;return r}
  const led=r=>r.arms.map(a=>typeof a[1]==='number'?[a[0],a[2],a[1]]:a),hoger=r=>led(r).find(a=>a[2]<0),vanster=r=>led(r).find(a=>a[2]>0)
  const sitt=(r,rak)=>{for(const [hip,knee,k] of r.legs){hip.rotation.set(rak?-1.42:-1.5,0,k*(rak?.16:.07));knee.rotation.x=rak?.12:1.4}}
  // ---- Lindström och porten

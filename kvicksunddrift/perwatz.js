@@ -102,7 +102,7 @@ const egen=b=>{if(klipper||b.bultsax)pose(b,klipper?(performance.now()-klipper.t
 function annan(b,s){const w=s.wz,on=w&&w[0]>=0&&s.f&&klocka()-w[1]<TID*1000+1500;if(on||b.bultsax)pose(b,on?Math.max(0,(klocka()-w[1])/1000):null)}
 
 function bygg(){
- per=globalThis.KVrider();const scen=per.g.parent
+ per=globalThis.KVnpc();const scen=per.g.parent
  per.dress(['#5a6b3a','#2f2b28','#1c1a18','#20242a',null,'1.4','182.94.1.1.0']);per.g.position.set(PER[0],A.hojd(PER[0],PER[1]),PER[1]);per.g.rotation.y=PER[2]
  const c=document.createElement('canvas');c.width=512;c.height=80;const x=c.getContext('2d');x.fillStyle='#0a1a30d9';x.beginPath();x.roundRect(110,8,292,64,18);x.fill();x.fillStyle='#fff';x.font='bold 40px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('Per Watz',256,42)
  const namn=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));namn.scale.set(2.2,.34,1);namn.position.y=2.15;namn.raycast=()=>{};per.g.add(namn)

@@ -10,15 +10,7 @@ import {ansikte,blinka} from './ansikte.js'
 const SKALA=.96,TONA=.1,TAU=2*Math.PI   // figurens storlek mot gubben, sekunder att tona mellan rörelserna
 // Oskar 0.242: mannekängen går att anpassa lika mycket som den vanliga gubben. Huvudet med hår, keps, glasögon, skägg, smink och
 // örhängen är gubbens eget och sätts fast i figurens skelett (faste). Resten är lådor med gubbens mått (r.matt) och klädernas färger.
-// Lemmarna: [ben, mitt x,y,z, bredd, höjd, djup, färg, mått, klot], mätt med armarna rakt ut åt sidorna (meter).
-// Delarna sitter fast på ett ben var. Ben som slutar på _ finns på båda sidor, måtten gäller vänster (x utåt).
-const DELAR=[
- ['upperarm_',.19,1.475,-.065,.17,.17,.19,'trojled','arm',1],['upperarm_',.325,1.485,-.068,.262,.137,.178,'troja','arm'],['lowerarm_',.47,1.482,-.071,.08,.12,.15,'armled','und'],
- ['lowerarm_',.61,1.48,-.07,.235,.123,.139,'underarm','und'],['hand_',.815,1.477,-.062,.165,.123,.142,'hud','',1],
- ['thigh_',.1,.735,.004,.176,.35,.195,'byxa','leg'],['calf_',.1,.528,.012,.15,.1,.168,'byxled','vad'],['calf_',.1,.315,-.008,.152,.345,.168,'byxa','vad'],
- ['foot_',.1,.125,-.03,.13,.07,.14,'byxled','vad'],['foot_',.1,.05,.005,.166,.1,.215,'sko',''],['ball_',.1,.042,.155,.166,.084,.1,'sko','']]
-// Överkroppen i skivor: [ben, nederkant, överkant, färg]. Bredd och djup tas ur gubbens form på samma höjd.
-const SKIVOR=[['pelvis',.88,.96,'byxa'],['pelvis',.96,1.035,'byxa'],['spine_01',1.02,1.15,'troja'],['spine_02',1.135,1.245,'trojled'],['spine_03',1.22,1.345,'troja'],['spine_03',1.345,1.455,'troja']],BALZ=-.02
+const BALZ=-.02,HUVUD=1.2   // HUVUD = hur mycket större huvudet är än på den vanliga gubben
 // Oskar 0.242: rörelserna från Mesh2Motion fäller överkroppen långt framåt (18° i gång, 41° i jogg och 51° i spring).
 // Här står hur många grader ryggen rätas upp, och hur mycket huvudet sedan böjs tillbaka så att blicken är rakt fram.
 const RAD=Math.PI/180,RAK={std:10*RAD,ga:13*RAD,jogg:32*RAD,spring:38*RAD,huk:22*RAD},NICK={std:4*RAD,ga:1*RAD,jogg:13*RAD,spring:5*RAD,huk:-38*RAD}
@@ -41,17 +33,53 @@ function utseende(r){
  const troja=f(forst('a')),underarm=f(forst('u')),byxa=f(forst('l')),sko=f(forst('v',q=>q.s.z>.25&&q.s.y>.05))
  return {troja,trojled:led(troja),underarm,armled:led(underarm),byxa,byxled:led(byxa),sko,hud:[hud.r,hud.g,hud.b]}
 }
+// Oskar 0.276: kroppen är sammanhängande kantiga former i stället för lådor: lös tröja med ärmar, raka byxor, smala armar och händer med tumme.
+// Varje form är ringar av hörn. En ring vid en led följer två ben till lika delar, så att tyget böjs i stället för att glipa.
+// En ring: [mitten, halva bredden åt ena hållet, halva åt andra (vektorer), färg fram till nästa ring, [[ben, vikt] …]]
 function kropp(id,F,M){
- const P=[],C=[],I=[],W=[],K=[],lada=new T.BoxGeometry().toNonIndexed().attributes.position,klot=new T.DodecahedronGeometry(.5).attributes.position
- const punkt=(x,y,z,f,b)=>{P.push(x,y,z);C.push(...F[f]);I.push(b,0,0,0);W.push(1,0,0,0)}
- for(const [ben,x,y,z,b,h,d,farg,matt,rund] of DELAR)for(const s of ['l','r']){
-  const g=rund?klot:lada,k=M[matt]||1,arm=/arm|hand/.test(ben)   // armarna ligger längs x, benen längs y
-  for(let i=0;i<g.count;i++)punkt((s==='r'?-1:1)*x+g.getX(i)*b*(arm?1:k),y+g.getY(i)*h*(arm?k:1),z+g.getZ(i)*d*k,farg,id[ben+s])}
- const ring=y=>{const R=M.R,h=kl(y*SKALA,R[0][0],R.at(-1)[0]);let j=0;while(j<R.length-2&&h>R[j+1][0])j++
+ const P=[],C=[],I=[],W=[],klot=new T.DodecahedronGeometry(.5).attributes.position
+ const horn=(p,f,b)=>{P.push(...p);C.push(...f);for(let i=0;i<4;i++){I.push(b[i]?id[b[i][0]]:0);W.push(b[i]?b[i][1]:0)}}
+ const mork=(f,k=.8)=>f.map(v=>v*k)
+ const ror=(R,{n=8,e=2.6,s=1,lock=[1,1]}={})=>{
+  const punkt=([c,u,v],i)=>{const t=(i+.5)/n*TAU,a=Math.cos(t),q=Math.sin(t),k=Math.sign(a)*Math.abs(a)**(2/e),l=Math.sign(q)*Math.abs(q)**(2/e);return [s*(c[0]+u[0]*k+v[0]*l),c[1]+u[1]*k+v[1]*l,c[2]+u[2]*k+v[2]*l]}
+  const tri=(...h)=>{for(const x of s<0?h:[h[0],h[2],h[1]])horn(...x)},ut=R.map(r=>Array.from({length:n},(_,i)=>punkt(r,i)))
+  const vikt=r=>r[4].map(([b,w])=>[/_$/.test(b)?b+(s<0?'r':'l'):b,w])
+  for(let j=0;j<R.length-1;j++){const a=vikt(R[j]),b=vikt(R[j+1]),f=R[j][3];for(let i=0;i<n;i++){const k=(i+1)%n;tri([ut[j][i],f,a],[ut[j+1][k],f,b],[ut[j][k],f,a]);tri([ut[j][i],f,a],[ut[j+1][i],f,b],[ut[j+1][k],f,b])}}
+  for(const [q,vand] of [[0,0],[R.length-1,1]])if(lock[vand]){const r=R[q],w=vikt(r),m=[s*r[0][0],r[0][1],r[0][2]],f=vand?R[q-1][3]:r[3];for(let i=0;i<n;i++){const k=(i+1)%n;if(vand)tri([m,f,w],[ut[q][k],f,w],[ut[q][i],f,w]);else tri([m,f,w],[ut[q][i],f,w],[ut[q][k],f,w])}}}
+ const boll=(ben,x,y,z,b,h,d,f,s)=>{for(let i=0;i<klot.count;i+=3)for(const k of s<0?[0,2,1]:[0,1,2])horn([s*(x+klot.getX(i+k)*b),y+klot.getY(i+k)*h,z+klot.getZ(i+k)*d],f,[[ben+(s<0?'r':'l'),1]])}
+ // gubbens form på höjden y: halva bredden, fram och bak
+ const form=y=>{const R=M.R,h=kl(y*SKALA,R[0][0],R.at(-1)[0]);let j=0;while(j<R.length-2&&h>R[j+1][0])j++
   const v=(h-R[j][0])/(R[j+1][0]-R[j][0]);return [1,2,3].map(q=>(R[j][q]+(R[j+1][q]-R[j][q])*v)/SKALA)}
- for(const [ben,y0,y1,farg] of SKIVOR){const A=ring(y0),B=ring(y1)
-  for(let i=0;i<lada.count;i++){const upp=lada.getY(i)>0,[w,a,b]=upp?B:A;punkt(lada.getX(i)*2*w,upp?y1:y0,BALZ+(lada.getZ(i)>0?a:-b),farg,id[ben])}}
- for(let i=0;i<lada.count;i++)punkt(lada.getX(i)*.155*M.hals[0],1.48+lada.getY(i)*.17,-.02+lada.getZ(i)*.155*M.hals[1],'hud',id.neck_01)
+ const skiva=(y,f,w,kb=1,kd=1,h=y)=>{const [b,a,r]=form(h);return [[0,y,BALZ+(a-r)/2*kd],[0,0,(a+r)/2*kd],[b*kb,0,0],f,w]}
+ const {troja,underarm,byxa,sko,hud}=F,lang=underarm.some((v,i)=>Math.abs(v-hud[i])>.004),p=(b,w=1)=>[b,w]
+ // byxans liv, tröjan och halsen
+ ror([skiva(.85,byxa,[p('pelvis')],.8,.74,.92),skiva(.89,byxa,[p('pelvis')],.95,.93,.92),skiva(.99,byxa,[p('pelvis')],.95,.93)],{n:12,e:3})
+ ror([skiva(.9,mork(troja,.86),[p('pelvis')],1.05,1.08,.93),skiva(.918,troja,[p('pelvis')],1.05,1.08,.94),skiva(1.02,troja,[p('pelvis',.5),p('spine_01',.5)],1,1.03),skiva(1.13,troja,[p('spine_01',.5),p('spine_02',.5)]),
+  skiva(1.25,troja,[p('spine_02',.5),p('spine_03',.5)]),skiva(1.36,troja,[p('spine_03')]),skiva(1.44,troja,[p('spine_03')],.9,.9),skiva(1.497,mork(troja,.86),[p('spine_03')],.52,.64),skiva(1.512,mork(troja,.86),[p('spine_03')],.45,.57)],{n:12,e:3})
+ const hb=.068*M.hals[0],hd=.068*M.hals[1];ror([[[0,1.46,-.03],[0,0,hd*1.12],[hb*1.12,0,0],hud,[p('spine_03')]],[[0,1.53,-.024],[0,0,hd],[hb,0,0],hud,[p('neck_01')]],[[0,1.63,-.01],[0,0,hd],[hb,0,0],hud,[p('head')]]],{n:8,e:2.2})
+ for(const s of [1,-1]){
+  // armarna ligger längs x, handflatan nedåt
+  const A=M.arm,U=M.und,arm=(x,h,d,f,w,y=1.445,z=-.068)=>[[x,y,z],[0,0,d],[0,-h,0],f,w],O=[p('upperarm_')],L=[p('lowerarm_')],a=lang?1:0
+  const slut=lang?.43:.36
+  ror([arm(.1,.078,.085,troja,[p('spine_03')],1.415),arm(.172,.088*(A+1)/2,.095*(A+1)/2,troja,[p('spine_03',.5),p('upperarm_',.5)],1.438),arm(.25,.079*A,.09*A,troja,O),arm(slut-.016,.074*A,.086*A,mork(troja,.86),O),arm(slut,.074*A,.086*A,troja,O)],{s})
+  boll('upperarm_',.19,1.444,-.066,.16*A,.158*A,.172*A,troja,s)
+  const f=lang?underarm:hud,t=lang?1.13:1
+  ror([arm(.3,.056*A,.064*A,f,O),arm(.43,.054*A*t,.06*A*t,f,O),arm(.472,.052*U*t,.058*U*t,f,[p('upperarm_',.5),p('lowerarm_',.5)]),arm(.53,.055*U*t,.061*U*t,f,L),arm(.7,.042*U*(t+a*.12),.046*U*(t+a*.12),lang?mork(f,.86):f,L),arm(.728,.041*U*(t+a*.12),.045*U*(t+a*.12),f,L)],{s})
+  boll('lowerarm_',.47,1.444,-.07,.092*U*t,.092*U*t,.1*U*t,f,s)
+  // handen: handleden, handflatan, fingrarna som böjs in mot handflatan och tummen
+  const H=[p('hand_')],hk=(U+1)/2
+  ror([arm(.7,.032*hk,.036*hk,hud,[p('lowerarm_',.5),p('hand_',.5)]),arm(.765,.031*hk,.047*hk,hud,H,1.44,-.063),arm(.845,.027*hk,.056*hk,hud,H,1.436,-.06)],{s,e:3.4})
+  const fing=(x,y,c,q,b)=>[[x,y,-.06],[0,0,b*hk],[-Math.sin(q)*c*hk,-Math.cos(q)*c*hk,0],hud,H]
+  ror([fing(.835,1.436,.026,0,.056),fing(.878,1.425,.024,.75,.054),fing(.893,1.392,.021,1.45,.052),fing(.879,1.358,.017,1.9,.048)],{s,e:3.4})
+  const tum=(x,y,z,r)=>[[x,y,z],[r*.55,0,r*.83],[0,-r,0],hud,H];ror([tum(.762,1.432,-.026,.02),tum(.8,1.412,.004,.021),tum(.838,1.39,.008,.018),tum(.856,1.376,.004,.012)],{s,n:6})
+  // benen: raka byxben som är lite vidare nertill
+  const B=M.leg,V=M.vad,ben=(y,b,d,f,w,z=.004,x=.094)=>[[x,y,z],[0,0,d],[b,0,0],f,w],TH=[p('thigh_')],CA=[p('calf_')]
+  ror([ben(.115,.079*V,.089*V,mork(byxa,.86),CA,-.022),ben(.137,.079*V,.089*V,byxa,CA,-.02),ben(.3,.076*V,.086*V,byxa,CA,-.006),ben(.47,.076*V,.085*V,byxa,CA,.01),ben(.527,.078*(B+V)/2,.087*(B+V)/2,byxa,[p('thigh_',.5),p('calf_',.5)],.014),ben(.6,.081*B,.09*B,byxa,TH,.01),ben(.78,.089*B,.1*B,byxa,TH,.002),ben(.885,.09*B,.106*B,byxa,TH,-.004),ben(.96,.075*B,.09*B,byxa,[p('thigh_',.5),p('pelvis',.5)],-.01)],{s})
+  boll('calf_',.094,.527,.008,.136*V,.12,.15*V,byxa,s)
+  // skorna: sulan och ovandelen, tån följer tåleden
+  const fot=(z,y,b,h,f,w)=>[[.094,y,z],[b,0,0],[0,h,0],f,w],FO=[p('foot_')],BA=[p('foot_',.5),p('ball_',.5)],TA=[p('ball_')]
+  ror([fot(-.122,.062,.044,.046,sko,FO),fot(-.095,.072,.064,.062,sko,FO),fot(-.02,.08,.069,.07,sko,FO),fot(.06,.063,.074,.053,sko,FO),fot(.112,.052,.078,.042,sko,BA),fot(.17,.046,.071,.036,sko,TA),fot(.205,.04,.045,.026,sko,TA)],{s,e:3})
+  const sula=mork(sko,.6);ror([fot(-.13,.013,.05,.013,sula,FO),fot(-.1,.013,.068,.013,sula,FO),fot(.05,.013,.077,.013,sula,FO),fot(.112,.013,.081,.013,sula,BA),fot(.18,.013,.072,.013,sula,TA),fot(.213,.013,.042,.013,sula,TA)],{s,e:5})}
  const geo=new T.BufferGeometry();for(const [n,a,k] of [['position',P,3],['color',C,3],['skinWeight',W,4]])geo.setAttribute(n,new T.BufferAttribute(new Float32Array(a),k))
  geo.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(I),4));geo.computeVertexNormals();return geo
 }
@@ -158,7 +186,8 @@ function stall(m){
   B[k+8]=2*(x*z+y*w)*s;B[k+9]=2*(y*z-x*w)*s;B[k+10]=(1-2*(x*x+y*y))*s;B[k+11]=0
   B[k+12]=MO[i].x-vv.x*s;B[k+13]=MO[i].y-vv.y*s-lyft;B[k+14]=MO[i].z-vv.z*s;B[k+15]=1}
  for(const q of m.faste){q.g.matrix.fromArray(B,q.ben*16).multiply(q.lage);q.g.matrixWorld.multiplyMatrices(r.g.matrixWorld,q.g.matrix);for(const c of q.g.children)c.updateMatrixWorld(true)}
- ihanden(m);blinka(r,nu)
+ ihanden(m)
+ if(!m.folk)blinka(r,nu);else if(m.ogon){const e=r.g.matrixWorld.elements,P=globalThis.KVPLAYER;if(P&&Math.hypot(e[12]-P.x,e[14]-P.z)<12)blinka(m.ogon,nu)}
 }
 
 function bygg(r){
@@ -172,8 +201,10 @@ function bygg(r){
  const sk=new T.Skeleton(Array.from({length:D.n},()=>new T.Bone()),Array.from({length:D.n},()=>new T.Matrix4()))
  const nat=new T.SkinnedMesh(new T.BufferGeometry(),D.mat);nat.bindMode='detached';nat.bind(sk,new T.Matrix4());nat.castShadow=true;nat.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
  const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,steg:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,duk:0,rull:0,rullAt:-1e9,rullU:0,rullV:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
- nat.updateMatrixWorld=function(f){T.SkinnedMesh.prototype.updateMatrixWorld.call(this,f);if(this.visible&&m.nu)ihanden(m)}
- sk.update=()=>{stall(m);if(sk.boneTexture)sk.boneTexture.needsUpdate=true}
+ // Oskar 0.276: skelettet ställs när scenen räknar ut var allt är, innan bunt.js samlar ihop bitarna. Förut ställdes det först när figuren
+ // ritades, så håret låg en bild efter ansiktet och skakade när man sprang. Folket på stan (m.folk) är ett enda nät och ställs bara när det syns.
+ nat.updateMatrixWorld=function(f){T.SkinnedMesh.prototype.updateMatrixWorld.call(this,f);if(!this.visible)return;if(m.folk){if(m.nu)ihanden(m)}else if(r.g.visible)stall(m)}
+ sk.update=()=>{if(m.folk||!m.nu)stall(m);if(sk.boneTexture)sk.boneTexture.needsUpdate=true}
  const OV={spine_01:.35,spine_02:.7,spine_03:1};m.over=[];for(let i=0;i<D.n;i++){const n=Object.keys(OV).find(n=>id[n]===i);m.over[i]=n?OV[n]:D.p[i]<0?0:m.over[D.p[i]]}
  m.hander=[['_l',0],['_r',1]].map(([s,a])=>({u:led[a][1],ben:id['hand'+s],s,lage:new T.Matrix4()}))
  m.ut=[];m.faste=[];r.g.add(nat);alla.set(r.g,m);return m}
@@ -185,16 +216,67 @@ function kla(m){
   m.nyckel=nyckel;m.nat.geometry.dispose();m.nat.geometry=kropp(id,F,M);m.nat.geometry.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
   const axel=(Math.abs(r.arms[0][0].position.x)-.249)/SKALA,hoft=(Math.abs(r.legs[0][0].position.x)-.102)/SKALA
   for(const [n,k] of [['l',1],['r',-1]]){m.ut[id['clavicle_'+n]]=k*axel;m.ut[id['thigh_'+n]]=k*hoft}
-  const s=1/SKALA,fast=(hem,ben,x,y,z,sy=s/L,rygg=false)=>{let q=m.faste.find(q=>q.hem===hem&&q.rygg===rygg);if(!q){q={hem,rygg,ben:id[ben],g:new T.Group(),lage:new T.Matrix4()};q.g.matrixAutoUpdate=false;r.g.add(q.g);m.faste.push(q)}
-   q.lage.makeScale(s,sy,s).setPosition(x,y,z)}
+  const s=1/SKALA,fast=(hem,ben,x,y,z,sy=s/L,sx=s,rygg=false)=>{let q=m.faste.find(q=>q.hem===hem&&q.rygg===rygg);if(!q){q={hem,rygg,ben:id[ben],g:new T.Group(),lage:new T.Matrix4()};q.g.matrixAutoUpdate=false;r.g.add(q.g);m.faste.push(q)}
+   q.lage.makeScale(sx,sy,sx).setPosition(x,y,z)}
   // handens mitt i viloläget (DELAR) är där gubbens hand sitter, .31 under armbågen
   for(const q of m.hander){const v=noll[id['lowerarm'+q.s]].clone().multiply(D.Qi[id['lowerarm'+q.s]]).invert(),k=s/L;q.lage.compose(new T.Vector3((q.s==='_l'?1:-1)*.815,1.477,-.062).add(new T.Vector3(0,.31*k,0).applyQuaternion(v)),v,new T.Vector3(k,k,k))}
-  fast(r.head,'head',0,1.665,.02,s)
-  fast(r.g,'spine_02',0,0,BALZ+.016);fast(r.g,'spine_03',0,0,BALZ-.012,s/L,true)   // trycken på bröstet och på ryggen
+  const H=r.g.userData.trangt?.8:HUVUD;fast(r.head,'head',0,1.665+.165*(H-1),.02,s*H,s*H)   // trangt: i en bil, där taket är lågt
+  fast(r.g,'spine_02',0,0,BALZ+.016);fast(r.g,'spine_03',0,0,BALZ-.012,s/L,s,true)   // trycken på bröstet och på ryggen
   for(const [hip,knee,k] of r.legs){const n=k>0?'l':'r';fast(hip,'thigh_'+n,k*.1,O[id['thigh_'+n]].y,.006);fast(knee,'foot_'+n,k*.1,.05+.378*s,0)}
  }
  for(const q of m.faste)if(q.hem===r.head)while(r.head.children.length)q.g.add(r.head.children[0])
  for(const x of (r.decals||[]).flat()){const q=m.faste.find(q=>q.hem===x.parent&&q.rygg===!!x.rygg);if(q)q.g.add(x)}
+}
+
+// Oskar 0.276: folket på stan. q är en klädd mannekäng som bara lånas ut: kroppen, ansiktet, håret och ryggsäcken blir ett enda nät som sätts på
+// gubben r, så att en person ritas med ett anrop. Gubbens leder är kvar, så gång, slag, fall och sittande fungerar som förut.
+export const redo=()=>!!D&&!globalThis.KVCPU
+export const forbered=()=>{if(!globalThis.KVCPU&&!D)(hamtar??=hamta().catch(e=>{console.error('Mannekängen:',e);hamtar=null}));return hamtar||Promise.resolve()}
+const FOLKMAT=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,shadowSide:T.BackSide})
+function ihop(a){
+ const P=[],N=[],C=[],I=[],V=[],q=a.r,nm=new T.Matrix3(),M=new T.Matrix4(),v=new T.Vector3(),ut={}
+ const lagg=(geo,ben,mat,col)=>{const ix=geo.index,p=geo.attributes.position,n=geo.attributes.normal,c=geo.attributes.color,b=geo.attributes.skinIndex;if(mat)nm.getNormalMatrix(mat)
+  for(let i=0,l=ix?ix.count:p.count;i<l;i++){const j=ix?ix.getX(i):i;v.fromBufferAttribute(p,j);if(mat)v.applyMatrix4(mat);P.push(v.x,v.y,v.z)
+   v.fromBufferAttribute(n,j);if(mat)v.applyMatrix3(nm);v.normalize();N.push(v.x*127,v.y*127,v.z*127)
+   for(const k of ['r','g','b']){const x=c?c[k==='r'?'getX':k==='g'?'getY':'getZ'](j):1;C.push(Math.min(255,Math.round(x*(col?col[k]:1)*255)))}
+   if(b){const w=geo.attributes.skinWeight;for(let k=0;k<4;k++){I.push(b.array[j*4+k]);V.push(w.array[j*4+k]*255)}}else{I.push(ben,0,0,0);V.push(255,0,0,0)}}}
+ lagg(a.nat.geometry)
+ for(const f of a.faste)for(const c of f.g.children){if(!c.isMesh||!c.visible||!c.layers.mask||c.material.map)continue
+  c.updateMatrix();M.copy(f.lage).multiply(c.matrix)
+  if(c.userData.ansikte&&q.ansikte?.f)ut.ogon={o:P.length/3,f:q.ansikte.f,M:M.clone()}
+  lagg(c.geometry,f.ben,M,c.material.vertexColors?null:c.material.color)}
+ const s=1/SKALA,L=q.langd||1
+ for(const {m:c,kind,p,plan} of q.bodyParts)if(kind==='t'&&!plan&&p.z<-.1){c.updateMatrix();M.makeScale(s,s/L,s).setPosition(0,0,BALZ-.012).multiply(c.matrix);lagg(c.geometry,D.id.spine_03,M,c.material.color)}   // ryggsäcken
+ const g=new T.BufferGeometry(),W=new Uint8Array(V.map(Math.round))
+ g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setAttribute('normal',new T.BufferAttribute(new Int8Array(N),3,true));g.setAttribute('color',new T.BufferAttribute(new Uint8Array(C),3,true))
+ g.setAttribute('skinIndex',new T.BufferAttribute(new Uint8Array(I),4));g.setAttribute('skinWeight',new T.BufferAttribute(W,4,true));g.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
+ if(ut.ogon){   // blinkningen (ansikte.js) flyttar bara ögonlockens hörn i det gemensamma nätet
+  const {o,f,M}=ut.ogon,bas={},DD={},ror=f.ror.map(i=>i+o),e=M.elements
+  for(const i of f.ror)for(let k=0;k<3;k++){const j=(i+o)*3+k;bas[j]=P[j];DD[j]=e[k]*f.D[i*3]+e[4+k]*f.D[i*3+1]+e[8+k]*f.D[i*3+2]}
+  ut.ogon={ansikte:{m:{parent:true},f:{g,bas,D:DD,ror},nasta:0,b:0}}}
+ return {g,ogon:ut.ogon}
+}
+export function folkM(r,q,gamla){
+ const a=alla.get(q.g);if(!a||!redo()||alla.get(r.g))return false
+ const A=leder(r).flat(),B=leder(q).flat(),skugga=gamla.some(m=>m.castShadow),m=bygg(r),{g,ogon}=ihop(a);m.folk=true;m.byte={pa:false,led:A,gammal:A.map(j=>j.position.clone()),ny:B.map(j=>j.position.clone()),bitar:gamla.map(m=>[m,m.parent]),langd:[r.langd,q.langd]};m.ogon=ogon;m.nat.geometry.dispose();m.nat.geometry=g;m.nat.material=FOLKMAT;m.nat.castShadow=skugga;m.ut=a.ut
+ m.hander.forEach((h,i)=>h.lage.copy(a.hander[i].lage))
+ const h=a.faste.find(f=>f.hem===q.head),f={hem:r.head,ben:h.ben,g:new T.Group(),lage:h.lage.clone()};f.g.matrixAutoUpdate=false;r.g.add(f.g);m.faste.push(f);folkVal(r,true)   // f: det gubben har på huvudet
+ a.nat.geometry.dispose();q.ansikte?.m.geometry.dispose();q.torso?.dispose();return true
+}
+// Grafik Hög: mannekäng. Grafik Låg: gubben som den såg ut förut, med sina egna bitar och mått
+export function folkVal(r,pa){
+ const m=alla.get(r.g),b=m?.byte;if(!b||b.pa===pa)return
+ b.pa=pa;m.nat.visible=pa;m.nu=0;r.langd=b.langd[+pa];b.led.forEach((j,i)=>j.position.copy((pa?b.ny:b.gammal)[i]))
+ for(const [q,hem] of b.bitar)if(pa)q.removeFromParent();else hem.add(q)
+ const f=m.faste[0];while((pa?r.head:f.g).children.length)(pa?f.g:r.head).add((pa?r.head:f.g).children[0])
+}
+// en sittande eller stillastående figur som vanliga hörn, färdigt ställd efter gubbens leder (folket på bussen)
+export function stillbild(q){
+ const a=alla.get(q.g);if(!a)return null
+ stall(a);const {g}=ihop(a),p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,b=g.attributes.skinIndex.array,w=g.attributes.skinWeight.array,B=a.sk.boneMatrices,P=[],N=[],C=[],W=new T.Matrix4(),nm=new T.Matrix3(),v=new T.Vector3()
+ for(let i=0;i<p.count;i++){const e=W.elements;e.fill(0);for(let k=0;k<4;k++){const u=w[i*4+k]/255;if(u)for(let z=0;z<16;z++)e[z]+=B[b[i*4+k]*16+z]*u}e[3]=e[7]=e[11]=0;e[15]=1;W.premultiply(q.g.matrixWorld);nm.getNormalMatrix(W)
+  v.fromBufferAttribute(p,i).applyMatrix4(W);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);C.push(c.getX(i),c.getY(i),c.getZ(i))}
+ g.dispose();a.nat.geometry.dispose();return {P,N,C}
 }
 
 // Byter mellan figuren och den vanliga gubben. Anropas varje gång kläderna, frisyren eller kroppen har ändrats (bodyOn i life.js).

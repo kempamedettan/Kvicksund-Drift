@@ -241,32 +241,26 @@ function folkSkada(q,skada,n,d){   // q från KVskottFolk: {slag:'w'|'c'|'p',nr}
 }
 function skram(w){globalThis.KVskram?.(P.x,P.z,w.mag&&w.skada>60?45:32);globalThis.KVbrott?.('skott',P.x,P.z)}
 
-// ---------------------------------------------------------------- slagen. Är någon inom ungefär en meter går man fram och slår just den
-function narmast(m=LAS){
- let b=null;const y=foten(),prova=(o,x,Y,z)=>{const d=hypot(x-P.x,z-P.z);if(d>m||abs(Y-y)>1.4)return;let k=(x-P.x)*cos(P.a)+(z-P.z)*sin(P.a);const v=d-(d>.2?k/d:1)*.5;if(!b||v<b.v)b={...o,x,z,d,v}}
+// ---------------------------------------------------------------- slagen. Den närmaste framför en blir träffad
+function narmast(m=LAS,fram=-1){   // fram: hur rakt framför man måste ha den (cosinus)
+ let b=null;const y=foten(),prova=(o,x,Y,z)=>{const d=hypot(x-P.x,z-P.z);if(d>m||abs(Y-y)>1.4)return;let k=(x-P.x)*cos(P.a)+(z-P.z)*sin(P.a);if(d>.3&&k/d<fram)return;const v=d-(d>.2?k/d:1)*.5;if(!b||v<b.v)b={...o,x,z,d,v}}
  for(const q of globalThis.KVM?.spelare||[])if(q.foot)prova({sort:'spelare',id:q.id},q.x,q.y,q.z)
  globalThis.KVfolkNara?.(P.x,P.z,m+.5,(slag,n,x,Y,z)=>prova({sort:'folk',slag,nr:n},x,Y,z))
  globalThis.KVSNUT?.nara?.(P.x,P.z,m+.5,(o,x,Y,z)=>prova({...o,sort:'snut'},x,Y,z))
  return b
 }
-// vänder sig mot den närmaste och tar ett steg fram. Används också av de vanliga slagen (punchClick i game.js)
-function las(m=LAS,stanna=.95){
- const b=narmast(m);if(!b)return null
- // Oskar 0.246: bara gubben vänder sig, kameran står kvar åt samma håll. I förstaperson siktar man själv
- const v=atan2(b.z-P.z,b.x-P.x),av=atan2(sin(v-P.a),cos(v-P.a));if(P.eye&&abs(av)>1)return b
- if(!P.eye){const cam=P.a+(P.camA||0);P.a=v;P.camA=atan2(sin(cam-v),cos(cam-v))}
- const l=b.d-stanna;if(l>.05){P.kbx=cos(v)*l*7;P.kbz=sin(v)*l*7}
- return b
-}
+// Oskar 0.276: ingen låsning. Man vänds inte och dras inte mot någon, slaget tar den närmaste av dem man har framför sig.
+// Används också av de vanliga slagen (punchClick i game.js)
+const las=(m=LAS)=>narmast(m,.5)
 function sla(){
  const w=vap(nr),t=nu();if(t<nastaT)return
- const cam=P.a+(P.camA||0);P.a=cam;P.camA=0;const m=las(w.m+.6,min(1.15,w.m-.7))
+ const cam=P.a+(P.camA||0);P.a=cam;P.camA=0;const m=las(w.m+.35)
  nastaT=t+w.takt*1000;P.hand=-1;P.punch={side:-1,t0:t,done:true};P.punchAt=t;P.emote=null;A.sus();slagT={t:t+(w.takt>.6?210:130),m,n:nr}
 }
 function slagTick(){
  if(!slagT||nu()<slagT.t)return
  const {m,n}=slagT,w=vap(n);slagT=null;if(!w)return
- const q=narmast(w.m+.35);if(!q||m&&q.id!==m.id&&q.nr!==m.nr&&q.d>w.m)return
+ const q=narmast(w.m+.35,.5);if(!q||m&&q.id!==m.id&&q.nr!==m.nr&&q.d>w.m)return
  A.duns();traff(w,n,q,{x:cos(P.a),y:0,z:sin(P.a)})
 }
 
@@ -390,7 +384,7 @@ function lasSkylt(){
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1.5,.75),new T.MeshBasicMaterial({map:t}));m.raycast=()=>{};return m
 }
 function byggSmed(s){
- const g=new T.Group(),b=globalThis.KVrider(),y=A.golv(s.x+s.plats[0],s.z+s.plats[1]);b.dress(['#2f3338','#26313f','#171614','#c4472f','','6.0','182.92.1.0.0'])
+ const g=new T.Group(),b=globalThis.KVnpc(),y=A.golv(s.x+s.plats[0],s.z+s.plats[1]);b.dress(['#2f3338','#26313f','#171614','#c4472f','','6.0','182.92.1.0.0'])
  b.g.visible=true; b.g.position.set(s.x+s.plats[0],y,s.z+s.plats[1]);b.g.rotation.y=PI/2;g.add(b.g)
  // väggen bakom: en skiva med ett vapen av varje stomme
  const v=new T.Group(),lada=(w,h,d,c,x,y,z)=>{const m=new T.Mesh(KUB,mat(c));m.scale.set(w,h,d);m.position.set(x,y,z);v.add(m)};v.position.set(s.x+s.vagg[0],y,s.z+s.vagg[1]);v.rotation.y=s.vagg[2];lada(.05,1.25,3,0x3c2f22,.03,1.6,0);lada(.07,.06,3.06,0x8a5f3a,.035,2.25,0);lada(.07,.06,3.06,0x8a5f3a,.035,.95,0)
@@ -444,7 +438,7 @@ const sparaByggen=()=>{try{localStorage.setItem('kvd.byggen',JSON.stringify({v:V
 const sag=t=>gubbe&&globalThis.KVspeak?.(gubbe,t,4200)
 function byggHandlare(){
  const s=scen();if(!s||!globalThis.KVrider)return
- gubbe=globalThis.KVrider();gubbe.dress(['#46552f','#3b4527','#2b2019','#ff7a1f','','13.0','186.96.1.0.0'])
+ gubbe=globalThis.KVnpc();gubbe.dress(['#46552f','#3b4527','#2b2019','#ff7a1f','','13.0','186.96.1.0.0'])
  const [x,z]=at(2.15,-.35);y0=A.golv(x,z);gubbe.g.position.set(x,y0,z);gubbe.g.rotation.y=PI/2-(HANDLARE[2]+PI);s.add(gubbe.g)
  if(VAPENLAS){const q=lasSkylt(),[a,b]=at(2.72,-.35);q.position.set(a,y0+2.3,b);q.rotation.y=-PI/2-HANDLARE[2];s.add(q)}
  port=new T.Group();const m=new T.MeshLambertMaterial({color:0xf4f3ee}),k=new T.MeshLambertMaterial({color:0xd2d2cc});for(let i=0;i<6;i++){const q=new T.Mesh(KUB,i%2?k:m);q.position.y=.18+i*.36;q.scale.set(.06,.355,5);port.add(q)}

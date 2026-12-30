@@ -177,7 +177,7 @@ export function racescen({T:t,scene,mark}){
    const natt=globalThis.KVT?.night||0;neon.forEach((m,i)=>m.material.opacity=natt*(.55+.12*sin(performance.now()/700+i)))
    if(d>90){if(gang)for(const q of gang)q.g.visible=false;return}
    if(!gang){if(!globalThis.KVrider)return
-    gang=GANG.map(([namn,st],i)=>{const g=KVrider(),b=BILAR[i],nos=b.m===3?2.05:2.3,[x,z]=PK(b.t,b.d);g.dress(st);g.namn=namn;g.g.rotation.order='YXZ';S.add(g.g);Object.assign(g,{X:x+cos(b.v)*(nos+.22)-sin(b.v)*(i-1)*.3,Z:z+sin(b.v)*(nos+.22)+cos(b.v)*(i-1)*.3,V:PI/2-b.v});return g})}
+    gang=GANG.map(([namn,st],i)=>{const g=KVnpc(),b=BILAR[i],nos=b.m===3?2.05:2.3,[x,z]=PK(b.t,b.d);g.dress(st);g.namn=namn;g.g.rotation.order='YXZ';S.add(g.g);Object.assign(g,{X:x+cos(b.v)*(nos+.22)-sin(b.v)*(i-1)*.3,Z:z+sin(b.v)*(nos+.22)+cos(b.v)*(i-1)*.3,V:PI/2-b.v});return g})}
    tt+=dt
    gang.forEach((g,i)=>{g.g.visible=true;const s=sin(tt*1.1+i*2);g.g.position.set(g.X,mark(g.X,g.Z)+.06,g.Z);g.g.rotation.set(-.17,g.V,0)
     // lutar sig mot huven med armarna i kors

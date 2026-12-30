@@ -3318,7 +3318,7 @@ function folkIBil(r,plats,q){   // q: [kläder, storlek] eller null = tomt
   for(const [hip,knee] of p.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}
   for(const v of p.arms){const [arm,fore]=typeof v[1]==='number'?[v[0],v[2]]:v;arm.rotation.set(kor?-1.4:-.75,0,0);fore.rotation.set(kor?-.12:-.55,0,0)}
   p.g.traverse(o=>{o.castShadow=false})}
- const [x,z]=!plats&&r.forplats||r.saten?.[plats]||SATEN[plats],s=.9*(q[1]||1);p.dress(q[0]||globalThis.KVOUTFIT);p.g.visible=true
+ const [x,z]=!plats&&r.forplats||r.saten?.[plats]||SATEN[plats],s=.9*(q[1]||1);p.g.userData.trangt=true;p.dress((plats?globalThis.KVnpcSt(q[0]):q[0])||globalThis.KVOUTFIT);p.g.visible=true   // Oskar 0.276: passagerarna är mannekänger i Grafik Hög
  p.g.scale.setScalar(s);p.g.position.set(x,.587-.874*s+(r.satH||0),z);p.g.rotation.set(0,Math.PI,0)
 }
 // passagerarna i taxin: q=[antal, vilken körning]. Alla räknar ut samma gubbar från körningen
@@ -4274,7 +4274,7 @@ for(let [hip,knee] of driver.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}
 // Kevin 1.22: lastbilens förare sitter i den egna hytten (kupén med den vanliga föraren döljs i lastbilen)
 const trucker=dressable(person(truckBody));trucker.g.position.set(-.6,1.94-.874,-3.44);trucker.g.rotation.y=Math.PI
 // Kevin 1.11: den som sitter bredvid (passagerarstolen, spegelvänd mot föraren)
-const buddy=dressable(person(cab));buddy.g.scale.setScalar(.9);buddy.g.position.set(.33,.62-.874*.9,.24);buddy.g.rotation.y=Math.PI;buddy.g.visible=false
+const buddy=dressable(person(cab));buddy.g.scale.setScalar(.9);buddy.g.userData.trangt=true;buddy.g.position.set(.33,.62-.874*.9,.24);buddy.g.rotation.y=Math.PI;buddy.g.visible=false
 const walker=dressable(person(scene));walker.g.scale.setScalar(1.035);walker.g.visible=false   // Kevin 0.37: samma storlek som när man går
 
 // ---------- Glas, skador ----------
@@ -4341,7 +4341,7 @@ if(skapHead)skapHead.material.color.set(d.front>.45?0x3d3a33:KVKIT.lamp())
 const tmp=new T.Vector3(),stepDoor={v:0}
 function frame(P,far,dt,menu,t){
  if(!driver.life&&globalThis.KVrider)for(const o of [driver,walker,trucker]){
-  const par=o.g.parent,n=lifeBody(par);n.g.position.copy(o.g.position);n.g.rotation.copy(o.g.rotation);n.g.scale.copy(o.g.scale);n.g.visible=o.g.visible
+  const par=o.g.parent,n=lifeBody(par);n.g.userData.trangt=o!==walker;n.g.position.copy(o.g.position);n.g.rotation.copy(o.g.rotation);n.g.scale.copy(o.g.scale);n.g.visible=o.g.visible
   par.remove(o.g);Object.assign(o,n)}
  // film: den filmiska kameran (11-filmkamera.js) tittar utifrån, så då ska föraren och gubbens huvud synas
  let film=!!globalThis.KVC?.active,fp=far===2&&!P.foot&&!menu&&!P.aerial&&!P.splash&&!film,d=P.dmg||{front:0,rear:0,left:0,right:0}
@@ -4596,13 +4596,13 @@ const KVM=(()=>{
   each(PK.driver.head,c=>c.visible=true)
   // föraren byts mot en egen gubbe som kan få den andra spelarens kläder
   let dp=null
-  {const dg=M(PK.driver.g);if(dg){dp=globalThis.KVdressable(PK.person(dg.parent));dp.g.position.copy(dg.position);dp.g.rotation.copy(dg.rotation);dp.g.scale.copy(dg.scale)
+  {const dg=M(PK.driver.g);if(dg){dp=globalThis.KVdressable(PK.person(dg.parent));dp.g.userData.trangt=true;dp.g.position.copy(dg.position);dp.g.rotation.copy(dg.rotation);dp.g.scale.copy(dg.scale)
    for(const [hip,knee] of dp.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2};for(const [arm,fore] of dp.arms){arm.rotation.set(-1.5,0,0);fore.rotation.x=-.12};dg.parent.remove(dg)}}
   let tp=null   // Kevin 1.22: lastbilens förare
-  {const dg=M(PK.trucker.g);if(dg){tp=globalThis.KVdressable(PK.person(dg.parent));tp.g.position.copy(dg.position);tp.g.rotation.copy(dg.rotation);tp.g.scale.copy(dg.scale)
+  {const dg=M(PK.trucker.g);if(dg){tp=globalThis.KVdressable(PK.person(dg.parent));tp.g.userData.trangt=true;tp.g.position.copy(dg.position);tp.g.rotation.copy(dg.rotation);tp.g.scale.copy(dg.scale)
    for(const [hip,knee] of tp.legs){hip.rotation.x=-1.5;knee.rotation.x=1.25};for(const [arm,fore] of tp.arms){arm.rotation.set(-1.25,0,0);fore.rotation.x=-.25};dg.parent.remove(dg)}}
   let bp=null   // Kevin 1.11: passageraren
-  {const bg=M(PK.buddy.g);if(bg){bp=globalThis.KVdressable(PK.person(bg.parent));bp.g.position.copy(bg.position);bp.g.rotation.copy(bg.rotation);bp.g.scale.copy(bg.scale);bp.g.visible=false
+  {const bg=M(PK.buddy.g);if(bg){bp=globalThis.KVdressable(PK.person(bg.parent));bp.g.userData.trangt=true;bp.g.position.copy(bg.position);bp.g.rotation.copy(bg.rotation);bp.g.scale.copy(bg.scale);bp.g.visible=false
    for(const [hip,knee] of bp.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2};bg.parent.remove(bg)}}
   each(PK.glassy,c=>c.material.opacity=.45)
   const ch=M(chassis);if(ch){ch.position.set(0,0,0);ch.rotation.set(0,0,0)}
@@ -5600,7 +5600,7 @@ const KVM=(()=>{
   if(!net||!P.park)return null
   let b=null;for(const [id,o] of others){const s=o.s,q=o.ride?.position;if(!s||s.f||s.v!==2&&s.v!==5||!q||!o.ride.visible)continue
    const dx=q.x-P.x,dz=q.z-P.z,d=Math.hypot(dx,dz),y=roadHeight(D,P.roadId??-1,P.x,P.z)+(P.jumpY||0)
-   if(d>2.1||Math.abs(q.y-y)>1.3||!prov&&d>.3&&(dx*Math.cos(P.a)+dz*Math.sin(P.a))/d<.4)continue
+   if(d>2.1||Math.abs(q.y-y)>1.3||d>.3&&(dx*Math.cos(P.a)+dz*Math.sin(P.a))/d<.4)continue
    if(!b||d<b.d)b={id,d,x:q.x,z:q.z}}
   if(b&&!prov)send(b.id,'spark',r2(P.x)+' '+r2(P.z))
   return b}
@@ -6533,7 +6533,7 @@ function selfieVem(P){
  if(P.park)return globalThis.KVgubbe?{b:KVgubbe}:null
  if(P.small)return globalThis.KVakare?{b:KVakare,sitter:true}:null
  if(P.loan){const m=borrowed.get(P.loan.id)?.m;if(!m||!globalThis.KVrider)return null
-  if(!lanad){lanad=KVD.parts.person(scene);lanad.g.visible=false;for(const [hip,knee] of lanad.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}for(const [arm,fore] of lanad.arms){arm.rotation.set(-1.4,0,0);fore.rotation.x=-.12}}
+  if(!lanad){lanad=KVD.parts.person(scene);lanad.g.userData.trangt=true;lanad.g.visible=false;for(const [hip,knee] of lanad.legs){hip.rotation.x=-1.42;knee.rotation.x=1.2}for(const [arm,fore] of lanad.arms){arm.rotation.set(-1.4,0,0);fore.rotation.x=-.12}}
   lanad.dress(P.style||globalThis.KVOUTFIT);lanad.g.scale.setScalar(.9);lanad.g.position.set(-.36,-.2,.1).applyQuaternion(m.quaternion).add(m.position);lanad.g.quaternion.copy(m.quaternion).multiply(selfieVand)
   return {b:lanad,sitter:true}}
  return {b:P.model===8?KVD.parts.trucker:KVD.parts.driver,sitter:true,glas:KVD.parts.glassy}

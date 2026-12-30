@@ -35,7 +35,7 @@ const osedd=(x,z)=>{const d=avst(x,z);if(d>75||A.home())return true;const a=P.a+
 // ---------------------------------------------------------------- figurerna
 const LADA=new T.BoxGeometry(1,1,1),CYL=new T.CylinderGeometry(.5,.5,1,14),LAM=new Map(),lam=c=>{if(!LAM.has(c))LAM.set(c,new T.MeshLambertMaterial({color:c}));return LAM.get(c)}
 const bit=(p,x,y,z,w,h,d,c,geo=LADA)=>{const m=new T.Mesh(geo,lam(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.castShadow=true;p.add(m);return m}
-function gubbe(stil){const b=globalThis.KVrider();b.dress(stil);b.g.rotation.order='YXZ';b.g.visible=false;b.sida={};for(const [a,x,y] of b.arms){const [k,u]=typeof x==='number'?[x,y]:[y,x];b.sida[k]=[a,u]}return b}
+function gubbe(stil){const b=globalThis.KVnpc(true);b.dress(stil);b.g.rotation.order='YXZ';b.g.visible=false;b.sida={};for(const [a,x,y] of b.arms){const [k,u]=typeof x==='number'?[x,y]:[y,x];b.sida[k]=[a,u]}return b}
 const sag=(b,t,ms=3200)=>globalThis.KVspeak?.(b,t,ms)
 function ga(b,fas,k){
  for(const [h,n,s] of b.legs){h.rotation.set(k*(s*.45*sin(fas)-.05),0,0);n.rotation.x=k*(.15+.65*max(0,s*cos(fas)))}

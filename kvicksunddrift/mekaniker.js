@@ -144,7 +144,7 @@ function ben(x,f=fig){for(const [h,kn,q] of f.legs){h.rotation.x=x===null?-1.42:
  for(const [arm,q] of f.arms)arm.rotation.x=x===null?-1:Math.sin(x+(q>0?Math.PI:0))*.4}
 function tick(dt){
  if(!k)return
- if(!fig&&globalThis.KVrider){fig=globalThis.KVrider();fig.dress(KLADER)}
+ if(!fig&&globalThis.KVrider){fig=globalThis.KVnpc(true);fig.dress(KLADER)}
  if(k.xl)return tickXL(dt)
  if(k.steg==='kor'){
   if(P.park!==k.bil){k=null;if(fig)fig.g.visible=false;return}   // man tog bilen eller något annat medan hen körde
@@ -177,7 +177,7 @@ function lage(){if(!k||!fig)return 0
  return [r2(k.x),r2(k.z),r2(k.t<3.4?fig.g.rotation.y:Math.PI/2-k.g),k.t<3.4?1:2,0]}
 function visa(o,m,bil,dt){
  if(!m){if(o.mek)o.mek.g.visible=false;o.mekL=0;return}
- if(!o.mek){if(!globalThis.KVrider)return;o.mek=globalThis.KVrider();o.mek.dress(KLADER);o.mekMun={g:o.mek.g,prat:2.15}}
+ if(!o.mek){if(!globalThis.KVrider)return;o.mek=globalThis.KVnpc(true);o.mek.dress(KLADER);o.mekMun={g:o.mek.g,prat:2.15}}
  const f=o.mek,g=f.g;g.visible=true
  if(m[3]===0){const a=m[2];g.scale.setScalar(.9);g.position.set(bil.x+Math.sin(a)*.38-Math.cos(a)*.15,A.hojd({x:bil.x,z:bil.z,a,roadId:-1,level:0})-.3,bil.z-Math.cos(a)*.38-Math.sin(a)*.15);g.rotation.y=Math.PI/2-a;ben(null,f);o.mekL=m;return}
  g.scale.setScalar(1);const nu=o.mekL&&o.mekL[3]?1-Math.exp(-dt*10):1

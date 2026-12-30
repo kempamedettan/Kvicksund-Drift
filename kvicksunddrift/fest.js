@@ -178,7 +178,7 @@ let sagT=0
 function grabbarna(ms,d0){
  const t=ms/1000,b=t*BPM/60
  for(const g of GR){
-  if(!g.b){if(d0>90||!globalThis.KVrider)continue;g.b=globalThis.KVrider();g.b.dress(GRABBAR[g.namn]);g.b.prat=1.95;const l=g.lapp=lapp(g.namn);l.position.y=2.12;g.b.g.add(l)
+  if(!g.b){if(d0>90||!globalThis.KVrider)continue;g.b=globalThis.KVnpc();g.b.dress(GRABBAR[g.namn]);g.b.prat=1.95;const l=g.lapp=lapp(g.namn);l.position.y=2.12;g.b.g.add(l)
    if(g.vad==='mugg'){const m=new T.Mesh(new T.CylinderGeometry(.045,.035,.12,8),new T.MeshLambertMaterial({color:0xd8261c})),a=g.b.arms.find(a=>a[1]<0);m.position.set(0,-.32,.08);a?.[2].add(m)}}
   const o=g.b.g;o.visible=d0<120;if(!o.visible)continue
   const [x,z]=L(g.f,g.r),[u,w]=L(g.mf,g.mr),d=hypot(P.x-x,P.z-z),mot=d<4.5&&g.vad!=='dansa'&&g.vad!=='dj'?atan2(P.x-x,P.z-z):atan2(u-x,w-z)

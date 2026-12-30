@@ -313,7 +313,7 @@ function vandrare(w,hjalp,H,dt){
  if(F.st===NER)g.position.y+=hjalp.emote(w,10,(t-F.t0)/1000);else if(F.st!==UTE)bakat(w)
 }
 function byggPeter(){
- peter=globalThis.KVrider();const v=A.vagkant(PETER[0],PETER[1]),q=A.fri(v.x,v.z,v.a);PETER[0]=q[0];PETER[1]=q[1];PETER[2]=Math.atan2(v.x-q[0],v.z-q[1])
+ peter=globalThis.KVnpc();const v=A.vagkant(PETER[0],PETER[1]),q=A.fri(v.x,v.z,v.a);PETER[0]=q[0];PETER[1]=q[1];PETER[2]=Math.atan2(v.x-q[0],v.z-q[1])
  Object.assign(PETERPL[0],{x:q[0],z:q[1],v:PETER[2]});for(const o of PETERPL)o.y=A.hojd(o.x,o.z)
  peter.dress(['#16233f','#141c30','#15161a','#16233f','polis...polismossa','1.4','188.92.2.0.2']);peter.g.position.set(q[0],A.hojd(...q),q[1]);peter.g.rotation.y=PETER[2]
  const c=document.createElement('canvas');c.width=512;c.height=80;const x=c.getContext('2d');x.fillStyle='#0a1a30d9';x.beginPath();x.roundRect(4,8,504,64,18);x.fill();x.fillStyle='#fff';x.font='bold 38px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('Peter von Carlsburg',256,42,480)

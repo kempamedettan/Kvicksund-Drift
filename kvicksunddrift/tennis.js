@@ -113,7 +113,7 @@ function borja(o){
  if(!o.mot){const b=M.bot={f:9,r:-2,vf:0,vr:0,st:0,sl:-1e9,slS:1,slH:1,plan:null,nr:o.niva};b.g=botKropp(o.niva)}
  stallUpp();MOT.igang(M);A.res(...at(M.jf,M.jr),C.y);tavla();MOT.sag(M.S.sv===jag?'Du servar':o.namn+' servar',2)}
 const botK=[]
-function botKropp(i){let g=botK[i];if(!g){if(!globalThis.KVrider)return null;g=botK[i]=globalThis.KVrider();g.dress(KLADER[i]);(globalThis.KVscene).add(g.g)}g.g.visible=true;return g}
+function botKropp(i){let g=botK[i];if(!g){if(!globalThis.KVrider)return null;g=botK[i]=globalThis.KVnpc();g.dress(KLADER[i]);(globalThis.KVscene).add(g.g)}g.g.visible=true;return g}
 function stad(){if(M?.bot?.g)M.bot.g.g.visible=false;ritaBoll(null);if(marke)marke.visible=false;const q=M;M=null;if(q){const [x,z]=at(...C.in_);A.res(x,z,null,C.a+C.ut)}}
 const sg=i=>i?1:-1
 // alla ställer sig för nästa boll. Servar gör man från höger när poängen är jämn (0–0, 15–15, 30–0 …)

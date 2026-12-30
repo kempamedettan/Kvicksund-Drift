@@ -116,7 +116,7 @@ export function bilsalong({T,scene}){
    if(d>90)return
    if(!skyltar)gorSkyltar()
    const s=PLATS.map(q=>las(q[0])).join('|');if(s!==sig){sig=s;for(const q of skyltar){ritaSkylt(q.cv.getContext('2d'),q.m,las(q.m));q.t.needsUpdate=true}}
-   if(!saljare&&globalThis.KVrider){saljare=KVrider();saljare.dress(['#1c1f26','#1c1f26','#15161a',null,'knappar','3.0.1','184.80.1.1.1']);const [x,z]=at(-27.2,7.95);saljare.g.position.set(x,BILHALL.y+.02,z);G.add(saljare.g)}
+   if(!saljare&&globalThis.KVrider){saljare=KVnpc();saljare.dress(['#1c1f26','#1c1f26','#15161a',null,'knappar','3.0.1','184.80.1.1.1']);const [x,z]=at(-27.2,7.95);saljare.g.position.set(x,BILHALL.y+.02,z);G.add(saljare.g)}
    if(saljare){saljare.g.visible=true;const p=saljare.g.position,n=hypot(P.x-p.x,P.z-p.z);const [x,z]=n<14?[P.x,P.z]:at(-27,0);saljare.g.rotation.order='YXZ';saljare.g.rotation.y=atan2(x-p.x,z-p.z)
     const nu=performance.now();if(P.park&&n<9&&nu>halsad&&inne(P)){halsad=nu+240000;globalThis.KVspeak?.(saljare,'Välkommen till Bilsalongen! Gå fram till en skylt om du ser något du gillar.',5200)}}
   }}
