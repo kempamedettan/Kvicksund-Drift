@@ -6,6 +6,7 @@
 //  - annars (sitter, simmar, slår, håller telefonen, ragdoll …) följer figuren gubbens leder. Det avgörs för varje arm och ben:
 //    gang() sparar hur pose() ställde lederna, och en led som någon har ändrat sedan dess följs.
 import * as T from './three.js'
+import {ansikte,blinka} from './ansikte.js'
 const SKALA=.96,TONA=.1,TAU=2*Math.PI   // figurens storlek mot gubben, sekunder att tona mellan rörelserna
 // Oskar 0.242: mannekängen går att anpassa lika mycket som den vanliga gubben. Huvudet med hår, keps, glasögon, skägg, smink och
 // örhängen är gubbens eget och sätts fast i figurens skelett (faste). Resten är lådor med gubbens mått (r.matt) och klädernas färger.
@@ -27,7 +28,8 @@ const VARV=[1.3,4.2,4.8],SMYG=1.28   // SMYG = samma sak när figuren duckar
 // kullerbyttan är klar (del av klippet), fart = meter i sekunden dit och ut = farten när figuren reser sig
 export const RULL={tid:1,slut:.8,mark:.6,fart:5.2,ut:2}
 // Så mycket dämpas huvudets och nackens vridning och överkroppens gungning (åt sidan, upp och ner) när figuren går och springer
-const LUGN={head:.5,neck_01:.3,sida:.55,hojd:.4}
+// axel = hur mycket bröstkorgens och axlarnas vridning och lutning dämpas, arm = hur mycket närmare kroppen armarna hänger när figuren går
+const LUGN={head:.5,neck_01:.3,sida:.55,hojd:.4,axel:.6,arm:.45}
 const LEMMAR=['upperarm','lowerarm','hand','thigh','calf','foot']
 let D=null,hamtar=null
 const alla=new WeakMap(),kl=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
@@ -70,7 +72,7 @@ async function hamta(){
 }
 
 // ---------- en bild ur rörelserna ----------
-const LQ=[],MQ=[],MO=[],HOFT=new T.Vector3(),vq=new T.Quaternion(),vq2=new T.Quaternion(),vv=new T.Vector3(),EN=new T.Quaternion(),SIDA=new T.Vector3(1,0,0)
+const LQ=[],MQ=[],MO=[],HOFT=new T.Vector3(),vq=new T.Quaternion(),vq2=new T.Quaternion(),vv=new T.Vector3(),EN=new T.Quaternion(),SIDA=new T.Vector3(1,0,0),FRAM=new T.Vector3(0,0,1),vrE=new T.Euler()
 const FOTTER=['_l','_r'].flatMap(s=>[['foot'+s,[-.1,.11]],['ball'+s,[.11,.205]]])   // sulornas ändar, z i meter
 const TJOCK=[['head',.13],['spine_03',.15],['spine_02',.14],['pelvis',.13],['hand_l',.07],['hand_r',.07],['calf_l',.08],['calf_r',.08]]   // i rullningen: hur nära marken varje ben får komma
 let tot=0
@@ -129,6 +131,9 @@ function stall(m){
   else{MQ[i].copy(MQ[p[i]]).multiply(LQ[i]);MO[i].copy(t[i]).applyQuaternion(MQ[p[i]]).add(MO[p[i]])
    const v=i===id.spine_01?-.4*rak:i===id.spine_02||i===id.spine_03?-.3*rak:i===id.neck_01||i===id.head?nick/2:i===id.upperarm_l||i===id.upperarm_r?rak*.45:0
    if(v)MQ[i].premultiply(vq.setFromAxisAngle(SIDA,v))
+   // Oskar 0.273: axlarna svänger mindre. Bröstkorgens vridning och lutning åt sidan dämpas, lutningen framåt är kvar. Armarna följer med
+   if(del>.001&&(i===id.spine_02||i===id.spine_03)){vrE.setFromQuaternion(vq.copy(MQ[i]).multiply(Qi[i]),'YXZ');const k=1-LUGN.axel*del;vrE.y*=k;vrE.z*=k;MQ[i].copy(vq.setFromEuler(vrE)).multiply(Q[i])}
+   if(del>.001&&(i===id.upperarm_l||i===id.upperarm_r)){const s=i===id.upperarm_l?1:-1;vv.copy(O[i+1]).sub(O[i]).applyQuaternion(vq.copy(MQ[i]).multiply(Qi[i]));const ut=Math.atan2(s*vv.x,-vv.y);if(ut>0&&ut<1.5)MQ[i].premultiply(vq.setFromAxisAngle(FRAM,-s*ut*LUGN.arm*del*vg))}
    const lu=del*(i===id.head?LUGN.head:i===id.neck_01?LUGN.neck_01:0);if(lu)MQ[i].slerp(Q[i],lu)}
   if(m.ut[i])MO[i].add(vv.set(m.ut[i],0,0).applyQuaternion(vq.copy(MQ[p[i]]).multiply(Qi[p[i]])))
   const F=m.folj[i];if(!F)continue
@@ -153,7 +158,7 @@ function stall(m){
   B[k+8]=2*(x*z+y*w)*s;B[k+9]=2*(y*z-x*w)*s;B[k+10]=(1-2*(x*x+y*y))*s;B[k+11]=0
   B[k+12]=MO[i].x-vv.x*s;B[k+13]=MO[i].y-vv.y*s-lyft;B[k+14]=MO[i].z-vv.z*s;B[k+15]=1}
  for(const q of m.faste){q.g.matrix.fromArray(B,q.ben*16).multiply(q.lage);q.g.matrixWorld.multiplyMatrices(r.g.matrixWorld,q.g.matrix);for(const c of q.g.children)c.updateMatrixWorld(true)}
- ihanden(m)
+ ihanden(m);blinka(r,nu)
 }
 
 function bygg(r){
@@ -200,9 +205,11 @@ export function mannekang(r,pa){
  if(pa&&!D){(hamtar??=hamta().catch(e=>{console.error('Mannekängen:',e);hamtar=null})).then(()=>{if(D&&r.manne)mannekang(r,true)});return}
  let m=alla.get(r.g);if(!pa&&!m)return
  m??=bygg(r);m.nat.visible=pa
+ if(!pa)ansikte(r,null,false)
  if(pa)kla(m);else for(const q of m.faste)while(q.g.children.length)q.hem.add(q.g.children[0])
  const fast=new Set(m.faste.map(q=>q.g))
  for(const x of [...r.egnaBitar||[],...r.hairExtra||[],...r.fett||[],...r.beard||[],...(r.decals||[]).flat()])x.layers.mask=pa&&!fast.has(x.parent)?0:1
+ ansikte(r,m.faste.find(q=>q.hem===r.head)?.g,pa)
 }
 const vag=new T.Quaternion(),UPP=new T.Vector3(0,1,0)
 const raka=(m,g,yaw,lyft)=>{m.rak.copy(g.quaternion).invert().multiply(vag.setFromAxisAngle(UPP,yaw));m.lyft=lyft/(g.scale.y||1)}

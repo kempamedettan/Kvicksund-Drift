@@ -1542,12 +1542,13 @@ function doorTick(dt){
  if(S.t<.32){F.a+=turn(c.a-PI/2-F.a,14);F.anim=1}else F.anim=1-clamp((S.t-.32)/.85,0,1)
  if(S.t>1.25){P.foot=null;P.doorSeq=null;P.doorOpen=0;returnToCar()}
 }
+// Oskar 0.273: staminan är dubblad, 200 från början (ungefär 20 sekunders sprint).
 // William 0.182: level 1 har 100 HP och 100 stamina. Varje level ger 1 HP och 1 stamina: level 15 har 115 av varje. Staminan används
 // effektivare ju mer man har tränat på gymmet (gymTotal). Båda visas som halvmånar runt minikartan.
-const VIT={hp:100,st:100,hurtAt:-1e9,tired:false}
+const VIT={hp:100,st:200,hurtAt:-1e9,tired:false}
 // William 0.94: grundstats. 100 HP, 100 stamina (= ungefär 10 sekunders sprint), slag som skadar 5, grundfart 100 %.
 // Gymmet gör staminan effektivare och slagen hårdare.
-const BASE={hp:100,st:100,dmg:5,speed:100}
+const BASE={hp:100,st:200,dmg:5,speed:100}
 const lvBonus=()=>{const l=globalThis.KVSTATS?.lv||1;return l>1?l:0},stMax=()=>BASE.st+lvBonus()
 const hpMax=()=>Math.round((BASE.hp+lvBonus())*(1+(typeof buffs==='function'?buffs().hp:0)/100))
 const fitness=()=>1+Math.min(2,gymTotal/200)

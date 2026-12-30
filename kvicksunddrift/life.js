@@ -799,7 +799,7 @@ export function life(T,scene,D,cube,ball,heightAt){
   const K={l:leg,v:vad,a:arm,u:und},S0=lista[fig]||lista[0],mjuk=Math.min(.75,u*.7)   // ju mer man väger, desto mindre syns midjan
   const S=[S0[0].map(w=>w<1?w+(1-w)*mjuk:w),S0[1],S0[2]],steg=.102*(1+.22*u-.06*n)*(kv?.96:1)
   const form=kv||mus>0||u>.02||n>.02,R=TORSO(u,n,tx,S),e=9-6.2*Math.min(1,Math.max(u*1.5+n*.45,kv?.85:mus*.3))
-  r.langd=f;r.matt={R,leg,vad,arm,und,hals:[(1+.4*u-.15*n)*(kv?.8:1+.14*mus),(1+.3*u-.15*n)*(kv?.8:1+.1*mus)]}   // Oskar 0.242: samma mått på mannekängen (m2m.js)
+  r.langd=f;r.matt={R,leg,vad,arm,und,ansikte:{kv,u,n,smink:kv?smink:0,sk},hals:[(1+.4*u-.15*n)*(kv?.8:1+.14*mus),(1+.3*u-.15*n)*(kv?.8:1+.1*mus)]}   // Oskar 0.242: samma mått på mannekängen (m2m.js)
   for(const {m,kind,p,s,plan} of r.bodyParts){
    const neck=kind==='t'&&p.y>1.4,hips=kind==='t'&&p.y<.95,shoe=kind==='v'&&s.z>.25
    const kx=neck?(1+.4*u-.15*n)*(kv?.8:1+.14*mus):hips?tx*(1+.33*u-.07*n)*S[0][0]:kind==='t'?bx:shoe?1:K[kind],kz=neck?(1+.3*u-.15*n)*(kv?.8:1+.1*mus):shoe?1:kind==='t'?bz:K[kind]

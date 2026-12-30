@@ -6018,7 +6018,7 @@ ${KALCSS}
   box.innerHTML=row('★','#6b5bd6','Level',S.lv)
    +row('🏁','#c8231a','Racinglevel',KVRLEVEL.lv+' / '+KVRLEVEL.max,bar(KVRLEVEL.lv,KVRLEVEL.max,'#ff6a3a')+'<div class="l" style="white-space:normal;max-width:none">Låser upp motordelar och några bilar. Racen kommer senare</div>')
    +row('♥','#d93b30','Hälsa (HP)',S.hp+' / '+S.hpMax,bar(S.hp,S.hpMax,'#5be36b')+'<div class="l" style="white-space:normal;max-width:none">100 från början, +1 för varje level</div>')
-   +row('⚡','#1e88d6','Stamina',S.st+' / '+S.stMax,bar(S.st,S.stMax,'#4fc3ff')+`<div class="l" style="white-space:normal;max-width:none">100 från början, +1 för varje level. Räcker till ${S.sprint} s sprint</div>`)
+   +row('⚡','#1e88d6','Stamina',S.st+' / '+S.stMax,bar(S.st,S.stMax,'#4fc3ff')+`<div class="l" style="white-space:normal;max-width:none">200 från början, +1 för varje level. Räcker till ${S.sprint} s sprint</div>`)
    +row('👊','#e07b20','Styrka',S.dmg+' skada per slag','<div class="l" style="white-space:normal;max-width:none">5 från början, blir högre när du tränar på gymmet</div>')
    +row('👟','#2a9d5c','Snabbhet',S.speed+' %')
    +row('🏋️','#444','Gym',S.reps+' reps','<div class="l" style="white-space:normal;max-width:none">Hela karaktären ser du på Azitas</div>')
