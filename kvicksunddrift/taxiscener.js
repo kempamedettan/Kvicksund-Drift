@@ -5,6 +5,7 @@
 import * as T from './three.js'
 import {ou,TJEJ} from './taxi.js'
 import {TPLAN} from './tennisplan.js'
+import {udden} from './taxislap.js'   // William 0.275
 const {sin,cos,min,max,hypot,atan2,PI,abs}=Math
 const box=new T.BoxGeometry(1,1,1),mat=c=>new T.MeshLambertMaterial({color:c})
 const lada=(p,x,y,z,w,h,d,c)=>{const m=new T.Mesh(box,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);m.raycast=()=>{};p.add(m);return m}
@@ -40,7 +41,21 @@ export const SCEN={
     if(!hem&&t>t1&&t<16)armar(f,(o,u,s)=>{if(s<0){o.rotation.set(-1.1+sin(t*9)*.08,0,0);u.rotation.x=-.3}})}
    SCEN.tennis.tjejer(E,H,t)
    if(t>1)H.sag(1,E.figs[5],'Hej Tommen, hej Tommen!');if(t>4.2)H.sag(2,E.figs[4],'Kan du låsa upp tennisplanen åt oss?');if(t>8)H.sag(3,E.figs[0],'Jajamän. Vänta, jag har nyckeln här någonstans.');if(t>16)H.sag(4,E.figs[6],'Tack Tommen, du är bäst!');if(t>19.8)H.sag(5,E.figs[0],'Hej då. Glöm inte att låsa efter er!')}},
+ macken:{hela:15,tand:8.6,rita(E,H){   // William 0.275: bort till pumparna, ner på knä, och springa tillbaka
+  const t=H.fram,m=globalThis.KVMACK.tntPlats(),n=[m[0]+(H.bil[0]-m[0])*.12+.4,m[1]+(H.bil[1]-m[1])*.12+.4],L=H.langd([H.bil,n]),v1=max(2.8,L/4.5),t1=L/v1,hem=t>9.2,v2=max(4.5,L/4.5),f=H.gubbe(0,H.sc.folk[0][1],H.sc.folk[0][0]);if(!f)return
+  if(hem&&t>9.2+L/v2){H.bort(E,0);return}
+  const r=hem?H.langs([n,H.bil],(t-9.2)*v2):H.langs([H.bil,n],t*v1),k=!hem&&t>t1?min(1,(t-t1)/.5):0;nolla(f);H.stall(0,r[0],k?H.golvet(...n)-.36*k:null,r[1],k?mot(n,m):r[2],k*.35)
+  H.ben(f,k?0:sin(t*(hem?14:9))*(hem?.9:.6));if(k){f.legs.forEach((l,i)=>{l[0].rotation.x=i?-1.5*k:.2;l[1].rotation.x=1.6*k});armar(f,(o,u,s)=>{o.rotation.set(-1.0+sin(t*8+s)*.18,0,0);u.rotation.x=-.4})}
+  if(!E.tnt){E.tnt=new T.Group();for(let i=0;i<14;i++)lada(E.tnt,(i%5-2)*.19+(i/5|0)*.06,.1+(i/5|0)*.17,0,.17,.17,.95,0xc6261d);for(const z of [-.28,.28])lada(E.tnt,0,.27,z,1.08,.56,.07,0x1a1a1a);E.tnt.userData.ingenSno=true;globalThis.KVscene.add(E.tnt)}
+  E.tnt.visible=t<8.9;if(k>.4)E.tnt.position.set(m[0],H.golvet(...m),m[1]);else E.tnt.position.set(r[0]+sin(r[2])*.45,H.golvet(r[0],r[1])+.75,r[1]+cos(r[2])*.45);E.tnt.rotation.y=r[2]+PI/2
+  if(!k&&!hem)armar(f,(o,u)=>{o.rotation.set(-.95,0,0);u.rotation.x=-.5})
+  if(t>t1+.6)H.sag(1,f,'Den här är lite större än förra.');if(t>9.3)H.sag(2,f,'SPRING! Eller, jag springer. Du kör!')},
+  stada(E){if(E.tnt)E.tnt.visible=false}},
  // ---------- när man är framme
+ udden:{hela:13,rita:(E,H)=>udden(E,H,H.K)},   // William 0.275
+ trean:{hela:12,rita(E,H){   // tre tuffa grabbar som inte är så tuffa längre
+  const t=H.fram;H.sc.folk.forEach((p,i)=>{const f=H.gubbe(i,p[1],p[0]);if(!f)return;nolla(f);const m=[H.bil[0]+(i-1)*1.5,H.bil[1]-3-i%2],b=[m[0]+12,m[1]-26],r=t<7.5?H.langs([H.bil,m],max(0,t-i*.4)*2.4):H.langs([m,b],(t-7.5)*4.5);H.stall(i,r[0],null,r[1],r[3]&&t<7.5?mot(m,[917,220]):r[2]);H.ben(f,r[3]?0:sin(t*10+i)*.6);if(r[3]&&t<7.5)armar(f,(o,u,q)=>{o.rotation.set(-2.5,0,q*.25);u.rotation.z=q*1.2})})
+  if(t>2)H.sag(1,E.figs[1],'Benny skulle ju bara fixa den …');if(t>5)H.sag(2,E.figs[0],'Vi har aldrig ägt en Volvo.')}},
  dorren:{hela:17,rita(E,H){   // hon öppnar dörren till det gula huset
   const t=H.fram,dorr=[-1096.4,345],ute=[-1093.4,345.2],f=H.gubbe(0,H.sc.folk[0][1],H.sc.folk[0][0]),w=t>1.5&&H.gubbe(5,PYJ,'');nolla(f)
   const framme=[-1091.9,345.1],L=H.langd([H.bil,framme])/2.6

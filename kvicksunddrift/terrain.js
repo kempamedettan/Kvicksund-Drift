@@ -1,8 +1,7 @@
 // Platser (platser.js): golv i hus, bryggor och trappor ligger ovanpå marken när spelet väl är igång.
 export function heightAt(D,x,z){
- const g=groundAt(D,x,z)
- if(D.padsOn){const h=D.pads(x,z,g);if(h!=null)return h}
- return g
+ const g=groundAt(D,x,z),h=D.padsOn?D.pads(x,z,g)??g:g
+ return D.hal?h+D.hal(x,z):h   // William 0.275: kratern vid macken (mack.js), bara medan den finns
 }
 // Gilliniels 0.168: Håll vägarna i plan och skär ned cykelbanan fram till kurvan på västsidan.
 function batDjup(x,z){

@@ -193,7 +193,7 @@ function vrakTick(dt){
 function stall(g,x,y,z,s=1){const C=kam?.position;let k=1;if(C){k=min(1,SYNS/(hypot(x-C.x,y-C.y,z-C.z)||1));if(k<1){x=C.x+(x-C.x)*k;y=C.y+(y-C.y)*k;z=C.z+(z-C.z)*k}}g.position.set(x,y,z);g.scale.setScalar(s*k)}
 
 // ---------------------------------------------------------------- rök, eld och smällar: kantiga klumpar som ritas tillsammans
-const MAXP=420;let moln=null,eldar=null
+const MAXP=900;let moln=null,eldar=null
 function puff(x,y,z,r,liv,ljus,o={}){if(puffar.length>=MAXP)puffar.shift();puffar.push({x,y,z,r,liv,t:0,ljus,vx:0,vy:.5,vz:0,vax:1.6,v:random()*6,...o})}
 const rok=(x,y,z,k)=>{puff(x,y,z,(.22+random()*.16)*k,2.4,.14+random()*.1,{vy:2.4+random(),vax:1.7,vx:.5+random()*.4});if(random()<.7)puff(x,y-.3,z,.42*k,.55,0,{eld:1,vy:2,vax:.3})}
 function small(x,y,z,k=1){
@@ -301,7 +301,9 @@ function lyssna(){
 // ---------------------------------------------------------------- varje bildruta, när kameran står rätt (world.js)
 let sist=0
 function frame(cam,menu){
- if(!A||!PAKOPPLAD)return
+ if(!A)return
+ // William 0.275: röken och elden används av macken också, så de ritas även när RPG:n är avstängd
+ if(!PAKOPPLAD){if(!puffar.length&&!smallar.length&&!moln?.visible&&!eldar?.visible&&!blixt?.visible){sist=0;return}kam=cam;const t=nu(),dt=min(.1,(t-(sist||t))/1000);sist=t;cam.updateMatrixWorld();ritaPuffar(dt);ritaBlixt(dt);return}
  kam=cam;const t=nu(),dt=min(.1,(t-(sist||t))/1000);sist=t;lyssna()
  if(PLATS()){const n=hypot(P.x-PLATS().x,P.z-PLATS().z)<60;if(n&&!ror)byggSaken();if(ror)ror.visible=n&&!A.har('rpg')}
  cam.updateMatrixWorld();laddT=max(0,laddT-dt)

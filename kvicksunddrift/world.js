@@ -6784,12 +6784,14 @@ else if(menu&&P.skapar){   // Oskar: gör din gubbe (nygubbe.js). Rutan är till
  const tj=globalThis.KVTJANST?.lastbil(P.loan?.id)&&!(SL.olle&&SL.near(a)),bl=globalThis.KVTJANST?.lastbil(P.loan?.id)||P.loan?.id===globalThis.KVBERGID   // Kevin 0.161: Berglunds lastbil (William 0.169: och åkeriets)
  const hb=P.loan?.id===globalThis.KVHUSBILID   // Kevin 1.37: husbilen är hög, kameran längre bak
  let rush=Math.min(1.17,cameraSpeed/32),dist=tj&&!SL.hooked?(far?20:13.5):bl?(far?28:21):hb?(far?17:12.5):P.rig?.hook?(far?11.5:9.5)+(P.rig.L||5.6)*.75:P.model===8?(far?28:22):P.model===5?(far?22:16):far?11.2:6.52-rush*.64
+ const vagn=globalThis.KVTAXISLAP?.kamera(dt)||0;dist+=vagn*(far?4:6)   // William 0.275: längre bak när vagnen är kopplad på taxin
  cam.fov=(far?60:57)+rush*20
  let wobble=P.shake*.115+rush*rush*.014
  let sway=wobble*Math.sin(64*t)
  
  let angle=cameraYaw+P.orbit+backTurn+(P.rig?.hook?.34:0)
  cam.position.set(x-Math.cos(angle)*dist-sway*Math.sin(angle),hb?(far?9:5.4):P.model===8?(far?12:8.6):P.model===5?(far?10.5:6.6):(far?7.4:3.02-.88*rush)+P.heave*.48+wobble*Math.cos(t*57),z-Math.sin(angle)*dist+sway*Math.cos(angle))
+ cam.position.y+=vagn*(far?1.2:2.4)
  if(bl)cam.position.y=tj&&!SL.hooked?(far?9.5:6.2):far?12:8.2
  // Kevin 0.64: uppe på vägen över passagen mäts kamerans höjd från vägen, aldrig från tunnelgolvet (annars dök kameran ner och upp)
  // William 0.96: över tunneln mäts kamerans höjd från tunneltaket (fast mark), så att kameran inte dyker ner när man kör över

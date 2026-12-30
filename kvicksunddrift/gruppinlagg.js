@@ -107,6 +107,15 @@ export const HANDELSE={
   {v:'Göran',t:'HELA INTERNET I KVICKSUND ÄR NERE! Hörde ni smällen? Fönstren skallrade ända hit!',k:[['Anette','Allt är dött här! TV:n också!',12],['Lasse','Fiberboden i Tumbo flög iväg. Jag såg den. Den FLÖG.',28],['Per Watz','Fruktansvärt. Vem gör så?',45],['Göran','Hur kan ni skriva här om internet är nere?',70],['Lasse','Skriv inte så Göran',85]]},
   {v:'Jimmy',t:'Vad fan, hela Kvicksund är släckt! Hela internet i Kvicksund är släckt! Vad fan är det som händer?',k:[['Göran','SPRÅKET JIMMY. Men ja. Vad fan är det som händer?',14],['Birgitta','Det small så att kaffet hoppade ur koppen',30],['Per Watz','Jag var hemma. Hela kvällen. Fråga vem ni vill.',48],['Anette','Ingen har frågat Per',66]]},
   {v:'Anette',t:'Internet är nere i HELA Kvicksund. Leverantören säger att boden i Tumbo "inte längre finns".',k:[['Birgitta','Vad betyder det? Har den flyttat?',15],['Jimmy','Uppåt ja',30],['Per Watz','Mitt är också nere. Tragiskt.',50],['Göran','Märkligt att du alltid är först att säga det Per',75]]}],
+ // William 0.275: en bil har kört in i idrottshallen
+ hall:[
+  {v:'Anette',t:'Det står en röd Volvo I idrottshallen. Inte utanför. I.',k:[['Göran','Är det för handbollen?',14],['Birgitta','Det brinner ju!!',28],['Lasse','Vems Volvo?',44],['Kenneth','Ingens, tydligen',60]]},
+  {v:'Göran',t:'VEM har kört in i idrottshallen på Tegelviken?! Det är ett hål i väggen!',k:[['Stig','Bra ventilation i alla fall',16],['Anette','Och brand, Stig.',30],['Jimmy','Gympan är inställd va?',48]]}],
+ // William 0.275: macken har smällt
+ mack:[
+  {v:'Jimmy',t:'Vad fan var det precis som hände? Vad var det som sprängdes nu? Nu har det hänt någonting riktigt grovt!',k:[['Birgitta','Alla mina tavlor ramlade ner!',12],['Lasse','Det är ett HÅL i 56:an. Man kan parkera en buss i det.',28],['Per Watz','Jag låg och sov.',44],['Göran','Klockan är två på dagen Per',60]]},
+  {v:'Göran',t:'MACKEN ÄR BORTA. Det är bara en krater kvar, hela vägen från 56:an till Båt-Sam! Vad fan var det som hände?',k:[['Anette','Vad var det som sprängdes nu då?',14],['Stig','Så var det inte 1974',30],['Lasse','Var ska jag köpa korv nu?',46],['Göran','LASSE.',58]]},
+  {v:'Anette',t:'Vad var det som sprängdes nu? Hela huset hoppade! Nu har det hänt någonting riktigt grovt.',k:[['Jimmy','Macken. Eller det som var macken.',14],['Kenneth','Extreme Cargo har fått utsikt över ett hål',32],['Birgitta','Vägverket säger att det är lagat om en minut',50],['Göran','Det tror jag när jag ser det',66]]}],
  // någon har druckit för mycket och stupat
  full:[
   {v:'Papa Jun',t:'Kan någon hämta {n}? Ligger ner och säger att marken är skön.',k:[['Tommen','Låt hen ligga, det går över',15],['Birgitta','Stackars liten! Finns det en filt?',35]]},

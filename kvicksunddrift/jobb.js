@@ -12,6 +12,7 @@ import {TAXISC} from './taxi.js'   // William 0.169: taxiuppdragen (tom tills de
 import {AKERI,TAXI} from './tjansteplatser.js'
 import {SAMTAL} from './samtal.js'   // William 0.238
 import {HANDELSE} from './taxihandelse.js'   // William 0.181
+import {VAGN,kanKoppla} from './taxislap.js'   // William 0.275
 
 // ---------------------------------------------------------------- ekonomin
 // Lönen för alla jobb räknas på samma ställe: bas + kr per km väg, avrundat till hela femmor (minst min).
@@ -148,7 +149,7 @@ function stallKund(x,z,exakt){   // var kunden står: bredvid vägen, på en pun
 const langd=(s,f=till(s.fran))=>{const t=till(s.till);return vagLangd(f.x,f.z,t.x,t.z)}
 function starta(s,bil){
  const f=till(s.fran),[x,z]=stallKund(f.x,f.z,s.exakt),namn=s.namn||s.folk[0][0],m=langd(s,{x,z})+(s.stopp?1500:0)
- vag=null;U={typ:'taxi',steg:'hamta',nr:TAXISC.findIndex(q=>q.id===s.id),kr:s.kr??lon('taxi',m),bil,sc:s,folk:s.folk,tid:0,max:Math.round((m/20.5+22)*(s.tid||1)),prat:0,pratT:9,kund:{id:s.id,namn,x,z,till:till(s.till)},si:-1,klarStopp}
+ vag=null;U={typ:'taxi',steg:'hamta',nr:TAXISC.findIndex(q=>q.id===s.id),kr:s.kr??lon('taxi',m),bil,sc:s,folk:s.folk,tid:0,max:Math.round((m/20.5+22)*(s.tid||1)),prat:0,pratT:9,kund:{id:s.id,namn,x,z,till:till(s.till)},si:-1,klarStopp,malet:nyttMal,kopplad:0}
  nyttMal({name:namn+' · '+f.name,x,z})
 }
 // William 0.238: man sätter sig i taxin (steg 'vantar'), efter 5-10 sekunder ringer kunden (samtal.js) och sedan börjar uppdraget
@@ -167,8 +168,9 @@ function vantar(dt){
  SAMTAL.borja(s.ringer||s.namn||s.folk[0][0],s.ring,sag,kor)}
 // William 0.228: platserna på vägen (stopp i taxi.js): kör dit, någon kliver ur och gör något, och så vidare
 const stoppet=()=>{const s=U?.sc?.stopp?.[U.si];return s&&(s.typ==='skap'?{name:'den här platsen',x:SKAP[s.i][1],z:SKAP[s.i][2]}:{name:s.namn||'den här platsen',x:s.x,z:s.z})}
+const mackenBorta=()=>U.sc.stopp?.[U.si]?.scen==='macken'&&!!globalThis.KVMACK?.brinner   // William 0.275: någon annan hann före
 function klarStopp(typ){const fore=U.sc.stopp[U.si];U.si++;const m=stoppet();if(m){sag('Kör, kör, kör!');nyttMal(m);setTimeout(()=>U?.steg==='kor'&&sag('Kör till den här platsen.'),5000);return}
- if(fore.scen){sag(fore.efter);U.prat=0;U.pratT=9;U.pa=U.sc.hem;nyttMal(U.kund.till);return}   // William 0.274
+ if(fore.scen){sag(fore.efter);U.prat=0;U.pratT=fore.tyst||9;U.pa=U.sc.hem;nyttMal(U.kund.till);return}   // William 0.274
  sag(typ==='nod'?'Kör! Skynda dig! Snart smäller det!':'Kör, kör, kör!');U.prat=0;U.pratT=24;U.pa=U.sc.hem;nyttMal(U.kund.till)}
 // hemligt mål: man ser bara en punkt 200 m fram längs vägen, och den man kör säger när man ska svänga
 const LANGRE=['Kör lite längre fram.','Fortsätt rakt fram.','Lite till. Snart framme.','Inte så fort, vi ska inte synas.']
@@ -226,9 +228,11 @@ function label(){
  if(U?.typ==='lastbil'&&U.steg==='hem'&&iMin()&&still()&&AKERI.pa(P.x,P.z))return 'Lämna lastbilen'
  if(U?.typ==='paket'&&P.park&&avst(U.mal.x,U.mal.z)<14)return 'Lämna paketet'
  if(U?.typ==='taxi'&&taxibil()&&still()){
+  if(U.kopplad===1)return kanKoppla(P)?'Koppla på vagnen':''   // William 0.275
   if(U.steg==='hamta'&&avst(U.mal.x,U.mal.z)<13)return 'Släpp in '+U.kund.namn
 
-  if(U.steg==='kor'&&HANDELSE.upptagen(U))return ''
+  if(U.steg==='kor'&&(HANDELSE.upptagen(U)||HANDELSE.sparr(U)))return ''
+  if(U.steg==='kor'&&mackenBorta())return ''   // William 0.275
   if(U.steg==='kor'&&stoppet())return avst(U.mal.x,U.mal.z)<20?'Släpp ut '+U.kund.namn:''
   if(U.steg==='kor'&&!HANDELSE.ute(U)&&avst(U.kund.till.x,U.kund.till.z)<24)return 'Släpp av '+U.kund.namn
  }
@@ -243,14 +247,16 @@ function use(l){
  else if(l==='Starta taxiuppdrag')valjBil('taxi',TAXI.namn,startaTaxi)
  else if(l==='Starta lastbilsuppdrag')valjBil('last',AKERI.namn,startaLastbil)
  else if(l==='Lämna lastbilen'){const {kr,id,bil,dit}=U;sluta();lamnad=null;A.bort(bil);klart('lastbil',kr,jobbXP('lastbil',kr),dit.name+' är levererat och lastbilen är lämnad.');varvet('last',LASTBIL.map(l=>l[0]));framsteg('last',id)}
+ else if(l==='Koppla på vagnen'){U.kopplad=2;nyttMal({name:U.kund.namn,x:U.kund.x,z:U.kund.z});A.notify('Vagnen är kopplad · hämta grabbarna',3)}
+ else if(l.startsWith('Släpp in ')&&U.sc.vagn&&!U.kopplad){U.kopplad=1;nyttMal({name:'vagnen',x:VAGN[0],z:VAGN[1]});sag('Nej, hallå! Vi får inte plats i en bil!');setTimeout(()=>U?.kopplad===1&&sag('Ta vagnen där borta! Den står bara där!'),4200);A.notify('Backa till vagnen på skolgården och koppla på den (E)',5)}
  else if(l.startsWith('Släpp in ')){const s=U.sc;U.steg='kor';U.tid=0;U.si=s.stopp?0:-1;nyttMal(stoppet()||U.kund.till);HANDELSE.borja(U,U.kund.x,U.kund.z);visT=0;langT=10;sagdSvang=null
-  if(s.trangt){HANDELSE.lasta(U,P);A.notify('Alla ska med …',3);return true}
+  if(s.trangt||s.vagn){HANDELSE.lasta(U,P);A.notify('Alla ska med …',3);return true}
   sag(s.hej);A.notify((U.folk.length>1?U.folk.length+' personer':U.kund.namn)+' hoppade in · '+(s.visar?U.kund.namn+' visar vägen, framme inom ':'kör till '+U.mal.name+' på ')+klocka(U.max),4)}
  else if(l==='Lämna paketet'){const {kr,mal:{name}}=U;sluta();klart('paket',kr,jobbXP('paket',kr),'Paketet är lämnat · '+name+'.')}
 
  else if(l.startsWith('Släpp ut ')){sag(U.sc.stopp[U.si].sag||(U.si<2?'Släpp mig här.':'Släpp mig här. Låt motorn vara i gång.'));HANDELSE.jobba(U,P)}
  else if(l.startsWith('Släpp av ')){const {kr,sc,tid,max}=U;sag(sc.tack);if(sc.fest||sc.slut)HANDELSE.festa(U,P);else U.h=null;if(sc.prov&&!sc.fest&&!sc.slut)sluta();else if(!sc.prov){varvet('taxi',TAXISC.map(q=>q.id));framsteg('taxi',sc.id)}
-  klart('taxi',kr,jobbXP('taxi',kr),sc.titel+' klar med '+klocka(max-tid)+' till godo.');if(U){nastaTaxi(U.bil,true);setTimeout(()=>U?.steg==='vantar'&&A.notify('Du är ledig, jobb kommer inom kort',4),4200)}}
+  klart('taxi',kr,jobbXP('taxi',kr),sc.titel+' klar med '+klocka(max-tid)+' till godo.');if(U){nastaTaxi(U.bil,true);if(sc.direkt)U.t=4;else setTimeout(()=>U?.steg==='vantar'&&A.notify('Du är ledig, jobb kommer inom kort',4),4200)}}
  return true
 }
 
@@ -274,6 +280,8 @@ function rubrik(){
  const tid=U.steg==='kor'?'⏱ '+klocka(U.max-U.tid)+' · ':''
  if(!taxibil())return ['Taxi · '+U.sc.titel,tid+'Sätt dig i '+TJ.spec[U.bil][0]+' (F)']
  {const h=U.steg==='kor'&&HANDELSE.rubrik(U);if(h)return h}
+ if(U.kopplad===1)return ['Backa till vagnen och koppla på (E)',d<14?'Kroken bak på taxin ska till vagnens stång':k]   // William 0.275
+ if(U.steg==='kor'&&mackenBorta()&&d<150)return ['Macken är borta!',tid+'Vänta tills den är lagad']
  if(U.steg==='kor'&&stoppet())return ['Kör '+U.kund.namn+' till '+n,tid+(d<20?'Stanna och släpp ut '+U.kund.namn+' (E)':k)]
  if(U.steg==='kor'&&U.sc.visar)return [U.kund.namn+' visar vägen',tid+(avst(U.kund.till.x,U.kund.till.z)<24?'Stanna här (E)':'Följ '+U.kund.namn+'s anvisningar')]
  if(U.steg==='hamta')return [U.sc.titel+' · hämta '+U.kund.namn,d<13?'Framme! Stanna (E)':k]

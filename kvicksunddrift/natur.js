@@ -249,7 +249,7 @@ function vattnet(K){
 }
 
 // ---------------------------------------------------------------- gräset
-const GRAS_V=`uniform float tid,sno,vind;uniform vec4 tryck;uniform vec3 plats;uniform sampler2D karta,gKarta,mFolj;uniform vec4 mFp;uniform float gPa;uniform vec2 vr;uniform vec4 gSol;attribute vec4 tuva;varying vec3 vG;
+const GRAS_V=`uniform vec4 hal;uniform float tid,sno,vind;uniform vec4 tryck;uniform vec3 plats;uniform sampler2D karta,gKarta,mFolj;uniform vec4 mFp;uniform float gPa;uniform vec2 vr;uniform vec4 gSol;attribute vec4 tuva;varying vec3 vG;
 float windHash(uvec2 p){uint y=p.y;uint h=y+(y<<10u);h^=h>>6u;h+=h<<3u;h^=h>>11u;uint x=p.x;h=((x*1664525u)+(h+(h<<15u))+1013904223u)*1664525u;
  h^=h>>11u;h^=(h<<7u)&2636928640u;h^=(h<<15u)&4022730752u;h^=h>>18u;return uintBitsToFloat((h&8388607u)|1065353216u)-1.;}
 float windNoise(vec2 p,float t){vec2 uv=p*.1+vec2(t*1.2,0.);ivec2 i=ivec2(floor(uv));vec2 f=fract(uv),s=f*f*(3.-2.*f);
@@ -259,7 +259,7 @@ const GRAS_P=`vec3 transformed=vec3(0.,-999.,0.);vG=vec3(0.);
 {vec2 r=tuva.xy+${f(RUTA)}*floor((cameraPosition.xz-tuva.xy)/${f(RUTA)}+.5);vec2 q=(r-plats.xy)/plats.z;float d=distance(r,cameraPosition.xz);
  float s=1.-smoothstep(${f(RUTA*.33)},${f(RUTA*.5)},d);
  if(s>.01&&max(abs(q.x),abs(q.y))<.5){vec4 k=texture2D(karta,vec2(q.x+.5,.5-q.y));
-  bool golf=r.x>1560.&&r.x<2380.&&r.y>340.&&r.y<1090.;   // golfbanan är klippt, bollen ska synas
+  bool golf=r.x>1560.&&r.x<2380.&&r.y>340.&&r.y<1090.||distance((r-hal.xy)/max(hal.zw,.01),vec2(0.))<1.;   // golfbanan är klippt, bollen ska synas
   if(k.a>1.&&!golf&&k.g>k.r*1.08&&k.g>k.b*1.5){
    float byar=0.,bak=0.;if(gPa>0.){float v1=dot(r,vr),v2=dot(r,vec2(-vr.y,vr.x));byar=gPa*smoothstep(.25,1.,.5+.36*sin(v1*.42-tid*(1.5+2.2*vind)+windNoise(r*.7,tid*.25)*4.)+.14*sin(v2*.7+tid*.9));
     bak=gPa*gSol.w*pow(max(dot(normalize(vec3(r.x,k.a-10.,r.y)-cameraPosition),gSol.xyz),0.),3.);
@@ -276,7 +276,7 @@ const GRAS_P=`vec3 transformed=vec3(0.,-999.,0.);vG=vec3(0.);
    vG=mix(mix(k.rgb*.9,topp,t),vec3(.9,.93,.96),sno*.9);vG*=1.+t*(byar*.3+bak*1.5)*(1.-sno);}}}`
 
 function graset(K){
- const u={mFolj:folj?.karta||{value:null},mFp:folj?.plats||{value:{x:0,y:0,z:1,w:0}},...grasu,...(MYS?{}:{gPa:{value:0}}),vr:{value:new T.Vector2(.9,.4)},gSol:{value:new T.Vector4(0,1,0,0)},tid:{value:0},vind:{value:0},sno:{value:0},tryck:{value:new T.Vector4()},plats:{value:new T.Vector3(1e9,1e9,NARA)},karta:{value:K.nara.rt.texture}}
+ const u={hal:{value:new T.Vector4(0,0,0,0)},mFolj:folj?.karta||{value:null},mFp:folj?.plats||{value:{x:0,y:0,z:1,w:0}},...grasu,...(MYS?{}:{gPa:{value:0}}),vr:{value:new T.Vector2(.9,.4)},gSol:{value:new T.Vector4(0,1,0,0)},tid:{value:0},vind:{value:0},sno:{value:0},tryck:{value:new T.Vector4()},plats:{value:new T.Vector3(1e9,1e9,NARA)},karta:{value:K.nara.rt.texture}}
  const pos=[],uv=[];for(let i=0;i<3;i++){const a=i/3*Math.PI*2,x=Math.cos(a),z=Math.sin(a),ox=-z*.05,oz=x*.05   // tre strån, ett enda trekant var: kantigt
   pos.push(ox-x*.035,0,oz-z*.035,ox+x*.035,0,oz+z*.035,ox*2.2,1,oz*2.2);uv.push(0,0,1,0,.5,1)}
  const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))

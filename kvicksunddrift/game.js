@@ -1167,6 +1167,7 @@ function walkBoxes(){
  if(P.loan&&!P.loan.stolen&&!P.loan.ride)l.push({...P.loan.park,L:2.3,W:1.0,h:1.45*P.loan.spec[9]})
  if(P.park&&!P.park.flak&&!P.loan?.ride&&!P.small)l.push({...P.park,L:2.13*P.spec[8]+.05,W:.95*P.spec[10],h:P.model===8&&!P.loan?3.1:1.4*P.spec[9]})
  if(P.park&&KVBERG.kor())l.push({...KVBERG.lada(P.park.x,P.park.z,P.park.a,KVBERG.rel()),level:P.park.level})   // Kevin 0.161
+ {const F=globalThis.KVTAXISLAP?.lada();if(F)l.push(F)}   // William 0.275: vagnen på skolgården
  // Kevin 1.11: lastbilens släp (kopplat eller parkerat) går inte att gå igenom, och man kan stå på det
  {const S=globalThis.KVSLAP;if(S){const add=(x,z,b,o)=>{const m=o?TRAIL.mid:S.mid??4.8;l.push({x:x-cos(b)*m,z:z-sin(b)*m,a:b,L:o?TRAIL.L:S.half??5.8,W:1.3,h:3.9,level:null})}
   if(S.hooked&&P.park&&KVTJANST.drar())add(S.hx,S.hz,S.b,S.olle)
@@ -1203,7 +1204,7 @@ function solidAt(x,z,extra=.27){
  {const B=icaPot();if(B){const dx=x-B.x,dz=z-B.z;if(Math.abs(dx*B.c+dz*B.s)<B.w+extra&&Math.abs(dz*B.c-dx*B.s)<B.d+extra)return true}}
  const TL=trainLeaf();if(TL){const dx=x-TL.x,dz=z-TL.z;if(Math.abs(dx*TL.c+dz*TL.s)<TL.w+extra&&Math.abs(dz*TL.c-dx*TL.s)<TL.d+extra)return true}
  const list=grid.get(cell(x,z))
- if(KR.stoppar(x,z,extra))return true   // William 0.218: lyktstolpar och små träd
+ if(!MACK.iHal(x,z)&&KR.stoppar(x,z,extra))return true   // William 0.218: lyktstolpar och små träd
  for(let b of list?.b||[]){
   let dx=x-b.x,dz=z-b.z
   if(MACK.borta&&MACK.ar(b)||b.hopp&&HAST.pa(P))continue   // William 0.235, 0.272: hästen hoppar över staketen
@@ -3705,7 +3706,7 @@ function update(dt){
   if(d>r.s.w*.5-.91)repel(dx/d,dz/d,d-r.s.w*.5+.91,0,.4,true)
  }
  // William 0.218: skyltar och buskar går sönder, lyktstolpar och små träd står emot tills man kör riktigt fort
- let kross;[vx,vz,kross]=KR.kor(P,x,z,a,vx,vz)
+ let kross;[vx,vz,kross]=MACK.iHal(x,z)?[vx,vz,[]]:KR.kor(P,x,z,a,vx,vz)
  for(const g of kross)for(const i of [-1.23*P.spec[8],0,1.23*P.spec[8]]){const dx=x+i*cos(a)-g.x,dz=z+i*sin(a)-g.z,d=Math.hypot(dx,dz),R=g.r+.9*P.spec[10];if(d<R&&d>.001)repel(dx/d,dz/d,R-d,i,1)}
  const slapBox=(globalThis.KVSLAP?.boxes||[]).filter(b=>Math.abs(x-b.x)<16&&Math.abs(z-b.z)<16)   // William 0.73: parkerat släp (Kevin 1.16: alla fyra)
   .map(b=>KVTJANST.lastbil(P.loan?.id)&&b.w===TRAIL.L&&cos(P.a-b.b)>.9&&Math.abs((z-b.z)*b.c-(x-b.x)*b.s)<1.3&&(x-b.x)*b.c+(z-b.z)*b.s>5.6?{...b,x:b.x-b.c*1.25,z:b.z-b.s*1.25,w:b.w-1.25}:b)   // William 0.169: dragbilen får backa in under släpets framkant

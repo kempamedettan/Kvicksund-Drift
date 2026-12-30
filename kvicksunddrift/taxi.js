@@ -14,6 +14,8 @@ import {NOD} from './fibernod.js'
 import {GRABBAR as G} from './grabbar.js'   // William 0.227: ['Kevin',G.Kevin]
 export const ou=(t,b,s='#22262a',k=null,h='1.4',kr='176.80.1.1.0')=>[t,b,s,k,null,h,kr]
 export const TJEJ='168.62.1.1.0.1.0.0.0',BARN='150.45.1.0.0'
+// William 0.275: grabbarna som yngre: samma kläder, mindre, utan skägg
+const UNG=n=>{const k=[...G[n]],v=k[6].split('.');v[4]='0';v[1]=String(Math.round(v[1]*.86));k[6]=v.join('.');if(n==='Elliot')k[5]='0.0.4';return [n,k,.82]}
 export const TAXISC=[
  // Oskar 0.173: Tim ska hem efter natten.
  {id:'onenight',ring:[["jag","Ja hallå?"],["kunden","Tja … det är Tim. Jag måste viska."],["jag","Var är du?"],["kunden","Stensjöpärlan. Fråga inte hos vem. Kom. Nu."]],
@@ -61,6 +63,21 @@ export const TAXISC=[
  {id:'digge',ring:[["jag","Ja hallå?"],["kunden","Mannen … är det taxin eller är det universum?"],["jag","Det är taxin."],["kunden","Najs. Digge här. Jag står vid garaget på Tumbovägen. Tror jag."]],
   titel:'Digge ska ut i skogen',namn:'Digge',roker:true,exakt:true,slut:'stugan',folk:[['Digge',['#1d4fa0','#222a38','#f2f2ee','#111214','dragkedja','1.0','180.76.1.3.0']]],fran:{name:'garaget på Tumbovägen',x:318.6,z:118.2},till:{name:'stugan i skogen',x:96.1,z:3063.1},
   hej:'Tjena mannen. Vi ska till stugan. Den i skogen. Du vet.',pa:['Oh, jag vill inte gå in på djupa grejer …','… men jag har hört att tjejen har lämnat mig för Olle. Eller för någon Olle.','Hur många Ollar finns det egentligen?','Vägen andas, mannen. Känner du?','Hon luktade häst på slutet. Jag borde ha fattat.','Buffalo soldier, bror. Vi kämpar på.'],tack:'Respekt. Jag går sista biten själv.'},
+ // William 0.275: hemliga
+ {id:'watz2',ring:[["jag","Ja hallå?"],["kunden","Hej hej hej. Per Watz igen. Är linjen säker?"],["jag","Det är en vanlig telefon."],["kunden","Perfekt. Kom till gården. Jag har en … låda med mig."]],
+  titel:'Per Watz har en låda',namn:'Per Watz',kr:420,tid:1.35,folk:[['Per Watz',['#5a6b3a','#2f2b28','#1c1a18','#20242a',null,'1.4','182.94.1.1.0']]],fran:{name:'Per Watz gård',x:1505,z:1712},till:{name:'Papa Jun',x:99,z:-201},
+  stopp:[{scen:'macken',x:-225.9,z:-1370.68,namn:'OKQ8-macken',sag:'Stå här. Låt motorn vara i gång.',gor:'Hen bär på något tungt',efter:'KÖR, KÖR, KÖR!',tyst:26}],
+  hej:'Till macken vid Båt-Sam. Och kör mjukt. Väldigt mjukt.',pa:['Du bror, tack för sist. Du gjorde verkligen nytta.','Sorry om internet la ner. Det var … vädret.','Vad jag har i lådan? Trädgårdsgrejer.','Ta det lugnt över guppen. Snälla.','Folk pratar för mycket. Du pratar lagom.','Har du tankat? Bra. Gör det nu, i så fall.'],
+  hem:['Bara låtsas som ingenting, bror.','Sitter mina ögonbryn kvar?','Om någon frågar så har vi varit och fiskat.'],tack:'Vi har aldrig setts. Igen.'},
  {id:'lyckligast',ring:[["jag","Ja hallå?"],["kunden","BROR! Det är Isak! Hon svarade!"],["jag","Vem svarade?"],["kunden","Det tar vi i bilen! Kom hem till mig, fort!"]],
   titel:'Isak har bråttom',namn:'Isak',tid:.95,exakt:true,slut:'rusa',dorr:[199.4,-2633.5],folk:[['Isak',G.Isak]],fran:{name:'Isaks hus',x:-1193,z:-1375},till:{name:'huset längst ut på Roparuddsvägen',x:213.7,z:-2612.1},
-  hej:'Roparuddsvägen! Längst ut! Kör!',pa:['Alltså tjejer. Jag fattar dem inte. Men den här fattar jag nästan.','Vad ska jag säga när hon öppnar? Hej? Är hej för mycket?','Hon skickade ett hjärta. Ett rött! Inte ett gult!','Ska jag ha tröja på mig? Man kanske ska ha tröja.','Kan den här inte gå fortare?'],tack:'Här är det! Stanna! STANNA!'}]
+  hej:'Roparuddsvägen! Längst ut! Kör!',pa:['Alltså tjejer. Jag fattar dem inte. Men den här fattar jag nästan.','Vad ska jag säga när hon öppnar? Hej? Är hej för mycket?','Hon skickade ett hjärta. Ett rött! Inte ett gult!','Ska jag ha tröja på mig? Man kanske ska ha tröja.','Kan den här inte gå fortare?'],tack:'Här är det! Stanna! STANNA!'},
+ // William 0.275: hemliga. vagn = släpvagnen på skolgården behövs, direkt = nästa uppdrag ringer med en gång. De två ska alltid ligga efter varandra
+ {id:'grabbarna',ringer:'Kevin',ring:[["jag","Ja hallå?"],["kunden","Tjaaa! Det är Kevin! Vi har slutat nian! Kan du hämta oss vid Tegelviken?"],["jag","Hur många är ni?"],["kunden","Några stycken. Vi bjuder på läsk!"]],
+  titel:'Grabbarna har slutat nian',namn:'grabbarna',vagn:true,direkt:true,exakt:true,tid:1.7,kr:340,slut:'udden',folk:['Kevin','Elliot','Isak','Tim','Andersson','William','Oskar','Jamie','Markus','Olle'].map(UNG),
+  fran:{name:'Tegelvikens skola',x:934,z:184},till:{name:'udden på Pottskär',x:-567,z:-171},
+  hej:'KÖR! Till Pottskär! Längst ut!',pa:['Aldrig mer matte!','Vem tog min läsk?','Det blåser bra här bak!','Tuta! TUTA!','Jag ska bli taxichaufför när jag blir stor.','Gasa, det är sommarlov!'],tack:'FRAMME! Alla av! Tack för skjutsen!'},
+ {id:'volvon',ringer:'Okänt nummer',ring:[["jag","Ja hallå?"],["kunden","Tjo man. Vi behöver skjuts."],["jag","Vilka vi?"],["kunden","Du ser oss. Den röda Volvon, precis innan udden. Den ryker lite."]],
+  titel:'Den röda Volvon',namn:'grabbarna',exakt:true,tid:1.5,kr:320,slut:'trean',folk:[['Ronny',ou('#1a1a1c','#22283a','#1c1a18',null,'1.1','184.92.2.1.6')],['Conny',ou('#5b1f1f','#23262b','#1c1a18','#17181a','0.0','180.84.1.1.4')],['Sonny',ou('#2b2f33','#2b3242','#f2f2f2',null,'9.1','178.74.1.1.5')]],kvar:['Benny',ou('#8a8f55','#2f2b28','#1c1a18','#20242a','0.2','182.90.2.1.3')],
+  volvo:[-540.4,-111.7,2.06],skola:{name:'Tegelvikens skola',x:929,z:193},fran:{name:'den röda Volvon',x:-543.2,z:-109.6},till:['Anderssons hus'],
+  hej:'Kör till Andersson. Benny stannar kvar med bilen.',pa:['Vi är farliga, bara så du vet.','Får man röka här inne? Nej? Okej. Förlåt.','Benny kan bilar. Han har sett en film om det.','Volvon är från åttiosju. Den dör aldrig.','Kan du sänka musiken? Jag har ont i huvudet.','Vad ska vi göra hos Andersson? Prata. Kanske fika.'],tack:'Släpp av oss här. Vi … går hem.'}]
