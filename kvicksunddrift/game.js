@@ -1677,6 +1677,7 @@ function walkTick(dt){
  if(P.rull){const R=KVMANNE.RULL,t=(performance.now()-P.rull.t0)/1000/R.tid*R.slut,f=t<R.mark?R.fart:R.ut,d=P.rull.a-P.a;P.walkV=f*cos(d);P.sideV=f*sin(d)}   // Oskar: rullningen har sin egen fart och riktning
  walkUp=P.jumpY||0
  let x=P.x,z=P.z,u=x+(P.walkV*cos(P.a)-P.sideV*sin(P.a)+(P.kbx||0))*dt,v=z+(P.walkV*sin(P.a)+P.sideV*cos(P.a)+(P.kbz||0))*dt
+ if(P.punch?.steg&&!(performance.now()-P.hurt<600)){const p=P.punch,k=p.steg*Math.min(1,(performance.now()-p.t0)/100),d=k-p.gatt;p.gatt=k;u+=cos(P.a)*d;v+=sin(P.a)*d}   // Oskar 0.282: steget in i slaget
  if(P.kbx||P.kbz){const f=Math.exp(-dt*7);P.kbx*=f;P.kbz*=f;if(Math.hypot(P.kbx,P.kbz)<.05)P.kbx=P.kbz=0}   // Andersson 0.63: knuffen när man blir träffad
  let next=walkSurface(u,v)||walkSurface(u,z)||walkSurface(x,v)
  // i luften mot ett fordon som inte är för högt: klättra upp på det (biltak ja, buss och lastbil bara från ett annat tak)
@@ -4677,12 +4678,14 @@ function punchClick(){
  if(P.camA){P.a+=P.camA;P.camA=0}
  const br=NYFORS.slass(),mal=br?NYFORS.sikta():VAPEN.las()   // Oskar 0.276: den närmaste framför en. Gubben vänds inte och dras inte dit
  P.hand=P.hand===-1?1:-1
- P.punch={side:P.hand*(!br&&sparkLage(mal)?2:1),t0:now,done:false};P.punchAt=now;P.emote=null;emoteMenu(false)
+ const spark=!br&&sparkLage(mal),fram=mal?(mal.x-P.x)*cos(P.a)+(mal.z-P.z)*sin(P.a):0
+ // Oskar 0.282: ett kort steg rakt fram, dit man redan är vänd, så att näven når fram. Man vrids inte mot någon
+ P.punch={side:P.hand*(spark?2:1),t0:now,done:false,steg:spark||P.ship?0:mal?clamp(fram-NAVE,0,.8):.15,gatt:0};P.punchAt=now;P.emote=null;emoteMenu(false)
  punchSound(false)
 }
 // Oskar 0.248: står man bredvid något (en bil, en vägg, ett träd) och ingen går att slå blir slaget en spark. Den som sitter på
 // en cykel eller moppe sparkas av. Man sparkar dit man är vänd. Svarar om det blir en spark.
-const SPARKT=.24
+const SPARKT=.24,NAVE=.8,SLAGT=.12   // NAVE = så nära den andra man står när näven träffar (life.js mäter samma), SLAGT = när armen är ute
 function sparkSak(){   // {x,z,bil}: närmaste punkten på det man når med foten
  let b=null;const y=P.jumpY||0;wb=walkBoxes()
  for(const q of wb){if(q.h<y+.35||q.level!=null&&Math.abs(q.level-(P.level||0))>1.2)continue
@@ -4711,7 +4714,7 @@ function punchTick(){
  const p=P.punch;if(!p)return
  const t=(performance.now()-p.t0)/1000
  if(Math.abs(p.side)===2){if(!p.done&&t>=SPARKT){p.done=true;sparkTraff()}if(t>.7)P.punch=null;return}   // Oskar 0.248
- if(!p.done&&t>=.1){p.done=true   // Andersson 0.63: först andra spelare, annars fotgängarna (life.js)
+ if(!p.done&&t>=SLAGT){p.done=true   // Andersson 0.63: först andra spelare, annars fotgängarna (life.js)
   if(NYFORS.slag(p.side)||globalThis.KVM?.punch?.(p.side)||globalThis.KVpunchWalker?.(P.x,P.z,P.a,heightAt(D,P.x,P.z)+(P.level||0)+(P.jumpY||0),p.side)&&(SNUT.brott('skada',P.x,P.z),true)||SNUT.slag(P.x,P.z,P.a)||CORAL.slag(p.side))punchSound(true)}
  if(t>.42)P.punch=null
 }

@@ -226,7 +226,7 @@ function traff(o,d,langst,start){
 }
 function nara(x,z,m,f){for(const q of traffLista())if(q.typ===3&&!q.dod&&hypot(q.x-x,q.z-z)<m)f({nr:'s'+(q.e?.nr??q.nr),skada:skadaFn(q)},q.x,q.y,q.z)}
 function slag(x,z,a){   // vanliga knytnävsslag
- for(const q of traffLista())if(q.typ===3&&!q.dod){const dx=q.x-x,dz=q.z-z,d=hypot(dx,dz);if(d<1.6&&(d<.3||(dx*cos(a)+dz*sin(a))/d>.4)){skadaFn(q)(18);return 1}}
+ for(const q of traffLista())if(q.typ===3&&!q.dod){const dx=q.x-x,dz=q.z-z,d=hypot(dx,dz);if(d<1.1&&(d<.3||(dx*cos(a)+dz*sin(a))/d>.4)){skadaFn(q)(18);return 1}}
  return 0
 }
 function lador(){   // lådorna man krockar med (rideBoxes i game.js)

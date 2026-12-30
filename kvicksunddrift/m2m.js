@@ -142,7 +142,8 @@ function stall(m){
  if(m.folk&&m.nat.visible&&m.r.head.children.length){const h=m.faste.find(q=>q.hem===m.r.head);if(h)while(m.r.head.children.length)h.g.add(m.r.head.children[0])}   // Oskar 0.279: saker som sätts på huvudet efteråt
  const dans=nu-m.dansAt<150,mjuk=dt>.4?1:1-Math.exp(-dt/TONA),K=D.klipp,r=m.r
  // hur mycket varje del följer gubbens leder (1) eller figurens rörelser (0)
- for(let i=0;i<5;i++)m.w[i]+=((dans?0:!m.gatt||andrad(m,i)?1:0)-m.w[i])*mjuk
+ // Oskar 0.282: i ett slag följer armarna med direkt, annars hinner de inte ut innan slaget är över
+ for(let i=0;i<5;i++)m.w[i]+=((dans?0:!m.gatt||andrad(m,i)?1:0)-m.w[i])*(i<2&&nu-m.slagAt<60?1-Math.exp(-dt/.018):mjuk)
  const rullar=nu-m.rullAt<150,kl_=nu-m.klAt<150;m.klw+=((kl_?1:0)-m.klw)*mjuk;m.klFw*=1-mjuk;if(kl_)for(let i=0;i<5;i++)m.w[i]*=1-mjuk
  m.rull+=((rullar?1:0)-m.rull)*mjuk;if(rullar)for(let i=0;i<5;i++)m.w[i]*=1-mjuk
  m.st+=(m.mal[0]-m.st)*mjuk;m.run+=(m.mal[1]-m.run)*mjuk;m.luft+=(m.mal[2]-m.luft)*mjuk;m.dans+=((dans?1:0)-m.dans)*mjuk
@@ -221,7 +222,7 @@ function bygg(r){
  satt('neck_01',4,led[4],true);satt('head',4,led[4])
  const sk=new T.Skeleton(Array.from({length:D.n},()=>new T.Bone()),Array.from({length:D.n},()=>new T.Matrix4()))
  const nat=new T.SkinnedMesh(new T.BufferGeometry(),D.mat);nat.bindMode='detached';nat.bind(sk,new T.Matrix4());nat.castShadow=true;nat.boundingSphere=new T.Sphere(new T.Vector3(0,.95,0),2.4)
- const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,steg:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,duk:0,rull:0,rullAt:-1e9,kl:null,klF:null,klAt:-1e9,klw:0,klFw:0,fo:0,fov:0,foAt:-1e9,foStot:-1e9,rullU:0,rullV:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
+ const m={r,led,folj,sk,nat,nu:0,w:[1,1,1,1,1],spar:new Float64Array(27),gatt:false,ph:0,steg:0,mal:[0,0,0],st:0,run:0,luft:0,dans:0,dansAt:-1e9,dansT:0,duk:0,rull:0,rullAt:-1e9,slagAt:-1e9,kl:null,klF:null,klAt:-1e9,klw:0,klFw:0,fo:0,fov:0,foAt:-1e9,foStot:-1e9,rullU:0,rullV:0,rak:new T.Quaternion(),lyft:0,slump:Math.random()}
  // Oskar 0.276: skelettet ställs när scenen räknar ut var allt är, innan bunt.js samlar ihop bitarna. Förut ställdes det först när figuren
  // ritades, så håret låg en bild efter ansiktet och skakade när man sprang. Folket på stan (m.folk) är ett enda nät och ställs bara när det syns.
  nat.updateMatrixWorld=function(f){T.SkinnedMesh.prototype.updateMatrixWorld.call(this,f);if(!this.visible)return;if(m.folk){if(m.nu)ihanden(m)}else if(r.g.visible)stall(m)}
@@ -355,6 +356,6 @@ export function rullaM(g,t,vrid=0){
 function armM(g,k){const m=har(g);if(!m||!m.nyckel)return null;const {id,O}=D,s=k>0?'_l':'_r',a=id['upperarm'+s],u=id['lowerarm'+s],h=id['hand'+s],S=SKALA*(m.r.langd||1)
  const v=new T.Vector3(k*.815,1.477,-.062).sub(O[u]).applyQuaternion(new T.Quaternion().setFromUnitVectors(O[h].clone().sub(O[u]).normalize(),new T.Vector3(0,-1,0))).multiplyScalar(S)
  return {axel:O[a].clone().add(new T.Vector3(m.ut[id['clavicle'+s]]||0,0,0)).multiplyScalar(S),l:O[a].distanceTo(O[u])*S,v}}
-globalThis.KVMANNE={gang,emote:emoteM,duck:duckM,rulla:rullaM,klipp:klippM,fall:fallM,foster:fosterM,TRAFF,har:g=>!!har(g),RULL,LUGN,av:g=>alla.get(g),arm:armM,ben:n=>D.id[n],
+globalThis.KVMANNE={gang,slag(g){const m=alla.get(g);if(m)m.slagAt=performance.now()},emote:emoteM,duck:duckM,rulla:rullaM,klipp:klippM,fall:fallM,foster:fosterM,TRAFF,har:g=>!!har(g),RULL,LUGN,av:g=>alla.get(g),arm:armM,ben:n=>D.id[n],
  // överkroppen på höjden y i viloläget: [halva bredden, djup framåt, djup bakåt]
  skiva:(m,y)=>{const R=m.r.matt.R,h=kl(y*SKALA,R[0][0],R.at(-1)[0]);let j=0;while(j<R.length-2&&h>R[j+1][0])j++;const v=(h-R[j][0])/(R[j+1][0]-R[j][0]);return [1,2,3].map(q=>(R[j][q]+(R[j+1][q]-R[j][q])*v)/SKALA)}}

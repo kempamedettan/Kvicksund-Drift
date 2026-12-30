@@ -75,7 +75,7 @@ function batong(){
  if(m.q){skicka(m.q.id,'batong');A.notify('Du slog '+m.q.name);return}
  const w=m.w;w.slag=(w.slag||[]).filter(t=>nu()-t<6000);w.slag.push(nu())
  if(w.slag.length>1||w.fange){w.slag=[];grip(w,NER);A.notify('Personen ligger ner · sätt på handbojor (3)',2.6)}
- else globalThis.KVpunchWalker?.(P.x,P.z,P.a,A.hojd(P.x,P.z)+(P.level||0),-1)
+ else globalThis.KVpunchWalker?.(P.x,P.z,P.a,A.hojd(P.x,P.z)+(P.level||0),-1,false,1.9)   // Oskar 0.282: batongen når längre än näven
 }
 function handbojor(){
  vand();const m=sikta(2.6,.1);if(!m){A.notify('Ingen är tillräckligt nära');return}

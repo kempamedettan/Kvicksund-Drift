@@ -160,6 +160,7 @@ export function arenden({T,D,scene,person,azitasSlump,route,heightAt,nyCykel,pos
   if(w.typ==='hund')hund(w,G,time,dt)
   if(w.barn){const b=w.barn,v=G.f==='hem'&&fri;b.g.visible=v;if(v){const p=g.position,r=.55*(w.lane<0?-1:1),x=p.x+cos(y)*r,z=p.z-sin(y)*r;pose(b,x,z,heightAt(D,x,z),y,w.t*7.4,G.dir?1:0,0,0)}}   // barnet går bredvid
   if(!fri){if(m&&(n==='utbredd'||n==='trixa'))m.visible=false;return}if(m)m.visible=true
+  if(m&&n==='rygga'){const o=globalThis.KVMANNE?.av(g),pa=o?.nat.visible,l=min(1,(pa?o.r.langd:(w.body||w).langd)||1);m.scale.set(pa?.85*l:1,l,pa?.72:1)}   // Oskar 0.282: ryggsäcken följer längden och mannekängens smalare kropp, annars hänger remmarna framför ansiktet på barnen
   const arm=(a,x,e,z=0)=>{a[0].rotation.x=x;a[0].rotation.z=a[1]*z;a[2].rotation.x=e;a[2].rotation.z=0}
   const sak=n?RITA[n][2]:0
   if(n&&RITA[n][0]==='h'&&!sak){arm(H,H[0].rotation.x*.35,-.05,.12);m.rotation.x=-H[0].rotation.x}

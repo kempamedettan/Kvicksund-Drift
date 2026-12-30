@@ -483,11 +483,12 @@ export function life(T,scene,D,cube,ball,heightAt){
  function punch(body,side,t){
   if(Math.abs(side)===2)return spark(body,side,t)
   if(!(t>=0&&t<PUNCH))return
+  globalThis.KVMANNE?.slag(body.g)
   const {g,arms,head}=body
   const up=Math.min(1,t/.05,(PUNCH-t)/.12)
   const out=t<.09?Math.sin(t/.09*Math.PI/2):t<.15?1:Math.max(0,1-(t-.15)/.17)
   for(const [arm,k,elbow] of arms){
-   const e=k===side?out:0,x=-1.05-.6*e,z=-k*(.3-.08*e),ex=-.02-1.85*(1-e)
+   const e=k===side?out:0,x=-1.05-.78*e,z=-k*(.3-.62*e),ex=-.02-1.85*(1-e)   // Oskar 0.282: näven går in mot mitten och upp mot hakan, förut 3 dm vid sidan om
    arm.rotation.x+=(x-arm.rotation.x)*up;arm.rotation.y*=1-up;arm.rotation.z+=(z-arm.rotation.z)*up;arm.position.z+=(.11*e-arm.position.z)*up
    elbow.rotation.x+=(ex-elbow.rotation.x)*up;elbow.rotation.z*=1-up
   }
@@ -581,12 +582,12 @@ export function life(T,scene,D,cube,ball,heightAt){
   w.dod=now;w.liv=null;w.mode=null;w.pu=null;w.kvx=w.kvz=0;if(w.g.visible&&!w.rag){const g=w.g.position;throwBody(w,{...F(3),x:g.x-vx,z:g.z-vz},g.x,g.z)}else if(!w.rag){w.dod=0;w.goneUntil=now+(DODLIGGER+DODBORTA)*1000}
   return true}
  globalThis.KVskram=(x,z,m)=>{const now=performance.now();let n=0;for(const w of walkers)if(w.g.visible&&!w.dod&&!w.rag&&!w.fange&&w.mode!=='flee'&&Math.hypot(w.g.position.x-x,w.g.position.z-z)<m){w.mode='flee';w.modeAt=now;w.pu=null;if(n++<1)speak(w,pick(['Han har vapen!','SPRING!','Hjälp!','Ta skydd!']),2400)}}
- globalThis.KVpunchWalker=(x,z,a,y,side=-1,prov=false)=>{   // prov: bara om någon kan träffas
+ globalThis.KVpunchWalker=(x,z,a,y,side=-1,prov=false,nar=prov?1.6:1.1)=>{   // prov: bara om någon kan träffas
   let best=null;const now=performance.now()
   for(const w of [...walkers,driver]){
    if(!w.g.visible||w.rwas||w.fange||w.rag||w===driver&&!driver.out||w.downAt&&now-w.downAt<4000)continue
    const q=w.g.position,dx=q.x-x,dz=q.z-z,d=Math.hypot(dx,dz)
-   if(d>1.6||Math.abs(q.y-y)>1.2||d>.3&&(dx*Math.cos(a)+dz*Math.sin(a))/d<.5)continue
+   if(d>nar||Math.abs(q.y-y)>1.2||d>.3&&(dx*Math.cos(a)+dz*Math.sin(a))/d<.5)continue
    if(!best||d<best.d)best={w,d,dx,dz}
   }
   if(!best)return 0
@@ -621,14 +622,14 @@ export function life(T,scene,D,cube,ball,heightAt){
    if(!(P.park&&!P.foot&&!(P.knock>0)&&pd<12&&Math.abs(P.level||0)<1.5&&now<w.fightUntil)){w.mode='back';w.modeAt=now;w.pu=null}
    else{
     face=toP
-    if(pd>1.05){dir=steer(px,pz,toP);v=Math.min(2.8,(pd-1)/Math.max(dt,1e-3));rate=3.6;run=.45}   // stannar 1 m framför en
-    if(!w.pu&&pd<1.5&&now-(w.puAt||0)>1200){w.hand=w.hand===-1?1:-1;w.pu={side:w.hand,t0:now,done:false};w.puAt=now}
+    if(pd>.8){dir=steer(px,pz,toP);v=Math.min(2.8,(pd-.75)/Math.max(dt,1e-3));rate=3.6;run=.45}   // stannar så nära att näven når fram (Oskar 0.282)
+    if(!w.pu&&pd<.95&&now-(w.puAt||0)>1200){w.hand=w.hand===-1?1:-1;w.pu={side:w.hand,t0:now,done:false};w.puAt=now}
     if(w.pu){
      const tt=(now-w.pu.t0)/1000
      if(!w.pu.done&&tt>=.1){
       w.pu.done=true
       const fx=Math.sin(w.angle??toP),fz=Math.cos(w.angle??toP)
-      if(pd<=1.6&&(pd<.3||(dx*fx+dz*fz)/pd>=.5)&&globalThis.KVgotHit){globalThis.KVgotHit(w.who||'En fotgängare',px,pz,w.pu.side);w.fightUntil=now+10000
+      if(pd<=1.1&&(pd<.3||(dx*fx+dz*fz)/pd>=.5)&&globalThis.KVgotHit){globalThis.KVgotHit(w.who||'En fotgängare',px,pz,w.pu.side);w.fightUntil=now+10000
        if(P.knock>0){w.mode='flee';w.modeAt=now;w.pu=null;speak(w,pick(CHAT.won),3000)}}   // William 1.01: han vann, blir glad och springer
      }
      if(tt>PUNCH)w.pu=null

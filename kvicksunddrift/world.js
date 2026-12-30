@@ -5589,7 +5589,7 @@ const KVM=(()=>{
   for(const [id,o] of others){
    const s=o.s,W=o.w?.g;if(!s?.f||!W?.visible||s.em?.[0]===10||s.em?.[0]===18||s.em?.[0]>=20)continue
    const dx=W.position.x-x,dz=W.position.z-z,d=Math.hypot(dx,dz)
-   if(d>1.6||Math.abs(W.position.y-y)>1.2)continue
+   if(d>1.1||Math.abs(W.position.y-y)>1.2)continue   // Oskar 0.282: så långt som näven når (förut 1,6 m)
    if(d>.3&&(dx*c+dz*sn)/d<.5)continue
    if(!best||d<best.d)best={id,o,d}
   }
