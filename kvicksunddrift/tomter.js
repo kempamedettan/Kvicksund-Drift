@@ -17,7 +17,7 @@ export function tomter({T,D,scene,height,blocked,wet,onHit}){
  const hash=n=>{n=Math.imul(n^0x9e3779b9,0x85ebca6b);n^=n>>>13;n=Math.imul(n,0xc2b2ae35);return ((n^n>>>16)>>>0)/4294967296}
  // tomterna räknas fram först när man kommer nära, ruta för ruta (annars tar laddningen flera sekunder)
  // Oskar 0.187: uppfarter märkta oppen får en öppning i häcken
- const oppna=(D.entries||[]).filter(e=>e.oppen),infart=(x,z)=>oppna.some(([[u,v],[U,W],w])=>{const l=(U-u)**2+(W-v)**2||1,t=Math.max(0,Math.min(1,((x-u)*(U-u)+(z-v)*(W-v))/l));return Math.hypot(x-u-(U-u)*t,z-v-(W-v)*t)<w/2+1.2})
+ const oppna=(D.entries||[]).filter(e=>e.oppen),infart=(x,z)=>oppna.some(([[u,v],[U,W],w])=>{if(Math.abs(x-u)>90||Math.abs(z-v)>90)return false;const l=(U-u)**2+(W-v)**2||1,t=Math.max(0,Math.min(1,((x-u)*(U-u)+(z-v)*(W-v))/l));return Math.hypot(x-u-(U-u)*t,z-v-(W-v)*t)<w/2+1.2})
  const yardTile=new Map(),done=new Set()
  for(const [k,p] of (D.yards||[]).entries()){let x=0,z=0;for(const q of p){x+=q[0];z+=q[1]}
   const id=Math.floor(x/p.length/TILE)*10000+Math.floor(z/p.length/TILE);if(!yardTile.has(id))yardTile.set(id,[]);yardTile.get(id).push(k)}
