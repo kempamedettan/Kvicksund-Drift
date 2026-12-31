@@ -8,6 +8,7 @@
 import {GRABBAR} from './grabbar.js'   // William 0.227
 import * as T from './three.js'
 import {BAT} from './batar.js'
+import {GOONER} from './gooner.js'   // Isak: "Hjälp en gooner", hans uppdrag nummer fyra (del 4)
 
 // ---------------------------------------------------------------- siffrorna
 export const LON=1000                          // för p-rullen
@@ -329,18 +330,22 @@ function prata(){
  if(U?.del===1)return A.val('Hampus Nemi','"Har du filmerna? Ta min jetski och vänta på Coral Ivory."',[{t:'Jag är på väg',h:'',go:A.stang},{t:'Jag har tappat bort jetskin',h:'',go(){A.stang();if(BAT.jet&&!BAT.upptagen(BAT.jet)){BAT.hem(BAT.jet);A.notify('Jetskin ligger på sin plats igen',3)}else A.notify('Någon kör jetskin just nu',3)}}])
  if(U?.del===2)return A.val('Hampus Nemi','"Hur går det med Bella på ICA? Skynda dig, Olle är också ute efter henne!"',[{t:'Jag jobbar på det',h:'',go:A.stang}])
  if(U?.del===3)return A.val('Hampus Nemi','"Kör fram bilen så åker vi hem till Isak och knackar på!"',[{t:'Jag hämtar bilen',h:'',go:A.stang}])
+ if(U?.del===4&&U.steg==='hem')return GOONER.klarhos()
+ if(U?.del===4)return A.val('Hampus Nemi','"Har du fixat det? Röda tornet, högst upp. Säg inget till någon!"',[{t:'Jag är på väg',h:'',go:A.stang}])
  if(!A.ledig())return A.val('Hampus Nemi','"Du har redan ett jobb. Avsluta det i appen Jobb, så pratar vi sedan."',[{t:'Okej',h:'',go:A.stang}])
  const om=failat;failat=false
+ // Isak: "Hjälp en gooner" ligger bredvid hans andra uppdrag och går att spela hur många gånger man vill. Han säger inte vad det handlar om
+ const goon=[{t:'Hjälp en gooner',h:GOONER.klart?'Igen':'Nytt',go:()=>A.val('Hampus Nemi','"Bror … jag behöver hjälp med en grej. Jag kan inte säga vad det är här ute. Men det är akut."',[{t:'Ja, jag hjälper dig',h:'',go:()=>GOONER.starta()},{t:'Nej tack',h:'',go:A.stang}])}]
  const ett={t:'Ja, jag löser en p-rulle',h:'',go(){const nytt=!om&&!del;A.stang();vantar=0;sagtHytt=false;A.starta({del:1});A.notify('Leta upp Hampus jetski',5)
   if(nytt)A.val('Hampus Nemi','"Grymt! Den ligger gömd på fartyget Coral Ivory. Ta min jetski, vänta tills båten kommer och ta dig ombord. Låt inte sjömännen se dig!"',[{t:'Jag är på väg',h:'',go:A.stang}])}}
  const tva={t:'Ja, jag fixar en tjej åt dig',h:'ICA',go(){A.stang();A.starta({del:2});A.notify('Åk till ICA och charma Bella åt Hampus',5)}},nej={t:'Nej tack',h:'',go:A.stang}
  const tre={t:'Ja, jag kör dig till Isak',h:'',go(){A.stang();A.starta({del:3,steg:'hamta'});A.notify('Hämta en bil och kör fram till Hampus',5)}}
  // ett klarat uppdrag går inte att göra om, bara ett man misslyckades med
- if(om&&!del)return A.val('Hampus Nemi','"'+BANJO+'"',[{...ett,t:'Jag försöker igen'},nej])
- if(!del)A.val('Hampus Nemi','"Tjabba, jag skulle verkligen behöva en ny p-rulle för banjon. Löser du en lite speciell p-rulle åt mig?"',[ett,nej])
- else if(del===1)A.val('Hampus Nemi','"Där är du ju! Nytt problem: jag behöver en tjej. Bella brukar gå runt på ICA. Charma henne åt mig och kom tillbaka med hennes nummer. Men se upp, Olle är också ute efter henne!"',[tva,nej])
- else if(del===2)A.val('Hampus Nemi','"Fan, Isak har inte svarat mig. Vi åker hem och knackar på."',[tre,nej])
- else A.val('Hampus Nemi','"Tjabba! Du har fixat allt jag behöver. Jag skickar en bild till dig ibland!"',[{t:'Hej då',h:'',go:A.stang}])}
+ if(om&&!del)return A.val('Hampus Nemi','"'+BANJO+'"',[{...ett,t:'Jag försöker igen'},...goon,nej])
+ if(!del)A.val('Hampus Nemi','"Tjabba, jag skulle verkligen behöva en ny p-rulle för banjon. Löser du en lite speciell p-rulle åt mig?"',[ett,...goon,nej])
+ else if(del===1)A.val('Hampus Nemi','"Där är du ju! Nytt problem: jag behöver en tjej. Bella brukar gå runt på ICA. Charma henne åt mig och kom tillbaka med hennes nummer. Men se upp, Olle är också ute efter henne!"',[tva,...goon,nej])
+ else if(del===2)A.val('Hampus Nemi','"Fan, Isak har inte svarat mig. Vi åker hem och knackar på."',[tre,...goon,nej])
+ else A.val('Hampus Nemi','"Tjabba! Du har fixat allt jag behöver. Jag skickar en bild till dig ibland!"',[...goon,{t:'Hej då',h:'',go:A.stang}])}
 function lamnaRulle(){A.ta('prulle');if(del<1)del=1;spara();A.klar(LON,'Hampus: "Du är bäst! Där är ju filmerna!"');sag({b:hampus},'JA! Mina filmer!',3500);kladd()}
 function lamnaNummer(){A.ta('nummer');del=max(del,2);spara();A.klar(0,'Hampus: "Va?! Fick du hennes nummer? Jag skickar något till dig!"');sag({b:hampus},'Va?! Du är en legend!',3500);smsT=nu()+4500}
 const STIL=[['#2c6fb3','#3a3f4a','#e8e8e8','#d6402f',null,'1.4','176.111.1.1.0'],['#f4f1ea','#1d2436','#5a3a22','#1d2436',null,'4.2','176.111.1.1.0']]   // efter första uppdraget har han klätt upp sig
@@ -378,6 +383,7 @@ function sms(){
 
 // ---------------------------------------------------------------- knappen (E)
 function label(){
+ {const l=GOONER.label();if(l)return l}
  if(A&&!P.park)return U3()&&!A.home()?bilLabel3(U3()):''
  if(!A||A.home()||!P.park||klatt||P.rag||P.knock>0||P.doorSeq||P.boj)return ''
  const s=S()
@@ -397,6 +403,7 @@ function label(){
  return ''}
 function use(l){
  if(!l||l!==label())return false
+ if(GOONER.use(l))return true
  if(l==='Knacka på'){knackT=nu();knackN=0;return true}
  if(l==='Knacka på hos Isak'){U3().steg='vantar';U3().t=0;med.knack=nu();return true}
  if(/ Hampus$/.test(l)&&/^Släpp/.test(l)){bilUse3(U3(),l);return true}
@@ -455,6 +462,7 @@ globalThis.KVHAMPUSFOLK=()=>[['Hampus Nemi',STIL[1]]]
 
 // ---------------------------------------------------------------- uppdragsrutan
 function rubrik(U){
+ if(U.del===4)return GOONER.rubrik()
  if(U.del===3){const bil=iBil()
   return {hamta:['Kör fram en bil till Hampus',bil&&avst(HAMPUS[0],HAMPUS[1])<15?'Stanna och släpp in honom (E)':'Han väntar på innergården i Stensjöpärlan'],kor:['Kör Hampus till Isak Wallins hus',!bil?'Sätt dig i bilen':avst(...ISAK.vag)<24?'Framme! Stanna (E)':'Du får hitta dit själv'],
    ga:['Gå med Hampus till dörren','Håll dig nära honom'],knacka:['Knacka på hos Isak Wallin','Ställ dig vid dörren (E)'],vantar:['Vänta på att Isak öppnar',''],svar:['Ingen öppnar',''],tillbaka:['Gå tillbaka till bilen',bil?'Släpp in Hampus (E)':'Hampus går mot bilen'],hem:['Kör hem Hampus till Stensjöpärlan',!bil?'Sätt dig i bilen':avst(HAMPUS[0],HAMPUS[1])<20?'Framme! Stanna (E)':'Till innergården']}[U.steg]}
@@ -493,6 +501,7 @@ function tick(){
  if(failT&&t>failT)tillHampus()
  if(!A.home())kontakt(t)
  damer(dt);G.g.visible=!!s?.active
+ GOONER.tick()
  if(A.home())return
  // fartyget: beställs när man väntar på vattnet
  s.sakta=()=>!!U1()||andra().some(q=>q.ci?.[1])
@@ -662,7 +671,7 @@ function tvatta(c){
  const n=(v,a,b)=>max(a,min(b,+v))
  return [[0,1,2].includes(c[0])?c[0]:0,c[1]?1:0,c[2].slice(0,FOLK.length).filter(q=>Array.isArray(q)&&q.length===7&&q.every(v=>Number.isFinite(+v))).map(q=>[n(q[0],0,FOLK.length-1)|0,n(q[1],-40,36),n(q[2],-7,7),n(q[3],-7,7),n(q[4],0,5)|0,n(q[5],0,1e7),n(q[6],0,1e7)])]}
 
-export const CORAL=globalThis.KVCORAL={init(a){A=a;P=a.P},label,use,tick,walk,vagg,klattrar,slag,kamera,net,tvatta,egen,annan,rubrik,av,ombordH,svara,get kontakt(){return del>=3},LAST,
+export const CORAL=globalThis.KVCORAL={init(a){A=a;P=a.P;GOONER.init({...a,hampus:()=>[HAMPUS[0],HAMPUS[1]]})},stil:STIL,get idag(){return STIL[del?1:0]},label,use,tick,walk,vagg,klattrar,slag,kamera,net,tvatta,egen,annan,rubrik,av,ombordH,svara,get kontakt(){return del>=3},LAST,
  last:LAST,get klatt(){return klatt},get folk(){return FOLK},bella:BELLA,olle:OLLE,get med(){return med},get del(){return del},
  // bilen på däcket: närmaste fria läge när den kör in i något (halva längden ef, halva bredden er)
  bil(f,r,ef,er){for(const [,a,b,l,w] of LAST){const u=f-a,v=r-b,du=l/2+ef-abs(u),dv=w/2+er-abs(v);if(du>0&&dv>0){if(du<dv)f+=du*(sign(u)||1);else r+=dv*(sign(v)||1)}}return [f,r]},

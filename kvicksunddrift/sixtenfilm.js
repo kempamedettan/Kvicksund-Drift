@@ -197,7 +197,7 @@ export function kamera(cam,gubbe){
   else{const cx=(s[0]+o[0])/2,cz=(s[2]+o[2])/2,R=(3.0+d*.55)*z;x=cx+px*R;u=cz+pz*R;y=s[1]+1.8;mx=cx;mz=cz;my=s[1]+1.05}
   vK.set(x,y,u);vM.set(mx,my,mz);cam.fov=K.fov}
  if(rum==null&&!F.o.fritt){const g=A.mark(vK.x,vK.z)+.35;if(vK.y<g)vK.y=g}
- const sk=(F.q.skak||0)*exp(-t*2.2)+.004;vK.x+=sk*sin(n*31);vK.y+=sk*sin(n*37+1)
+ const sk=(F.q.skak||0)*exp(-t*2.2)+(F.o.still?0:.004);vK.x+=sk*sin(n*31);vK.y+=sk*sin(n*37+1)
  cam.position.copy(vK);cam.up.set(0,1,0);cam.lookAt(vM);vadertick(cam,n);F.sist={p:cam.position.clone(),q:cam.quaternion.clone(),f:cam.fov};return true}
 export function filmtick(dt,n){
  if(!F)return

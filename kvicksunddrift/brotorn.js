@@ -89,15 +89,15 @@ function bygg({T,scene,cube,pol}){
    let s=[[x0,x1]];for(const q of hal)if(q[2]<h&&q[3]>h)s=s.flatMap(([c,d])=>q[1]<=c||q[0]>=d?[[c,d]]:[[c,q[0]],[q[1],d]].filter(([e,f])=>f-e>.005))
    for(const [c,d] of s)put(c,d,h-.011,h+.011,.002,.012,FOG)}
   // fönster: karm, poster och glas
-  for(const [a,b,c,d,sort,n=1] of hal){if(!sort)continue
+  for(const [a,b,c,d,sort,n=1,delat] of hal){if(!sort)continue
    const k=sort==='band'?.05:.07,kf=sort==='band'?0xc3cbd0:VIT
    put(a,b,c-.03,c+k,0,.17,kf);put(a,b,d-k,d+.03,0,.17,kf);for(let i=0;i<=n;i++){const x=a+(b-a)*i/n,q=i===0?k/2:i===n?-k/2:0;put(x+q-k/2,x+q+k/2,c,d,0,.17,kf)}
-   const m=new T.Mesh(cube,glas),[u,v]=pl((a+b)/2,-.06);m.position.set(u,(c+d)/2,-v);langs==='u'?m.scale.set(b-a,d-c,.02):m.scale.set(.02,d-c,b-a);g.add(m)}
+   for(const [p,q] of delat?[[a,(a+b)/2],[(a+b)/2,b]]:[[a,b]]){const m=new T.Mesh(cube,glas),[u,v]=pl((p+q)/2,-.06);m.position.set(u,(c+d)/2,-v);langs==='u'?m.scale.set(q-p,d-c,.02):m.scale.set(.02,d-c,q-p);g.add(m);if(delat)RUTOR.push(m)}}
  }
  const glas=new T.MeshPhongMaterial({color:0x5d86a8,transparent:true,opacity:.34,shininess:90,specular:0x99bbcc,depthWrite:false})
- const B0=9.75,B1=10.68
+ const B0=9.75,B1=10.68,RUTOR=[]
  vagg(0,LU,0,HT,(x,k)=>[x,-k],'u',-1,[[SU,LU,0,UNDER],[...DORR,0,2.08],[2.15,2.95,6.95,7.85,'ruta'],[.14,LU-.14,B0,B1,'band',4]])                      // mot gångvägen
- vagg(0,LV,0,HT,(x,k)=>[-k,x],'v',-1,[[SV,LV,0,UNDER],[.14,.8,8.72,B0-.03,'band'],[.14,.8,B0,B1,'band'],[1.8,5.1,B0,B1,'band',2],[1.35,2.2,6.8,7.75,'ruta'],[3.7,4.5,6.8,7.75,'ruta'],[1.5,2.3,1.5,2.5,'ruta']])   // norra
+ vagg(0,LV,0,HT,(x,k)=>[-k,x],'v',-1,[[SV,LV,0,UNDER],[.14,.8,8.72,B0-.03,'band'],[.14,.8,B0,B1,'band'],[1.8,5.1,B0,B1,'band',2,1],[1.35,2.2,6.8,7.75,'ruta'],[3.7,4.5,6.8,7.75,'ruta'],[1.5,2.3,1.5,2.5,'ruta']])   // norra
  vagg(0,LV,UNDER,HT,(x,k)=>[LU+k,x],'v',1,[[...BDORR,H2,B1],[1.35,2.3,6.75,7.85,'ruta']])                                                              // södra överdelen
  vagg(0,SV,0,UNDER,(x,k)=>[SU+k,x],'v',1,[])                                                                                                           // schaktets södra
  vagg(0,LU,UNDER,HT,(x,k)=>[x,LV+k],'u',1,[]);vagg(0,SU,0,UNDER,(x,k)=>[x,SV+k],'u',1,[])                                                             // östra
@@ -213,7 +213,7 @@ function bygg({T,scene,cube,pol}){
  // skåp mot söder och norr
  bx(LU-.32,H2+1,3.6,.34,2,1.5,0x56625f);pan(1.4,1.9,LU-.5,H2+1.02,3.6,-PI/2,0,'#74807d');for(let i=0;i<6;i++)led(LU-.52,H2+2.05,3.05+i*.22)
  // stol, kaffekopp, radio och telefonlur
- {const u=3.05,v=3.98;bx(u,H2+.48,v,.46,.08,.46,0x20242a);bx(u,H2+.82,v-.24,.42,.6,.07,0x20242a);bx(u,H2+.25,v,.06,.42,.06,0x777d80);bx(u,H2+.05,v,.5,.05,.08,0x33383c);bx(u,H2+.05,v,.08,.05,.5,0x33383c)}
+ {const u=3.05,v=3.98;bx(u,H2+.38,v,.46,.08,.46,0x20242a);bx(u,H2+.76,v-.24,.42,.7,.07,0x20242a);bx(u,H2+.2,v,.06,.32,.06,0x777d80);bx(u,H2+.05,v,.5,.05,.08,0x33383c);bx(u,H2+.05,v,.08,.05,.5,0x33383c)}
  bx(5.25,H2+.83,LV-.72,.09,.12,.09,0xf2f0ea);bx(5.25,H2+.885,LV-.72,.07,.012,.07,0x3a2010);bx(.95,H2+.84,LV-.72,.3,.13,.16,0x1c1f22);bx(.85,H2+1.05,LV-.72,.015,.36,.015,0x1c1f22);bx(2.05,H2+.83,.62,.09,.1,.09,0xc3352a)
 
  // de fyra kameraskärmarna: gamla tjock-tv i en hållare, 2 x 2
@@ -254,7 +254,7 @@ void main(){
  // blinkande lampor
  const ledM=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xffffff}),LED.length);LED.forEach(([u,h,v],i)=>{o.position.set(u,h,-v);o.rotation.set(0,0,0);o.scale.setScalar(.035);o.updateMatrix();ledM.setMatrixAt(i,o.matrix);ledM.setColorAt(i,col.set(0))});ledM.frustumCulled=false;g.add(ledM)
  samla(L,new T.MeshLambertMaterial(),true);samla(E,new T.MeshBasicMaterial(),false)
- G={T,g,KAM,ddorr,bdorr,ledM,LED,col,t:0,ledT:0}
+ G={T,g,RUTOR,cube,glas,KAM,ddorr,bdorr,ledM,LED,col,t:0,ledT:0}
  // vart kamerorna är riktade
  const rikta=(k,p,m,fov)=>{k.cam.position.set(...p);k.cam.lookAt(...m);k.cam.fov=fov;k.cam.updateProjectionMatrix()}
  const B=(s,r,y)=>{const [x,z]=at(s,r);return [x,Y+y,z]}
@@ -318,4 +318,10 @@ function text(k){
  s((k.rec?'':d.toISOString().slice(0,10)+' ')+tva(d.getHours())+':'+tva(d.getMinutes())+':'+tva(d.getSeconds()),476,k.rec?326:326,'#f4fff4','right')
  k.d.t.needsUpdate=true
 }
-export const TORN=globalThis.TORN={plats,bygg,walk,gang,inomhus,frame,bilder,lokal,varld,kam:()=>G?.KAM,nu:()=>inne?nu:null}
+// Isak: den vänstra rutan mot norr går att öppna utåt (0 = stängd, 1 = öppen). Används i gooner.js
+function fonster(k){
+ if(!G||!k&&!G.sash)return
+ if(!G.sash){const {T,g,cube,glas}=G,s=G.sash=new T.Group();s.position.set(-.05,10.215,-3.42);g.add(s);const vit=new T.MeshLambertMaterial({color:0xe9ebea}),b=(y,z,h,d,m,t=.06)=>{const q=new T.Mesh(cube,m);q.position.set(0,y,z);q.scale.set(t,h,d);s.add(q)}
+  b(.43,.79,.07,1.58,vit);b(-.43,.79,.07,1.58,vit);b(0,.035,.93,.07,vit);b(0,1.545,.93,.07,vit);b(0,.79,.8,1.45,glas,.02);const q=new T.Mesh(cube,new T.MeshLambertMaterial({color:0x2b2f33}));q.position.set(.06,0,1.53);q.scale.set(.05,.16,.03);s.add(q)}
+ G.RUTOR[0].visible=!k;G.sash.visible=!!k;G.sash.rotation.y=-1.9*k}
+export const TORN=globalThis.TORN={plats,bygg,walk,gang,inomhus,frame,bilder,lokal,varld,kam:()=>G?.KAM,upp(){inne=true;nu=H2},fonster,nu:()=>inne?nu:null}

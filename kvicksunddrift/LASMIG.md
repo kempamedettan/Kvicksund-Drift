@@ -197,6 +197,7 @@ De andra mapparna är gamla grunder och tester. De ändras inte längre för spe
 - `biljard.js` – biljardbordet i lokalen på Stensjöpärlan (från 0.192): bordet, kön, kameran, rutan och pengarna
 - `biljardregler.js` – kulornas fysik och reglerna för åtta-boll. Värden i rummet kör bordet, som med blackjack
 - `handelser.js` – händelserna på Stensjöpärlan som ibland inträffar, lägenheten som hör till och lokalen mot bron (huset och masten byggs i `stensjo.js`) (från 0.192). Hur ofta de händer står överst. `KVHANDELSER.prov.fon`, `.grip` och `.hem` = `KVHANDELSER.klocka()` startar dem direkt i test.
+- `gooner.js` – Isaks uppdrag hos Hampus, "Hjälp en gooner": stegen, filmerna, rummen, telefonen och hårddisken. Replikerna står i `film1`–`film6`. `KVGOONER.prov` är för test, `KVGOONER.prov.nolla()` gör att man kan ta uppdraget igen.
 - `missions.js` – alla missions samlas här, först Hampus Nemis (från 0.192). Siffrorna att ändra står överst i filen. `KVCORAL.prov` är för test.
 - `perwatz.js` – jobbet Hjälpa Per Watz (från 1.41): Per Watz på Watts gård och elskåpen. Nytt skåp: en rad i `SKAP`, minst 2,8 m från vägkanten. Lönen står i `EKONOMI.watz`.
 - `band.js` – bandets spellista på Papa Jun (från 1.17). Ny låt: lägg filen i `ljud/` och en rad i `SONGS`. Bara musik man får använda fritt.

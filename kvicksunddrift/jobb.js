@@ -373,7 +373,7 @@ export const JOBB={
  watz:{ledig:()=>!U,uppdrag:()=>U?.typ==='watz'?U:null,lon:(x0,z0,x,z)=>lon('watz',vagLangd(x0,z0,x,z)),starta({i,kr,mal}){vag=null;U={typ:'watz',steg:'klipp',i,kr};nyttMal(mal)},
   klippt(m){U.steg='hem';nyttMal(m)},betalt(){const {kr}=U;sluta();klart('watz',kr,jobbXP('watz',kr),'Per Watz: "Snyggt jobbat!"')}},   // Andersson 1.41
  folk:{ledig:()=>!U,uppdrag:()=>U?.typ==='folk'?U:null,starta(o){vag=null;U={typ:'folk',...o};nyttMal(o.mal)},mal:m=>nyttMal(m),klar(kr,text){sluta();klart('folk',kr,jobbXP('paket',kr),text)}},   // William 0.255
- hampus:{ledig:()=>!U,uppdrag:()=>U?.typ==='hampus'?U:null,starta(o){vag=null;U={typ:'hampus',...o};nyttMal(null)},avsluta(){if(U?.typ==='hampus')sluta()},
+ hampus:{ledig:()=>!U,uppdrag:()=>U?.typ==='hampus'?U:null,starta(o){vag=null;U={typ:'hampus',...o};nyttMal(null)},mal(m){if(U?.typ==='hampus')nyttMal(m)},avsluta(){if(U?.typ==='hampus')sluta()},
   klar(kr,text){if(U?.typ==='hampus')sluta();if(kr)klart('hampus',kr,2500,text);else{stat.hampus++;try{localStorage.setItem('kvd.jobb',JSON.stringify(stat))}catch{};A.xp(1000);A.notify(text+' +1000 XP',5)}}},   // Oskar 0.192
  polis:{ledig:()=>!U,starta(){vag=null;U={typ:'polis',mal:null};stat.polis++;gps.rutt=null},mal(m){if(U?.typ==='polis'&&(U.mal?.name!==m?.name))nyttMal(m)},sluta,
   lon(kr){A.pengar(kr);stat.kr+=kr;try{localStorage.setItem('kvd.jobb',JSON.stringify(stat))}catch{}}},   // Andersson 1.41

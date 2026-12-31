@@ -327,6 +327,9 @@ function annan(w,s){
  w.g.position.set(L.x+c*w.obf-q*w.obr,hojd(L,w.obf,w.obr),L.z+q*w.obf+c*w.obr);w.g.rotation.y=PI/2-(L.a+g[2])
  const ph=performance.now()/1000*7.6;for(const [h,kn,k] of w.legs){h.rotation.x=g[3]?k*.4*sin(ph):0;kn.rotation.x=g[3]?.15+.5*max(0,k*cos(ph)):0}
  return true}
+// Isak: en båt till att ställa ut i en film (gooner.js). Samma skrov och glas, utan Olle och utan turen
+export function filmbat(){
+ const g=new T.Group(),m=new T.Mesh(olleskrov(),new T.MeshPhongMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,shininess:30,specular:0x333333})),r=new T.Mesh(olleglas(),new T.MeshLambertMaterial({color:0xa9ccd8,transparent:true,opacity:.28,depthWrite:false,side:T.DoubleSide}));m.castShadow=m.receiveShadow=true;r.renderOrder=2;g.rotation.order='YXZ';g.add(m,r);return g}
 export const OLLEB=globalThis.KVOLLEB={
  init(a){A=a;P=a.P;banor()},bygg,frame,tur,label,use,av,annan,med,BRYGGA,
  net:()=>med()?[round(lok.f*100)/100,round(lok.r*100)/100,round(vinkel(P.a-batA)*100)/100,lok.ga]:0,
